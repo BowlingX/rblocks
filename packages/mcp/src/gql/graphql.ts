@@ -5159,6 +5159,40 @@ export type MoveCollectionItemPayloadCollectionItemEdgeArgs = {
   orderBy?: Array<CollectionItemOrderBy>;
 };
 
+/** All input for the `moveCollectionItemRelative` mutation. */
+export type MoveCollectionItemRelativeInput = {
+  /**
+   * An arbitrary string value with no semantic meaning. Will be included in the
+   * payload verbatim. May be used to track mutations by the client.
+   */
+  clientMutationId?: InputMaybe<Scalars['String']['input']>;
+  pId?: InputMaybe<Scalars['UUID']['input']>;
+  pPosition?: InputMaybe<TreePosition>;
+  pRevision?: InputMaybe<Scalars['Int']['input']>;
+  pTargetId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+/** The output of our `moveCollectionItemRelative` mutation. */
+export type MoveCollectionItemRelativePayload = {
+  __typename?: 'MoveCollectionItemRelativePayload';
+  /**
+   * The exact same `clientMutationId` that was provided in the mutation input,
+   * unchanged and unused. May be used by a client to track mutations.
+   */
+  clientMutationId?: Maybe<Scalars['String']['output']>;
+  /** An edge for our `CollectionItem`. May be used by Relay 1. */
+  collectionItemEdge?: Maybe<CollectionItemEdge>;
+  /** Our root query field type. Allows us to run any query from our mutation payload. */
+  query?: Maybe<Query>;
+  result?: Maybe<CollectionItem>;
+};
+
+
+/** The output of our `moveCollectionItemRelative` mutation. */
+export type MoveCollectionItemRelativePayloadCollectionItemEdgeArgs = {
+  orderBy?: Array<CollectionItemOrderBy>;
+};
+
 /** All input for the `moveSymbolNode` mutation. */
 export type MoveSymbolNodeInput = {
   /**
@@ -5475,6 +5509,8 @@ export type Mutation = {
   moveAssetNodeRelative?: Maybe<MoveAssetNodeRelativePayload>;
   /** Moves an item of a sortable collection to the fractional order key `pOrderIndex`, computed by the client between its new neighbours; a key another item holds places it right after that item. Needs `content_write`. */
   moveCollectionItem?: Maybe<MoveCollectionItemPayload>;
+  /** Moves an item relative to another item of its collection and computes its order key on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the item to the end of the top level. In a tree a new parent must lie outside the item's subtree, at most 64 levels deep (`BL017`); trees that keep no manual order take only `inside`, and flat ones refuse moves (`BL013`). Fails with `BL011` once the item moved on from `pRevision`; a null revision skips that check. Needs `content_write`. */
+  moveCollectionItemRelative?: Maybe<MoveCollectionItemRelativePayload>;
   /** Moves a symbol tree node to a new parent. Updates paths for the node and all its descendants. Raises an error if the move would create a cycle. */
   moveSymbolNode?: Maybe<MoveSymbolNodePayload>;
   /** Moves a symbol tree node relative to another node and computes its order index on the server: right before or after `pTargetId` among its siblings, or inside it as its last child. A null `pTargetId` with `inside` moves the node to the end of the top level. Updates paths for the node and all its descendants. Raises an error if the target does not exist or the move would create a cycle. */
@@ -5852,6 +5888,12 @@ export type MutationMoveAssetNodeRelativeArgs = {
 /** The root mutation type which contains root level fields which mutate data. */
 export type MutationMoveCollectionItemArgs = {
   input: MoveCollectionItemInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationMoveCollectionItemRelativeArgs = {
+  input: MoveCollectionItemRelativeInput;
 };
 
 

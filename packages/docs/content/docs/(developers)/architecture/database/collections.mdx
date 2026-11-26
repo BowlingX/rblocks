@@ -56,7 +56,7 @@ Items are written only through functions (`create_`, `update_`, `delete_`, `rest
 - **Upsert keys** are looked up in the value index, so an item that holds a key only in its live data is matched too. A deleted item still holding a key live raises `BL022`; upserts take the tree lock, so concurrent ones serialize.
 
 - Without a publish flow the draft is the live data: a write is indexed once, and live readers read the draft. Publishable collections go live through the [publish flow](#publishing).
-- Sortable collections append with `order_key_after`, a port of `generateKeyBetween(max, null)` from fractional-indexing; clients move items with keys from `orderIndexBetween`.
+- Sortable collections append with `order_key_after`, a port of `generateKeyBetween(max, null)` from fractional-indexing; clients move items with keys from `orderIndexBetween` (`moveCollectionItem`), or name a sibling or parent and let `moveCollectionItemRelative` compute the key and, in trees, write the parent field.
 
 ## The value index
 
