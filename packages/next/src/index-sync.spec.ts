@@ -73,6 +73,24 @@ test('pushes the merged spec of every app, again only when it changes', async ()
   ])
 })
 
+test("pushes again when only the site's revision moved", async () => {
+  defineTestApp({ collections: { posts } })
+  await vi.advanceTimersByTimeAsync(0)
+  const articles = defineCollection({
+    name: 'posts',
+    label: 'Articles',
+    titleField: 'title',
+    fields: field.object({ title: field.string() }),
+  })
+  defineTestApp({ collections: { posts: articles } })
+  await vi.advanceTimersByTimeAsync(0)
+  const revisions = fetchMock.mock.calls
+    .filter(([input]) => String(input).endsWith('/api/graphql'))
+    .map(([, init]) => JSON.parse(String(init?.body)).variables.spec.revision)
+  expect(revisions).toHaveLength(2)
+  expect(revisions[0]).not.toBe(revisions[1])
+})
+
 test.each(['processChild.js', 'threadChild.js'])(
   'leaves the push to the server in the next dev workers started from %s',
   async (entry) => {

@@ -32,6 +32,7 @@ const nativeProps = {
   baseURL: 'http://localhost:9005',
   resolve,
   lookupUrl: '/api/rblocks/lookup',
+  schemaRevision: 'v1:abc',
 }
 const previewProps = {
   resolve,

@@ -117,6 +117,14 @@ describe('AppPage', () => {
     expect(connection).toHaveBeenCalled()
   })
 
+  it("gives the native page the site's revision and its preview route", async () => {
+    await render(['native'])
+    expect(NativeBridge.mock.lastCall![0]).toMatchObject({
+      schemaRevision: expect.stringMatching(/^v1:[0-9a-f]{64}$/u),
+    })
+    expect(NativeBridge.mock.lastCall![0]).toHaveProperty('previewUrl')
+  })
+
   it('resolves built-in fields on the native page with its own session', async () => {
     await render(['native'])
     const weather = { resolver: 'weather', inputs: ['berlin'] }

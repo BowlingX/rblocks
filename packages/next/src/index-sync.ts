@@ -17,6 +17,7 @@ import type { App } from './define.js'
 import { registeredApps } from './apps.js'
 import { isProductionBuild } from './env.js'
 import { schemaSyncTokenClient } from './server.js'
+import { siteRevision } from './site-revision.js'
 
 const FIRST_RETRY_MS = 1000
 const MAX_RETRY_MS = 60_000
@@ -57,9 +58,11 @@ export function assertIndexSpecFits(app: App) {
 }
 
 function mergedSpec(): ContentIndexSpec {
-  const specs = registeredApps().map((app) => app.indexSpec)
+  const apps = registeredApps()
+  const specs = apps.map((app) => app.indexSpec)
   return {
     version: 1,
+    revision: siteRevision(apps),
     components: Object.assign({}, ...specs.map((spec) => spec.components)),
     documents: Object.assign({}, ...specs.map((spec) => spec.documents)),
     collections: Object.assign({}, ...specs.map((spec) => spec.collections)),

@@ -22,18 +22,24 @@ import type { App } from '#define.js'
 
 import { NOINDEX } from '#noindex.js'
 import { SEGMENTS } from '#paths.js'
+import { siteRevision } from '#site-revision.js'
 
-/** The native editor's page, signed in through the session handoff; the editor gets the same. */
-export interface NativeBridgeProps {
+interface SessionPageProps {
   baseURL: string
   resolve: ResolveAction
   /** Path of the app's lookup route, requested from the page's origin. */
   lookupUrl: string
+  previewUrl?: string
 }
 
-export interface EditorProps extends NativeBridgeProps {
+/** The native editor's page, signed in through the session handoff. */
+export interface NativeBridgeProps extends SessionPageProps {
+  /** The site's revision, which the native site page reports. */
+  schemaRevision: string
+}
+
+export interface EditorProps extends SessionPageProps {
   serviceWorker: ServiceWorkerOptions
-  previewUrl?: string
 }
 
 export interface McpAppProps {
@@ -117,27 +123,20 @@ function editorMetadata(app: App): Metadata {
   }
 }
 
-function sessionPageProps(app: App): NativeBridgeProps {
+function sessionPageProps(app: App): SessionPageProps {
   return {
     baseURL: app.env.BLOCKS_BASE_URL,
     resolve: editorResolve(app.resolve),
     lookupUrl: app.paths.lookup,
+    previewUrl: app.preview
+      ? new URL(app.paths.preview, app.env.BLOCKS_SELF_URL).href
+      : undefined,
   }
 }
 
 async function renderEditor({ app, editor: Editor }: AppPageProps) {
   await connection()
-  return (
-    <Editor
-      {...sessionPageProps(app)}
-      serviceWorker={app.serviceWorker}
-      previewUrl={
-        app.preview
-          ? new URL(app.paths.preview, app.env.BLOCKS_SELF_URL).href
-          : undefined
-      }
-    />
-  )
+  return <Editor {...sessionPageProps(app)} serviceWorker={app.serviceWorker} />
 }
 
 async function renderNativeBridge({
@@ -145,7 +144,9 @@ async function renderNativeBridge({
   nativeBridge: NativeBridge,
 }: AppPageProps) {
   await connection()
-  return <NativeBridge {...sessionPageProps(app)} />
+  return (
+    <NativeBridge {...sessionPageProps(app)} schemaRevision={siteRevision()} />
+  )
 }
 
 const PAGES: readonly AppPageEntry[] = [
