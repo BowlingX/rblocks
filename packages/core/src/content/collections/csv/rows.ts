@@ -71,6 +71,23 @@ function* recordsOf(text: string, delimiter: CsvDelimiter) {
   }
 }
 
+/**
+ * The records that end in `text` and the unfinished rest, which goes before the next part of the file; with `last`
+ * the rest is read too. The delimiter is found in the first record unless given; undefined while no record ended.
+ */
+export function csvRecords(
+  text: string,
+  { delimiter, last = false }: { delimiter?: CsvDelimiter; last?: boolean },
+) {
+  const end = last ? text.length : recordBoundaries().end(text) + 1
+  const found = delimiter ?? (end > 0 ? detectDelimiter(text) : undefined)
+  return {
+    records: found ? [...recordsOf(text.slice(0, end), found)] : [],
+    rest: text.slice(end),
+    delimiter: found,
+  }
+}
+
 /** Splits streamed RFC 4180 CSV into rows of cells, buffering only the unfinished record. */
 export function csvRows(options: { delimiter?: CsvDelimiter } = {}) {
   return async function* rows(source: CsvSource) {

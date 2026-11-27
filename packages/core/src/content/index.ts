@@ -81,6 +81,7 @@ export {
 } from './collections/csv/import.js'
 export { csvItems, type CsvItemResult } from './collections/csv/items.js'
 export {
+  csvRecords,
   csvRows,
   type CsvDelimiter,
   type CsvSource,

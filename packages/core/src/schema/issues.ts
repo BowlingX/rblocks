@@ -81,9 +81,17 @@ function flattenZodIssues(
   return flat
 }
 
+/** The issues of a failed parse against `schema`, with the issues of each union branch flattened in. */
+export function formIssuesOf(
+  schema: z.ZodType,
+  issues: readonly z.core.$ZodIssue[],
+): FormIssue[] {
+  return flattenZodIssues(issues, schema, undefined, [])
+}
+
 /** Every issue of `value` against `schema`, with the issues of each union branch flattened in; empty when valid. */
 export function zodIssuesOf(schema: z.ZodType, value: unknown): FormIssue[] {
   const result = schema.safeParse(value)
   if (result.success) return []
-  return flattenZodIssues(result.error.issues, schema, undefined, [])
+  return formIssuesOf(schema, result.error.issues)
 }
