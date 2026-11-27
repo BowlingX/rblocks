@@ -1,4 +1,4 @@
-import type { SchemaRegistry } from '@rblocks/core/cms'
+import type { LookupMode } from '@rblocks/core/schema'
 
 import {
   createLookupClient,
@@ -7,7 +7,6 @@ import {
   type LookupTransport,
 } from '@rblocks/core/cms/lookups'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
-import { collectLookupFields, type LookupMode } from '@rblocks/core/schema'
 
 import type { JsonValue, LookupOption } from '#protocol'
 
@@ -17,22 +16,7 @@ import { asJson } from './ui-schema-json.js'
 
 const clients = new WeakMap<LookupTransport, LookupClient>()
 
-const lookupModes = new WeakMap<SchemaRegistry, Map<string, LookupMode>>()
-
 const unaborted = new AbortController().signal
-
-function modesOf(registry: SchemaRegistry) {
-  return getOrCreate(
-    lookupModes,
-    registry,
-    () =>
-      new Map(
-        Object.values(registry).flatMap(({ props }) =>
-          collectLookupFields(props).map(({ lookup, mode }) => [lookup, mode]),
-        ),
-      ),
-  )
-}
 
 function clientOf(transport: LookupTransport | undefined) {
   if (!transport) {
@@ -66,42 +50,39 @@ async function answer(
   }
 }
 
+interface LookupRef {
+  lookup: string
+  /** As the field using the lookup says, so a lookup only collection fields use loads the same way. */
+  mode: LookupMode
+}
+
 /**
  * Native's lookups, through one lookup client per transport as the web's
  * lookup fields do: list and tree lookups load their options once and filter
  * locally, search results label later resolves and resolves share and chunk
  * their requests. A newer search of a lookup aborts the one before.
  */
-export function createLookups(
-  transport: LookupTransport | undefined,
-  registry: SchemaRegistry,
-) {
+export function createLookups(transport?: LookupTransport) {
   const searches = new Map<string, AbortController>()
-  const handleOf = (lookup: string) =>
-    clientOf(transport).handle(
-      lookup,
-      modesOf(registry).get(lookup) ?? 'search',
-    )
+  const handleOf = ({ lookup, mode }: LookupRef) =>
+    clientOf(transport).handle(lookup, mode)
   return {
-    search({
-      lookup,
-      query,
-      limit,
-    }: {
-      lookup: string
-      query: string
-      limit: number
-    }) {
-      searches.get(lookup)?.abort()
+    search(request: LookupRef & { query: string; limit: number }) {
+      searches.get(request.lookup)?.abort()
       const controller = new AbortController()
-      searches.set(lookup, controller)
+      searches.set(request.lookup, controller)
       return answer(
-        () => handleOf(lookup).search(query, controller.signal, limit),
+        () =>
+          handleOf(request).search(
+            request.query,
+            controller.signal,
+            request.limit,
+          ),
         controller.signal,
       )
     },
-    resolve({ lookup, values }: { lookup: string; values: JsonValue[] }) {
-      return answer(() => handleOf(lookup).resolve(values, unaborted))
+    resolve(request: LookupRef & { values: JsonValue[] }) {
+      return answer(() => handleOf(request).resolve(request.values, unaborted))
     },
   }
 }

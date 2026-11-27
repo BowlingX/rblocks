@@ -9,9 +9,11 @@ import {
   type PayloadInput,
   type RequestType,
 } from './catalog.js'
+import { colorsNativeMessages, colorsPageMessages } from './colors.js'
 import { documentNativeMessages, documentPageMessages } from './document.js'
 import { handshakeNativeMessages, handshakePageMessages } from './handshake.js'
 import { inspectorNativeMessages, inspectorPageMessages } from './inspector.js'
+import { lookupNativeMessages } from './lookups.js'
 import {
   navigationNativeMessages,
   navigationPageMessages,
@@ -34,6 +36,7 @@ export const pageMessages = combineCatalogs(
   selectionPageMessages,
   outlinePageMessages,
   inspectorPageMessages,
+  colorsPageMessages,
   richtextPageMessages,
   presencePageMessages,
   sessionPageMessages,
@@ -49,6 +52,8 @@ export const nativeMessages = combineCatalogs(
   nodeNativeMessages,
   outlineNativeMessages,
   inspectorNativeMessages,
+  lookupNativeMessages,
+  colorsNativeMessages,
   richtextNativeMessages,
   assetsNativeMessages,
 )
