@@ -4,7 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { AppAuthClient } from '#app/auth/client.jsx'
 
 import { previewTargetHref } from './preview-target-href.js'
-import { resolveSitePreviewUrl } from './resolve-site-preview-url.js'
+import {
+  exitSitePreview,
+  livePreviewHref,
+  resolveSitePreviewUrl,
+  startSitePreview,
+} from './resolve-site-preview-url.js'
 
 vi.mock('./preview-target-href.js')
 
@@ -119,4 +124,33 @@ it('reports a refused token or preview start', async () => {
   await expect(resolveSitePreviewUrl(options, target, true)).rejects.toThrow(
     'The site could not open the preview.',
   )
+})
+
+it('starts draft preview with a token from any source', async () => {
+  const previewToken = vi.fn(async () => 'minted')
+  expect(
+    await startSitePreview({ ...options, previewToken }, target, context),
+  ).toBe(`${site}/page?lang=de#section`)
+  expect(previewToken).toHaveBeenCalledExactlyOnceWith(site)
+  expect(fetchToken).not.toHaveBeenCalled()
+  expect(sent()).toMatchObject({ action: 'start', accessToken: 'minted' })
+})
+
+it('answers the live page on the site without asking it', async () => {
+  expect(await livePreviewHref(options, target, context)).toBe(
+    `${site}/page?lang=de#section`,
+  )
+  expect(previewTargetHref).toHaveBeenCalledWith(
+    options.source,
+    target,
+    true,
+    context,
+    options.resolveDocumentHref,
+  )
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('exits draft preview to the home page unless told another', async () => {
+  expect(await exitSitePreview(options)).toBe(`${site}/`)
+  expect(sent()).toEqual({ action: 'exit', next: '/' })
 })
