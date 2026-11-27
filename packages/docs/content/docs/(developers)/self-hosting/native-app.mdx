@@ -8,7 +8,9 @@ The native rblocks editor for iPhone, iPad and Mac edits an instance's documents
 ## What the app needs
 
 - **The native page** at `/rblocks/native`. The app loads it in its web view to render and edit a document; in a normal browser it renders nothing. The [native bridge](/docs/architecture/native-bridge) describes what it speaks.
-- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id, redirect URI and scopes to sign in with. It is cached for five minutes. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
+- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id, redirect URI and scopes to sign in with. It is cached for five minutes, except for `schemaRevision`, the revision of the site's code, which the app compares when it returns to the foreground. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
+- **Preview**, for draft and live pages of items and documents in the app: `preview: true` in `defineApp` and the site's origin in the backend's `PREVIEW_ORIGINS`, as for the web editor. The app starts draft preview from the site page in its web view, which runs on the site's origin.
+- **The schema push at boot**, so the app notices a deploy right away: register the app module in `instrumentation.ts` as described in [Syncing the schema](/docs/schema/collections#syncing-the-schema). The backend announces each new revision to signed-in apps, which reload their forms.
 
 Sites built on `@rblocks/next` serve both: `createNextConfig` rewrites `/.well-known/rblocks` to the API route, and the `[[...rblocks]]` page mounts the native page next to the editor and the MCP app. Each of the three loads only when its route renders it.
 
