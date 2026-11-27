@@ -1,0 +1,64 @@
+{
+  "kind": "reply",
+  "type": "site.describe",
+  "id": "req-40",
+  "result": {
+    "revision": "v1:4f2a",
+    "locale": "de",
+    "collections": [
+      {
+        "name": "categories",
+        "label": "Kategorien",
+        "icon": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
+        },
+        "titleField": "title",
+        "slugField": "slug",
+        "parentField": "parent",
+        "publishable": false,
+        "publicRead": true,
+        "sortable": true,
+        "previewable": false,
+        "fields": [
+          {
+            "key": "title",
+            "label": "Titel",
+            "kind": "text",
+            "multiple": false,
+            "indexed": false,
+            "sortable": false,
+            "unique": false
+          },
+          {
+            "key": "parent",
+            "label": "Übergeordnet",
+            "kind": "item",
+            "multiple": false,
+            "indexed": true,
+            "sortable": false,
+            "unique": false,
+            "collection": "categories"
+          }
+        ],
+        "sortKeys": [
+          "parent",
+          "$id",
+          "$createdAt",
+          "$updatedAt",
+          "$order",
+          "$tree"
+        ],
+        "upsertKeys": [],
+        "deletesSubtree": true,
+        "removedOnDelete": [
+          {
+            "collection": "posts",
+            "field": "category"
+          }
+        ]
+      }
+    ],
+    "assetMetadata": true,
+    "preview": true
+  }
+}

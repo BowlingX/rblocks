@@ -56,6 +56,18 @@ export const jsonObjectSchema = named(
   z.record(z.string(), jsonValueSchema),
 )
 
+export const schemaFormSchema = named(
+  'SchemaForm',
+  z.strictObject({
+    jsonSchema: jsonObjectSchema,
+    uiSchema: described(
+      jsonObjectSchema,
+      'The UI schema, with option labels rendered to text and SVG.',
+    ),
+  }),
+  "A form that is no node's, such as the site's asset metadata or a collection item.",
+)
+
 export const pathSchema = named(
   'Path',
   z.array(z.union([z.string(), nonNegativeIntSchema])),

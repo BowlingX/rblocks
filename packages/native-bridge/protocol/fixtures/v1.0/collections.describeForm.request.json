@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "collections.describeForm",
+  "id": "req-43",
+  "payload": {
+    "collection": "posts"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "kind": "reply",
+  "type": "csv.read",
+  "id": "req-46",
+  "result": {
+    "items": [
+      {
+        "row": 1,
+        "data": {
+          "title": "Launch",
+          "featured": true
+        }
+      }
+    ],
+    "invalid": [],
+    "rest": "\"Hal",
+    "reading": {
+      "columns": ["$id", "title", "featured"],
+      "delimiter": ",",
+      "row": 1
+    },
+    "unknownColumns": []
+  }
+}

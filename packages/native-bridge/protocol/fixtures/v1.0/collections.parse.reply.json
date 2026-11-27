@@ -1,0 +1,15 @@
+{
+  "kind": "reply",
+  "type": "collections.parse",
+  "id": "req-45",
+  "result": {
+    "issues": [
+      {
+        "code": "too_small",
+        "message": "Too small: expected string to have >=1 characters",
+        "path": ["title"]
+      }
+    ],
+    "data": null
+  }
+}
