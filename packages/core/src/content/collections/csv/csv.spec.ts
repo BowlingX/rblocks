@@ -14,7 +14,7 @@ import { field } from '#schema/fields/index.js'
 import { exportCsv } from './export.js'
 import { CsvImportError, importCsv } from './import.js'
 import { csvItems } from './items.js'
-import { csvRows } from './rows.js'
+import { csvRecords, csvRows } from './rows.js'
 
 const events = defineCollection({
   name: 'events',
@@ -95,6 +95,23 @@ describe('csv', () => {
       ['x; "y"', 'two\nlines'],
       ['ü', 'ö'],
     ])
+  })
+
+  it('reads the records that ended in a part and keeps the rest for the next', () => {
+    const first = csvRecords('a;b\n"x; ""y', {})
+    expect(first).toEqual({
+      records: [['a', 'b']],
+      rest: '"x; ""y',
+      delimiter: ';',
+    })
+    expect(csvRecords('"open\n', {})).toEqual({
+      records: [],
+      rest: '"open\n',
+      delimiter: undefined,
+    })
+    expect(
+      csvRecords(`${first.rest}""";two`, { delimiter: ';', last: true }),
+    ).toEqual({ records: [['x; "y"', 'two']], rest: '', delimiter: ';' })
   })
 
   it('validates rows into items by field', async () => {

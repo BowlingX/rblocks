@@ -5,6 +5,7 @@ import type { CustomControlMeta } from '#schema/types.js'
 
 import { classifyField } from '#cms/index-spec/classify.js'
 import { REFERENCE_CONTROLS } from '#fields/reference-controls.js'
+import { referenceTarget } from '#fields/reference/targets.js'
 import { getFieldMeta } from '#schema/field-meta.js'
 import { collectFieldPaths } from '#schema/field-paths.js'
 import { getFieldTitle } from '#schema/unwrap.js'
@@ -32,19 +33,28 @@ export interface CollectionField {
   indexed: boolean
   /** Indexed and single-valued, so the backend sorts by it. */
   sortable: boolean
+  /** A list of assets, links or items. */
+  multiple: boolean
+  /** The collection an item field references. */
+  collection?: string
 }
 
 function columnKind(
   value: string,
   list: boolean,
   meta: ColumnMeta | undefined,
-): CollectionFieldKind | null {
+): Pick<CollectionField, 'kind' | 'multiple'> | null {
   const reference = meta?.control && REFERENCE_CONTROLS.get(meta.control.name)
-  if (reference) return reference.kind
+  if (reference) return reference
   if (!isScalarKind(value) || list || HIDDEN_WIDGETS.has(meta?.widget)) {
     return null
   }
-  return value
+  return { kind: value, multiple: false }
+}
+
+function targetName(schema: z.ZodType) {
+  const target = referenceTarget(schema)
+  return typeof target === 'object' ? target.name : target
 }
 
 /** The top-level fields of an object schema a list can show as columns: single values, assets and references. */
@@ -54,16 +64,19 @@ export function schemaFields(schema: z.ZodObject) {
       const [key] = visit.path
       if (key === undefined || visit.path.length > 1) return []
       const meta = getFieldMeta(visit.schema) as ColumnMeta | undefined
-      const kind = columnKind(value, segments.includes('*'), meta)
-      if (!kind) return []
+      const column = columnKind(value, segments.includes('*'), meta)
+      if (!column) return []
+      const { kind } = column
+      const collection = kind === 'item' ? targetName(visit.schema) : undefined
       return [
         {
           key,
           label: getFieldTitle(visit.schema) ?? key,
-          kind,
+          ...column,
           indexed: Boolean(markers.index),
           sortable:
             Boolean(markers.index) && isScalarKind(kind) && kind !== 'boolean',
+          ...(collection !== undefined && { collection }),
         },
       ]
     },

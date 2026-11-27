@@ -15,6 +15,7 @@ const fieldOf = (kind: CollectionField['kind']): CollectionField => ({
   key: 'value',
   label: 'Value',
   kind,
+  multiple: false,
   indexed: false,
   sortable: false,
 })
