@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, Suspense, use, useState } from 'react'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -11,9 +11,14 @@ import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { IN_MEMORY_SESSION, NO_HISTORY } from '#surfaces/session-status.js'
 
-import { Configured, useBridge } from './bridge-context.js'
+import {
+  Configured,
+  useBridge,
+  useBridgeConfiguration,
+} from './bridge-context.js'
 import { type Hello } from './bridge-runtime.js'
 import { BridgeSession } from './bridge-session.js'
+import { useBridgeHandlers } from './use-bridge-hooks.js'
 
 function ConfigurationProbe() {
   const { configure } = useBridge()
@@ -97,6 +102,59 @@ export const HandshakeInStrictMode = meta.story({
   decorators: [inStrictMode],
   render: renderHandshake,
   play: ({ canvasElement }) => playHandshake(canvasElement),
+})
+
+const DESCRIBED_SITE = {
+  revision: null,
+  locale: 'en',
+  collections: [],
+  assetMetadata: false,
+  preview: false,
+}
+
+const SITE_HANDLERS = { 'site.describe': () => DESCRIBED_SITE }
+
+let loading = Promise.withResolvers<void>()
+
+function LoadsLater({ children }: { children: ReactNode }) {
+  use(loading.promise)
+  return children
+}
+
+function SiteHandlers() {
+  useBridgeHandlers(SITE_HANDLERS)
+  return null
+}
+
+function ConfiguredMark() {
+  return useBridgeConfiguration() && <output>configured</output>
+}
+
+/** Holds what native asks right after `hello` while the configured page still loads behind a Suspense boundary, and answers it through the handlers that mount with that page. */
+export const HoldsRequestsWhileThePageLoads = meta.story({
+  beforeEach: () => {
+    peer = createNativePeer()
+    loading = Promise.withResolvers<void>()
+  },
+  render: () => (
+    <BridgeSession transport={peer.transport} surface="site">
+      <ConfiguredMark />
+      <Suspense fallback={null}>
+        <LoadsLater>
+          <Configured>
+            <SiteHandlers />
+          </Configured>
+        </LoadsLater>
+      </Suspense>
+    </BridgeSession>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('configured')
+    const described = peer.client.request('site.describe', {})
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    loading.resolve()
+    await expect(described).resolves.toEqual(DESCRIBED_SITE)
+  },
 })
 
 function SurfaceSwitch() {
