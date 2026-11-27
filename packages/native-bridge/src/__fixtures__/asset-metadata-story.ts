@@ -6,7 +6,7 @@ import type { NativePeer } from './native-peer.js'
 /** The site's own asset metadata of the stories: a credit that must not be empty. */
 export const ASSET_METADATA = z.object({ credit: z.string().min(1) })
 
-/** Describes and validates `ASSET_METADATA` as native does, then expects the form to go stale and be described in German once native switched the language. */
+/** Describes and validates `ASSET_METADATA` as native does, then expects the site to say it changed and describe the form in German once native switched the language. */
 export async function expectAssetMetadataAnswers(peer: NativePeer) {
   expect(
     await peer.client.request('assets.describeMetadata', {}),
@@ -26,7 +26,11 @@ export async function expectAssetMetadataAnswers(peer: NativePeer) {
     ...peer.configuration,
     locale: 'de-DE',
   })
-  await waitFor(() => expect(peer.all('inspector.invalidated')).toEqual([{}]))
+  await waitFor(() =>
+    expect(peer.all('site.changed')).toEqual([
+      { revision: 'v1:story', locale: 'de' },
+    ]),
+  )
   expect(
     await peer.client.request('assets.describeMetadata', {}),
   ).toMatchObject({ locale: 'de' })

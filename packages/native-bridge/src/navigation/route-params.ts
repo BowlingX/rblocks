@@ -80,6 +80,13 @@ export function routeSearch(search: string, route: NativeRoute): string {
   return `?${params.toString()}`
 }
 
+/** The surface a native page shows: the site page for `?surface=site`, else the surface of the route it names. */
+export function pageSurface(search: string): Hello['surface'] {
+  return new URLSearchParams(search).get('surface') === 'site'
+    ? 'site'
+    : routeSurface(readRouteParams(search))
+}
+
 /** The surface that shows `route`: the full screen richtext editor for a field, else the canvas. */
 export function routeSurface({
   richtext,

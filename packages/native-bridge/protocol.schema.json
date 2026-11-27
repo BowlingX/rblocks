@@ -1347,7 +1347,8 @@
         },
         "surface": {
           "type": "string",
-          "enum": ["canvas", "richtext"]
+          "enum": ["canvas", "richtext", "site"],
+          "description": "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages."
         },
         "presets": {
           "type": "array",
@@ -3143,7 +3144,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session."
+              "description": "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session. A target without a page in that state is rejected, with the site's reason."
             },
             {
               "type": "object",
@@ -6209,16 +6210,8 @@
       "type": "object",
       "properties": {
         "href": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Null when the target has no page in that state."
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": ["href"],

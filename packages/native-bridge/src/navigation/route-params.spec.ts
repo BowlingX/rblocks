@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest'
 
-import { readRouteParams, routeSearch, routeSurface } from './route-params.js'
+import {
+  pageSurface,
+  readRouteParams,
+  routeSearch,
+  routeSurface,
+} from './route-params.js'
 
 it('reads the node, kind and variant to open', () => {
   expect(readRouteParams('?node=n1&kind=symbol&variant=v1')).toEqual({
@@ -93,4 +98,12 @@ it('shows a field on the richtext surface and anything else on the canvas', () =
     routeSurface({ richtext: { nodeId: 'hero', fieldPath: 'body' } }),
   ).toBe('richtext')
   expect(routeSurface({ richtext: null })).toBe('canvas')
+})
+
+it('opens the site page for surface=site and the route surface otherwise', () => {
+  expect(pageSurface('?surface=site')).toBe('site')
+  expect(pageSurface('?surface=richtext&target=hero&field=body')).toBe(
+    'richtext',
+  )
+  expect(pageSurface('?node=n1')).toBe('canvas')
 })

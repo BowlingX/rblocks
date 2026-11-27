@@ -46,7 +46,10 @@ export const handshakePageMessages = defineMessages({
     'Opens the session once the page is ready; native answers with its configuration.',
     z.strictObject({
       ...peerShape,
-      surface: z.enum(['canvas', 'richtext']),
+      surface: described(
+        z.enum(['canvas', 'richtext', 'site']),
+        'The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages.',
+      ),
       presets: z.array(viewportPresetSchema),
       locales: described(
         z.array(languageTagSchema).min(1),

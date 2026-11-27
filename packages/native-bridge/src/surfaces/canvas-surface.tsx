@@ -3,7 +3,6 @@
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
-import type * as z from 'zod'
 
 import {
   type ComponentRegistry,
@@ -20,7 +19,7 @@ import type { Point } from '#protocol'
 import { Configured } from '#bridge'
 import { NativeCanvas } from '#canvas'
 import { useCommandHandlers } from '#commands'
-import { AssetMetadataBridge, InspectorBridge } from '#inspector'
+import { InspectorBridge } from '#inspector'
 import { useOverlayReporter } from '#measure'
 import {
   createEditorApis,
@@ -59,8 +58,6 @@ export interface CanvasSurfaceProps {
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   /** Runs the lookups of the inspector's lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
-  /** The site's own asset metadata, which the page describes and validates for native's asset library. */
-  assetMetadataSchema?: z.ZodType | undefined
   /** The document part of `document.status`; a document opened without a session by default. */
   session?: SessionStatus
 }
@@ -129,7 +126,6 @@ export function CanvasSurface({
   registry,
   externalDataStore,
   lookups,
-  assetMetadataSchema,
   session = IN_MEMORY_SESSION,
 }: CanvasSurfaceProps) {
   const [selection] = useState(createSelectionStore)
@@ -155,7 +151,6 @@ export function CanvasSurface({
         <RichtextContext value={richtext}>
           <EditorApisContext value={apis}>
             <Configured>
-              <AssetMetadataBridge assetMetadataSchema={assetMetadataSchema} />
               <EditingCanvas
                 doc={doc}
                 content={content}
