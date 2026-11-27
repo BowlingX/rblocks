@@ -990,6 +990,11 @@
             "scopes"
           ],
           "additionalProperties": false
+        },
+        "schemaRevision": {
+          "description": "The site's revision as site.describe reports it; a native page of an older revision reloads. Read without the HTTP cache.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [

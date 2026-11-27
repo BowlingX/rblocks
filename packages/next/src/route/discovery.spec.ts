@@ -106,6 +106,11 @@ it('points the app at the public backend and the native client the backend regis
   })
 })
 
+it("names the site's revision, outside the cached document", async () => {
+  const document = await (await discover()).json()
+  expect(document.schemaRevision).toMatch(/^v1:[0-9a-f]{64}$/u)
+})
+
 it('caches the native client for five minutes', async () => {
   await discover()
   expect(cacheLife).toHaveBeenCalledExactlyOnceWith('native-client')

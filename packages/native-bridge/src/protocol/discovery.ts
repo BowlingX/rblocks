@@ -52,6 +52,10 @@ export const discoveryDocumentSchema = named(
       ),
       scopes: z.array(z.string().min(1)),
     }),
+    schemaRevision: described(
+      z.string().min(1).optional(),
+      "The site's revision as site.describe reports it; a native page of an older revision reloads. Read without the HTTP cache.",
+    ),
   }),
   'What a site serves at /.well-known/rblocks, read by the native app before it signs in.',
 )
