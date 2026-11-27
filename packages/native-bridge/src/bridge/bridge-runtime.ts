@@ -15,6 +15,7 @@ import {
   createBridgeClient,
   createDispatcher,
   createFrameScheduler,
+  type EnvelopeHandler,
   type FrameScheduler,
   type FrameSchedulerOptions,
   type MessageHandlers,
@@ -41,6 +42,8 @@ export interface BridgeRuntime {
   flush(): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
+  /** Says the page mounted what handles native's messages; until then a message of a type no handler takes waits. */
+  mounted(): void
   open(onConfigure: (configure: Configure) => void): () => void
 }
 
@@ -61,6 +64,21 @@ function handlerTable() {
     }
   }
   return { handlers: table as Handlers, add }
+}
+
+/** Holds a message of a type no handler takes until `mounted`, as native asks once `hello` is answered and the page's handlers mount a render later. */
+function heldUntilMounted(
+  dispatch: EnvelopeHandler,
+  handlers: Handlers,
+  mounted: Promise<void>,
+): EnvelopeHandler {
+  return async (envelope) => {
+    const type = (envelope as { type?: unknown } | null)?.type
+    if (typeof type === 'string' && !Object.hasOwn(handlers, type)) {
+      await mounted
+    }
+    return dispatch(envelope)
+  }
 }
 
 interface Greeting {
@@ -99,6 +117,12 @@ export function createBridgeRuntime(
   { onError, ...frames }: BridgeRuntimeOptions,
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
+  const { promise: mounted, resolve: mount } = Promise.withResolvers<void>()
+  const dispatch = heldUntilMounted(
+    createDispatcher(nativeMessages, handlers),
+    handlers,
+    mounted,
+  )
   const client = createBridgeClient(pageMessages, transport)
   let configured: ((configure: Configure) => void) | null = null
   const configure = (value: Configure) => configured?.(value)
@@ -135,9 +159,10 @@ export function createBridgeRuntime(
       }
     },
     handle: add,
+    mounted: mount,
     open(onConfigure) {
       configured = onConfigure
-      const stop = transport.listen(createDispatcher(nativeMessages, handlers))
+      const stop = transport.listen(dispatch)
       greeting.say()
       return () => {
         stop()

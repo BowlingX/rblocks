@@ -55,9 +55,11 @@ function connected(answerHello: () => Configure = () => configuration) {
   return { channel, runtime, events, frames, onError, hellos }
 }
 
+/** Opens `runtime` as a page that mounts its handlers once configured. */
 async function opened(runtime: BridgeRuntime, onConfigure = vi.fn()) {
   const stop = runtime.open(onConfigure)
   await vi.waitFor(() => expect(onConfigure).toHaveBeenCalled())
+  runtime.mounted()
   return stop
 }
 
@@ -104,6 +106,22 @@ it('takes later configurations and answers native through the registered handler
   expect(
     await channel.native.post(message('history.undo', {}, 'u2')),
   ).toMatchObject({ kind: 'error', error: { code: 'unsupported' } })
+})
+
+it('holds a message of a type no handler takes until the page mounted its handlers', async () => {
+  const { channel, runtime } = connected()
+  const onConfigure = vi.fn()
+  runtime.open(onConfigure)
+  await vi.waitFor(() => expect(onConfigure).toHaveBeenCalled())
+  const undo = channel.native.post(message('history.undo', {}, 'u1'))
+  const redo = channel.native.post(message('history.redo', {}, 'r1'))
+  runtime.handle({ 'history.undo': () => ({ ran: true }) })
+  runtime.mounted()
+  expect(await undo).toMatchObject({ kind: 'reply', result: { ran: true } })
+  expect(await redo).toMatchObject({
+    kind: 'error',
+    error: { code: 'unsupported' },
+  })
 })
 
 it('keeps a newer handler of a type when an older registration ends', async () => {
