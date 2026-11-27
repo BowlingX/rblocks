@@ -18,6 +18,8 @@ export interface CsvExportOptions {
   delimiter?: CsvDelimiter
   /** Defaults to `json`, which imports back unchanged. */
   richtext?: 'json' | 'text'
+  /** Whether the text starts with the header line; defaults to true. Leave it out of the parts after a file's first. */
+  header?: boolean
 }
 
 type Write = (value: unknown) => string
@@ -107,12 +109,14 @@ export function exportCsv<C extends CollectionSchema>(
 async function* csvLines<C extends CollectionSchema>(
   collection: C,
   items: AsyncIterable<CollectionItem<C>>,
-  { delimiter = ',', richtext = 'json' }: CsvExportOptions,
+  { delimiter = ',', richtext = 'json', header = true }: CsvExportOptions,
 ) {
   const columns = leafColumns(collection.fields, [], richtext)
   const line = (cells: string[]) =>
     `${cells.map((cell) => quoteCell(escapeFormula(cell), delimiter)).join(delimiter)}\r\n`
-  yield line([...SYSTEM_COLUMNS, ...columns.map((column) => column.key)])
+  if (header) {
+    yield line([...SYSTEM_COLUMNS, ...columns.map((column) => column.key)])
+  }
   for await (const item of items) {
     const data = item.data as Record<string, unknown>
     yield line([

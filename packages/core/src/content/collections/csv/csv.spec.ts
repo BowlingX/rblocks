@@ -273,6 +273,24 @@ describe('csv', () => {
     expect(back).toEqual({ row: 1, item: item.data })
   })
 
+  it('exports a later part of a file without the header', async () => {
+    const item = itemOf<typeof events>({
+      title: 'Later',
+      online: true,
+      tags: [],
+      seo: { slug: 'later' },
+      body: { type: 'doc', content: [{ type: 'paragraph' }] },
+      cover: null,
+      host: null,
+    })
+    const whole = (await collect(exportCsv(events, chunks(item)))).join('')
+    const part = (
+      await collect(exportCsv(events, chunks(item), { header: false }))
+    ).join('')
+
+    expect(part).toBe(whole.slice(whole.indexOf('\r\n') + 2))
+  })
+
   it('exports formula-like text so a spreadsheet keeps it as text, and imports it back unchanged', async () => {
     const titles = ['=HYPERLINK("x")', '@user', "'=quoted", '-5']
     const items = titles.map((title) =>
