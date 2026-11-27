@@ -1,14 +1,15 @@
 {
   "kind": "reply",
-  "type": "inspector.lookup",
-  "id": "req-26",
+  "type": "lookup.resolve",
+  "id": "req-27",
   "result": {
     "options": [
       {
         "value": "help",
         "label": "Help",
         "description": "Support articles",
-        "selectable": true
+        "selectable": true,
+        "parent": "support"
       }
     ]
   }

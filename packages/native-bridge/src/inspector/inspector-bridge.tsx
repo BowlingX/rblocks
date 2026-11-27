@@ -12,14 +12,8 @@ import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { JsonValue, NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
-import {
-  useBridge,
-  useBridgeHandlers,
-  useEditHandlers,
-  useFrameChannel,
-} from '#bridge'
+import { useBridgeHandlers, useEditHandlers, useFrameChannel } from '#bridge'
 
-import { createColorWatch } from './colors.js'
 import {
   describedExternal,
   externalSchema,
@@ -28,7 +22,7 @@ import {
   refreshExternal,
 } from './external-fields.js'
 import { useFormLanguage, useStaleForms } from './form-language.js'
-import { createLookups } from './lookups.js'
+import { useLookupAndColorHandlers } from './lookup-and-color-handlers.js'
 import { describeNode, nodeValueReader, validateNode } from './node-form.js'
 import { createNodeWriter, type NodeWriter } from './node-writer.js'
 import { onSettledEdits, withPreviewsOf } from './richtext-preview.js'
@@ -181,11 +175,9 @@ function useWatch(writer: NodeWriter) {
 /**
  * Answers native's inspector messages: describes a node's form in the page's
  * language, streams the props and the external fields of the watched node,
- * validates and writes edited props, runs lookups, loads external fields
- * again and resolves color values such as `var(--brand)`. Says
- * `inspector.invalidated` when the language changes after it described a form,
- * which is stale then, and `inspector.colorsChanged` when colors it resolved
- * draw differently.
+ * validates and writes edited props and loads external fields again; lookups
+ * and colors as {@link useLookupAndColorHandlers}. Says `inspector.invalidated`
+ * when the language changes after it described a form, which is stale then.
  */
 export function InspectorBridge({
   doc,
@@ -196,18 +188,7 @@ export function InspectorBridge({
   const writer = useMemo(() => createNodeWriter(doc), [doc])
   const { watch, watchNode, described } = useWatch(writer)
   const describing = useStaleForms(language.locale)
-  const lookup = useMemo(
-    () => createLookups(lookups, doc.registry),
-    [lookups, doc.registry],
-  )
-  const { runtime } = useBridge()
-  const colors = useMemo(
-    () =>
-      createColorWatch((changes) =>
-        runtime.emit('inspector.colorsChanged', changes),
-      ),
-    [runtime],
-  )
+  useLookupAndColorHandlers(lookups)
   const handlers = useMemo<Handlers>(
     () => ({
       'inspector.describe': async ({ nodeId }) => {
@@ -221,27 +202,12 @@ export function InspectorBridge({
       'inspector.validate': ({ nodeId, value }) => ({
         issues: validateNode(doc, nodeId, value),
       }),
-      'inspector.lookup': (request) => lookup.search(request),
-      'inspector.resolveLookup': (request) => lookup.resolve(request),
-      'inspector.resolveColors': ({ values }) => ({
-        colors: colors.resolve(values),
-      }),
       'inspector.refreshExternal': ({ nodeId, path }) =>
         refreshExternal(doc, externalDataStore, nodeId, path),
     }),
-    [
-      doc,
-      language,
-      lookup,
-      colors,
-      describing,
-      described,
-      watchNode,
-      externalDataStore,
-    ],
+    [doc, language, describing, described, watchNode, externalDataStore],
   )
   useBridgeHandlers(handlers)
-  useEffect(() => colors.watch(), [colors])
   const edits = useMemo<Handlers>(
     () => ({
       'inspector.update': (update) => writer.update(update),

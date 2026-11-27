@@ -1,9 +1,10 @@
 {
   "kind": "request",
-  "type": "inspector.lookup",
+  "type": "lookup.search",
   "id": "req-26",
   "payload": {
     "lookup": "categories",
+    "mode": "tree",
     "query": "he",
     "limit": 20
   }

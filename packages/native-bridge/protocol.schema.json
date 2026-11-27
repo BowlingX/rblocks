@@ -375,6 +375,33 @@
       "pattern": "^#[0-9a-f]{6}$",
       "description": "A six digit hex color such as #1e88e5."
     },
+    "ColorsResolvePayload": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["values"],
+      "additionalProperties": false
+    },
+    "ColorsResolveReply": {
+      "type": "object",
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "type": ["string", "null"]
+          },
+          "description": "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color."
+        }
+      },
+      "required": ["colors"],
+      "additionalProperties": false
+    },
     "Configure": {
       "type": "object",
       "properties": {
@@ -1086,27 +1113,6 @@
       "required": ["type", "title", "jsonSchema", "uiSchema", "value"],
       "additionalProperties": false
     },
-    "InspectorLookupPayload": {
-      "type": "object",
-      "properties": {
-        "lookup": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The name the lookup resolver is registered under."
-        },
-        "query": {
-          "type": "string"
-        },
-        "limit": {
-          "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 50,
-          "description": "The most options native shows; list and tree lookups answer with all matches."
-        }
-      },
-      "required": ["lookup", "query", "limit"],
-      "additionalProperties": false
-    },
     "InspectorRefreshExternalPayload": {
       "type": "object",
       "properties": {
@@ -1126,51 +1132,6 @@
         }
       },
       "required": ["nodeId", "path"],
-      "additionalProperties": false
-    },
-    "InspectorResolveColorsPayload": {
-      "type": "object",
-      "properties": {
-        "values": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": ["values"],
-      "additionalProperties": false
-    },
-    "InspectorResolveColorsReply": {
-      "type": "object",
-      "properties": {
-        "colors": {
-          "type": "array",
-          "items": {
-            "type": ["string", "null"]
-          },
-          "description": "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color."
-        }
-      },
-      "required": ["colors"],
-      "additionalProperties": false
-    },
-    "InspectorResolveLookupPayload": {
-      "type": "object",
-      "properties": {
-        "lookup": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The name the lookup resolver is registered under."
-        },
-        "values": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/JsonValue"
-          }
-        }
-      },
-      "required": ["lookup", "values"],
       "additionalProperties": false
     },
     "InspectorUpdatePayload": {
@@ -1558,6 +1519,11 @@
       ],
       "description": "A link mark: to a document, an external URL or an asset."
     },
+    "LookupMode": {
+      "type": "string",
+      "enum": ["search", "list", "tree"],
+      "description": "How the lookup's options load, as the field using it says: searched on the server, or listed once as a list or a tree and filtered on the page."
+    },
     "LookupOption": {
       "type": "object",
       "properties": {
@@ -1597,6 +1563,51 @@
         }
       },
       "required": ["options"],
+      "additionalProperties": false
+    },
+    "LookupResolvePayload": {
+      "type": "object",
+      "properties": {
+        "lookup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the lookup resolver is registered under."
+        },
+        "mode": {
+          "$ref": "#/$defs/LookupMode"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      },
+      "required": ["lookup", "mode", "values"],
+      "additionalProperties": false
+    },
+    "LookupSearchPayload": {
+      "type": "object",
+      "properties": {
+        "lookup": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The name the lookup resolver is registered under."
+        },
+        "mode": {
+          "$ref": "#/$defs/LookupMode"
+        },
+        "query": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 50,
+          "description": "The most options native shows; list and tree lookups answer with all matches."
+        }
+      },
+      "required": ["lookup", "mode", "query", "limit"],
       "additionalProperties": false
     },
     "NativeEnvelope": {
@@ -2430,15 +2441,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.lookup"
+                  "const": "lookup.search"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorLookupPayload"
+                  "$ref": "#/$defs/LookupSearchPayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Searches the options of a lookup."
+              "description": "Searches the options of a lookup, on a canvas or site page."
             },
             {
               "type": "object",
@@ -2453,10 +2464,10 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.resolveLookup"
+                  "const": "lookup.resolve"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorResolveLookupPayload"
+                  "$ref": "#/$defs/LookupResolvePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
@@ -2476,15 +2487,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.resolveColors"
+                  "const": "colors.resolve"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorResolveColorsPayload"
+                  "$ref": "#/$defs/ColorsResolvePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The colors stored color values draw as on the page, such as var(--brand), for native to show them; the page reports later changes as inspector.colorsChanged."
+              "description": "The colors stored color values draw as on the page, such as var(--brand), for native to show them; the page reports later changes as colors.changed."
             },
             {
               "type": "object",
@@ -3640,7 +3651,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.colorsChanged"
+                  "const": "colors.changed"
                 },
                 "payload": {
                   "$ref": "#/$defs/ResolvedColors"
@@ -3648,7 +3659,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Colors inspector.resolveColors answered that draw differently now, e.g. after the color scheme or a stylesheet changed."
+              "description": "Colors colors.resolve answered that draw differently now, e.g. after the color scheme or a stylesheet changed."
             },
             {
               "type": "object",
@@ -4361,7 +4372,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.lookup"
+                  "const": "lookup.search"
                 },
                 "id": {
                   "type": "string",
@@ -4383,7 +4394,7 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.resolveLookup"
+                  "const": "lookup.resolve"
                 },
                 "id": {
                   "type": "string",
@@ -4405,14 +4416,14 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "inspector.resolveColors"
+                  "const": "colors.resolve"
                 },
                 "id": {
                   "type": "string",
                   "minLength": 1
                 },
                 "result": {
-                  "$ref": "#/$defs/InspectorResolveColorsReply"
+                  "$ref": "#/$defs/ColorsResolveReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],

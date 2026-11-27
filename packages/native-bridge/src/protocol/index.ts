@@ -51,10 +51,12 @@ export {
   type FormIssue,
   formIssueSchema,
   type InspectorForm,
+} from './inspector.js'
+export {
   LOOKUP_LIMIT_MAX,
   type LookupOption,
   lookupOptionSchema,
-} from './inspector.js'
+} from './lookups.js'
 export {
   message,
   type Messages,

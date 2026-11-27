@@ -275,7 +275,7 @@ const EVENTS: Events = {
     items: [{ path: ['related', 0], id: 'item-1' }],
   },
   'inspector.invalidated': {},
-  'inspector.colorsChanged': {
+  'colors.changed': {
     values: ['var(--brand)'],
     colors: ['rgb(129, 140, 248)'],
   },
@@ -465,12 +465,12 @@ const EXCHANGES: Exchanges = {
       pending: true,
     },
   ],
-  'inspector.lookup': [
-    { lookup: 'categories', query: 'he', limit: 20 },
+  'lookup.search': [
+    { lookup: 'categories', mode: 'tree', query: 'he', limit: 20 },
     { options: [helpOption] },
   ],
-  'inspector.resolveLookup': [
-    { lookup: 'categories', values: ['help'] },
+  'lookup.resolve': [
+    { lookup: 'categories', mode: 'tree', values: ['help'] },
     { options: [{ ...helpOption, parent: 'support' }] },
   ],
   'richtext.activate': [
@@ -536,7 +536,7 @@ const EXCHANGES: Exchanges = {
     { nodeId: 'hero', path: ['related', 0, 'product'] },
     {},
   ],
-  'inspector.resolveColors': [
+  'colors.resolve': [
     { values: ['var(--brand)', 'oklch(70% 0.1 200)', 'currentColor'] },
     { colors: ['rgb(79, 70, 229)', 'rgb(64, 177, 183)', null] },
   ],

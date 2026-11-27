@@ -13,9 +13,6 @@ import {
 } from './primitives.js'
 import { described, named } from './registry.js'
 
-/** The most options a search lookup answers with. */
-export const LOOKUP_LIMIT_MAX = 50
-
 export const formIssueSchema = named(
   'FormIssue',
   z.strictObject({
@@ -31,24 +28,6 @@ export const formIssueSchema = named(
         })
         .optional(),
       'The union option the issue belongs to, when the value failed every option.',
-    ),
-  }),
-)
-
-export const lookupOptionSchema = named(
-  'LookupOption',
-  z.strictObject({
-    value: jsonValueSchema,
-    label: z.string(),
-    description: z.string().optional(),
-    image: described(z.string().optional(), 'Thumbnail URL.'),
-    parent: described(
-      jsonValueSchema.optional(),
-      "Tree lookups: the parent option's value; absent for roots.",
-    ),
-    selectable: described(
-      z.boolean().optional(),
-      'False for options that only group others.',
     ),
   }),
 )
@@ -104,23 +83,6 @@ const updateSeqSchema = named(
   'Orders inspector.update requests; the page reports the last one it took in inspector.value.',
 )
 
-const colorValuesSchema = z.array(z.string())
-
-const colorsSchema = described(
-  z.array(z.string().nullable()),
-  "Each value's color as rgb() or rgba(), in order; null where it depends on the element it is used on (currentColor, inherit, an undefined variable) or is no color.",
-)
-
-const resolvedColorsSchema = named(
-  'ResolvedColors',
-  z.strictObject({ values: colorValuesSchema, colors: colorsSchema }),
-)
-
-const lookupOptionsSchema = named(
-  'LookupOptions',
-  z.strictObject({ options: z.array(lookupOptionSchema) }),
-)
-
 const externalFieldSchema = named(
   'ExternalField',
   z.strictObject({
@@ -164,11 +126,6 @@ const externalReportSchema = named(
   }),
 )
 
-const lookupNameSchema = described(
-  z.string().min(1),
-  'The name the lookup resolver is registered under.',
-)
-
 export const inspectorPageMessages = defineMessages({
   'inspector.value': event(
     'The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
@@ -190,10 +147,6 @@ export const inspectorPageMessages = defineMessages({
   'inspector.invalidated': event(
     'Every form described so far is stale, e.g. after the locale changed; describe again what is shown.',
     emptySchema,
-  ),
-  'inspector.colorsChanged': event(
-    'Colors inspector.resolveColors answered that draw differently now, e.g. after the color scheme or a stylesheet changed.',
-    resolvedColorsSchema,
   ),
 })
 
@@ -238,35 +191,9 @@ export const inspectorNativeMessages = defineMessages({
     z.strictObject({ nodeId: idSchema, path: pathSchema.nullable() }),
     emptySchema,
   ),
-  'inspector.lookup': request(
-    'Searches the options of a lookup.',
-    z.strictObject({
-      lookup: lookupNameSchema,
-      query: z.string(),
-      limit: described(
-        z.number().int().positive().max(LOOKUP_LIMIT_MAX),
-        'The most options native shows; list and tree lookups answer with all matches.',
-      ),
-    }),
-    lookupOptionsSchema,
-  ),
-  'inspector.resolveLookup': request(
-    'The options of stored lookup values, to label them.',
-    z.strictObject({
-      lookup: lookupNameSchema,
-      values: z.array(jsonValueSchema),
-    }),
-    lookupOptionsSchema,
-  ),
-  'inspector.resolveColors': request(
-    'The colors stored color values draw as on the page, such as var(--brand), for native to show them; the page reports later changes as inspector.colorsChanged.',
-    z.strictObject({ values: colorValuesSchema }),
-    z.strictObject({ colors: colorsSchema }),
-  ),
 })
 
 export type FormIssue = z.infer<typeof formIssueSchema>
-export type LookupOption = z.infer<typeof lookupOptionSchema>
 export type InspectorForm = z.infer<typeof formSchema>
 export type ExternalField = z.infer<typeof externalFieldSchema>
 export type ExternalItem = z.infer<typeof externalItemSchema>

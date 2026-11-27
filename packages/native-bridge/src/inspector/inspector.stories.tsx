@@ -190,15 +190,17 @@ export const Inspect = meta.story({
     expect(peer.all('inspector.value')).toHaveLength(streamed)
 
     expect(
-      await peer.client.request('inspector.lookup', {
+      await peer.client.request('lookup.search', {
         lookup: 'hotels',
+        mode: 'search',
         query: 'Ritz',
         limit: 10,
       }),
     ).toEqual({ options: [{ value: 'h1', label: 'Hotel Ritz' }] })
     expect(
-      await peer.client.request('inspector.resolveLookup', {
+      await peer.client.request('lookup.resolve', {
         lookup: 'hotels',
+        mode: 'search',
         values: ['h2'],
       }),
     ).toEqual({ options: [{ value: 'h2', label: 'Hotel h2' }] })
@@ -213,7 +215,7 @@ async function expectThemeColors(peer: NativePeer) {
   root.setProperty('--veil', 'rgb(0 0 0 / 25%)')
   try {
     expect(
-      await peer.client.request('inspector.resolveColors', {
+      await peer.client.request('colors.resolve', {
         values: [
           'var(--brand)',
           'var(--veil)',
@@ -242,7 +244,7 @@ async function expectThemeColors(peer: NativePeer) {
     expect(document.querySelector('rblocks-color-probe')).toBeNull()
     root.setProperty('--brand', '#818cf8')
     await waitFor(() =>
-      expect(peer.last('inspector.colorsChanged')).toEqual({
+      expect(peer.last('colors.changed')).toEqual({
         values: ['var(--brand)'],
         colors: ['rgb(129, 140, 248)'],
       }),
@@ -325,8 +327,9 @@ export const LanguageAndEditing = meta.story({
       }),
     ).rejects.toMatchObject({ code: 'read_only' })
     await expect(
-      peer.client.request('inspector.lookup', {
+      peer.client.request('lookup.search', {
         lookup: 'hotels',
+        mode: 'search',
         query: '',
         limit: 10,
       }),
