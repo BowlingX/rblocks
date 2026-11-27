@@ -85,3 +85,18 @@ export function schemaFields(schema: z.ZodObject) {
 
 export const collectionFields = (collection: CollectionSchema) =>
   schemaFields(collection.fields)
+
+/** The fields a collection's grid shows beside its title: the first asset field leads, a tree nests by its parent. */
+export function gridFields(
+  collection: { titleField: string; parentField?: string },
+  fields: readonly CollectionField[],
+  tree: boolean,
+) {
+  const shown = fields.filter(
+    (field) =>
+      field.key !== collection.titleField &&
+      !(tree && field.key === collection.parentField),
+  )
+  const image = shown.find((field) => field.kind === 'asset')
+  return { image, rest: shown.filter((field) => field !== image) }
+}

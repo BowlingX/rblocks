@@ -41,6 +41,7 @@ import {
 } from './collection-cell-values.js'
 import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
+import { gridFields } from './collection-fields.js'
 import { messages } from './collection-grid.lang.js'
 import {
   COLLECTION_ASSET_ROW_SIZE,
@@ -197,7 +198,9 @@ function buildColumns(
   intl: IntlShape,
   { collection, fields, actions, tree }: ColumnOptions,
 ) {
+  const { image, rest } = gridFields(collection, fields, tree)
   return createDataGridColumns<CollectionRow>([
+    ...(image ? [fieldColumn(intl, image)] : []),
     titleColumn(collection, fields, tree),
     ...(collection.publishable
       ? [
@@ -210,13 +213,7 @@ function buildColumns(
           },
         ]
       : []),
-    ...fields
-      .filter(
-        (field) =>
-          field.key !== collection.titleField &&
-          !(tree && field.key === collection.parentField),
-      )
-      .map((field) => fieldColumn(intl, field)),
+    ...rest.map((field) => fieldColumn(intl, field)),
     createDateColumn<CollectionRow>({
       id: '$updatedAt',
       header: intl.formatMessage(messages.colUpdated),

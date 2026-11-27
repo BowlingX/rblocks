@@ -6,7 +6,7 @@ import { reference } from '#fields/reference/reference.js'
 import { defineCollection } from '#schema/collection.js'
 import { field } from '#schema/fields/index.js'
 
-import { collectionFields } from './collection-fields.js'
+import { collectionFields, gridFields } from './collection-fields.js'
 
 const people = defineCollection({
   name: 'people',
@@ -72,4 +72,25 @@ it('lists the single values, assets and references a list shows, with the collec
       collection: 'people',
     },
   ])
+})
+
+it('leads a grid with its first asset field, without the title or the parent a tree nests by', () => {
+  const fields = collectionFields(events)
+  const flat = gridFields(events, fields, false)
+  expect(flat.image?.key).toBe('cover')
+  expect(flat.rest.map((field) => field.key)).toEqual([
+    'online',
+    'host',
+    'guests',
+  ])
+  const tree = gridFields(
+    { titleField: 'title', parentField: 'host' },
+    fields,
+    true,
+  )
+  expect(tree.rest.map((field) => field.key)).toEqual(['online', 'guests'])
+  expect(gridFields(people, collectionFields(people), false)).toEqual({
+    image: undefined,
+    rest: [],
+  })
 })
