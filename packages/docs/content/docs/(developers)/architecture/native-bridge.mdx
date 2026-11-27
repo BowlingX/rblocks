@@ -13,8 +13,9 @@ description: The protocol between the native editor and the page it shows, and w
 | `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler |
 | `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                   |
 | `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                       |
-| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document                                                 |
+| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site surface without one               |
 | `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, the form `inspector.describe` answers for a component type, without a document or session       |
+| `@rblocks/native-bridge/site`                                      | What the site page answers, without a page or session: `describeSite()`, the item form helpers and the CSV parts           |
 | `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                           |
 | `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One golden envelope per message, for the native side's contract tests                                                      |
 
@@ -54,6 +55,7 @@ The query of `/rblocks/native` selects what the page shows first:
 | `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                                                           |
 | `variant=<variantId>`                                | The variant to open; the default variant without it                                                                                     |
 | `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                                                        |
+| `surface=site`                                       | The site page: no document and no collaboration connection; see [Site page](#site-page)                                                 |
 | `group=<id>`                                         | Names the pages of one native editor, which then count each other as their own client: none shows the others' carets, edits or presence |
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
@@ -80,6 +82,19 @@ Native draws the canvas backdrop under a transparent web view and moves it with 
 - `lookup.search` searches a lookup's options, at most 50 at a time, and `lookup.resolve` labels stored values. Both name the lookup's mode as the field using it says (`search`, `list` or `tree`), so a lookup only collection fields use loads the same way as one in component props. A newer search of the same lookup answers the older one `rejected`.
 - Color fields' presets arrive in the UI schema with their `swatch`, the color a preset shows in place of its value. `colors.resolve` answers the colors of values native can't draw, such as `var(--brand)`, `red` or `oklch()`, as `rgb()` or `rgba()`, read in the page's document as the web editor's color picker does; the canvas frames copy its stylesheets. Values whose color follows the element they are used on (`currentColor`, `inherit`, an undefined variable) and values that are no color answer null. The page checks its answers again when the color scheme, a stylesheet, or the classes and styles of `html` and `body` change, and sends those that draw differently now as `colors.changed`.
 - For a watched node with external fields, `inspector.external` streams each loaded field's `status` (`loading`, `resolved`, or `error` with its message), the fields whose input changed since they loaded as `stale`, and `inScope`: whether some external field has an input under the union options the props chose, which is when refreshing the node loads something and the web form offers it. A field whose input is cleared leaves the report, a failed one too. The `inspector.describe` reply carries the same report as `external`, so a form shows the fields' state from its start. `inspector.refreshExternal` loads the field at `path` again, or all of the node's for a null path. Paths are protocol paths, with array items by index as the page read the props; `items` names the `__id` of each list item they pass through, so native keeps a status on an item it moved since.
+
+## Site page
+
+Native keeps one hidden page per signed-in session at `/rblocks/native?surface=site`. It produces every form of the site that belongs to no node, in the app's language, so native shows the site's collections and asset metadata without an open document. Its `hello` names the `site` surface and leaves out `navigation`; it opens no collaboration connection and needs no animation frames.
+
+- `site.describe` lists the site's collections with their columns, sort keys, upsert keys and delete rules, and says whether the site defines asset metadata and has a preview route. It carries the site's `revision`, which the site also names in its discovery document.
+- `collections.describeForm` answers an item form, `collections.defaults` the value a form starts with (a stored item's with the form's defaults, or a new item's with `defaultValues()`), and `collections.parse` the issues of a value or the parsed value a save writes.
+- `csv.read` reads a file part by part as the web's import does, without state on the page: each reply carries the unfinished rest and the header for the next part. `csv.write` writes items as the web's export does.
+- `assets.describeMetadata` and `assets.validateMetadata` describe and validate the site's own asset metadata; only the site page answers them.
+- `site.preview` opens an item's or document's page. Draft starts draft preview through the site's preview route with the page's own session, so it shows in the session's other web views; live answers the published page, for a web view without that session. `site.endPreview` ends draft preview.
+- Lookups and colors answer as on the canvas.
+
+`site.changed` says that what the page described changed: the language, the revision, or the site's code after Fast Refresh in `next dev`. A full reload says `hello` again. After a deploy the backend announces the new revision as `siteSchemaChanged`, and native reloads the page and the open canvas pages.
 
 ## Presence
 

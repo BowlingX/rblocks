@@ -58,6 +58,9 @@ The CMS area lists the collections with their item counts beside the items of th
   next publish;
 - in sortable collections, drag handles to reorder rows while the grid shows the manual order.
 
+Lists follow writes from other editors and apps as they happen, saves of drafts in publishable
+collections included.
+
 ## Trees
 
 `parentField` makes a collection a tree. It names a single [`reference`](/docs/schema/fields/reference)
@@ -91,6 +94,9 @@ export const categories = defineCollection({
   (`COLLECTION_CASCADE_TOO_LARGE`); with `onDelete: 'remove'` on the parent field, the children
   become roots. A restore brings back the items deleted with the item and, when its parent is gone,
   needs a new location (`RESTORE_PARENT_MISSING`), which the CMS asks for.
+- **Moves** place an item before or after a sibling, inside an item as its last child, or at the
+  end of the top level, in one write that computes the order key on the server and moves the subtree
+  along. Trees without a manual order take only moves inside an item or to the top level.
 - **In the CMS**, the grid shows trees of any size page by page in tree order while it is neither
   searched nor sorted by a column. Sortable trees reorder siblings by dragging, and the item form
   picks the parent from the tree. In the trash, items nest below the item they were deleted with.
@@ -160,6 +166,11 @@ A push that fails on the network, on a 5xx or on a rate limit is retried with a 
 the server's `Retry-After`. While the token endpoint is rate limited, no token client of the server
 process asks it again before that time. A refused push is logged as `Content degraded`; the message
 names the `schema:sync` scope only when the token endpoint or the API refused it.
+
+The pushed spec carries a revision of the site's code: the index specs, the forms of component
+props, document metas, collection fields and asset metadata, their labels and flags, and icons by
+type. A deploy that only changes a label pushes too, and the backend announces the new revision to
+clients as `siteSchemaChanged`, so the native app reloads its forms.
 
 Set `BLOCKS_SCHEMA_SYNC=off` on servers that should not push, for example a second app that reads
 the same backend. Several apps on one server push one merged spec and must agree on every type they
