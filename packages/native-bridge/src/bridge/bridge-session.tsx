@@ -90,16 +90,5 @@ export function BridgeSession({
     }),
     [runtime, surface, navigable, routes, configure],
   )
-  return (
-    <BridgeContext value={value}>
-      {children}
-      {configure && <HandlersMounted runtime={runtime} />}
-    </BridgeContext>
-  )
-}
-
-/** Mounts after the configured page, so its effect runs once the page's own effects registered their handlers. */
-function HandlersMounted({ runtime }: { runtime: BridgeRuntime }) {
-  useEffect(() => runtime.mounted(), [runtime])
-  return null
+  return <BridgeContext value={value}>{children}</BridgeContext>
 }

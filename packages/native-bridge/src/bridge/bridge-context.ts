@@ -1,6 +1,13 @@
 'use client'
 
-import { createContext, type ReactNode, use } from 'react'
+import {
+  createContext,
+  createElement,
+  Fragment,
+  type ReactNode,
+  use,
+  useEffect,
+} from 'react'
 
 import type { Capability, Configure } from '#protocol'
 
@@ -57,7 +64,20 @@ export function useBridge() {
   return { runtime, configure }
 }
 
-/** Renders `children` once native has answered `hello` with its configuration. */
+/** Renders `children` once native has answered `hello` with its configuration, and says the page mounted their handlers once they committed. */
 export function Configured({ children }: { children: ReactNode }) {
-  return useSession().configure ? children : null
+  const { runtime, configure } = useSession()
+  if (!configure) return null
+  return createElement(
+    Fragment,
+    null,
+    children,
+    createElement(HandlersMounted, { runtime }),
+  )
+}
+
+/** Commits with `Configured`'s children in their Suspense boundary; its effect runs after theirs registered the handlers. */
+function HandlersMounted({ runtime }: { runtime: BridgeRuntime }) {
+  useEffect(() => runtime.mounted(), [runtime])
+  return null
 }
