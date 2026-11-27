@@ -1,0 +1,8 @@
+{
+  "kind": "event",
+  "type": "site.changed",
+  "payload": {
+    "revision": "v1:4f2a",
+    "locale": "de"
+  }
+}

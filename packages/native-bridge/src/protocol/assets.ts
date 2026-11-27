@@ -6,19 +6,9 @@ import {
   emptySchema,
   jsonObjectSchema,
   languageTagSchema,
+  schemaFormSchema,
 } from './primitives.js'
-import { described, named } from './registry.js'
-
-const metadataFormSchema = named(
-  'AssetMetadataForm',
-  z.strictObject({
-    jsonSchema: jsonObjectSchema,
-    uiSchema: described(
-      jsonObjectSchema,
-      'The UI schema, with option labels rendered to text and SVG.',
-    ),
-  }),
-)
+import { described } from './registry.js'
 
 export const assetsNativeMessages = defineMessages({
   'assets.describeMetadata': request(
@@ -26,7 +16,7 @@ export const assetsNativeMessages = defineMessages({
     emptySchema,
     z.strictObject({
       form: described(
-        metadataFormSchema.nullable(),
+        schemaFormSchema.nullable(),
         'Null when the site defines no asset metadata.',
       ),
       locale: described(

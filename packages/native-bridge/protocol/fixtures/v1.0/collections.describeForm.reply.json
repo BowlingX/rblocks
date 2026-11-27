@@ -1,0 +1,24 @@
+{
+  "kind": "reply",
+  "type": "collections.describeForm",
+  "id": "req-43",
+  "result": {
+    "form": {
+      "jsonSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "uiSchema": {
+        "title": {
+          "ui:title": "Titel"
+        }
+      }
+    },
+    "locale": "de"
+  }
+}

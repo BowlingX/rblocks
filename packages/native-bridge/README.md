@@ -18,6 +18,7 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
   - `NativeRoutes` renders its child for the route of the page's URL and, inside a `navigable` `BridgeSession`, opens `route.open` in place: the URL takes the new route and the child renders anew for it; once it rendered past its suspense, the page posts `route.opened` and answers. A page keeps its surface and rejects routes of the other, and fails openings whose `NativeRoutes` unmounted before they rendered.
   - `useNativeLanguage()` is the locale and time zone of native's `configure`, for `LanguageProviderBase`, inside `BridgeSession`.
 - `@rblocks/native-bridge/inspector`: `describeComponentForm(registry, type, language?)`, the JSON schema and UI schema `inspector.describe` answers for a node, here for a component type of a schema registry, in English unless a language is given. It needs no document or native session, e.g. to write the forms of a demo's components as fixtures.
+- `@rblocks/native-bridge/site`: what the site page answers, without a page or native session: `describeSite` (`site.describe`), `describeCollectionForm`, `collectionDefaults` and `parseItem` (`collections.*`), `readCsvPart` and `csvText` (`csv.*`), e.g. to write a demo's collection forms as fixtures.
 - `@rblocks/native-bridge/protocol.schema.json` and `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json`: the JSON Schema and one golden envelope per message, for the native side's contract tests.
 
 ## Versioning

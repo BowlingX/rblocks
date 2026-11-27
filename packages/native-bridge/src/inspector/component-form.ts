@@ -90,7 +90,7 @@ export async function describeComponentForm(
  */
 export async function describeSchemaForm(
   schema: z.ZodType,
-  language: FormLanguage,
+  language: FormLanguage = ENGLISH,
 ): Promise<Pick<ComponentForm, 'jsonSchema' | 'uiSchema'>> {
   const described = describedSchema(schema)
   return {

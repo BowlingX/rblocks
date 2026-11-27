@@ -21,6 +21,7 @@ type Exchanges = {
 
 const DOCUMENT_ID = '3f2c1a9e-8b4d-4e6f-9a1b-2c3d4e5f6a7b'
 const ASSET_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
+const ITEM_ID = '7d1e2f3a-4b5c-4d6e-8f9a-0b1c2d3e4f5a'
 
 const insets = { top: 52, right: 320, bottom: 0, left: 280 }
 const camera = { x: -120, y: -40, scale: 0.5 }
@@ -279,6 +280,7 @@ const EVENTS: Events = {
     values: ['var(--brand)'],
     colors: ['rgb(129, 140, 248)'],
   },
+  'site.changed': { revision: 'v1:4f2a', locale: 'de' },
   'richtext.activated': {
     ...heading,
     layout: [
@@ -539,6 +541,127 @@ const EXCHANGES: Exchanges = {
   'colors.resolve': [
     { values: ['var(--brand)', 'oklch(70% 0.1 200)', 'currentColor'] },
     { colors: ['rgb(79, 70, 229)', 'rgb(64, 177, 183)', null] },
+  ],
+  'site.describe': [
+    {},
+    {
+      revision: 'v1:4f2a',
+      locale: 'de',
+      collections: [
+        {
+          name: 'categories',
+          label: 'Kategorien',
+          icon: { svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' },
+          titleField: 'title',
+          slugField: 'slug',
+          parentField: 'parent',
+          publishable: false,
+          publicRead: true,
+          sortable: true,
+          previewable: false,
+          fields: [
+            {
+              key: 'title',
+              label: 'Titel',
+              kind: 'text',
+              multiple: false,
+              indexed: false,
+              sortable: false,
+              unique: false,
+            },
+            {
+              key: 'parent',
+              label: 'Übergeordnet',
+              kind: 'item',
+              multiple: false,
+              indexed: true,
+              sortable: false,
+              unique: false,
+              collection: 'categories',
+            },
+          ],
+          sortKeys: [
+            'parent',
+            '$id',
+            '$createdAt',
+            '$updatedAt',
+            '$order',
+            '$tree',
+          ],
+          upsertKeys: [],
+          deletesSubtree: true,
+          removedOnDelete: [{ collection: 'posts', field: 'category' }],
+        },
+      ],
+      assetMetadata: true,
+      preview: true,
+    },
+  ],
+  'site.preview': [
+    {
+      target: { kind: 'item', collection: 'posts', itemId: ITEM_ID },
+      live: false,
+    },
+    { href: 'https://site.test/blog/launch' },
+  ],
+  'site.endPreview': [{}, {}],
+  'collections.describeForm': [
+    { collection: 'posts' },
+    {
+      form: {
+        jsonSchema: {
+          type: 'object',
+          properties: { title: { type: 'string', minLength: 1 } },
+        },
+        uiSchema: { title: { 'ui:title': 'Titel' } },
+      },
+      locale: 'de',
+    },
+  ],
+  'collections.defaults': [
+    { collection: 'posts', value: null },
+    { value: { title: '', featured: false } },
+  ],
+  'collections.parse': [
+    { collection: 'posts', value: { title: '' } },
+    { issues: [{ ...issue, path: ['title'] }], data: null },
+  ],
+  'csv.read': [
+    {
+      collection: 'posts',
+      text: '$id,title,featured\r\nx,Launch,yes\r\n"Hal',
+      reading: null,
+      last: false,
+    },
+    {
+      items: [{ row: 1, data: { title: 'Launch', featured: true } }],
+      invalid: [],
+      rest: '"Hal',
+      reading: {
+        columns: ['$id', 'title', 'featured'],
+        delimiter: ',',
+        row: 1,
+      },
+      unknownColumns: [],
+    },
+  ],
+  'csv.write': [
+    {
+      collection: 'posts',
+      items: [
+        {
+          id: ITEM_ID,
+          createdAt: '2026-10-01T00:00:00Z',
+          updatedAt: '2026-10-02T00:00:00Z',
+          data: { title: 'Launch', featured: true },
+        },
+      ],
+      header: true,
+      richtext: 'json',
+    },
+    {
+      text: `$id,$createdAt,$updatedAt,title,featured\r\n${ITEM_ID},2026-10-01T00:00:00Z,2026-10-02T00:00:00Z,Launch,true\r\n`,
+    },
   ],
 }
 

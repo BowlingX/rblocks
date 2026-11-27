@@ -1,0 +1,13 @@
+{
+  "kind": "request",
+  "type": "site.preview",
+  "id": "req-41",
+  "payload": {
+    "target": {
+      "kind": "item",
+      "collection": "posts",
+      "itemId": "7d1e2f3a-4b5c-4d6e-8f9a-0b1c2d3e4f5a"
+    },
+    "live": false
+  }
+}

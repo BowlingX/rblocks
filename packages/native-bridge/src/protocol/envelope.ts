@@ -19,7 +19,7 @@ const BRIDGE_ERRORS = {
   unknown_type: 'a type the receiver does not know',
   invalid_payload: 'the payload failed validation',
   unsupported: 'a known type the receiver does not handle',
-  not_found: 'a node or field that does not exist',
+  not_found: 'a node, field or collection that does not exist',
   rejected: 'the receiver refused, e.g. a move the drop rules forbid',
   read_only: 'editing is off',
   internal: 'anything else',

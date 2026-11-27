@@ -1,0 +1,11 @@
+{
+  "kind": "reply",
+  "type": "collections.defaults",
+  "id": "req-44",
+  "result": {
+    "value": {
+      "title": "",
+      "featured": false
+    }
+  }
+}

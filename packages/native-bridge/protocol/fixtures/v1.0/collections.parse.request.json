@@ -1,0 +1,11 @@
+{
+  "kind": "request",
+  "type": "collections.parse",
+  "id": "req-45",
+  "payload": {
+    "collection": "posts",
+    "value": {
+      "title": ""
+    }
+  }
+}
