@@ -3,9 +3,12 @@ export { useNativeLanguage } from '#session/native-language.js'
 export {
   type NativeRouteParams,
   NativeRoutes,
+  pageSurface,
   readRouteParams,
+  routeSurface,
 } from '#navigation'
 export { CanvasSurface, type CanvasSurfaceProps } from './canvas-surface.js'
+export { SiteSurface, type SiteSurfaceProps } from './site-surface.js'
 export {
   RichtextSurface,
   type RichtextSurfaceProps,

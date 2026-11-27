@@ -62,7 +62,8 @@ type SurfaceStoryState<T extends StoryDocument = StoryDocument> = ReturnType<
   typeof createSurfaceStory<T>
 >
 
-function NativeLanguage({ children }: { children: ReactNode }) {
+/** Renders `children` in the language native configures. */
+export function NativeLanguage({ children }: { children: ReactNode }) {
   const { locale, timeZone } = useNativeLanguage()
   return (
     <LanguageProviderBase locale={locale} timeZone={timeZone}>

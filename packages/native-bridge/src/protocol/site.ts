@@ -133,6 +133,8 @@ const previewTargetSchema = named(
   ]),
 )
 
+export type PreviewTarget = z.infer<typeof previewTargetSchema>
+
 export const sitePageMessages = defineMessages({
   'site.changed': event(
     'What site.describe answers changed, such as after a code reload or a locale change; forms described before are stale.',
@@ -147,14 +149,9 @@ export const siteNativeMessages = defineMessages({
     siteSummarySchema,
   ),
   'site.preview': request(
-    "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session.",
+    "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session. A target without a page in that state is rejected, with the site's reason.",
     z.strictObject({ target: previewTargetSchema, live: z.boolean() }),
-    z.strictObject({
-      href: described(
-        z.string().min(1).nullable(),
-        'Null when the target has no page in that state.',
-      ),
-    }),
+    z.strictObject({ href: z.string().min(1) }),
   ),
   'site.endPreview': request(
     "Ends draft preview in the page's session.",
