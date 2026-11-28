@@ -9,6 +9,12 @@ export type PreviewSelection =
   | { mode: 'date'; at?: string }
   | { mode: 'variant'; variant?: string }
 
+/** A selection that names its date or variant. */
+export type CompletePreviewSelection =
+  | { mode: 'automatic' }
+  | { mode: 'date'; at: string }
+  | { mode: 'variant'; variant: string }
+
 export type PreviewLabel = (key: keyof typeof messages) => string
 
 export function previewSelectionField({

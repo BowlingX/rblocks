@@ -17,6 +17,11 @@ import {
   type PreviewSelection,
   previewSelectionField,
 } from './preview-selection-schema.js'
+import {
+  initialSelection,
+  pinsOtherDocuments,
+  settingsFields,
+} from './preview-settings-fields.js'
 import { SitePreviewForm } from './site-preview-form.js'
 import styles from './site-preview.module.css'
 import { usePreviewSettingsSubmit } from './use-preview-settings-submit.js'
@@ -26,38 +31,17 @@ interface StatusProps {
   label: PreviewLabel
 }
 
-function initialSelection(
-  context: PreviewContext,
-  document: PreviewDocumentInfo | null,
-): PreviewSelection {
-  if (document && context.variants.includes(document.variantId))
-    return { mode: 'variant', variant: document.variantId }
-  return context.at ? { mode: 'date', at: context.at } : { mode: 'automatic' }
-}
-
 function SettingsInputs({
   selection,
   documentId,
 }: {
   selection: PreviewSelection
-  documentId?: string
+  documentId: string | undefined
 }) {
-  return (
-    <>
-      <input type="hidden" name="action" value="settings" />
-      <input type="hidden" name="mode" value={selection.mode} />
-      <input
-        type="hidden"
-        name="at"
-        value={selection.mode === 'date' ? (selection.at ?? '') : ''}
-      />
-      <input type="hidden" name="documentId" value={documentId ?? ''} />
-      <input
-        type="hidden"
-        name="variant"
-        value={selection.mode === 'variant' ? (selection.variant ?? '') : ''}
-      />
-    </>
+  return Object.entries(settingsFields(selection, documentId)).map(
+    ([name, value]) => (
+      <input key={name} type="hidden" name={name} value={value} />
+    ),
   )
 }
 
@@ -84,8 +68,7 @@ function PreviewNotice({
   document,
   label,
 }: StatusProps & { document: PreviewDocumentInfo | null }) {
-  const ownIds = new Set(document?.variants.map(({ id }) => id))
-  const hasOtherPins = context.variants.some((id) => !ownIds.has(id))
+  const hasOtherPins = pinsOtherDocuments(context, document)
   return (
     <>
       {document ? null : (
@@ -161,23 +144,21 @@ function SettingsActions({
 
 interface PreviewSettingsProps extends StatusProps {
   action: string
-  authUrl: string
+  apply: (data: FormData) => Promise<void>
   document: PreviewDocumentInfo | null
   exit: ReactNode
-  onEnded: () => void
 }
 
 /** A fresh settings form is mounted for each opening and each page transition. */
 export function PreviewSettings({
   action,
-  authUrl,
+  apply,
   context,
   document,
   label,
   exit,
-  onEnded,
 }: PreviewSettingsProps) {
-  const submission = usePreviewSettingsSubmit(action, authUrl, context, onEnded)
+  const submission = usePreviewSettingsSubmit(apply)
   const initial = useMemo(
     () => ({ selection: initialSelection(context, document) }),
     [context, document],

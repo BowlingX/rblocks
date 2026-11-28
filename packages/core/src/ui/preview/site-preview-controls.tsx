@@ -21,7 +21,6 @@ import type {
   PreviewStatus,
 } from '#preview'
 
-import { usePreviewDocument } from '#preview/client/document.jsx'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
 import { framelessPanels } from '#ui/panel'
@@ -35,7 +34,7 @@ import { SitePreviewForm } from './site-preview-form.js'
 import { PreviewSettings } from './site-preview-settings.js'
 import { SitePreviewShell } from './site-preview-shell.js'
 import styles from './site-preview.module.css'
-import { usePreviewRenewal } from './use-preview-renewal.js'
+import { usePreviewControls } from './use-preview-controls.js'
 
 export interface PreviewControlsProps {
   action: string
@@ -51,10 +50,9 @@ export interface PreviewControlsProps {
 
 interface ControlProps {
   action: string
-  authUrl: string
+  apply: (data: FormData) => Promise<void>
   context: PreviewContext
   label: PreviewLabel
-  onEnded: () => void
 }
 
 function Toolbar({
@@ -79,9 +77,12 @@ function Toolbar({
 
 function Controls({
   position = 'bottom-right',
+  document,
   ...props
-}: ControlProps & { position?: PreviewPosition }) {
-  const document = usePreviewDocument()
+}: ControlProps & {
+  position?: PreviewPosition
+  document: PreviewDocumentInfo | null
+}) {
   const [open, setOpen] = useState(false)
   const [settingsKey, setSettingsKey] = useState(0)
   const onOpenChange = useCallback((nextOpen: boolean) => {
@@ -184,25 +185,28 @@ function EndedNotice({
 }
 
 function RenewedControls({
+  action,
+  authUrl,
   session,
   labels,
-  ...props
+  position,
 }: Omit<PreviewControlsProps, 'locale'>) {
   const intl = useIntl()
   const label = useCallback<PreviewLabel>(
     (key) => labels?.[key] ?? intl.formatMessage(messages[key]),
     [intl, labels],
   )
-  const renewal = usePreviewRenewal(props.action, props.authUrl, session)
-  if (renewal.ended)
-    return <EndedNotice position={props.position} label={label} />
+  const controls = usePreviewControls(action, authUrl, session)
+  if (controls.ended) return <EndedNotice position={position} label={label} />
   if (!session) return null
   return (
     <Controls
-      {...props}
+      action={action}
+      apply={controls.apply}
       context={session.context}
+      document={controls.document}
       label={label}
-      onEnded={renewal.end}
+      position={position}
     />
   )
 }
