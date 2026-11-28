@@ -113,7 +113,7 @@ Native edits the richtext fields of collection items in a page at `/rblocks/nati
 Native's draft preview shows the site's own pages in a web view of the signed-in session, with the message handler installed. There `@rblocks/next`'s `PreviewToolbar` renders no floating toolbar: it loads `NativePreviewControls`, which says `hello` with the `preview` surface and no `navigation`, so native shows the toolbar's settings itself. Browsers load neither the adapter nor the bridge, and pages without draft mode load no preview code at all.
 
 - `preview.state` carries the settings of the page: the rendered document and its variants, the selection the toolbar would open with (the rendered variant while the session pins it, else the session's date, else automatic) and whether the session pins variants of other documents. It follows the page's `PreviewDocument`, so a client navigation sends it again; `settings` is null while the session renews, and `ended` says the editor's login refused it.
-- `preview.apply` submits a selection as the toolbar does, renewing an expired session through the editor's login first, and `preview.exit` ends draft preview. Both answer, then reload the page they come back to; native drops what the page reported as the navigation commits. A refused apply ends preview and answers `rejected`.
+- `preview.apply` submits a selection as the toolbar does, renewing an expired session through the editor's login first. It answers, then reloads the page it comes back to; native drops what the page reported as the navigation commits. A refused apply ends preview and answers `rejected`. Native ends draft preview with the site page's `site.endPreview`.
 - The session renews itself before it expires, as in a browser.
 
 ## Presence
