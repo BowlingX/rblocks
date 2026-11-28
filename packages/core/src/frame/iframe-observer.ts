@@ -1,5 +1,10 @@
-type LayoutChangeCallback = (domChanged: boolean) => void
+/** `attributesOnly` tells that only attributes changed, which only attribute subscribers hear of. */
+type LayoutChangeCallback = (
+  domChanged: boolean,
+  attributesOnly: boolean,
+) => void
 type LayoutPhase = 'size' | 'measure'
+type LayoutChange = 'layout' | 'dom' | 'attributes'
 
 export interface LayoutSubscription {
   phase?: LayoutPhase
@@ -19,6 +24,7 @@ interface IframeObserverEntry {
   rafId: number | null
   syncFlushTime: CSSNumberish | null
   domChanged: boolean
+  attributesOnly: boolean
 }
 
 function createEntry(): IframeObserverEntry {
@@ -32,6 +38,7 @@ function createEntry(): IframeObserverEntry {
     rafId: null,
     syncFlushTime: null,
     domChanged: false,
+    attributesOnly: false,
   }
 }
 
@@ -42,23 +49,27 @@ function frameTime() {
 }
 
 function runSubscribers(entry: IframeObserverEntry) {
-  const { domChanged } = entry
+  const { domChanged, attributesOnly, attributeSubscribers } = entry
   entry.domChanged = false
+  entry.attributesOnly = false
   // Size producers first, so measurers see the synced iframe box
-  for (const cb of entry.sizeSubscribers) {
-    cb(domChanged)
-  }
-  for (const cb of entry.measureSubscribers) {
-    cb(domChanged)
+  for (const subscribers of [entry.sizeSubscribers, entry.measureSubscribers]) {
+    for (const cb of subscribers) {
+      if (!attributesOnly || attributeSubscribers.has(cb)) {
+        cb(domChanged, attributesOnly)
+      }
+    }
   }
 }
 
-function notify(entry: IframeObserverEntry, domChanged = false) {
+function notify(entry: IframeObserverEntry, change: LayoutChange = 'layout') {
   // A sync flush already covered this frame's DOM (see flushLayoutSync)
   if (entry.syncFlushTime !== null && entry.syncFlushTime === frameTime()) {
     return
   }
-  entry.domChanged ||= domChanged
+  entry.domChanged ||= change === 'dom'
+  entry.attributesOnly =
+    change === 'attributes' && (entry.rafId === null || entry.attributesOnly)
   // rAF-debounced: coalesce multiple resize events into one notification per frame
   if (entry.rafId !== null) return
   entry.rafId = requestAnimationFrame(() => {
@@ -101,7 +112,7 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   entry.mutationObserver = new MutationObserver((records) => {
     notify(
       entry,
-      records.some(({ type }) => type !== 'attributes'),
+      records.some(({ type }) => type !== 'attributes') ? 'dom' : 'attributes',
     )
   })
   entry.body = iframeDoc.body
@@ -144,7 +155,8 @@ export function stopObserving(iframeId: string) {
  * `size` subscribers sync the iframe's own box (e.g. auto-resize) and run
  * before `measure` subscribers, which read layout for overlays. Both learn
  * whether the frame's DOM changed since they last ran. The frame's attributes
- * are watched while any subscriber asks for them.
+ * are watched while any subscriber asks for them, and a change to attributes
+ * alone runs only those subscribers.
  */
 export function subscribe(
   iframeId: string,
@@ -207,5 +219,6 @@ export function flushLayoutSync(iframeId: string) {
   }
   entry.syncFlushTime = frameTime()
   entry.domChanged = true
+  entry.attributesOnly = false
   runSubscribers(entry)
 }

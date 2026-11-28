@@ -1,6 +1,10 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import {
+  installAnimationFrames,
+  runAnimationFrame,
+} from '../__fixtures__/animation-frames.js'
 import { useIframeReveal } from '../use-iframe-reveal.js'
 
 function createFakeIframe(scrollHeight: number, url = 'about:blank') {
@@ -34,34 +38,14 @@ function createFakeIframe(scrollHeight: number, url = 'about:blank') {
   }
 }
 
-const rafQueue = new Map<number, FrameRequestCallback>()
-let nextRafId = 1
-
-function installRaf() {
-  rafQueue.clear()
-  nextRafId = 1
-  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-    const id = nextRafId++
-    rafQueue.set(id, cb)
-    return id
-  })
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => {
-    rafQueue.delete(id)
-  })
-}
-
 function flushFrames(count: number) {
   for (let i = 0; i < count; i++) {
-    const callbacks = [...rafQueue.values()]
-    rafQueue.clear()
-    act(() => {
-      for (const cb of callbacks) cb(0)
-    })
+    act(runAnimationFrame)
   }
 }
 
 function renderReveal(loading = false, url?: string) {
-  installRaf()
+  installAnimationFrames()
   const iframe = createFakeIframe(100, url)
   const { result } = renderHook(() =>
     useIframeReveal(iframe.ref, 'doc-1', loading),
