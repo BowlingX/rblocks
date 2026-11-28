@@ -23,7 +23,12 @@ import { browser } from 'react-dom'
 import type { FieldKey } from '#richtext'
 
 import { BridgeSession } from '#bridge'
-import { type NativeRouteParams, NativeRoutes, pageSurface } from '#navigation'
+import {
+  type NativeRouteParams,
+  NativeRoutes,
+  type PageSurface,
+  pageSurface,
+} from '#navigation'
 import { RemotePresence } from '#presence'
 import {
   CanvasSurface,
@@ -125,18 +130,19 @@ function NativeValues() {
   return <RichtextValueSurface collections={collections} />
 }
 
-type Surface = ReturnType<typeof pageSurface>
-
-/** Whether a surface edits an open document. */
-function opensDocument(surface: Surface) {
-  return surface === 'canvas' || surface === 'richtext'
+/** Whether each surface edits an open document. */
+const OPENS_DOCUMENT: Record<PageSurface, boolean> = {
+  canvas: true,
+  richtext: true,
+  site: false,
+  richtextValue: false,
 }
 
 function NativeSurface({
   surface,
   schemaRevision,
 }: {
-  surface: Surface
+  surface: PageSurface
   schemaRevision: string | null
 }) {
   switch (surface) {
@@ -186,7 +192,7 @@ function NativeBridgePage({
     <BridgeSession
       transport={channel}
       surface={surface}
-      navigable={opensDocument(surface) && NATIVE_PAGE.navigable}
+      navigable={OPENS_DOCUMENT[surface] && NATIVE_PAGE.navigable}
     >
       <NativeWorkspace providers={providers}>
         <NativeSurface surface={surface} schemaRevision={schemaRevision} />

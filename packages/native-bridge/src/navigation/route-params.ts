@@ -80,8 +80,11 @@ export function routeSearch(search: string, route: NativeRoute): string {
   return `?${params.toString()}`
 }
 
+/** The surfaces of the native page; the site's preview pages say hello as `preview`. */
+export type PageSurface = Exclude<Hello['surface'], 'preview'>
+
 /** The surface a native page shows: the site page for `?surface=site`, the value page for `?surface=richtextValue`, else the surface of the route it names. */
-export function pageSurface(search: string): Hello['surface'] {
+export function pageSurface(search: string): PageSurface {
   const surface = new URLSearchParams(search).get('surface')
   return surface === 'site' || surface === 'richtextValue'
     ? surface
@@ -91,6 +94,6 @@ export function pageSurface(search: string): Hello['surface'] {
 /** The surface that shows `route`: the full screen richtext editor for a field, else the canvas. */
 export function routeSurface({
   richtext,
-}: Pick<NativeRoute, 'richtext'>): Hello['surface'] {
+}: Pick<NativeRoute, 'richtext'>): PageSurface {
   return richtext ? 'richtext' : 'canvas'
 }

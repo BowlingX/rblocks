@@ -18,11 +18,11 @@ import {
   resolveSitePreviewUrl,
 } from '@rblocks/core/internal/app/routes/preview/resolve-site-preview-url.js'
 import { useOptionalWorkspaceConfig } from '@rblocks/core/internal/app/workspace-config.jsx'
-import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 import { useIntl } from 'react-intl'
 
 import type { PreviewTarget } from '#protocol'
 
+import { collectionNamed } from '#site/collection-named.js'
 import { BridgeError } from '#transport'
 
 /** Opens pages of the site for `site.preview` and `site.endPreview`. */
@@ -46,14 +46,10 @@ function siteTarget(
   collections: CollectionRegistry | undefined,
 ) {
   if (target.kind === 'document') return { documentId: target.documentId }
-  const collection = collections && ownValue(collections, target.collection)
-  if (!collection) {
-    throw new BridgeError({
-      code: 'not_found',
-      message: `No collection ${target.collection}`,
-    })
+  return {
+    collection: collectionNamed(collections, target.collection),
+    itemId: target.itemId,
   }
-  return { collection, itemId: target.itemId }
 }
 
 async function refusedAs<T>(open: () => Promise<T>) {

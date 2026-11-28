@@ -10,8 +10,7 @@ import type { MessageHandlers } from '#transport'
 import { Configured, useBridge, useBridgeHandlers } from '#bridge'
 import {
   type ActiveEditor,
-  type FieldAssets,
-  type FieldEditor,
+  type AttachEditor,
   type RichtextHost,
   type ShownValue,
   useRichtextBridge,
@@ -30,21 +29,16 @@ export interface RichtextValueSurfaceProps {
 
 type Handlers = MessageHandlers<NativeMessages>
 
-interface Shown extends ShownValue {
-  /** Answers the load once the value shows or another replaced it. */
-  answer: () => void
-}
-
 interface ValueHost extends RichtextHost {
-  /** Hands the host the shown value's editor while it can be edited; returns the release. */
-  attach: (editor: FieldEditor, assets: FieldAssets) => () => void
+  /** Takes the shown value's editor while it can be edited. */
+  attach: AttachEditor
 }
 
 function valueHost(): ValueHost {
   let active: ActiveEditor | null = null
   return {
     active: () => active,
-    attach(editor: FieldEditor, assets: FieldAssets) {
+    attach(editor, assets) {
       const attached = { editor, assets }
       active = attached
       return () => {
@@ -58,11 +52,11 @@ function valueHost(): ValueHost {
 
 function ValueHandlers({ collections }: RichtextValueSurfaceProps) {
   const { runtime } = useBridge()
-  const [shown, setShown] = useState<Shown | null>(null)
-  const current = useRef<Shown | null>(null)
+  const [shown, setShown] = useState<ShownValue | null>(null)
+  const current = useRef<ShownValue | null>(null)
   const [host] = useState(valueHost)
   useRichtextBridge(host)
-  const show = useCallback((next: Shown | null) => {
+  const show = useCallback((next: ShownValue | null) => {
     const previous = current.current
     previous?.changes.flush()
     previous?.answer()
@@ -78,8 +72,15 @@ function ValueHandlers({ collections }: RichtextValueSurfaceProps) {
         const changes = valueChanges((edited) =>
           runtime.emit('richtext.valueChanged', { seq, value: edited }),
         )
-        const answer = () => resolve({})
-        show({ seq, ref, value, readOnly, field, changes, answer })
+        show({
+          seq,
+          target: { kind: 'value', ...ref },
+          value,
+          readOnly,
+          field,
+          changes,
+          answer: () => resolve({}),
+        })
         return promise
       },
       'richtext.flush': () => {
@@ -98,12 +99,7 @@ function ValueHandlers({ collections }: RichtextValueSurfaceProps) {
   if (!shown) return null
   return (
     <div className={styles['root']} style={style}>
-      <ValueEditor
-        key={shown.seq}
-        shown={shown}
-        attach={host.attach}
-        onShown={shown.answer}
-      />
+      <ValueEditor key={shown.seq} shown={shown} attach={host.attach} />
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { throttle } from 'es-toolkit'
+
 import type { JsonObject } from '#protocol'
 
 /** How often a value's edits go to native at most while people keep typing. */
@@ -12,33 +14,8 @@ export function valueChanges(
   send: (value: JsonObject) => void,
   interval = VALUE_CHANGE_INTERVAL,
 ) {
-  let pending: (() => JsonObject) | null = null
-  let timer: ReturnType<typeof setTimeout> | null = null
-  const sendPending = () => {
-    const read = pending
-    pending = null
-    if (read) send(read())
-  }
-  const tick = () => {
-    timer = null
-    if (!pending) return
-    sendPending()
-    timer = setTimeout(tick, interval)
-  }
-  return {
-    /** Records an edit, with how to read the value once it is sent. */
-    changed(read: () => JsonObject) {
-      pending = read
-      if (timer) return
-      sendPending()
-      timer = setTimeout(tick, interval)
-    },
-    flush() {
-      if (timer) clearTimeout(timer)
-      timer = null
-      sendPending()
-    },
-  }
+  const changed = throttle((read: () => JsonObject) => send(read()), interval)
+  return { changed, flush: changed.flush }
 }
 
 export type ValueChanges = ReturnType<typeof valueChanges>

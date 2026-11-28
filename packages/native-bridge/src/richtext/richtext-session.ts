@@ -16,13 +16,18 @@ import {
   toolState,
 } from './tool-model.js'
 
+/** Hands the surface an editor and its asset options; returns the release. */
+export type AttachEditor = (
+  editor: FieldEditor,
+  assets: FieldAssets,
+) => () => void
+
 /** A field's editor while it is edited, with what its tools adapt to. */
 export interface FieldSession extends ToolField {
   editor: FieldEditor
   /** The field as `richtext.activated` and `richtext.deactivated` name it; a new one says both again. */
   field: RichtextField
-  /** Hands the surface the editor and its asset options; returns the release. */
-  attach: (editor: FieldEditor, assets: FieldAssets) => () => void
+  attach: AttachEditor
 }
 
 /**

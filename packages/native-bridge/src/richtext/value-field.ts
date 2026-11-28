@@ -4,10 +4,10 @@ import { getRichTextMetaFromFieldMeta } from '@rblocks/core/internal/cms/richtex
 import { getFieldMeta } from '@rblocks/core/internal/schema/field-meta.js'
 import { getSchemaAtPath } from '@rblocks/core/internal/schema/schema-at-path.js'
 import { getFieldTitle } from '@rblocks/core/internal/schema/unwrap.js'
-import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 
 import type { ValueFieldRef } from '#protocol'
 
+import { collectionNamed } from '#site/collection-named.js'
 import { BridgeError } from '#transport'
 
 import type { ToolField } from './tool-model.js'
@@ -19,13 +19,13 @@ export interface ValueField extends ToolField {
   label: string | undefined
 }
 
-/** The richtext field `ref` names in `collections`; fails with `not_found` for another collection or path. */
+/** The richtext field `ref` names in `collections`; fails with `not_found` for a collection or path the site lacks. */
 export function valueFieldOf(
   collections: CollectionRegistry | undefined,
   { collection, fieldPath }: ValueFieldRef,
 ): ValueField {
-  const fields = collections && ownValue(collections, collection)?.fields
-  const schema = fields ? getSchemaAtPath(fields, fieldPath) : null
+  const { fields } = collectionNamed(collections, collection)
+  const schema = getSchemaAtPath(fields, fieldPath)
   const meta = schema ? getFieldMeta(schema) : undefined
   if (!schema || meta?.widget !== 'richtext') {
     throw new BridgeError({

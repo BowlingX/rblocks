@@ -1,37 +1,25 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { PreviewStatus } from '@rblocks/core/preview'
 
-import {
-  answeredDestination,
-  PreviewRefusedError,
-  postPreviewForm,
-} from '@rblocks/core/internal/preview/client/submit-settings.js'
+import { PreviewRefusedError } from '@rblocks/core/internal/preview/client/submit-settings.js'
 import {
   initialSelection,
   pinsOtherDocuments,
   settingsFields,
 } from '@rblocks/core/internal/ui/preview/preview-settings-fields.js'
-import {
-  reloadAt,
-  usePreviewControls,
-} from '@rblocks/core/internal/ui/preview/use-preview-controls.js'
+import { usePreviewControls } from '@rblocks/core/internal/ui/preview/use-preview-controls.js'
 import { relativeHref } from '@rblocks/core/internal/utils/url/index.js'
 
-import type {
-  NativeMessages,
-  PageMessages,
-  PayloadInput,
-  PreviewSelection,
-} from '#protocol'
+import type { NativeMessages, PageMessages, PayloadInput } from '#protocol'
 
 import {
   BridgeSession,
   Configured,
-  useBridge,
   useBridgeHandlers,
+  useReportedValue,
 } from '#bridge'
 import {
   BridgeError,
@@ -63,19 +51,6 @@ function comingBack(fields: Record<string, string>) {
   return data
 }
 
-function settingsData(selection: PreviewSelection, documentId?: string) {
-  return comingBack(settingsFields(selection, documentId))
-}
-
-async function exitPreview(action: string) {
-  const next = await answeredDestination(
-    await postPreviewForm(action, comingBack({ action: 'exit' })),
-    window.location.origin,
-  )
-  if (!next) throw new Error('The preview route answered no page on the site.')
-  reloadAt(next)
-}
-
 async function answered(action: Promise<void>) {
   try {
     await action
@@ -91,7 +66,6 @@ function PreviewReporter({
   authUrl,
   session,
 }: Omit<NativePreviewControlsProps, 'transport'>) {
-  const { runtime } = useBridge()
   const { document, ended, apply } = usePreviewControls(
     action,
     authUrl,
@@ -112,14 +86,15 @@ function PreviewReporter({
     }),
     [context, document, ended],
   )
-  useEffect(() => runtime.emit('preview.state', state), [runtime, state])
+  useReportedValue('preview.state', state)
+  const documentId = document?.documentId
   const handlers = useMemo<Handlers>(
     () => ({
       'preview.apply': ({ selection }) =>
-        answered(apply(settingsData(selection, document?.documentId))),
-      'preview.exit': () => answered(exitPreview(action)),
+        answered(apply(comingBack(settingsFields(selection, documentId)))),
+      'preview.exit': () => answered(apply(comingBack({ action: 'exit' }))),
     }),
-    [action, apply, document],
+    [apply, documentId],
   )
   useBridgeHandlers(handlers)
   return null
