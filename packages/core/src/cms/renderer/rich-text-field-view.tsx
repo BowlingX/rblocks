@@ -8,7 +8,7 @@ import { EditorContent } from '@tiptap/react'
 
 import type { RichTextFieldMeta, RichTextNodeClasses } from '#schema'
 
-import editorResetStyles from '#tiptap/editor-reset.module.css'
+import { editorAttributes } from '#tiptap/editor-attributes.js'
 import { RemoteCaretFlags, useTiptapExtensions } from '#tiptap/extensions'
 
 import type {
@@ -35,10 +35,6 @@ const wrapperStyleActive = {
   display: 'contents',
   pointerEvents: 'auto',
 } as const
-const editorAttributes = {
-  class: editorResetStyles['editor']!,
-  style: 'outline: none;',
-}
 const editorProps = { attributes: editorAttributes }
 
 const READ_ONLY: RichTextActivationState = { active: false }
