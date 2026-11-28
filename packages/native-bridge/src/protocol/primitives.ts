@@ -148,4 +148,5 @@ export type Camera = z.infer<typeof cameraSchema>
 export type Size = z.infer<typeof sizeSchema>
 export type Graphic = z.infer<typeof graphicSchema>
 export type JsonValue = z.infer<typeof jsonValueSchema>
+export type JsonObject = z.infer<typeof jsonObjectSchema>
 export type RelativePosition = z.infer<typeof relativePositionSchema>

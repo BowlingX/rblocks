@@ -12,13 +12,9 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
+import type { FieldAssets, FieldEditor, FieldKey } from './richtext-store.js'
+
 import { editAsset, insertAsset } from './asset-blocks.js'
-import { useRichtext } from './richtext-context.js'
-import {
-  activeField,
-  type FieldKey,
-  type RichtextStore,
-} from './richtext-store.js'
 import { selectionRect } from './selection-rect.js'
 import { runTool, selectLink } from './tool-model.js'
 
@@ -30,75 +26,80 @@ type InitialSelection = ActivateRequest['initialSelection']
 
 type Doc = PageDocument<SchemaRegistry>
 
-/** How a surface starts and ends editing its fields and where their documents sit in the world. */
+/** The editor of the field being edited and what it does with assets. */
+export interface ActiveEditor {
+  editor: FieldEditor
+  assets: FieldAssets
+}
+
+/** How a surface reaches the field it edits, starts and ends editing, and where the field sits in the world. */
 export interface RichtextHost {
-  /** Edits a field, by its `data-richtext-field` path, at `initialSelection` in world coordinates; false when it cannot be edited in place. */
-  activate: (field: FieldKey, initialSelection: InitialSelection) => boolean
+  /** The field being edited once its editor mounted; null while none is. */
+  active: () => ActiveEditor | null
+  /** Answers `richtext.activate`, true when the field is then edited; a surface without it does not answer. */
+  activate?: (request: ActivateRequest) => boolean
   deactivate: () => void
   /** A rect in the edited field's document in world coordinates; null when it is not placed. */
   project: (rect: Rect) => Rect | null
 }
 
-type ActiveField = NonNullable<ReturnType<typeof activeField>>
-
-function onActive(
-  store: RichtextStore,
-  edit: (active: ActiveField) => boolean,
+/** Starts editing a field of `doc` that native names by its index path, with `activate` taking the `data-richtext-field` path the page edits by. */
+export function activatesByIndexPath(
+  doc: Doc,
+  activate: (field: FieldKey, selection: InitialSelection) => boolean,
 ) {
-  const active = activeField(store)
+  return ({ nodeId, fieldPath, initialSelection }: ActivateRequest) => {
+    const domPath = fieldDomPath(doc, nodeId, fieldPath)
+    return (
+      domPath !== null &&
+      activate({ nodeId, fieldPath: domPath }, initialSelection)
+    )
+  }
+}
+
+function onActive(host: RichtextHost, edit: (active: ActiveEditor) => boolean) {
+  const active = host.active()
   return { ran: active ? edit(active) : false }
 }
 
-function linkSelection(store: RichtextStore, host: RichtextHost) {
-  const active = activeField(store)
+function linkSelection(host: RichtextHost) {
+  const active = host.active()
   if (!active) return { rect: null }
   selectLink(active.editor)
   return { rect: host.project(selectionRect(active.editor)) }
 }
 
-function activateField(
-  doc: Doc,
-  host: RichtextHost,
-  { nodeId, fieldPath, initialSelection }: ActivateRequest,
-) {
-  const domPath = fieldDomPath(doc, nodeId, fieldPath)
-  return {
-    ran:
-      domPath !== null &&
-      host.activate({ nodeId, fieldPath: domPath }, initialSelection),
-  }
-}
-
-/** Answers native's richtext messages for the field the surface edits, turning native's index paths into the `data-richtext-field` paths the page edits by; activating and commands are refused while editing is off. */
-export function useRichtextBridge(doc: Doc, host: RichtextHost) {
-  const store = useRichtext()
-  const edits = useMemo<Handlers>(
-    () => ({
-      'richtext.activate': (request) => activateField(doc, host, request),
+/** Answers native's richtext messages for the field the surface edits; activating and commands are refused while editing is off. */
+export function useRichtextBridge(host: RichtextHost) {
+  const edits = useMemo<Handlers>(() => {
+    const { activate } = host
+    return {
+      ...(activate && {
+        'richtext.activate': (request: ActivateRequest) => ({
+          ran: activate(request),
+        }),
+      }),
       'richtext.command': ({ command }) =>
-        onActive(store, ({ editor }) => runTool(editor, command)),
+        onActive(host, ({ editor }) => runTool(editor, command)),
       'richtext.insertAsset': (request) =>
-        onActive(store, ({ editor, assets }) =>
+        onActive(host, ({ editor, assets }) =>
           insertAsset(editor, assets, request),
         ),
       'richtext.editAsset': (request) =>
-        onActive(store, ({ editor, assets }) =>
+        onActive(host, ({ editor, assets }) =>
           editAsset(editor, assets, request),
         ),
       'richtext.assetCaption': ({ shown }) =>
-        onActive(store, ({ editor }) =>
-          showSelectedAssetCaption(editor, shown),
-        ),
-    }),
-    [doc, store, host],
-  )
+        onActive(host, ({ editor }) => showSelectedAssetCaption(editor, shown)),
+    }
+  }, [host])
   useEditHandlers(edits)
   const handlers = useMemo<Handlers>(
     () => ({
-      'richtext.selectLink': () => linkSelection(store, host),
+      'richtext.selectLink': () => linkSelection(host),
       'richtext.deactivate': () => host.deactivate(),
     }),
-    [store, host],
+    [host],
   )
   useBridgeHandlers(handlers)
 }

@@ -31,6 +31,7 @@ import {
   pastFirstLine,
   pointerAt,
   pressAt,
+  readOnlyEnds,
   selectedText,
 } from '#__fixtures__/richtext-story.js'
 
@@ -87,8 +88,7 @@ export const TouchEditing = meta.story({
     lift()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
-        nodeId: ids.quote,
-        fieldPath: 'body',
+        field: { kind: 'node', nodeId: ids.quote, fieldPath: 'body' },
         layout: expect.arrayContaining([{ kind: 'tool', tool: 'bold' }]),
       }),
     )
@@ -141,7 +141,9 @@ async function tapOutside(
     }),
   ).toEqual({ nodeIds: [] })
   await waitFor(() =>
-    expect(peer.last('richtext.deactivated')).toEqual({ nodeId, fieldPath }),
+    expect(peer.last('richtext.deactivated')).toEqual({
+      field: { kind: 'node', nodeId, fieldPath },
+    }),
   )
   await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
 }
@@ -176,9 +178,9 @@ export const TouchPressLetGo = meta.story({
     })
     liftReady()
     await new Promise((resolve) => setTimeout(resolve, 200))
-    expect(peer.all('richtext.activated').map((m) => m.fieldPath)).toEqual([
-      'heading',
-    ])
+    expect(
+      peer.all('richtext.activated').map((m) => m.field.fieldPath),
+    ).toEqual(['heading'])
     expect(peer.last('overlay')?.textFields).toEqual([])
   },
 })
@@ -206,7 +208,7 @@ export const AnnouncedRichtext = meta.story({
     expect(peer.all('richtext.activated')).toEqual([])
     await longPress(peer, root, fieldPoint(canvasElement, 'page-1', 'heading'))
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('heading'),
     )
     expect(peer.all('richtext.activated')).toHaveLength(1)
   },
@@ -237,7 +239,7 @@ export const EditsText = meta.story({
   },
 })
 
-/** With a pointer, the overlay hints the field under it while native has hover on, a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
+/** With a pointer, the overlay hints the field under it while native has hover on, and after a pause once the pointer moves again; a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
 export const PointerEditing = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
@@ -256,6 +258,9 @@ export const PointerEditing = meta.story({
     await peer.client.emit('pointer.hover', { enabled: false })
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
     await peer.client.emit('pointer.hover', { enabled: true })
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(peer.last('overlay')?.textFields).toEqual([])
+    pointerAt(root, heading)('pointermove', { pointerType: 'mouse' })
     await waitFor(() =>
       expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
     )
@@ -273,11 +278,10 @@ export const PointerEditing = meta.story({
 
     doubleClick(root, fieldPoint(canvasElement, 'page-1', 'body'))
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
     expect(peer.last('richtext.deactivated')).toEqual({
-      nodeId: ids.quote,
-      fieldPath: 'heading',
+      field: { kind: 'node', nodeId: ids.quote, fieldPath: 'heading' },
     })
     await waitFor(() =>
       expect(selectedText(canvasElement, 'page-1')).toBe('Hello'),
@@ -289,7 +293,7 @@ export const PointerEditing = meta.story({
       button: 0,
     })
     await waitFor(() =>
-      expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.deactivated')?.field.fieldPath).toBe('body'),
     )
     await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
   },
@@ -311,7 +315,7 @@ export const NativeActivation = meta.story({
 
     expect(await activateField(peer, ids.quote, 'body')).toEqual({ ran: true })
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
     await waitFor(() => expect(peer.last('overlay')?.richtext).not.toBeNull())
     const { field } = peer.last('overlay')!.richtext!
@@ -334,27 +338,27 @@ export const NativeActivation = meta.story({
       ran: true,
     })
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('heading'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('heading'),
     )
-    expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body')
+    expect(peer.last('richtext.deactivated')?.field.fieldPath).toBe('body')
 
     await peer.client.emit('richtext.deactivate', {})
     await waitFor(() =>
-      expect(peer.last('richtext.deactivated')?.fieldPath).toBe('heading'),
+      expect(peer.last('richtext.deactivated')?.field.fieldPath).toBe(
+        'heading',
+      ),
     )
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(true))
 
     await activateField(peer, ids.quote, 'body')
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
-    await peer.client.request('configure', {
-      ...peer.configuration,
-      readOnly: true,
+    await readOnlyEnds(peer, {
+      kind: 'node',
+      nodeId: ids.quote,
+      fieldPath: 'body',
     })
-    await waitFor(() =>
-      expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body'),
-    )
     await expect(activateField(peer, ids.quote, 'body')).rejects.toMatchObject({
       code: 'read_only',
     })
@@ -370,12 +374,12 @@ export const ReplacedField = meta.story({
     await showFrames(peer)
     await activateField(peer, ids.quote, 'body')
     await waitFor(() =>
-      expect(peer.last('richtext.activated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
     const props = getYTarget(doc.getNodeProps(ids.quote)) as Y.Map<unknown>
     props.set('body', new Y.XmlFragment())
     await waitFor(() =>
-      expect(peer.last('richtext.deactivated')?.fieldPath).toBe('body'),
+      expect(peer.last('richtext.deactivated')?.field.fieldPath).toBe('body'),
     )
   },
 })
@@ -408,7 +412,11 @@ export const ListItems = meta.story({
       ran: false,
     })
     await peer.client.emit('richtext.deactivate', {})
-    await waitFor(() => expect(peer.last('richtext.deactivated')).toEqual(item))
+    await waitFor(() =>
+      expect(peer.last('richtext.deactivated')).toEqual({
+        field: { kind: 'node', ...item },
+      }),
+    )
   },
 })
 

@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "richtext.unload",
+  "id": "req-50",
+  "payload": {
+    "seq": 3
+  }
+}

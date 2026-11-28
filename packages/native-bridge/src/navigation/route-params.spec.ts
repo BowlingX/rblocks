@@ -100,8 +100,9 @@ it('shows a field on the richtext surface and anything else on the canvas', () =
   expect(routeSurface({ richtext: null })).toBe('canvas')
 })
 
-it('opens the site page for surface=site and the route surface otherwise', () => {
+it('opens the site and value pages for their surface and the route surface otherwise', () => {
   expect(pageSurface('?surface=site')).toBe('site')
+  expect(pageSurface('?surface=richtextValue')).toBe('richtextValue')
   expect(pageSurface('?surface=richtext&target=hero&field=body')).toBe(
     'richtext',
   )

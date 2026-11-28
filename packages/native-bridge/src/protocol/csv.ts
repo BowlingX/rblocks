@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { defineMessages, request } from './catalog.js'
+import { collectionNameSchema } from './collections.js'
 import { formIssueSchema } from './inspector.js'
 import {
   idSchema,
@@ -8,11 +9,6 @@ import {
   nonNegativeIntSchema,
 } from './primitives.js'
 import { described, named } from './registry.js'
-
-const collectionSchema = described(
-  z.string().min(1),
-  'A collection site.describe lists; another is not_found.',
-)
 
 const csvReadingSchema = named(
   'CsvReading',
@@ -44,7 +40,7 @@ export const csvNativeMessages = defineMessages({
   'csv.read': request(
     "Reads a part of a CSV file into a collection's items as the web's import does: empty cells take defaults, lists split on |, references take item ids, $ columns are ignored.",
     z.strictObject({
-      collection: collectionSchema,
+      collection: collectionNameSchema,
       text: described(
         z.string(),
         'The rest the last reply answered, then the next part of the file.',
@@ -88,7 +84,7 @@ export const csvNativeMessages = defineMessages({
   'csv.write': request(
     'Writes items as CSV lines in the shape csv.read reads back. A text cell that starts like a spreadsheet formula gets a leading quote.',
     z.strictObject({
-      collection: collectionSchema,
+      collection: collectionNameSchema,
       items: z.array(csvItemSchema),
       header: described(
         z.boolean(),

@@ -6,14 +6,20 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
 import { useRichtext } from './richtext-context.js'
 import { activeField, refocus, type RichtextStore } from './richtext-store.js'
-import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
+import {
+  activatesByIndexPath,
+  type RichtextHost,
+  useRichtextBridge,
+} from './use-richtext-bridge.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function fullScreenHost(store: RichtextStore): RichtextHost {
+function fullScreenHost(doc: Doc, store: RichtextStore): RichtextHost {
   return {
-    activate: (field, selection) =>
+    active: () => activeField(store),
+    activate: activatesByIndexPath(doc, (field, selection) =>
       refocus(store, { ...field, frameId: null }, selection),
+    ),
     deactivate: () => activeField(store)?.editor.commands.blur(),
     project: (rect) => rect,
   }
@@ -26,6 +32,6 @@ function fullScreenHost(store: RichtextStore): RichtextHost {
  */
 export function useFullScreenRichtext(doc: Doc) {
   const store = useRichtext()
-  const host = useMemo(() => fullScreenHost(store), [store])
-  useRichtextBridge(doc, host)
+  const host = useMemo(() => fullScreenHost(doc, store), [doc, store])
+  useRichtextBridge(host)
 }

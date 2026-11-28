@@ -93,6 +93,7 @@ export {
   graphicSchema,
   type Insets,
   insetsSchema,
+  type JsonObject,
   type JsonValue,
   jsonValueSchema,
   type Point,
@@ -108,12 +109,14 @@ export {
   type LinkValue,
   linkValueSchema,
   type RichtextAssets,
+  type RichtextField,
   type ToolbarCommand,
   toolbarCommandSchema,
   type ToolbarLayoutEntry,
   toolbarLayoutEntrySchema,
   type ToolbarState,
   toolbarStateSchema,
+  type ValueFieldRef,
 } from './richtext.js'
 export {
   CAPABILITIES,

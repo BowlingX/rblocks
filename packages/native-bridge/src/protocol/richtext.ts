@@ -1,10 +1,13 @@
 import * as z from 'zod'
 
 import { defineMessages, event, request } from './catalog.js'
+import { collectionNameSchema } from './collections.js'
 import { historySchema } from './document.js'
 import {
   emptySchema,
   fieldRefSchema,
+  idSchema,
+  jsonObjectSchema,
   nonNegativeIntSchema,
   pointSchema,
   ranSchema,
@@ -265,10 +268,43 @@ const initialSelectionSchema = described(
   'Where the caret goes: the end of the field, a document position, or the position nearest a point: in world coordinates on the canvas, in web view coordinates on the full-screen editor.',
 )
 
+export const valueFieldRefSchema = named(
+  'ValueFieldRef',
+  z.strictObject({
+    collection: collectionNameSchema,
+    itemId: described(idSchema.nullable(), 'Null for an item not created yet.'),
+    fieldPath: described(
+      z.string().min(1),
+      'The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths.',
+    ),
+  }),
+  'A richtext field of a collection item.',
+)
+
+export const richtextFieldSchema = named(
+  'RichtextField',
+  z.discriminatedUnion('kind', [
+    fieldRefSchema.extend({ kind: z.literal('node') }),
+    valueFieldRefSchema.extend({ kind: z.literal('value') }),
+  ]),
+  "The field an editor edits: a node's on canvas and full screen pages, an item's on the value page.",
+)
+
+const seqSchema = described(
+  nonNegativeIntSchema,
+  'Names one richtext.load; every load takes a higher one.',
+)
+
+const docSchema = described(
+  jsonObjectSchema,
+  'A ProseMirror document as items store it: {type: "doc", content}.',
+)
+
 export const richtextPageMessages = defineMessages({
   'richtext.activated': event(
-    'A field started inline editing, by a double click, a long press or richtext.activate.',
-    fieldRefSchema.extend({
+    'A field started inline editing, by a double click, a long press or richtext.activate, or as the value page loaded an editable value.',
+    z.strictObject({
+      field: richtextFieldSchema,
       layout: z.array(toolbarLayoutEntrySchema),
       state: toolbarStateSchema,
       assets: described(
@@ -283,13 +319,17 @@ export const richtextPageMessages = defineMessages({
   ),
   'richtext.deactivated': event(
     'The active field stopped editing.',
-    fieldRefSchema,
+    z.strictObject({ field: richtextFieldSchema }),
+  ),
+  'richtext.valueChanged': event(
+    "The value page's value after an edit: the first edit at once, later ones at most every 250 ms. A pending edit goes before the reply to richtext.flush or richtext.unload and before a later load replaces its value.",
+    z.strictObject({ seq: seqSchema, value: docSchema }),
   ),
 })
 
 export const richtextNativeMessages = defineMessages({
   'richtext.activate': request(
-    'Starts inline editing of a field; ran is false when the field cannot be edited in place.',
+    "Starts inline editing of a node's field; ran is false when the field cannot be edited in place. The value page edits what richtext.load shows.",
     fieldRefSchema.extend({ initialSelection: initialSelectionSchema }),
     ranSchema,
   ),
@@ -339,6 +379,26 @@ export const richtextNativeMessages = defineMessages({
     ranSchema,
   ),
   'richtext.deactivate': event('Ends inline editing.', emptySchema),
+  'richtext.load': request(
+    'Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection the site does not have or a path that names no richtext field of it.',
+    z.strictObject({
+      seq: seqSchema,
+      field: valueFieldRefSchema,
+      value: described(docSchema.nullable(), 'Null for an empty field.'),
+      readOnly: z.boolean(),
+    }),
+    emptySchema,
+  ),
+  'richtext.flush': request(
+    "Sends the shown value's pending edit as richtext.valueChanged before it answers, e.g. before a save.",
+    emptySchema,
+    emptySchema,
+  ),
+  'richtext.unload': request(
+    'Stops showing the value seq names, after sending its pending edit; does nothing once a later load replaced it.',
+    z.strictObject({ seq: seqSchema }),
+    emptySchema,
+  ),
 })
 
 export type ToolbarCommand = z.infer<typeof toolbarCommandSchema>
@@ -347,3 +407,5 @@ export type ToolbarState = z.infer<typeof toolbarStateSchema>
 export type LinkValue = z.infer<typeof linkValueSchema>
 export type AssetPlacement = z.infer<typeof assetPlacementSchema>
 export type RichtextAssets = z.infer<typeof richtextAssetsSchema>
+export type RichtextField = z.infer<typeof richtextFieldSchema>
+export type ValueFieldRef = z.infer<typeof valueFieldRefSchema>

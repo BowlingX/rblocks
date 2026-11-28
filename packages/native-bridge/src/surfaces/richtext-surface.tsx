@@ -1,12 +1,6 @@
 'use client'
 
-import {
-  type CSSProperties,
-  useCallback,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from 'react'
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
 
 import type {
   ComponentRegistry,
@@ -21,9 +15,7 @@ import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-edit
 import { UndoManagerProvider } from '@rblocks/core/internal/editor/undo-context.jsx'
 import { getFieldTitle } from '@rblocks/core/internal/schema/unwrap.js'
 
-import type { Insets } from '#protocol'
-
-import { Configured, useBridge } from '#bridge'
+import { Configured } from '#bridge'
 import { useHistoryHandlers } from '#commands'
 import {
   createRichtextStore,
@@ -32,6 +24,7 @@ import {
   useFullScreenRichtext,
 } from '#richtext'
 
+import { useInsetStyle } from './editor-insets.js'
 import { HistoryStatus } from './history-status.js'
 import styles from './richtext-surface.module.css'
 import { IN_MEMORY_SESSION, type SessionStatus } from './session-status.js'
@@ -72,20 +65,10 @@ function useFragment({ doc, nodeId, domPath }: EditedField) {
   )
 }
 
-function insetStyle({ top, right, bottom, left }: Insets) {
-  return {
-    '--inset-top': `${top}px`,
-    '--inset-right': `${right}px`,
-    '--inset-bottom': `${bottom}px`,
-    '--inset-left': `${left}px`,
-  } as CSSProperties
-}
-
 function FieldView(field: EditedField) {
   const { doc, nodeId, domPath, fieldPath } = field
   const fragment = useFragment(field)
-  const { insets } = useBridge().configure
-  const style = useMemo(() => insetStyle(insets), [insets])
+  const style = useInsetStyle()
   const schema = useMemo(
     () => doc.getNodeFieldSchema(nodeId, fieldPath) ?? undefined,
     [doc, nodeId, fieldPath],

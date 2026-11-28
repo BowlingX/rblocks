@@ -2,8 +2,11 @@
   "kind": "event",
   "type": "richtext.activated",
   "payload": {
-    "nodeId": "heading",
-    "fieldPath": "title",
+    "field": {
+      "kind": "node",
+      "nodeId": "heading",
+      "fieldPath": "title"
+    },
     "layout": [
       {
         "kind": "tags",

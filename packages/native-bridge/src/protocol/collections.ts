@@ -9,7 +9,7 @@ import {
 } from './primitives.js'
 import { described } from './registry.js'
 
-const collectionNameSchema = described(
+export const collectionNameSchema = described(
   z.string().min(1),
   'A collection site.describe lists; another is not_found.',
 )
