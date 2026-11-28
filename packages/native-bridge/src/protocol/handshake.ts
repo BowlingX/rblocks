@@ -47,8 +47,8 @@ export const handshakePageMessages = defineMessages({
     z.strictObject({
       ...peerShape,
       surface: described(
-        z.enum(['canvas', 'richtext', 'site', 'richtextValue']),
-        'The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages. The richtextValue surface edits collection item values that richtext.load shows, without a document.',
+        z.enum(['canvas', 'richtext', 'site', 'richtextValue', 'preview']),
+        "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages. The richtextValue surface edits collection item values that richtext.load shows, without a document. The preview surface is a page of the site in draft preview, which hides the site's preview toolbar and answers preview messages.",
       ),
       presets: z.array(viewportPresetSchema),
       locales: described(

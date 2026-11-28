@@ -22,6 +22,7 @@ type Exchanges = {
 const DOCUMENT_ID = '3f2c1a9e-8b4d-4e6f-9a1b-2c3d4e5f6a7b'
 const ASSET_ID = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
 const ITEM_ID = '7d1e2f3a-4b5c-4d6e-8f9a-0b1c2d3e4f5a'
+const VARIANT_ID = '9c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d'
 
 const insets = { top: 52, right: 320, bottom: 0, left: 280 }
 const camera = { x: -120, y: -40, scale: 0.5 }
@@ -334,6 +335,22 @@ const EVENTS: Events = {
         ],
       },
     ],
+  },
+  'preview.state': {
+    settings: {
+      document: {
+        documentId: DOCUMENT_ID,
+        variantId: VARIANT_ID,
+        variantName: 'Winter sale',
+        variants: [
+          { id: DOCUMENT_ID, name: 'Default' },
+          { id: VARIANT_ID, name: 'Winter sale' },
+        ],
+      },
+      selection: { mode: 'variant', variant: VARIANT_ID },
+      otherPins: false,
+    },
+    ended: false,
   },
   'camera.show': { camera },
   'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
@@ -680,6 +697,11 @@ const EXCHANGES: Exchanges = {
   ],
   'richtext.flush': [{}, {}],
   'richtext.unload': [{ seq: 3 }, {}],
+  'preview.apply': [
+    { selection: { mode: 'date', at: '2026-12-24T18:00:00+01:00' } },
+    {},
+  ],
+  'preview.exit': [{}, {}],
 }
 
 function failureOf(raw: object) {

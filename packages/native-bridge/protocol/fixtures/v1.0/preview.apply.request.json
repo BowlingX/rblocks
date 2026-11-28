@@ -1,0 +1,11 @@
+{
+  "kind": "request",
+  "type": "preview.apply",
+  "id": "req-51",
+  "payload": {
+    "selection": {
+      "mode": "date",
+      "at": "2026-12-24T18:00:00+01:00"
+    }
+  }
+}

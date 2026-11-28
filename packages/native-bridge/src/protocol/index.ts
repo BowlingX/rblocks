@@ -52,6 +52,7 @@ export {
   formIssueSchema,
   type InspectorForm,
 } from './inspector.js'
+export type { PreviewSelection } from './preview.js'
 export type { PreviewTarget } from './site.js'
 export {
   LOOKUP_LIMIT_MAX,
