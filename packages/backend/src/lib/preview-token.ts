@@ -18,11 +18,17 @@ import * as z from 'zod'
 import { config } from '#config.js'
 import { currentUserIdentity } from '#pg/user-role.js'
 
-import { appPermissionsForRole, DEFAULT_ROLE } from './permissions.js'
+import { DEFAULT_ROLE, sessionPermissions } from './permissions.js'
 
-async function canPreview(pool: Pool, userId: string, role: unknown) {
-  const permissions = appPermissionsForRole(
+async function canPreview(
+  pool: Pool,
+  userId: string,
+  role: unknown,
+  grantScope: unknown,
+) {
+  const permissions = sessionPermissions(
     typeof role === 'string' ? role : DEFAULT_ROLE,
+    typeof grantScope === 'string' ? grantScope : null,
   )
   if (!permissions.includes('content_read')) return false
   const identity = await currentUserIdentity(pool, userId)
@@ -48,7 +54,13 @@ export function previewTokens(pool: Pool) {
             })
           }
           const { session, user } = ctx.context.session
-          if (!(await canPreview(pool, user.id, user['role']))) {
+          const allowed = await canPreview(
+            pool,
+            user.id,
+            user['role'],
+            session['grantScope'],
+          )
+          if (!allowed) {
             throw new APIError('FORBIDDEN', {
               message: 'Draft content access is required.',
             })

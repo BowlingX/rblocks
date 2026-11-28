@@ -428,6 +428,27 @@ describe('a handed-off session', () => {
     expect(await response.json()).toMatchObject({ code: 'HANDED_OFF_SESSION' })
   })
 
+  test('mints a draft preview token while its grant reads content', async () => {
+    const previewToken = (cookie: string) =>
+      getTestApp().request(`${AUTH_PATH}/preview-token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ site: config.PREVIEW_ORIGINS[0] }),
+      })
+    const { tokens } = await nativeSignIn()
+    const reads = await previewToken(await handedOffCookie(tokens.access_token))
+    expect(reads.status).toBe(200)
+
+    const { loginHeaders } = await nativeSignIn()
+    const assetsOnly = await nativeAppSignIn(
+      getTestApp(),
+      loginHeaders,
+      SCOPE_BY_PERMISSION.asset_read,
+    )
+    const cookie = await handedOffCookie(assetsOnly.access_token)
+    expect((await previewToken(cookie)).status).toBe(403)
+  })
+
   test('survives the app refreshing its tokens', async () => {
     const { userId, tokens } = await nativeSignIn()
     const cookie = await handedOffCookie(tokens.access_token)
