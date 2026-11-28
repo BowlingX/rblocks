@@ -78,7 +78,6 @@ function useForgetOnChanges(
       (frameId: string, attributesOnly: boolean) => {
         rects.forget(frameId)
         invalidate()
-        // Attribute changes, such as a script's animation frames, report on the scheduler's next frame, once for all frames
         if (!attributesOnly) runtime.flush()
       },
       [rects, invalidate, runtime],
@@ -110,9 +109,10 @@ function useForgetOnChanges(
 /**
  * Reports `overlay` once per frame whenever a frame moved, the selection, the
  * hover, the remote users, inline richtext editing or the layout in a frame
- * changed, attributes such as animated inline styles included; reads the frames
- * again after their layout or the document changed, and a node again as it
- * starts showing selected or hovered.
+ * changed: a layout change at once, attributes alone (a script's animated
+ * inline styles) on the next frame, once for all frames. Reads the frames again
+ * after their layout or the document changed, and a node again as it starts
+ * showing selected or hovered.
  */
 export function useOverlayReporter(doc: Doc) {
   const canvas = useCanvas()
