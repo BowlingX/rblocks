@@ -1,13 +1,21 @@
 type LayoutChangeCallback = (domChanged: boolean) => void
 type LayoutPhase = 'size' | 'measure'
 
+export interface LayoutSubscription {
+  phase?: LayoutPhase
+  /** Also runs after attribute changes, such as the inline styles a script animates; `domChanged` stays false for those. */
+  attributes?: boolean
+}
+
 interface IframeObserverEntry {
   // Null while the entry only holds pending subscribers, before the frame's
   // document exists and `startObserving` attaches the observers.
   resizeObserver: ResizeObserver | null
   mutationObserver: MutationObserver | null
+  body: HTMLElement | null
   sizeSubscribers: Set<LayoutChangeCallback>
   measureSubscribers: Set<LayoutChangeCallback>
+  attributeSubscribers: Set<LayoutChangeCallback>
   rafId: number | null
   syncFlushTime: CSSNumberish | null
   domChanged: boolean
@@ -17,8 +25,10 @@ function createEntry(): IframeObserverEntry {
   return {
     resizeObserver: null,
     mutationObserver: null,
+    body: null,
     sizeSubscribers: new Set(),
     measureSubscribers: new Set(),
+    attributeSubscribers: new Set(),
     rafId: null,
     syncFlushTime: null,
     domChanged: false,
@@ -57,6 +67,16 @@ function notify(entry: IframeObserverEntry, domChanged = false) {
   })
 }
 
+function observeMutations(entry: IframeObserverEntry) {
+  if (!entry.mutationObserver || !entry.body) return
+  entry.mutationObserver.observe(entry.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    attributes: entry.attributeSubscribers.size > 0,
+  })
+}
+
 export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
   const iframeDoc = iframeEl.contentWindow?.document
   if (!iframeDoc?.body) return
@@ -78,15 +98,14 @@ export function startObserving(iframeId: string, iframeEl: HTMLIFrameElement) {
 
   // Content edits can reflow the document without resizing the body, so
   // overlays also re-measure on DOM mutations.
-  const mutationObserver = new MutationObserver(() => {
-    notify(entry, true)
+  entry.mutationObserver = new MutationObserver((records) => {
+    notify(
+      entry,
+      records.some(({ type }) => type !== 'attributes'),
+    )
   })
-  mutationObserver.observe(iframeDoc.body, {
-    subtree: true,
-    childList: true,
-    characterData: true,
-  })
-  entry.mutationObserver = mutationObserver
+  entry.body = iframeDoc.body
+  observeMutations(entry)
 
   observers.set(iframeId, entry)
 }
@@ -109,6 +128,7 @@ function stopObservingInternal(iframeId: string) {
   entry.mutationObserver?.disconnect()
   entry.resizeObserver = null
   entry.mutationObserver = null
+  entry.body = null
   if (entry.rafId !== null) {
     cancelAnimationFrame(entry.rafId)
     entry.rafId = null
@@ -123,12 +143,13 @@ export function stopObserving(iframeId: string) {
 /**
  * `size` subscribers sync the iframe's own box (e.g. auto-resize) and run
  * before `measure` subscribers, which read layout for overlays. Both learn
- * whether the frame's DOM changed since they last ran.
+ * whether the frame's DOM changed since they last ran. The frame's attributes
+ * are watched while any subscriber asks for them.
  */
 export function subscribe(
   iframeId: string,
   callback: LayoutChangeCallback,
-  phase: LayoutPhase = 'measure',
+  { phase = 'measure', attributes = false }: LayoutSubscription = {},
 ) {
   let entry = observers.get(iframeId)
   if (!entry) {
@@ -138,6 +159,10 @@ export function subscribe(
   const subscribers =
     phase === 'size' ? entry.sizeSubscribers : entry.measureSubscribers
   subscribers.add(callback)
+  if (attributes && !entry.attributeSubscribers.has(callback)) {
+    entry.attributeSubscribers.add(callback)
+    if (entry.attributeSubscribers.size === 1) observeMutations(entry)
+  }
 }
 
 export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
@@ -145,6 +170,12 @@ export function unsubscribe(iframeId: string, callback: LayoutChangeCallback) {
   if (entry) {
     entry.sizeSubscribers.delete(callback)
     entry.measureSubscribers.delete(callback)
+    if (
+      entry.attributeSubscribers.delete(callback) &&
+      entry.attributeSubscribers.size === 0
+    ) {
+      observeMutations(entry)
+    }
     pruneEntry(iframeId, entry)
   }
 }
