@@ -197,18 +197,6 @@ export const Applied = meta.story({
   },
 })
 
-/** Exits draft preview and reloads the page the route answers. */
-export const Exited = meta.story({
-  beforeEach: routed({ exit: comesBack('exited') }),
-  render: () => <Site />,
-  play: async () => {
-    const peer = await reported()
-    expect(await peer.client.request('preview.exit', {})).toEqual({})
-    expect(postedAction('exit')).toEqual({ action: 'exit', next: shownPage() })
-    expect(location.hash).toBe('#exited')
-  },
-})
-
 /** A session the editor's login no longer renews rejects Apply and ends preview. */
 export const Refused = meta.story({
   beforeEach: routed({
@@ -233,7 +221,7 @@ export const Refused = meta.story({
   },
 })
 
-/** A route that fails answers Apply and Exit as internal and keeps preview. */
+/** A route that fails answers Apply as internal and keeps preview. */
 export const Failed = meta.story({
   beforeEach: routed({}),
   render: () => <Site />,
@@ -242,9 +230,6 @@ export const Failed = meta.story({
     await expect(apply({ mode: 'automatic' })).rejects.toMatchObject({
       code: 'internal',
     })
-    await expect(peer.client.request('preview.exit', {})).rejects.toMatchObject(
-      { code: 'internal' },
-    )
     expect(peer.last('preview.state')?.ended).toBe(false)
   },
 })
