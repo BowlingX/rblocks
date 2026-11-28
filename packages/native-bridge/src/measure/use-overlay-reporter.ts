@@ -24,7 +24,7 @@ import {
   useRichtext,
   useRichtextChanges,
 } from '#richtext'
-import { useSelection } from '#selection'
+import { hoveredNodeId, type SelectionState, useSelection } from '#selection'
 
 import { type MeasureNode, measureOverlay } from './overlay.js'
 import { measureRemoteTargets } from './remote-targets.js'
@@ -52,6 +52,11 @@ function labelCache(doc: Doc, intl: IntlShape) {
 
 type LabelCache = ReturnType<typeof labelCache>
 
+function shownNodes(state: SelectionState) {
+  const hovered = hoveredNodeId(state)
+  return new Set(hovered ? [...state.nodeIds, hovered] : state.nodeIds)
+}
+
 function nodeMeasure(rects: NodeRectCache, labels: LabelCache): MeasureNode {
   return (nodeId) => ({
     nodeId,
@@ -70,23 +75,27 @@ function useForgetOnChanges(
   const selection = useSelection()
   useFrameLayoutChanges(
     useCallback(
-      (frameId: string) => {
+      (frameId: string, attributesOnly: boolean) => {
         rects.forget(frameId)
         invalidate()
-        runtime.flush()
+        // Attribute changes, such as a script's animation frames, report on the scheduler's next frame, once for all frames
+        if (!attributesOnly) runtime.flush()
       },
       [rects, invalidate, runtime],
     ),
     { attributes: true },
   )
-  useEffect(
-    () =>
-      selection.subscribe(() => {
-        rects.forget()
-        invalidate()
-      }),
-    [selection, rects, invalidate],
-  )
+  useEffect(() => {
+    let shown = shownNodes(selection.getState())
+    return selection.subscribe((state) => {
+      const next = shownNodes(state)
+      for (const nodeId of next) {
+        if (!shown.has(nodeId)) rects.forgetNode(nodeId)
+      }
+      shown = next
+      invalidate()
+    })
+  }, [selection, rects, invalidate])
   useEffect(() => {
     const changed = () => {
       rects.forget()
@@ -102,7 +111,8 @@ function useForgetOnChanges(
  * Reports `overlay` once per frame whenever a frame moved, the selection, the
  * hover, the remote users, inline richtext editing or the layout in a frame
  * changed, attributes such as animated inline styles included; reads the frames
- * again after their layout, the document, the selection or the hover changed.
+ * again after their layout or the document changed, and a node again as it
+ * starts showing selected or hovered.
  */
 export function useOverlayReporter(doc: Doc) {
   const canvas = useCanvas()

@@ -182,6 +182,10 @@ export function createNodeRectCache(canvas: MeasuredCanvas) {
       if (frameId === undefined) measures.clear()
       else measures.delete(frameId)
     },
+    /** Drops what was read of `nodeId` in every frame; the frames' offsets stay. */
+    forgetNode(nodeId: string) {
+      for (const { reads } of measures.values()) reads.delete(nodeId)
+    },
   }
 }
 
