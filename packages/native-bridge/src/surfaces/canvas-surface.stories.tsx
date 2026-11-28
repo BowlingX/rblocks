@@ -439,7 +439,7 @@ async function pointerOnFirst(canvasElement: HTMLElement) {
   return { peer, ids, pointer: pointerAt(root, clientPointIn(root, first)) }
 }
 
-/** With pointer input the page hovers and selects the node under the pointer, until native pauses hover. */
+/** With pointer input the page hovers and selects the node under the pointer; after native paused hover, once it moves again. */
 export const PointerInput = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
@@ -452,6 +452,10 @@ export const PointerInput = meta.story({
     await peer.client.emit('pointer.hover', { enabled: false })
     await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
     await peer.client.emit('pointer.hover', { enabled: true })
+    await nextFrame()
+    await nextFrame()
+    expect(peer.last('overlay')?.hover).toBeNull()
+    pointer('pointermove', { pointerType: 'mouse' })
     await waitFor(() =>
       expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
     )
