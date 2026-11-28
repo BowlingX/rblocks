@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  installAnimationFrames,
+  runAnimationFrame,
+} from '../__fixtures__/animation-frames.js'
+import {
+  flushLayoutSync,
+  notifySubscribers,
   startObserving,
   stopObserving,
   subscribe,
@@ -8,8 +14,6 @@ import {
 } from '../iframe-observer.js'
 
 const ID = 'frame'
-const frames = new Map<number, FrameRequestCallback>()
-let nextFrame = 1
 
 function mountFrame() {
   const iframe = document.createElement('iframe')
@@ -23,19 +27,10 @@ function mountFrame() {
 
 async function nextAnimationFrame() {
   await Promise.resolve()
-  const callbacks = [...frames.values()]
-  frames.clear()
-  for (const callback of callbacks) callback(0)
+  runAnimationFrame()
 }
 
-beforeEach(() => {
-  frames.clear()
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    frames.set(nextFrame, callback)
-    return nextFrame++
-  })
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
-})
+beforeEach(installAnimationFrames)
 
 afterEach(() => {
   stopObserving(ID)
@@ -56,12 +51,20 @@ describe('iframe layout observer', () => {
     subscribe(ID, animated, { attributes: true })
     slide.style.transform = 'translateX(20px)'
     await nextAnimationFrame()
-    expect(animated).toHaveBeenCalledExactlyOnceWith(false)
-    expect(layout).toHaveBeenCalledExactlyOnceWith(false)
+    expect(animated).toHaveBeenCalledExactlyOnceWith(false, true)
+    expect(layout).not.toHaveBeenCalled()
 
+    slide.style.transform = 'translateX(25px)'
     slide.append('Slide')
     await nextAnimationFrame()
-    expect(animated).toHaveBeenLastCalledWith(true)
+    expect(animated).toHaveBeenLastCalledWith(true, false)
+    expect(layout).toHaveBeenCalledExactlyOnceWith(true, false)
+
+    layout.mockClear()
+    notifySubscribers(ID)
+    slide.style.transform = 'translateX(28px)'
+    await nextAnimationFrame()
+    expect(layout).toHaveBeenCalledExactlyOnceWith(false, false)
 
     unsubscribe(ID, animated)
     layout.mockClear()
@@ -77,7 +80,22 @@ describe('iframe layout observer', () => {
     const slide = mountFrame()
     slide.className = 'active'
     await nextAnimationFrame()
-    expect(animated).toHaveBeenCalledExactlyOnceWith(false)
+    expect(animated).toHaveBeenCalledExactlyOnceWith(false, true)
+    unsubscribe(ID, animated)
+  })
+
+  it('runs every subscriber on a sync flush after attribute changes', async () => {
+    const slide = mountFrame()
+    const layout = vi.fn()
+    const animated = vi.fn()
+    subscribe(ID, layout)
+    subscribe(ID, animated, { attributes: true })
+    slide.style.opacity = '0.5'
+    await Promise.resolve()
+    flushLayoutSync(ID)
+    expect(layout).toHaveBeenCalledExactlyOnceWith(true, false)
+    expect(animated).toHaveBeenCalledExactlyOnceWith(true, false)
+    unsubscribe(ID, layout)
     unsubscribe(ID, animated)
   })
 })
