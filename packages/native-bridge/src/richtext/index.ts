@@ -30,6 +30,7 @@ export {
   type RichtextHost,
   useRichtextBridge,
 } from './use-richtext-bridge.js'
+export type { AttachEditor } from './richtext-session.js'
 export { type ShownValue, ValueEditor } from './value-editor.js'
 export { valueChanges } from './value-changes.js'
 export { valueFieldOf } from './value-field.js'

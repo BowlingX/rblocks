@@ -6,8 +6,6 @@ import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { CollectionRegistry } from '@rblocks/core/schema'
 import type * as z from 'zod'
 
-import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
-
 import type { NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
@@ -26,6 +24,7 @@ import {
   parseItem,
   readCsvPart,
 } from '#site'
+import { collectionNamed } from '#site/collection-named.js'
 import { BridgeError } from '#transport'
 
 import type { SitePreview } from './site-preview.js'
@@ -43,19 +42,6 @@ export interface SiteSurfaceProps {
 }
 
 type Handlers = MessageHandlers<NativeMessages>
-
-function collectionIn(collections: CollectionRegistry | undefined) {
-  return (name: string) => {
-    const collection = collections && ownValue(collections, name)
-    if (!collection) {
-      throw new BridgeError({
-        code: 'not_found',
-        message: `No collection ${name}`,
-      })
-    }
-    return collection
-  }
-}
 
 function previewOf(preview: SitePreview | undefined) {
   if (!preview) {
@@ -103,7 +89,7 @@ function SiteHandlers({
   )
   useLookupAndColorHandlers(lookups)
   const handlers = useMemo<Handlers>(() => {
-    const collectionOf = collectionIn(collections)
+    const collectionOf = (name: string) => collectionNamed(collections, name)
     return {
       'site.describe': () => {
         described()
