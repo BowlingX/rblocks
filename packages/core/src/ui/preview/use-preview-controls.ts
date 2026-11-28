@@ -13,7 +13,7 @@ import {
 import { usePreviewRenewal } from './use-preview-renewal.js'
 
 /** Opens `href`, reloading when the browser shows it already. */
-export function reloadAt(href: string) {
+function reloadAt(href: string) {
   if (href === window.location.href) window.location.reload()
   else window.location.assign(href)
 }
@@ -50,7 +50,5 @@ export function usePreviewControls(
     },
     [action, authUrl, context, end],
   )
-  return { document, ended, end, apply }
+  return { document, ended, apply }
 }
-
-export type PreviewControlsState = ReturnType<typeof usePreviewControls>
