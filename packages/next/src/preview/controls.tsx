@@ -7,12 +7,6 @@ import {
   type PreviewControlsProps,
 } from '@rblocks/core/preview/client'
 
-const NativeControls = lazy(() =>
-  import('@rblocks/native-bridge/preview').then((module) => ({
-    default: module.NativePreviewControls,
-  })),
-)
-
 interface NativeView {
   webkit?: { messageHandlers?: { rblocks?: unknown } }
 }
@@ -21,6 +15,17 @@ const subscribe = () => () => {}
 const inNativeView = () =>
   Boolean((window as NativeView).webkit?.messageHandlers?.rblocks)
 const onServer = () => false
+
+const loadNative = () => import('@rblocks/native-bridge/preview')
+/** The native view starts loading the adapter with the page, beside hydration. */
+const loading =
+  typeof window !== 'undefined' && inNativeView() ? loadNative() : null
+
+const NativeControls = lazy(() =>
+  (loading ?? loadNative()).then((module) => ({
+    default: module.NativePreviewControls,
+  })),
+)
 
 /** The preview toolbar, which the native app's web view shows natively instead; only that view loads the native adapter. */
 export function SitePreviewControls(props: PreviewControlsProps) {
