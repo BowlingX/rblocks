@@ -53,8 +53,8 @@ interface Rendered {
   isActive: boolean
 }
 
-// A new editor waits for `create`, whose plugin reconfigure drops a published caret.
-function focusSoon(editor: Editor, selection: RichTextInitialSelection) {
+/** Focuses `editor` at `selection` as `focusEditorAt` does, once a new editor ran `create`, whose plugin reconfigure drops a published caret. */
+export function focusSoon(editor: Editor, selection: RichTextInitialSelection) {
   if (editor.isInitialized) focusEditorAt(editor, selection)
   else editor.once('create', () => focusEditorAt(editor, selection))
 }
