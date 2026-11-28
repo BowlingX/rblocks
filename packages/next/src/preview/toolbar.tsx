@@ -2,13 +2,13 @@ import { type ReactNode, Suspense } from 'react'
 
 import { previewStatus } from '@rblocks/core/preview'
 import {
-  PreviewControls,
   PreviewProvider,
   type PreviewControlsProps,
 } from '@rblocks/core/preview/client'
 
 import type { App } from '#define.js'
 
+import { SitePreviewControls } from '#preview/controls.jsx'
 import { getPreviewState } from '#preview/session.js'
 
 type Props = { app: App } & Pick<
@@ -20,7 +20,7 @@ async function Toolbar({ app, ...props }: Props) {
   const state = await getPreviewState(app)
   if (!state) return null
   return (
-    <PreviewControls
+    <SitePreviewControls
       {...props}
       session={state.session && previewStatus(state.session)}
       action={app.paths.preview}
