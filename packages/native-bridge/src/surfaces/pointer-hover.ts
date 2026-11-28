@@ -82,7 +82,8 @@ function followMoves(
  * camera or a frame moved under it, or native's hover switch or the edited
  * field changed: the node the selection hovers and, once native announced
  * `richtext` for an editable document, the field the overlay hints while hover
- * is on and no field is edited.
+ * is on and no field is edited. Native pauses hover for its drags, which move
+ * the pointer unseen, so a pause forgets the pointer until it moves again.
  */
 export function usePointerHover(doc: Doc) {
   const richtext = useRichtext()
@@ -114,7 +115,14 @@ export function usePointerHover(doc: Doc) {
     const stopMoves = followMoves(store, () => {
       if (pointer) schedule()
     })
-    const stopSwitch = whenChanged(selection, (s) => s.hoverEnabled, schedule)
+    const stopSwitch = whenChanged(
+      selection,
+      (s) => s.hoverEnabled,
+      () => {
+        if (!selection.getState().hoverEnabled) pointer = null
+        schedule()
+      },
+    )
     const stopEditing = whenChanged(richtext, (s) => s.target, schedule)
     return () => {
       stopPointer()
