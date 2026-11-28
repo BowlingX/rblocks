@@ -35,7 +35,7 @@ export function useAutoResize(
     const setup = () => {
       guard = createGrowthGuard(viewportHeight)
       iframeLayoutObserver.startObserving(id, iframe)
-      iframeLayoutObserver.subscribe(id, syncHeight, 'size')
+      iframeLayoutObserver.subscribe(id, syncHeight, { phase: 'size' })
       syncHeight(true)
     }
 

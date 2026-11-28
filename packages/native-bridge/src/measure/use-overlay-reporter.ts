@@ -67,6 +67,7 @@ function useForgetOnChanges(
   invalidate: () => void,
 ) {
   const { runtime } = useBridge()
+  const selection = useSelection()
   useFrameLayoutChanges(
     useCallback(
       (frameId: string) => {
@@ -76,6 +77,15 @@ function useForgetOnChanges(
       },
       [rects, invalidate, runtime],
     ),
+    { attributes: true },
+  )
+  useEffect(
+    () =>
+      selection.subscribe(() => {
+        rects.forget()
+        invalidate()
+      }),
+    [selection, rects, invalidate],
   )
   useEffect(() => {
     const changed = () => {
@@ -91,7 +101,8 @@ function useForgetOnChanges(
 /**
  * Reports `overlay` once per frame whenever a frame moved, the selection, the
  * hover, the remote users, inline richtext editing or the layout in a frame
- * changed; reads a frame only after its layout or the document changed.
+ * changed, attributes such as animated inline styles included; reads the frames
+ * again after their layout, the document, the selection or the hover changed.
  */
 export function useOverlayReporter(doc: Doc) {
   const canvas = useCanvas()
@@ -115,7 +126,6 @@ export function useOverlayReporter(doc: Doc) {
     () => whenChanged(canvas.store, (state) => state.origins, invalidate),
     [canvas.store, invalidate],
   )
-  useEffect(() => selection.subscribe(invalidate), [selection, invalidate])
   useRichtextChanges(richtext, invalidate)
   useEffect(invalidate, [invalidate, rects, labels, editing])
 }

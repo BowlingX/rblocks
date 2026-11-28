@@ -3,23 +3,27 @@
 import { useEffect } from 'react'
 
 import {
+  type LayoutSubscription,
   subscribe,
   unsubscribe,
 } from '@rblocks/core/internal/frame/iframe-observer.js'
 
 import { useCanvas } from './canvas-context.js'
 
-/** Runs `onLayout` with a frame whose layout inside changed, in the animation frame the frame's observer measures in; keep it stable. */
-export function useFrameLayoutChanges(onLayout: (frameId: string) => void) {
+/** Runs `onLayout` with a frame whose layout inside changed, in the animation frame the frame's observer measures in, also after attribute changes with `attributes`; keep it stable. */
+export function useFrameLayoutChanges(
+  onLayout: (frameId: string) => void,
+  { attributes = false }: Pick<LayoutSubscription, 'attributes'> = {},
+) {
   const { frames } = useCanvas()
   useEffect(() => {
     const callbacks = frames.map(({ id }) => {
       const callback = () => onLayout(id)
-      subscribe(id, callback)
+      subscribe(id, callback, { attributes })
       return [id, callback] as const
     })
     return () => {
       for (const [id, callback] of callbacks) unsubscribe(id, callback)
     }
-  }, [frames, onLayout])
+  }, [frames, onLayout, attributes])
 }

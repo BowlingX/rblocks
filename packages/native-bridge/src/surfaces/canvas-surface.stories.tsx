@@ -793,3 +793,52 @@ export const NodeActionsReadOnly = meta.story({
     ).rejects.toMatchObject({ code: 'read_only' })
   },
 })
+
+/** The rendered component of `nodeId` in every frame, inside its node wrapper. */
+function componentElements(canvasElement: HTMLElement, nodeId: string) {
+  return canvasFrames(canvasElement).map((iframe) =>
+    iframe.contentDocument!.querySelector<HTMLElement>(
+      `[data-node-id="${nodeId}"] > *`,
+    )!,
+  )
+}
+
+/** Follows a selected node an inline style moves, as a slider's script does, and reads it again once selected after a stylesheet moved it. */
+export const MovedNodes = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, ids } = current()
+    await showFrames(peer)
+    await waitFor(() =>
+      expect(
+        canvasFrames(canvasElement).every(
+          (iframe) => iframe.closest('[data-ready]') !== null,
+        ),
+      ).toBe(true),
+    )
+    const first = await selectedRect(peer, ids.first)
+    await nextFrame()
+    await nextFrame()
+    const shown = () =>
+      peer
+        .last('overlay')
+        ?.selection.find(({ nodeId }) => nodeId === ids.first)
+        ?.rects.find(({ frameId }) => frameId === 'page-1')?.rect
+    for (const card of componentElements(canvasElement, ids.first)) {
+      card.style.transform = 'translateX(-20px)'
+    }
+    await waitFor(() => expect(shown()?.x).toBeCloseTo(first.x - 20))
+
+    for (const iframe of canvasFrames(canvasElement)) {
+      const frameDocument = iframe.contentDocument!
+      const rule = frameDocument.createElement('style')
+      rule.textContent = `[data-node-id="${ids.first}"] > * { translate: 0 30px }`
+      frameDocument.head.append(rule)
+    }
+    await selectedRect(peer, ids.second)
+    const moved = await selectedRect(peer, ids.first)
+    expect(moved.x).toBeCloseTo(first.x - 20)
+    expect(moved.y).toBeCloseTo(first.y + 30)
+  },
+})
