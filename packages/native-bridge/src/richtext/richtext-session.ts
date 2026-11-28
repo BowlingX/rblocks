@@ -2,33 +2,43 @@
 
 import { useEffect, useMemo } from 'react'
 
-import type { RichTextActivationChromeProps } from '@rblocks/core/cms'
-
-import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+import type { RichtextField } from '#protocol'
 
 import { useBridge, useFrameChannel } from '#bridge'
 
+import type { FieldAssets, FieldEditor } from './richtext-store.js'
+
 import { fieldAssets } from './asset-blocks.js'
-import { useRichtext } from './richtext-context.js'
-import { attachEditor } from './richtext-store.js'
-import { onToolStateChange, toolLayout, toolState } from './tool-model.js'
+import {
+  onToolStateChange,
+  type ToolField,
+  toolLayout,
+  toolState,
+} from './tool-model.js'
+
+/** A field's editor while it is edited, with what its tools adapt to. */
+export interface FieldSession extends ToolField {
+  editor: FieldEditor
+  /** The field as `richtext.activated` and `richtext.deactivated` name it; a new one says both again. */
+  field: RichtextField
+  /** Hands the surface the editor and its asset options; returns the release. */
+  attach: (editor: FieldEditor, assets: FieldAssets) => () => void
+}
 
 /**
  * The session of the field being edited, while its editor is active: hands
  * the editor to the surface, says `richtext.activated` with the field's tools
- * and `richtext.deactivated` when it ends, both by the field's index path,
- * and reports `richtext.state` whenever the tools change.
+ * and `richtext.deactivated` when it ends, and reports `richtext.state`
+ * whenever the tools change.
  */
-export function useRichtextSession({
+export function useFieldSession({
   editor,
-  doc,
-  nodeId,
-  fieldPath,
+  field,
+  attach,
   singleBlock,
   features,
   assets,
-}: RichTextActivationChromeProps) {
-  const store = useRichtext()
+}: FieldSession) {
   const { runtime } = useBridge()
   const layout = useMemo(
     () => toolLayout(editor, { singleBlock, features, assets }),
@@ -39,24 +49,20 @@ export function useRichtextSession({
     [singleBlock, assets],
   )
   useEffect(
-    () => attachEditor(store, { nodeId, fieldPath }, editor, fieldAssetOptions),
-    [store, nodeId, fieldPath, editor, fieldAssetOptions],
+    () => attach(editor, fieldAssetOptions),
+    [attach, editor, fieldAssetOptions],
   )
   const { announced } = fieldAssetOptions
   const state = useMemo(() => toolState(editor, layout), [editor, layout])
   useEffect(() => {
-    const field = {
-      nodeId,
-      fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
-    }
     runtime.emit('richtext.activated', {
-      ...field,
+      field,
       layout,
       state,
       ...(announced && { assets: announced }),
     })
-    return () => runtime.emit('richtext.deactivated', field)
-  }, [runtime, doc, layout, state, announced, nodeId, fieldPath])
+    return () => runtime.emit('richtext.deactivated', { field })
+  }, [runtime, field, layout, state, announced])
   const invalidate = useFrameChannel(
     'richtext.state',
     () => ({ state: toolState(editor, layout) }),

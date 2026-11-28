@@ -45,6 +45,16 @@ const heroRects = {
   ],
 }
 const heading = { nodeId: 'heading', fieldPath: 'title' }
+const headingField = { kind: 'node', ...heading } as const
+const postBody = {
+  collection: 'posts',
+  itemId: ITEM_ID,
+  fieldPath: 'sections.0.body',
+}
+const bodyValue = {
+  type: 'doc',
+  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
+}
 const history = { canUndo: true, canRedo: false }
 const toolbarState = {
   tools: {
@@ -282,7 +292,7 @@ const EVENTS: Events = {
   },
   'site.changed': { revision: 'v1:4f2a', locale: 'de' },
   'richtext.activated': {
-    ...heading,
+    field: headingField,
     layout: [
       { kind: 'tags', values: ['paragraph', 'h1', 'h2', 'h3'] },
       { kind: 'separator' },
@@ -312,7 +322,8 @@ const EVENTS: Events = {
       asset: placement,
     },
   },
-  'richtext.deactivated': heading,
+  'richtext.deactivated': { field: { kind: 'value', ...postBody } },
+  'richtext.valueChanged': { seq: 3, value: bodyValue },
   'presence.users': {
     users: [
       {
@@ -663,6 +674,12 @@ const EXCHANGES: Exchanges = {
       text: `$id,$createdAt,$updatedAt,title,featured\r\n${ITEM_ID},2026-10-01T00:00:00Z,2026-10-02T00:00:00Z,Launch,true\r\n`,
     },
   ],
+  'richtext.load': [
+    { seq: 3, field: postBody, value: bodyValue, readOnly: false },
+    {},
+  ],
+  'richtext.flush': [{}, {}],
+  'richtext.unload': [{ seq: 3 }, {}],
 }
 
 function failureOf(raw: object) {

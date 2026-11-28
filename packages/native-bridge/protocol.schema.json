@@ -1352,8 +1352,8 @@
         },
         "surface": {
           "type": "string",
-          "enum": ["canvas", "richtext", "site"],
-          "description": "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages."
+          "enum": ["canvas", "richtext", "site", "richtextValue"],
+          "description": "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages. The richtextValue surface edits collection item values that richtext.load shows, without a document."
         },
         "presets": {
           "type": "array",
@@ -2942,7 +2942,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Starts inline editing of a field; ran is false when the field cannot be edited in place."
+              "description": "Starts inline editing of a node's field; ran is false when the field cannot be edited in place. The value page edits what richtext.load shows."
             },
             {
               "type": "object",
@@ -3058,6 +3058,75 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Shows or hides the caption of the selected asset block: shown inherits the caption again, hidden stores false; ran is false while no asset block is selected."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.load"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextLoadPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection the site does not have or a path that names no richtext field of it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.flush"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Sends the shown value's pending edit as richtext.valueChanged before it answers, e.g. before a save."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.unload"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextUnloadPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Stops showing the value seq names, after sending its pending edit; does nothing once a later load replaced it."
             },
             {
               "type": "object",
@@ -4286,7 +4355,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "A field started inline editing, by a double click, a long press or richtext.activate."
+              "description": "A field started inline editing, by a double click, a long press or richtext.activate, or as the value page loaded an editable value."
             },
             {
               "type": "object",
@@ -4319,12 +4388,31 @@
                   "const": "richtext.deactivated"
                 },
                 "payload": {
-                  "$ref": "#/$defs/FieldRef"
+                  "$ref": "#/$defs/RichtextDeactivatedPayload"
                 }
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "The active field stopped editing."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.valueChanged"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextValueChangedPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The value page's value after an edit: the first edit at once, later ones at most every 250 ms. A pending edit goes before the reply to richtext.flush or richtext.unload and before a later load replaces its value."
             },
             {
               "type": "object",
@@ -5197,6 +5285,72 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "richtext.load"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.flush"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.unload"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
                   "const": "assets.describeMetadata"
                 },
                 "id": {
@@ -5733,14 +5887,8 @@
     "RichtextActivatedPayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "fieldPath": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        "field": {
+          "$ref": "#/$defs/RichtextField"
         },
         "layout": {
           "type": "array",
@@ -5756,7 +5904,7 @@
           "$ref": "#/$defs/RichtextAssets"
         }
       },
-      "required": ["nodeId", "fieldPath", "layout", "state"],
+      "required": ["field", "layout", "state"],
       "additionalProperties": false
     },
     "RichtextActivatePayload": {
@@ -5852,6 +6000,16 @@
       "required": ["command"],
       "additionalProperties": false
     },
+    "RichtextDeactivatedPayload": {
+      "type": "object",
+      "properties": {
+        "field": {
+          "$ref": "#/$defs/RichtextField"
+        }
+      },
+      "required": ["field"],
+      "additionalProperties": false
+    },
     "RichtextEditAssetPayload": {
       "type": "object",
       "properties": {
@@ -5931,6 +6089,64 @@
       "required": ["id", "changes"],
       "additionalProperties": false
     },
+    "RichtextField": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "nodeId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fieldPath": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+            },
+            "kind": {
+              "type": "string",
+              "const": "node"
+            }
+          },
+          "required": ["nodeId", "fieldPath", "kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "collection": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A collection site.describe lists; another is not_found."
+            },
+            "itemId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null for an item not created yet."
+            },
+            "fieldPath": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths."
+            },
+            "kind": {
+              "type": "string",
+              "const": "value"
+            }
+          },
+          "required": ["collection", "itemId", "fieldPath", "kind"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "The field an editor edits: a node's on canvas and full screen pages, an item's on the value page."
+    },
     "RichtextInsertAssetPayload": {
       "type": "object",
       "properties": {
@@ -5956,6 +6172,37 @@
         }
       },
       "required": ["asset"],
+      "additionalProperties": false
+    },
+    "RichtextLoadPayload": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Names one richtext.load; every load takes a higher one."
+        },
+        "field": {
+          "$ref": "#/$defs/ValueFieldRef"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "description": "A ProseMirror document as items store it: {type: \"doc\", content}.",
+              "$ref": "#/$defs/JsonObject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an empty field."
+        },
+        "readOnly": {
+          "type": "boolean"
+        }
+      },
+      "required": ["seq", "field", "value", "readOnly"],
       "additionalProperties": false
     },
     "RichTextPlaceholder": {
@@ -6004,6 +6251,36 @@
         }
       },
       "required": ["state"],
+      "additionalProperties": false
+    },
+    "RichtextUnloadPayload": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Names one richtext.load; every load takes a higher one."
+        }
+      },
+      "required": ["seq"],
+      "additionalProperties": false
+    },
+    "RichtextValueChangedPayload": {
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Names one richtext.load; every load takes a higher one."
+        },
+        "value": {
+          "description": "A ProseMirror document as items store it: {type: \"doc\", content}.",
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["seq", "value"],
       "additionalProperties": false
     },
     "RouteOpenPayload": {
@@ -6711,6 +6988,36 @@
       "minimum": 0,
       "maximum": 9007199254740991,
       "description": "Orders inspector.update requests; the page reports the last one it took in inspector.value."
+    },
+    "ValueFieldRef": {
+      "type": "object",
+      "properties": {
+        "collection": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A collection site.describe lists; another is not_found."
+        },
+        "itemId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for an item not created yet."
+        },
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths."
+        }
+      },
+      "required": ["collection", "itemId", "fieldPath"],
+      "additionalProperties": false,
+      "description": "A richtext field of a collection item."
     },
     "ViewportPreset": {
       "type": "object",

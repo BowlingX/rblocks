@@ -25,7 +25,12 @@ import type { FieldKey } from '#richtext'
 import { BridgeSession } from '#bridge'
 import { type NativeRouteParams, NativeRoutes, pageSurface } from '#navigation'
 import { RemotePresence } from '#presence'
-import { CanvasSurface, RichtextSurface, SiteSurface } from '#surfaces'
+import {
+  CanvasSurface,
+  RichtextSurface,
+  RichtextValueSurface,
+  SiteSurface,
+} from '#surfaces'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
 import { NO_HISTORY, type SessionStatus } from '#surfaces/session-status.js'
 import { useSitePreview } from '#surfaces/site-preview.js'
@@ -115,6 +120,39 @@ function NativeSite({ revision }: { revision: string | null }) {
   )
 }
 
+function NativeValues() {
+  const { collections } = useWorkspaceConfig()
+  return <RichtextValueSurface collections={collections} />
+}
+
+type Surface = ReturnType<typeof pageSurface>
+
+/** Whether a surface edits an open document. */
+function opensDocument(surface: Surface) {
+  return surface === 'canvas' || surface === 'richtext'
+}
+
+function NativeSurface({
+  surface,
+  schemaRevision,
+}: {
+  surface: Surface
+  schemaRevision: string | null
+}) {
+  switch (surface) {
+    case 'site':
+      return <NativeSite revision={schemaRevision} />
+    case 'richtextValue':
+      return <NativeValues />
+    default:
+      return (
+        <Hocuspocus>
+          <NativeRoutes>{renderDocument}</NativeRoutes>
+        </Hocuspocus>
+      )
+  }
+}
+
 function NativeWorkspace({
   providers,
   children,
@@ -144,21 +182,14 @@ function NativeBridgePage({
   const [channel] = useState(() => transport ?? webkitTransport())
   const [surface] = useState(() => pageSurface(window.location.search))
   if (!channel) return null
-  const site = surface === 'site'
   return (
     <BridgeSession
       transport={channel}
       surface={surface}
-      navigable={!site && NATIVE_PAGE.navigable}
+      navigable={opensDocument(surface) && NATIVE_PAGE.navigable}
     >
       <NativeWorkspace providers={providers}>
-        {site ? (
-          <NativeSite revision={schemaRevision} />
-        ) : (
-          <Hocuspocus>
-            <NativeRoutes>{renderDocument}</NativeRoutes>
-          </Hocuspocus>
-        )}
+        <NativeSurface surface={surface} schemaRevision={schemaRevision} />
       </NativeWorkspace>
     </BridgeSession>
   )
@@ -166,10 +197,10 @@ function NativeBridgePage({
 
 /**
  * The page the native rblocks app shows in its web view: signs in with the
- * session the app handed off, opens the document its URL names, or the site
- * page without a document for `?surface=site`, and talks to the app over the
- * native bridge. Opens the routes native asks for in place,
- * keeping the session, the sign-in and the connection. Keeps the page's html
+ * session the app handed off, opens the document its URL names, or a page
+ * without a document for `?surface=site` and `?surface=richtextValue`, and
+ * talks to the app over the native bridge. Opens the routes native asks for
+ * in place, keeping the session, the sign-in and the connection. Keeps the page's html
  * and body transparent, so native's backdrop shows through the web view.
  * Renders nothing outside the app.
  */

@@ -1,9 +1,10 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-document.js'
 import { expect, waitFor } from 'storybook/test'
 import * as Y from 'yjs'
 
-import type { Point } from '#protocol'
+import type { Point, RichtextField } from '#protocol'
 
 import type { NativePeer } from './native-peer.js'
 
@@ -168,11 +169,51 @@ export async function activatedSingleBlock(
   field: { nodeId: string; fieldPath: string },
 ) {
   await waitFor(() =>
-    expect(peer.last('richtext.activated')).toMatchObject(field),
+    expect(peer.last('richtext.activated')).toMatchObject({ field }),
   )
   expect(peer.last('richtext.activated')!.layout).not.toContainEqual(
     expect.objectContaining({ kind: 'list' }),
   )
+}
+
+/** Waits until `field` activated with the tools of a field holding blocks, and with what else `activated` names. */
+export async function activatedWithBlocks(
+  peer: NativePeer,
+  field: RichtextField,
+  activated: Record<string, unknown> = {},
+) {
+  await waitFor(() =>
+    expect(peer.last('richtext.activated')).toMatchObject({
+      field,
+      layout: expect.arrayContaining([
+        expect.objectContaining({ kind: 'list' }),
+      ]),
+      ...activated,
+    }),
+  )
+}
+
+/** Turns the page read-only and waits until `field` stopped editing. */
+export async function readOnlyEnds(peer: NativePeer, field: RichtextField) {
+  await peer.client.request('configure', {
+    ...peer.configuration,
+    readOnly: true,
+  })
+  await waitFor(() =>
+    expect(peer.last('richtext.deactivated')).toEqual({ field }),
+  )
+}
+
+/** Whether the mounted editor holds the focus. */
+export function editorFocused(canvasElement: HTMLElement) {
+  return mountedEditor(canvasElement).view.dom.contains(document.activeElement)
+}
+
+/** Waits until the mounted editor holds the focus, with the caret at its end. */
+export async function focusedAtEnd(canvasElement: HTMLElement) {
+  await waitFor(() => expect(editorFocused(canvasElement)).toBe(true))
+  const { state } = mountedEditor(canvasElement)
+  expect(state.selection.from).toBe(state.doc.content.size - 1)
 }
 
 /** Asks the page to edit a field in place, the caret at `initialSelection`. */

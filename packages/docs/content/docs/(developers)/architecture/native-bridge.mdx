@@ -13,7 +13,7 @@ description: The protocol between the native editor and the page it shows, and w
 | `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler |
 | `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                   |
 | `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                       |
-| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site surface without one               |
+| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site and value surfaces without one    |
 | `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, the form `inspector.describe` answers for a component type, without a document or session       |
 | `@rblocks/native-bridge/site`                                      | What the site page answers, without a page or session: `describeSite()`, the item form helpers and the CSV parts           |
 | `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                           |
@@ -56,6 +56,7 @@ The query of `/rblocks/native` selects what the page shows first:
 | `variant=<variantId>`                                | The variant to open; the default variant without it                                                                                     |
 | `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                                                        |
 | `surface=site`                                       | The site page: no document and no collaboration connection; see [Site page](#site-page)                                                 |
+| `surface=richtextValue`                              | The value page: richtext fields of collection items, without a document; see [Value page](#value-page)                                  |
 | `group=<id>`                                         | Names the pages of one native editor, which then count each other as their own client: none shows the others' carets, edits or presence |
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
@@ -95,6 +96,16 @@ Native keeps one hidden page per signed-in session at `/rblocks/native?surface=s
 - Lookups and colors answer as on the canvas.
 
 `site.changed` says that what the page described changed: the language, the revision, or the site's code after Fast Refresh in `next dev`. A full reload says `hello` again. After a deploy the backend announces the new revision as `siteSchemaChanged`, and native reloads the page and the open canvas pages.
+
+## Value page
+
+Native edits the richtext fields of collection items in a page at `/rblocks/native?surface=richtextValue`, which it keeps loaded and shows one value after another. Its `hello` names the `richtextValue` surface and leaves out `navigation`; it opens no collaboration connection.
+
+- `richtext.load` shows a value in the editor's own styles, with the extensions and toolbar the web's item form gives the field, and answers once it shows. Its `seq` names the load; each load takes a higher one. An editable value takes the caret at its end and says `richtext.activated` with its tools, a read-only one shows without tools.
+- Edits go to native as `richtext.valueChanged` with the load's `seq`: the first at once, later ones at most every 250 ms. `richtext.flush`, `richtext.unload` and the next load send a pending edit before anything else, so a save after `richtext.flush` includes it. `richtext.unload` stops showing the value its `seq` names and does nothing once a later load replaced it.
+- Each value gets its own undo history. The richtext commands, links and assets work as in the full screen editor; `richtext.activate` is for nodes only.
+
+`richtext.activated` and `richtext.deactivated` name their field as `{ kind: 'node', nodeId, fieldPath }` on document pages and `{ kind: 'value', collection, itemId, fieldPath }` on the value page.
 
 ## Presence
 

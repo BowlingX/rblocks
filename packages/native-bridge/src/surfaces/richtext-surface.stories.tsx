@@ -10,10 +10,14 @@ import {
 } from '#__fixtures__/demo-document.js'
 import {
   activatedSingleBlock,
+  activatedWithBlocks,
   activateField,
   ADA,
   caretIn,
   caretPublished,
+  editorFocused,
+  focusedAtEnd,
+  readOnlyEnds,
 } from '#__fixtures__/richtext-story.js'
 
 import { RichtextSurface } from './richtext-surface.js'
@@ -47,30 +51,20 @@ const body = fullScreenStories('body')
 const note = fullScreenStories('note')
 const author = fullScreenStories('author')
 
-function focused(canvasElement: HTMLElement) {
-  return mountedEditor(canvasElement).view.dom.contains(document.activeElement)
-}
-
 /** Says hello as the richtext surface and edits the field with the caret at its end; native moves the caret, formats, undoes, grows a caret to its link and blurs it, but cannot activate another field. The tool state tells a caret from a range and says whether the field has the focus. */
 export const FullScreen = meta.story({
   beforeEach: body.fresh({ input: 'touch' }),
   render: body.render,
   play: async ({ canvasElement }) => {
     const { peer, ids } = body.current()
-    await waitFor(() =>
-      expect(peer.last('richtext.activated')).toMatchObject({
-        nodeId: ids.quote,
-        fieldPath: 'body',
-        layout: expect.arrayContaining([
-          expect.objectContaining({ kind: 'list' }),
-        ]),
-        state: { tag: 'paragraph' },
-      }),
+    await activatedWithBlocks(
+      peer,
+      { kind: 'node', nodeId: ids.quote, fieldPath: 'body' },
+      { state: { tag: 'paragraph' } },
     )
     expect(peer.last('hello')?.surface).toBe('richtext')
-    await waitFor(() => expect(focused(canvasElement)).toBe(true))
+    await focusedAtEnd(canvasElement)
     const editor = mountedEditor(canvasElement)
-    expect(editor.state.selection.from).toBe(editor.state.doc.content.size - 1)
     await waitFor(() =>
       expect(peer.last('richtext.state')?.state).toMatchObject({
         empty: true,
@@ -117,7 +111,7 @@ export const FullScreen = meta.story({
     expect(rect!.y).toBeGreaterThanOrEqual(box.top)
 
     await peer.client.emit('richtext.deactivate', {})
-    await waitFor(() => expect(focused(canvasElement)).toBe(false))
+    await waitFor(() => expect(editorFocused(canvasElement)).toBe(false))
     await waitFor(() =>
       expect(peer.last('richtext.state')?.state.focused).toBe(false),
     )
@@ -150,16 +144,11 @@ export const EditingOff = meta.story({
   play: async ({ canvasElement }) => {
     const { peer, ids, doc } = body.current()
     await waitFor(() => expect(peer.all('richtext.activated')).toHaveLength(1))
-    await peer.client.request('configure', {
-      ...peer.configuration,
-      readOnly: true,
+    await readOnlyEnds(peer, {
+      kind: 'node',
+      nodeId: ids.quote,
+      fieldPath: 'body',
     })
-    await waitFor(() =>
-      expect(peer.last('richtext.deactivated')).toEqual({
-        nodeId: ids.quote,
-        fieldPath: 'body',
-      }),
-    )
     expect(mountedEditor(canvasElement).isEditable).toBe(false)
     await expect(activateField(peer, ids.quote, 'body')).rejects.toMatchObject({
       code: 'read_only',
@@ -170,7 +159,7 @@ export const EditingOff = meta.story({
       readOnly: false,
     })
     await waitFor(() => expect(peer.all('richtext.activated')).toHaveLength(2))
-    await waitFor(() => expect(focused(canvasElement)).toBe(true))
+    await waitFor(() => expect(editorFocused(canvasElement)).toBe(true))
 
     doc.deleteNode(ids.quote)
     await waitFor(() =>
@@ -188,8 +177,7 @@ export const EmptyField = meta.story({
     const { peer, ids, doc } = note.current()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
-        nodeId: ids.quote,
-        fieldPath: 'note',
+        field: { nodeId: ids.quote, fieldPath: 'note' },
       }),
     )
     expect(doc.getRichTextFragment(ids.quote, 'note')?.length).toBe(0)

@@ -21,8 +21,17 @@ import {
 } from './edit-gestures.js'
 import { editableFieldAt, fieldEditorIn, fieldToEdit } from './frame-fields.js'
 import { useRichtext } from './richtext-context.js'
-import { deactivate, type RichtextStore, setPressed } from './richtext-store.js'
-import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
+import {
+  activeField,
+  deactivate,
+  type RichtextStore,
+  setPressed,
+} from './richtext-store.js'
+import {
+  activatesByIndexPath,
+  type RichtextHost,
+  useRichtextBridge,
+} from './use-richtext-bridge.js'
 import { wordAtPoint } from './word-at.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -92,12 +101,13 @@ function canvasHost(
   store: RichtextStore,
 ): RichtextHost {
   return {
-    activate(field, selection) {
+    active: () => activeField(store),
+    activate: activatesByIndexPath(doc, (field, selection) => {
       if (!doc.getRichTextFragment(field.nodeId, field.fieldPath)) return false
       const placed = placeSelection(canvas, field, selection)
       if (placed) startEditing(store, { ...field, ...placed })
       return placed !== null
-    },
+    }),
     deactivate: () => deactivate(store),
     project(rect) {
       const frameId = store.getState().target?.frameId
@@ -158,5 +168,5 @@ export function useCanvasRichtext(doc: Doc) {
     () => canvasHost(canvas, doc, store),
     [canvas, doc, store],
   )
-  useRichtextBridge(doc, host)
+  useRichtextBridge(host)
 }

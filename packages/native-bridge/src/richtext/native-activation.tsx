@@ -9,14 +9,20 @@ import type {
 } from '@rblocks/core/cms'
 
 import { useIframeId } from '@rblocks/core/frame'
+import { fieldIndexPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { useStore } from 'zustand'
+
+import type { RichtextField } from '#protocol'
 
 import { useBridge } from '#bridge'
 
 import { useRichtext } from './richtext-context.js'
-import { useRichtextSession } from './richtext-session.js'
+import { useFieldSession } from './richtext-session.js'
 import {
+  attachEditor,
   deactivate,
+  type FieldAssets,
+  type FieldEditor,
   type RichtextState,
   samePlacement,
 } from './richtext-store.js'
@@ -61,8 +67,30 @@ export function FullScreenField({ children }: RichTextActivationFieldProps) {
   return <>{children(readOnly ? INACTIVE : FULL_SCREEN)}</>
 }
 
-/** Runs the session of the active field. */
-export function RichtextChrome(props: RichTextActivationChromeProps) {
-  useRichtextSession(props)
+/** Runs the session of the active field, which native names by its index path. */
+export function RichtextChrome({
+  editor,
+  doc,
+  nodeId,
+  fieldPath,
+  singleBlock,
+  features,
+  assets,
+}: RichTextActivationChromeProps) {
+  const store = useRichtext()
+  const field = useMemo<RichtextField>(
+    () => ({
+      kind: 'node',
+      nodeId,
+      fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
+    }),
+    [doc, nodeId, fieldPath],
+  )
+  const attach = useCallback(
+    (attached: FieldEditor, options: FieldAssets) =>
+      attachEditor(store, { nodeId, fieldPath }, attached, options),
+    [store, nodeId, fieldPath],
+  )
+  useFieldSession({ editor, field, attach, singleBlock, features, assets })
   return null
 }

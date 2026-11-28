@@ -13,3 +13,7 @@ export {
   RichtextSurface,
   type RichtextSurfaceProps,
 } from './richtext-surface.js'
+export {
+  RichtextValueSurface,
+  type RichtextValueSurfaceProps,
+} from './richtext-value-surface.js'

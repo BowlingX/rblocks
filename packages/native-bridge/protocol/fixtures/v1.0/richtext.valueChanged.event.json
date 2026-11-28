@@ -1,0 +1,21 @@
+{
+  "kind": "event",
+  "type": "richtext.valueChanged",
+  "payload": {
+    "seq": 3,
+    "value": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Hello"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
