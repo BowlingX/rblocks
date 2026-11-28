@@ -1,0 +1,29 @@
+{
+  "kind": "event",
+  "type": "preview.state",
+  "payload": {
+    "settings": {
+      "document": {
+        "documentId": "3f2c1a9e-8b4d-4e6f-9a1b-2c3d4e5f6a7b",
+        "variantId": "9c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d",
+        "variantName": "Winter sale",
+        "variants": [
+          {
+            "id": "3f2c1a9e-8b4d-4e6f-9a1b-2c3d4e5f6a7b",
+            "name": "Default"
+          },
+          {
+            "id": "9c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d",
+            "name": "Winter sale"
+          }
+        ]
+      },
+      "selection": {
+        "mode": "variant",
+        "variant": "9c8b7a6d-5e4f-4a3b-9c2d-1e0f9a8b7c6d"
+      },
+      "otherPins": false
+    },
+    "ended": false
+  }
+}

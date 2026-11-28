@@ -1352,8 +1352,8 @@
         },
         "surface": {
           "type": "string",
-          "enum": ["canvas", "richtext", "site", "richtextValue"],
-          "description": "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages. The richtextValue surface edits collection item values that richtext.load shows, without a document."
+          "enum": ["canvas", "richtext", "site", "richtextValue", "preview"],
+          "description": "The site surface is a page without a document that answers site, collections, csv, lookup, colors and assets messages. The richtextValue surface edits collection item values that richtext.load shows, without a document. The preview surface is a page of the site in draft preview, which hides the site's preview toolbar and answers preview messages."
         },
         "presets": {
           "type": "array",
@@ -3357,6 +3357,52 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Writes items as CSV lines in the shape csv.read reads back. A text cell that starts like a spreadsheet formula gets a leading quote."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "preview.apply"
+                },
+                "payload": {
+                  "$ref": "#/$defs/PreviewApplyPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Applies the settings as the site's preview toolbar does, then reloads the page it shows; answers before the reload. A refusal ends preview and is rejected."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "preview.exit"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Ends draft preview, then reloads the page it shows as visitors see it; answers before the reload."
             }
           ]
         },
@@ -4451,6 +4497,25 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "What site.describe answers changed, such as after a code reload or a locale change; forms described before are stale."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "preview.state"
+                },
+                "payload": {
+                  "$ref": "#/$defs/PreviewStatePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The preview session of the page: its settings, or null while it renews, and whether preview ended because the editor's login refused it. Sent once native answered hello and whenever it changes, including after a client navigation."
             }
           ]
         },
@@ -5561,6 +5626,50 @@
               },
               "required": ["kind", "type", "id", "result"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "preview.apply"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "preview.exit"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
             }
           ]
         }
@@ -5692,6 +5801,144 @@
         }
       },
       "required": ["users"],
+      "additionalProperties": false
+    },
+    "PreviewApplyPayload": {
+      "type": "object",
+      "properties": {
+        "selection": {
+          "$ref": "#/$defs/PreviewSelection"
+        }
+      },
+      "required": ["selection"],
+      "additionalProperties": false
+    },
+    "PreviewDocument": {
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variantId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The variant the page renders."
+        },
+        "variantName": {
+          "type": "string"
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "name"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["documentId", "variantId", "variantName", "variants"],
+      "additionalProperties": false
+    },
+    "PreviewSelection": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "automatic"
+            }
+          },
+          "required": ["mode"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "date"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            }
+          },
+          "required": ["mode", "at"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "const": "variant"
+            },
+            "variant": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["mode", "variant"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "PreviewSettings": {
+      "type": "object",
+      "properties": {
+        "document": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreviewDocument"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null on a page that renders no document."
+        },
+        "selection": {
+          "description": "What the settings start with: the rendered variant while the session pins it, else the pinned date, else automatic.",
+          "$ref": "#/$defs/PreviewSelection"
+        },
+        "otherPins": {
+          "type": "boolean",
+          "description": "Whether the session also pins variants of other documents, which stay pinned after Apply."
+        }
+      },
+      "required": ["document", "selection", "otherPins"],
+      "additionalProperties": false
+    },
+    "PreviewStatePayload": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PreviewSettings"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ended": {
+          "type": "boolean"
+        }
+      },
+      "required": ["settings", "ended"],
       "additionalProperties": false
     },
     "PreviewTarget": {

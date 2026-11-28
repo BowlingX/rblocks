@@ -24,6 +24,7 @@ import { nodeNativeMessages } from './nodes.js'
 import { outlineNativeMessages, outlinePageMessages } from './outline.js'
 import { overlayPageMessages } from './overlay.js'
 import { presencePageMessages } from './presence.js'
+import { previewNativeMessages, previewPageMessages } from './preview.js'
 import { richtextNativeMessages, richtextPageMessages } from './richtext.js'
 import { selectionNativeMessages, selectionPageMessages } from './selection.js'
 import { sessionPageMessages } from './session.js'
@@ -44,6 +45,7 @@ export const pageMessages = combineCatalogs(
   presencePageMessages,
   sessionPageMessages,
   sitePageMessages,
+  previewPageMessages,
 )
 
 /** What native sends to the page. */
@@ -63,6 +65,7 @@ export const nativeMessages = combineCatalogs(
   siteNativeMessages,
   collectionsNativeMessages,
   csvNativeMessages,
+  previewNativeMessages,
 )
 
 export type PageMessages = typeof pageMessages

@@ -58,6 +58,11 @@
       "types": "./dist/inspector/component-form.d.ts",
       "import": "./dist/inspector/component-form.js"
     },
+    "./preview": {
+      "development": "./src/preview/index.ts",
+      "types": "./dist/preview/index.d.ts",
+      "import": "./dist/preview/index.js"
+    },
     "./site": {
       "development": "./src/site/index.ts",
       "types": "./dist/site/index.d.ts",
@@ -110,6 +115,10 @@
       "./inspector": {
         "types": "./dist/inspector/component-form.d.ts",
         "import": "./dist/inspector/component-form.js"
+      },
+      "./preview": {
+        "types": "./dist/preview/index.d.ts",
+        "import": "./dist/preview/index.js"
       },
       "./site": {
         "types": "./dist/site/index.d.ts",

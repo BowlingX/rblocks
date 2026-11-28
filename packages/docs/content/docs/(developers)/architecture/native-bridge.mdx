@@ -7,17 +7,18 @@ description: The protocol between the native editor and the page it shows, and w
 
 ## Package
 
-| Entry point                                                        | Contents                                                                                                                   |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `@rblocks/native-bridge/protocol`                                  | The zod schemas of every message and envelope, with helpers to build and validate them; depends on zod alone               |
-| `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler |
-| `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                   |
-| `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                       |
-| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site and value surfaces without one    |
-| `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, the form `inspector.describe` answers for a component type, without a document or session       |
-| `@rblocks/native-bridge/site`                                      | What the site page answers, without a page or session: `describeSite()`, the item form helpers and the CSV parts           |
-| `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                           |
-| `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One golden envelope per message, for the native side's contract tests                                                      |
+| Entry point                                                        | Contents                                                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@rblocks/native-bridge/protocol`                                  | The zod schemas of every message and envelope, with helpers to build and validate them; depends on zod alone                 |
+| `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler   |
+| `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                     |
+| `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                         |
+| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site and value surfaces without one      |
+| `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, the form `inspector.describe` answers for a component type, without a document or session         |
+| `@rblocks/native-bridge/site`                                      | What the site page answers, without a page or session: `describeSite()`, the item form helpers and the CSV parts             |
+| `@rblocks/native-bridge/preview`                                   | `NativePreviewControls`, which `@rblocks/next`'s `PreviewToolbar` shows in the native app's web view in place of the toolbar |
+| `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                             |
+| `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One golden envelope per message, for the native side's contract tests                                                        |
 
 ## Protocol
 
@@ -106,6 +107,14 @@ Native edits the richtext fields of collection items in a page at `/rblocks/nati
 - Each value gets its own undo history. The richtext commands, links and assets work as in the full screen editor; `richtext.activate` is for nodes only.
 
 `richtext.activated` and `richtext.deactivated` name their field as `{ kind: 'node', nodeId, fieldPath }` on document pages and `{ kind: 'value', collection, itemId, fieldPath }` on the value page.
+
+## Preview page
+
+Native's draft preview shows the site's own pages in a web view of the signed-in session, with the message handler installed. There `@rblocks/next`'s `PreviewToolbar` renders no floating toolbar: it loads `NativePreviewControls`, which says `hello` with the `preview` surface and no `navigation`, so native shows the toolbar's settings itself. Browsers load neither the adapter nor the bridge, and pages without draft mode load no preview code at all.
+
+- `preview.state` carries the settings of the page: the rendered document and its variants, the selection the toolbar would open with (the rendered variant while the session pins it, else the session's date, else automatic) and whether the session pins variants of other documents. It follows the page's `PreviewDocument`, so a client navigation sends it again; `settings` is null while the session renews, and `ended` says the editor's login refused it.
+- `preview.apply` submits a selection as the toolbar does, renewing an expired session through the editor's login first, and `preview.exit` ends draft preview. Both answer, then reload the page they come back to; native drops what the page reported as the navigation commits. A refused apply ends preview and answers `rejected`.
+- The session renews itself before it expires, as in a browser.
 
 ## Presence
 

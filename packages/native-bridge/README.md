@@ -21,6 +21,7 @@ The bridge between rblocks pages and the native rblocks editor app: a versioned 
   - `useNativeLanguage()` is the locale and time zone of native's `configure`, for `LanguageProviderBase`, inside `BridgeSession`.
 - `@rblocks/native-bridge/inspector`: `describeComponentForm(registry, type, language?)`, the JSON schema and UI schema `inspector.describe` answers for a node, here for a component type of a schema registry, in English unless a language is given. It needs no document or native session, e.g. to write the forms of a demo's components as fixtures.
 - `@rblocks/native-bridge/site`: what the site page answers, without a page or native session: `describeSite` (`site.describe`), `describeCollectionForm`, `collectionDefaults` and `parseItem` (`collections.*`), `readCsvPart` and `csvText` (`csv.*`), e.g. to write a demo's collection forms as fixtures.
+- `@rblocks/native-bridge/preview`: `NativePreviewControls`, the preview toolbar of a site page in the native app's web view. `@rblocks/next`'s `PreviewToolbar` loads it in place of the floating toolbar where `webkit.messageHandlers.rblocks` exists. It says `hello` with the `preview` surface, reports `preview.state` and answers `preview.apply` and `preview.exit` over core's headless `usePreviewControls()`.
 - `@rblocks/native-bridge/protocol.schema.json` and `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json`: the JSON Schema and one golden envelope per message, for the native side's contract tests.
 
 ## Versioning
