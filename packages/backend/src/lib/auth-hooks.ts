@@ -12,6 +12,7 @@ import {
   SSO_ERROR,
   SsoSignInError,
 } from '@rblocks/core/auth-actions'
+import { PREVIEW_TOKEN_PATH } from '@rblocks/core/preview'
 import {
   APIError,
   createAuthMiddleware,
@@ -261,12 +262,14 @@ async function assertKeepsSignInMethod(
 
 /**
  * What a session handed off from an application's grant may reach. It stands in for
- * the app's token, which reaches no account route, so this is an allow list.
+ * the app's token, which reaches no account route, so this is an allow list. A preview
+ * token holds no more than the grant's scopes.
  */
 const HANDED_OFF_SESSION_PATHS = new Set([
   '/get-session',
   '/sign-out',
   '/token',
+  PREVIEW_TOKEN_PATH,
   NATIVE_HANDOFF_MINT_PATH,
   NATIVE_HANDOFF_REDEEM_PATH,
 ])

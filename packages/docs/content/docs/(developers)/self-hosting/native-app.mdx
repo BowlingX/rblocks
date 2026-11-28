@@ -74,6 +74,7 @@ The client asks for consent by default. `rblocks provision --native-app-skip-con
 The web view signs in without a second login. The app trades its access token for a single-use code that is valid for 60 seconds, and the web view redeems it for a normal session cookie. Only a native app client with **Session handoff** switched on may do this; `rblocks provision` turns it on for the built-in client. That session:
 
 - holds no more than the token's scopes, even for an admin, and cannot reach the account routes;
+- mints draft preview tokens while the token's scopes include `content:read`, for the site in `PREVIEW_ORIGINS`;
 - ends with the app's grant: when the app signs out, when its refresh token is revoked, replayed or expires, and when the user revokes the app's access.
 
 When the page's session ends, it asks the app to renew it instead of showing the web editor's reload dialog, and retries what failed once.
