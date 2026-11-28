@@ -3380,29 +3380,6 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Applies the settings as the site's preview toolbar does, then reloads the page it shows; answers before the reload. A refusal ends preview and is rejected."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
-                  "const": "preview.exit"
-                },
-                "payload": {
-                  "$ref": "#/$defs/Empty"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "Ends draft preview, then reloads the page it shows as visitors see it; answers before the reload."
             }
           ]
         },
@@ -5637,28 +5614,6 @@
                 "type": {
                   "type": "string",
                   "const": "preview.apply"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/Empty"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "preview.exit"
                 },
                 "id": {
                   "type": "string",

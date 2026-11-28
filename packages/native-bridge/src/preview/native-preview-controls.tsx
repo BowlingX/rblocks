@@ -92,7 +92,6 @@ function PreviewReporter({
     () => ({
       'preview.apply': ({ selection }) =>
         answered(apply(comingBack(settingsFields(selection, documentId)))),
-      'preview.exit': () => answered(apply(comingBack({ action: 'exit' }))),
     }),
     [apply, documentId],
   )

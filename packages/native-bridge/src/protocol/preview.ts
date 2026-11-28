@@ -62,9 +62,4 @@ export const previewNativeMessages = defineMessages({
     z.strictObject({ selection: previewSelectionSchema }),
     emptySchema,
   ),
-  'preview.exit': request(
-    'Ends draft preview, then reloads the page it shows as visitors see it; answers before the reload.',
-    emptySchema,
-    emptySchema,
-  ),
 })
