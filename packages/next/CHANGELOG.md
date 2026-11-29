@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.27.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(next)* The preview toolbar hands its session to the native app in its web view
+- *(next)* A revision of the site's code, pushed with the index spec and named in discovery and to the native page
+
+### 🐛 Bug Fixes
+
+- *(next)* Caches revalidate the discovery document, so a CDN never serves an older schema revision
+
+### ⚡ Performance
+
+- *(next)* The native view starts loading its preview adapter with the page
 ## [0.26.3] - 2026-11-26
 
 Released because its dependency `@rblocks/mcp` was updated.

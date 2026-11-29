@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.30.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(backend)* Relative moves for collection items
+- *(backend)* Who last updated a collection item
+- *(backend)* Announce publishable draft writes
+- *(backend)* Announce site schema revisions
+
+### 🐛 Bug Fixes
+
+- *(backend)* The app's web view mints draft preview tokens
 ## [0.29.0] - 2026-11-26
 
 ### 🚀 Features

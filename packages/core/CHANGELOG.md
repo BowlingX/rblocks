@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.39.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(core)* A richtext value editor edits a stored value without a document
+- *(core)* A collection's first image field leads its grid
+- *(core)* CSV records part by part, form issues of a failed parse, and list fields with their collection
+- *(core)* Site preview in steps: the live page, starting and ending draft preview
+- *(core)* A collection's index keys for clients, and CSV parts without a header
+- *(backend)* Relative moves for collection items
+- *(backend)* Who last updated a collection item
+- *(backend)* Announce publishable draft writes
+- *(backend)* Announce site schema revisions
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* The canvas outline follows a node a script moves
+
+### 🚜 Refactor
+
+- *(core)* The preview hook returns only what its callers read
+- *(core)* The preview toolbar runs on a headless usePreviewControls
+
+### ⚡ Performance
+
+- *(core)* A change to attributes alone wakes only the frame observer's attribute subscribers
 ## [0.38.0] - 2026-11-26
 
 ### 🚀 Features

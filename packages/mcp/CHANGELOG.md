@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.32.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(backend)* Relative moves for collection items
+- *(backend)* Who last updated a collection item
+- *(backend)* Announce publishable draft writes
+- *(backend)* Announce site schema revisions
+
+### 🚜 Refactor
+
+- *(mcp)* Describe collections with the core index keys
 ## [0.31.0] - 2026-11-26
 
 ### 🚀 Features
