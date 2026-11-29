@@ -34,6 +34,20 @@ const categoriesOf = (label: Label) =>
     }),
   })
 
+/** A tree without a manual order: items nest, and siblings keep the backend's order. */
+const topicsOf = (label: Label) =>
+  defineCollection({
+    name: 'topics',
+    label: label('topics'),
+    titleField: 'name',
+    publicRead: true,
+    parentField: 'parent',
+    fields: field.object({
+      name: field.string({ label: label('name'), index: true }),
+      parent: reference('topics', { label: label('parentTopic'), index: true }),
+    }),
+  })
+
 const authorsOf = (label: Label) =>
   defineCollection({
     name: 'authors',
@@ -104,6 +118,7 @@ export function createCollections({ intl }: RegistryFactoryContext) {
     categories,
     posts: postsOf(label, categories, authors),
     redirects: redirectsOf(label),
+    topics: topicsOf(label),
   }
 }
 
