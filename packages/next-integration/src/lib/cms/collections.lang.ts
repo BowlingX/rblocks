@@ -65,6 +65,10 @@ export const messages = defineMessages({
     defaultMessage: 'Author',
     description: 'Example collection field label',
   },
+  postTopics: {
+    defaultMessage: 'Topics',
+    description: 'Example collection field label',
+  },
   cover: {
     defaultMessage: 'Cover image',
     description: 'Example collection field label',

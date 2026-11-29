@@ -65,6 +65,7 @@ const postsOf = (
   label: Label,
   categories: ReturnType<typeof categoriesOf>,
   authors: ReturnType<typeof authorsOf>,
+  topics: ReturnType<typeof topicsOf>,
 ) =>
   defineCollection({
     name: 'posts',
@@ -86,6 +87,12 @@ const postsOf = (
       }),
       author: reference(authors, {
         label: label('author'),
+        index: true,
+        onDelete: 'remove',
+      }),
+      topics: reference(topics, {
+        label: label('postTopics'),
+        multiple: true,
         index: true,
         onDelete: 'remove',
       }),
@@ -113,12 +120,13 @@ export function createCollections({ intl }: RegistryFactoryContext) {
   const label: Label = (key) => intl.formatMessage(messages[key])
   const categories = categoriesOf(label)
   const authors = authorsOf(label)
+  const topics = topicsOf(label)
   return {
     authors,
     categories,
-    posts: postsOf(label, categories, authors),
+    posts: postsOf(label, categories, authors, topics),
     redirects: redirectsOf(label),
-    topics: topicsOf(label),
+    topics,
   }
 }
 
