@@ -59,6 +59,7 @@ function useSiteChanged(
   locale: string,
   collections: unknown,
   metadata: unknown,
+  previews: boolean,
 ) {
   const { runtime } = useBridge()
   const described = useRef(false)
@@ -66,7 +67,7 @@ function useSiteChanged(
     if (!described.current) return
     described.current = false
     runtime.emit('site.changed', { revision, locale })
-  }, [runtime, revision, locale, collections, metadata])
+  }, [runtime, revision, locale, collections, metadata, previews])
   return useCallback(() => {
     described.current = true
   }, [])
@@ -86,6 +87,7 @@ function SiteHandlers({
     locale,
     collections,
     assetMetadataSchema,
+    preview !== undefined,
   )
   useLookupAndColorHandlers(lookups)
   const handlers = useMemo<Handlers>(() => {

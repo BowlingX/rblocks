@@ -1,7 +1,9 @@
+import { useState } from 'react'
+
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 
 import { defineCollection, defineLookup, field } from '@rblocks/core/schema'
-import { expect, fn, waitFor } from 'storybook/test'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as z from 'zod'
 
 import preview from '#.storybook/preview'
@@ -34,6 +36,8 @@ const trips = defineCollection({
     season: field.lookup(seasons).optional(),
   }),
 })
+
+const COLLECTIONS = { trips }
 
 const SEASONS = [
   { value: 'summer', label: 'Summer' },
@@ -69,7 +73,7 @@ function SiteStory({ withPreview }: { withPreview: boolean }) {
     <BridgeSession transport={current().transport} surface="site">
       <NativeLanguage>
         <SiteSurface
-          collections={{ trips }}
+          collections={COLLECTIONS}
           assetMetadataSchema={ASSET_METADATA}
           lookups={lookups}
           preview={withPreview ? sitePreview : undefined}
@@ -214,6 +218,36 @@ export const NoPreview = meta.story({
     await expect(
       peer.client.request('site.endPreview', {}),
     ).rejects.toMatchObject({ code: 'unsupported' })
+  },
+})
+
+function PreviewSwitch() {
+  const [withPreview, setWithPreview] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setWithPreview(true)}>
+        Add preview
+      </button>
+      <SiteStory withPreview={withPreview} />
+    </>
+  )
+}
+
+/** Says the site changed once the code that reloaded in place added a preview. */
+export const ChangedWithAPreview = meta.story({
+  beforeEach: fresh,
+  render: () => <PreviewSwitch />,
+  play: async ({ canvasElement }) => {
+    const peer = current()
+    await said(peer)
+    expect(await peer.client.request('site.describe', {})).toMatchObject({
+      preview: false,
+    })
+    await userEvent.click(within(canvasElement).getByRole('button'))
+    await waitFor(() => expect(peer.all('site.changed')).toHaveLength(1))
+    expect(await peer.client.request('site.describe', {})).toMatchObject({
+      preview: true,
+    })
   },
 })
 
