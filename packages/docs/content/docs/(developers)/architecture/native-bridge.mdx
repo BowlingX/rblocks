@@ -35,7 +35,7 @@ Native accepts messages only from the main frame at the instance's origin.
 
 ### Versions
 
-The protocol version is `{ major, minor }`. The page opens the session with `hello`, which carries its version, capabilities, surface, frame presets and languages; native answers with its configuration: input kind, safe area insets, whether editing is off, and the locale and time zone. A later `configure` replaces it.
+The protocol version is `{ major, minor }`. The page opens the session with `hello`, which carries its version, capabilities, surface, frame presets and languages; native answers with its configuration: input kind, safe area insets, whether editing is off, and the locale and time zone. A later `configure` replaces it. A message native sends right after that answer, of a type no handler takes yet, waits until the page mounted its surface's handlers; once the page reports a missing or failed document, which mounts none, the waiting messages are answered `unsupported`.
 
 - A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it.
 - A type the receiver does not know is answered `unknown_type`.

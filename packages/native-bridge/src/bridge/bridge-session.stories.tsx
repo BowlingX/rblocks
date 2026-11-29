@@ -9,7 +9,11 @@ import {
 } from '#__fixtures__/native-peer.js'
 import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
 import { DocumentStatusReporter } from '#surfaces/document-status.jsx'
-import { IN_MEMORY_SESSION, NO_HISTORY } from '#surfaces/session-status.js'
+import {
+  FAILED_SESSION,
+  IN_MEMORY_SESSION,
+  NO_HISTORY,
+} from '#surfaces/session-status.js'
 
 import {
   Configured,
@@ -154,6 +158,25 @@ export const HoldsRequestsWhileThePageLoads = meta.story({
     await new Promise((resolve) => setTimeout(resolve, 50))
     loading.resolve()
     await expect(described).resolves.toEqual(DESCRIBED_SITE)
+  },
+})
+
+/** Answers what native asks right after `hello` once the document failed, as no surface mounts its handlers then. */
+export const AnswersWhatWaitsOnceTheDocumentFailed = meta.story({
+  beforeEach: () => {
+    peer = createNativePeer()
+  },
+  render: () => (
+    <BridgeSession transport={peer.transport} surface="canvas">
+      <ConfiguredMark />
+      <DocumentStatusReporter session={FAILED_SESSION} history={NO_HISTORY} />
+    </BridgeSession>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('configured')
+    await expect(
+      peer.client.request('site.describe', {}),
+    ).rejects.toMatchObject({ code: 'unsupported' })
   },
 })
 
