@@ -17,6 +17,10 @@ export const messages = defineMessages({
     defaultMessage: 'Redirects',
     description: 'Example collection name',
   },
+  topics: {
+    defaultMessage: 'Topics',
+    description: 'Example collection name',
+  },
   name: {
     defaultMessage: 'Name',
     description: 'Example collection field label',
@@ -31,6 +35,10 @@ export const messages = defineMessages({
   },
   parentCategory: {
     defaultMessage: 'Parent category',
+    description: 'Example collection field label',
+  },
+  parentTopic: {
+    defaultMessage: 'Parent topic',
     description: 'Example collection field label',
   },
   avatar: {

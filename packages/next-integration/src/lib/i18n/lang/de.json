@@ -15,6 +15,10 @@
     "defaultMessage": "Dauerhaft",
     "description": "Example collection field label"
   },
+  "EX1zFc": {
+    "defaultMessage": "Themen",
+    "description": "Example collection name"
+  },
   "I+K1mQ": {
     "defaultMessage": "Inhalt",
     "description": "Example collection field label"
@@ -33,6 +37,10 @@
   },
   "PqaiXS": {
     "defaultMessage": "Datum",
+    "description": "Example collection field label"
+  },
+  "Q6GmIO": {
+    "defaultMessage": "Übergeordnetes Thema",
     "description": "Example collection field label"
   },
   "TNNjD2": {
