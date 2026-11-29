@@ -49,11 +49,11 @@ function discover(
   )
 }
 
-it('serves the discovery document through the well-known rewrite, cacheable for five minutes', async () => {
+it('serves the discovery document through the well-known rewrite, revalidated by caches on every read', async () => {
   const response = await discover()
   expect(response.status).toBe(200)
   expect(response.headers.get('content-type')).toBe('application/json')
-  expect(response.headers.get('cache-control')).toBe('public, max-age=300')
+  expect(response.headers.get('cache-control')).toBe('no-cache')
   expect(discoveryDocumentSchema.parse(await response.json())).toBeTruthy()
 })
 

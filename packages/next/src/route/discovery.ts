@@ -18,7 +18,6 @@ import * as z from 'zod'
 import type { App } from '#define.js'
 
 import { appById } from '#apps.js'
-import { CACHE_LIFE } from '#cache-life.js'
 import { siteRevision } from '#site-revision.js'
 
 const BACKEND_TIMEOUT_MS = 5_000
@@ -89,11 +88,7 @@ export function createDiscoveryRoute(app: App) {
       if (!document) return unavailable()
       return Response.json(
         { ...document, schemaRevision: siteRevision() },
-        {
-          headers: {
-            'cache-control': `public, max-age=${CACHE_LIFE['native-client'].revalidate}`,
-          },
-        },
+        { headers: { 'cache-control': 'no-cache' } },
       )
     } catch (error) {
       logger.error(
