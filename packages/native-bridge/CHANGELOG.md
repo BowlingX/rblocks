@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.15.0] - 2026-11-29
+
+### 🚀 Features
+
+- *(native-bridge)* The native app shows a site page's preview settings
+- *(native-bridge)* A value page edits the richtext fields of collection items
+- *(next)* A revision of the site's code, pushed with the index spec and named in discovery and to the native page
+- *(native-bridge)* A site surface for the page native keeps per session
+- *(native-bridge)* Site, collections and CSV messages, and a site export that answers them without a page
+- *(native-bridge)* Lookups and colors as their own messages, with the lookup's mode
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* The site page says it changed once a reload in place adds or drops its preview
+- *(native-bridge)* What native asks right after hello is answered once the document is missing or failed
+- *(native-bridge)* After a native drag the canvas hovers nothing until the pointer moves
+- *(native-bridge)* The canvas outline follows a node a script moves
+- *(native-bridge)* Native's first requests wait for handlers behind a Suspense boundary
+- *(native-bridge)* What native sends right after hello waits for the page's handlers
+
+### 🚜 Refactor
+
+- *(native-bridge)* Native exits preview through the site page
+- *(native-bridge)* The value and preview pages reuse the shared helpers
+
+### 📚 Documentation
+
+- *(native-bridge)* The overlay reporter's attribute timing lives in its doc
+
+### ⚡ Performance
+
+- *(native-bridge)* The canvas outline reports an animation once a frame and re-reads only nodes that start showing
 ## [0.14.2] - 2026-11-26
 
 Released because its dependency `@rblocks/core` was updated.
