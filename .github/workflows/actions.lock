@@ -10,7 +10,7 @@ workflows:
         - 'actions/upload-artifact@v7.0.2'
         - 'davelosert/vitest-coverage-report-action@v2.13.2'
         - 'dorny/test-reporter@v3.2.0'
-        - 'fallow-rs/fallow@v3.44.0'
+        - 'fallow-rs/fallow@v3.49.0'
         - 'hadolint/hadolint-action@v3.5.0'
         - 'peaceiris/actions-gh-pages@v4.1.0'
         - 'pnpm/action-setup@v6.1.1'
@@ -171,9 +171,9 @@ dependencies:
         commit: 'sha1-d1b5dff021aa968b288b02285a8bf47471c5928a'
         owner_id: 1588572
         repo_id: 300422142
-    'fallow-rs/fallow@v3.44.0':
-        ref: 'v3.44.0'
-        commit: 'sha1-2d55db7a9f0e3501c8be43f64400c47be365e668'
+    'fallow-rs/fallow@v3.49.0':
+        ref: 'v3.49.0'
+        commit: 'sha1-4c2eede9e2335822a275bf1bbd2a9023286d25a4'
         owner_id: 269229952
         repo_id: 1184090452
         uses:
