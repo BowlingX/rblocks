@@ -101,6 +101,7 @@ function SiteHandlers({
           preview: preview !== undefined,
           revision,
           locale,
+          label: language.label,
         })
       },
       'collections.describeForm': async ({ collection }) => {

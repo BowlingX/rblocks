@@ -390,6 +390,18 @@
           "description": "The collection an item field references.",
           "type": "string",
           "minLength": 1
+        },
+        "options": {
+          "description": "The values a text field takes, in its order; absent for free text.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CollectionOption"
+          }
+        },
+        "time": {
+          "description": "What a time field holds: a calendar day as yyyy-MM-dd, or a moment.",
+          "type": "string",
+          "enum": ["date", "datetime"]
         }
       },
       "required": [
@@ -403,6 +415,20 @@
       ],
       "additionalProperties": false,
       "description": "A top-level field a list of items can show as a column: a single value, assets, links or items."
+    },
+    "CollectionOption": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": ["value", "label"],
+      "additionalProperties": false,
+      "description": "A value a text field takes, with its label."
     },
     "CollectionsDefaultsPayload": {
       "type": "object",
@@ -569,6 +595,14 @@
           },
           "description": "Keys the backend sorts by: indexed single values, then system keys such as $updatedAt or $tree."
         },
+        "filterKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "System keys the backend filters by beside the indexed fields, such as $updatedAt or $status."
+        },
         "upsertKeys": {
           "type": "array",
           "items": {
@@ -600,6 +634,7 @@
         "previewable",
         "fields",
         "sortKeys",
+        "filterKeys",
         "upsertKeys",
         "deletesSubtree",
         "removedOnDelete"
