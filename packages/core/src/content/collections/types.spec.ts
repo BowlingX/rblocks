@@ -181,6 +181,24 @@ describe('collection query types', () => {
     >()
   })
 
+  it('filters by publish status only in publishable collections', () => {
+    const news = defineCollection({
+      name: 'news',
+      titleField: 'title',
+      publishable: true,
+      fields: z.object({ title: field.string() }),
+    })
+    type Where = CollectionWhere<typeof news>
+    expectTypeOf<{ $status: 'changed' }>().toExtend<Where>()
+    expectTypeOf<{ $status: { in: ['draft', 'changed'] } }>().toExtend<Where>()
+    expectTypeOf<{ $not: { $status: { ne: 'published' } } }>().toExtend<Where>()
+    expectTypeOf<{ $status: 'live' }>().not.toExtend<Where>()
+    expectTypeOf<{ $status: { exists: true } }>().not.toExtend<Where>()
+    expectTypeOf<{ $status: 'draft' }>().not.toExtend<
+      CollectionWhere<typeof posts>
+    >()
+  })
+
   it('takes tree orders, subtrees and slug paths only where a tree has them', () => {
     type Where = CollectionWhere<typeof posts>
     expectTypeOf<{ topic: { within: string } }>().toExtend<Where>()

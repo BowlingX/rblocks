@@ -51,6 +51,7 @@ const SYSTEM_KEYS: readonly SystemKey[] = [
   { key: '$createdAt', use: 'both' },
   { key: '$updatedAt', use: 'both' },
   { key: '$publishedAt', use: 'both', when: (spec) => spec.publishable },
+  { key: '$status', use: 'where', when: (spec) => spec.publishable },
   { key: '$within', use: 'where', when: isTree },
   { key: '$notWithin', use: 'where', when: isTree },
   {

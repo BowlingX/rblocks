@@ -107,6 +107,10 @@ The timestamps take ISO strings or dates:
 - `$publishedAt`: in publishable collections, when the live item last changed, for "changed since"
   reads, sitemap `lastmod` and date archives. Drafts that were never published have none.
 
+Draft reads of a publishable collection also filter by `$status`: `draft` until an item is first
+published, `published` while its draft and live data agree, `changed` otherwise. It takes a value,
+`ne`, `in` or `notIn`; live reads refuse it, as it would tell which live items have changes pending.
+
 `orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
 (creation order, the default), `$createdAt`, `$updatedAt`, `$publishedAt` in publishable
 collections and, in [sortable](/docs/schema/collections) collections, `$order`, the order editors

@@ -6,6 +6,7 @@ import type { CollectionSchema } from '#schema/collection.js'
 import type { MetaPropsOf, WithStableItemIds } from '#schema/type-utils.js'
 
 import type {
+  ChoiceCondition,
   FieldCondition,
   FieldConditions,
   FieldSortKeys,
@@ -93,6 +94,8 @@ type CollectionWhereFields<C extends CollectionSchema> = FieldConditions<
     ? {
         /** When the live item last changed; never-published drafts have none. */
         readonly $publishedAt?: FieldCondition<string | Date>
+        /** Draft reads only: `draft` until first published, `published` while draft and live data agree, else `changed`. */
+        readonly $status?: ChoiceCondition<DocumentStatus>
       }
     : unknown) &
   (IsTree<C> extends true
