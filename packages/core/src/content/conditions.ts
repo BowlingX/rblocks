@@ -25,14 +25,17 @@ export type FieldConditions<S, X = unknown> = {
     | (E['key'] extends keyof X ? X[E['key']] : never)
 }
 
-export type IdCondition =
-  | string
+/** A value that is always there, or the values it is or is not one of. */
+export type ChoiceCondition<V extends string> =
+  | V
   | {
-      eq?: string
-      ne?: string
-      in?: readonly string[]
-      notIn?: readonly string[]
+      eq?: V
+      ne?: V
+      in?: readonly V[]
+      notIn?: readonly V[]
     }
+
+export type IdCondition = ChoiceCondition<string>
 
 export type Subtrees = string | readonly string[]
 

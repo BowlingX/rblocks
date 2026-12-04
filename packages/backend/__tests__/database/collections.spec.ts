@@ -13,6 +13,7 @@ import {
   readAsSite,
   redirect,
   redirects,
+  refusal,
   rejectionOf,
   sources,
   submissions,
@@ -326,6 +327,47 @@ describe('collection items', () => {
       await expect(
         listItems(client, 'submissions', { sort: '$publishedAt' }),
       ).rejects.toMatchObject({ code: 'BL013' })
+    })
+  })
+
+  test('filters drafts by their publish status, live items and collections without a publish flow by none', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const [a, b] = [
+        await createItem(client, 'redirects', redirect('/a')),
+        await createItem(client, 'redirects', redirect('/b')),
+        await createItem(client, 'redirects', redirect('/c')),
+      ]
+      await withOwner(client, () =>
+        client.query('select app_private.set_collection_items_live($1, true)', [
+          [a.id, b.id],
+        ]),
+      )
+      await updateItem(client, b.id, redirect('/b2'))
+      const list = (filter: object, published = false) =>
+        listItems(client, 'redirects', { filter, published }).then(sources)
+
+      expect(await list({ $status: 'published' })).toEqual(['/a'])
+      expect(await list({ $status: { in: ['draft', 'changed'] } })).toEqual([
+        '/b2',
+        '/c',
+      ])
+      expect(await list({ $status: { ne: 'draft' } })).toEqual(['/a', '/b2'])
+      expect(await list({ $not: { $status: 'draft' } })).toEqual(['/a', '/b2'])
+      expect(
+        await list({ $or: [{ $status: 'changed' }, { source: '/c' }] }),
+      ).toEqual(['/b2', '/c'])
+      expect(
+        await countItems(client, 'redirects', { $status: 'changed' }),
+      ).toBe(1)
+      for (const refused of [
+        () => list({ $status: 'published' }, true),
+        () => list({ $status: { exists: true } }),
+        () =>
+          listItems(client, 'submissions', { filter: { $status: 'draft' } }),
+      ]) {
+        expect(await refusal(client, refused)).toMatchObject({ code: 'BL013' })
+      }
     })
   })
 

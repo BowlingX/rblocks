@@ -178,6 +178,14 @@ begin
     v_column := 'i.' || app_private.collection_time_column(p_collection, p_key);
     o_test := app_private.filter_condition_sql(p_key, 'time', p_condition, v_column,
       case when p_key = '$publishedAt' then v_column || ' is null' end);
+  elsif p_key = '$status' then
+    if not p_collection.publishable then
+      raise exception 'Items of collection % are not published', p_collection.name using errcode = 'BL013';
+    end if;
+    if p_published then
+      raise exception 'Live items have no status to filter by' using errcode = 'BL013';
+    end if;
+    o_test := app_private.filter_condition_sql(p_key, 'text', p_condition, 'i.status::text');
   elsif p_key in ('$within', '$notWithin') and p_collection.parent_field is not null then
     o_test := format(case when p_key = '$within' then '%s' else '(%s) is not true' end,
       app_private.collection_subtrees_sql('i', p_condition, p_published));
@@ -204,7 +212,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_key_sql(app_public.collection, boolean, text, jsonb, boolean) is 'A join and a test over items `i` for one filter key: `$id`, an item timestamp, `$within`/`$notWithin` and `$slugPath` in trees, or an indexed field. With `p_join` a single-valued field joins its value row with the test; without it the field left-joins its row (alias `v<field id>`, the same for every condition on it) and returns the test.';
+comment on function app_private.collection_key_sql(app_public.collection, boolean, text, jsonb, boolean) is 'A join and a test over items `i` for one filter key: `$id`, an item timestamp, `$status` of a publishable collection''s drafts, `$within`/`$notWithin` and `$slugPath` in trees, or an indexed field. With `p_join` a single-valued field joins its value row with the test; without it the field left-joins its row (alias `v<field id>`, the same for every condition on it) and returns the test.';
 
 
 create or replace function app_private.field_value_test(
@@ -628,7 +636,7 @@ exception when sqlstate 'BL013' then
 end;
 $$;
 
-comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.';
+comment on function app_public.collection_items(text, boolean, jsonb, text, boolean, text, uuid, integer, integer) is E'@behavior +queryField:resource:list -queryField:resource:connection -listPageArgs\nOne page of a collection''s draft items, or live items with `pPublished`. `pFilter` maps indexed fields, `$id`, `$createdAt`, `$updatedAt` and, in publishable collections, `$publishedAt` (when the live item last changed; never-published drafts have none) and `$status` (draft reads only: `draft`, `published` or `changed`) to a value or to a condition object: `eq`, `in` (up to 500 values), `gt`, `gte` and `lt`, `lte` test the same value; `ne` and `notIn` also match items without a value; `exists` tests for one, as `null` does for its absence; list fields match when one value fits, take `all` (every listed value present) and match `ne`/`notIn` when no value does; reference fields take `within` (an item or up to 50, and the items below them). `$or` (2 to 8 objects) and `$not` combine conditions one level deep, at most 16 in all; `$not` matches exactly the items its conditions do not. Trees add `$within` and `$notWithin` (an item or a list) and, with a slug field, `$slugPath` (e.g. `travel/islands`, slashes around it ignored). `pSort` takes an indexed single-valued field, `$id`, `$createdAt`, `$updatedAt`, `$publishedAt` (publishable collections; never-published drafts last ascending), `$order` (default when sortable) or `$tree` (depth-first, default for trees); `pAfter` continues after that item, `pOffset` instead skips up to 10,000 items. `pSearch` without a sort ranks the first 5,000 matches by relevance. At most 500 items per page.';
 
 
 create or replace function app_public.collection_items_count(

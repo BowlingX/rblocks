@@ -57,6 +57,7 @@ it('lists the system keys and sort orders a tree collection takes', () => {
       '$createdAt',
       '$updatedAt',
       '$publishedAt',
+      '$status',
       '$within',
       '$notWithin',
       '$slugPath',

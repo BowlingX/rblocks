@@ -57,7 +57,13 @@ describe('describeCollectionKeys', () => {
         { key: 'related', kind: 'uuid', multiple: true },
         { key: 'slug', kind: 'text', unique: true },
       ],
-      systemKeys: ['$id', '$createdAt', '$updatedAt', '$publishedAt'],
+      systemKeys: [
+        '$id',
+        '$createdAt',
+        '$updatedAt',
+        '$publishedAt',
+        '$status',
+      ],
       sortKeys: [
         'category',
         'slug',
