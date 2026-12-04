@@ -14,6 +14,12 @@ const revisionSchema = described(
   "Moves with every schema, label and flag the site's code defines; null where the site says none, as in development without a build.",
 )
 
+const collectionOptionSchema = named(
+  'CollectionOption',
+  z.strictObject({ value: z.string(), label: z.string() }),
+  'A value a text field takes, with its label.',
+)
+
 const collectionFieldSchema = named(
   'CollectionField',
   z.strictObject({
@@ -38,6 +44,14 @@ const collectionFieldSchema = named(
     collection: described(
       z.string().min(1).optional(),
       'The collection an item field references.',
+    ),
+    options: described(
+      z.array(collectionOptionSchema).optional(),
+      'The values a text field takes, in its order; absent for free text.',
+    ),
+    time: described(
+      z.enum(['date', 'datetime']).optional(),
+      'What a time field holds: a calendar day as yyyy-MM-dd, or a moment.',
     ),
   }),
   'A top-level field a list of items can show as a column: a single value, assets, links or items.',
@@ -82,6 +96,10 @@ const collectionSummarySchema = named(
     sortKeys: described(
       z.array(z.string().min(1)),
       'Keys the backend sorts by: indexed single values, then system keys such as $updatedAt or $tree.',
+    ),
+    filterKeys: described(
+      z.array(z.string().min(1)),
+      'System keys the backend filters by beside the indexed fields, such as $updatedAt or $status.',
     ),
     upsertKeys: described(
       z.array(z.string().min(1)),

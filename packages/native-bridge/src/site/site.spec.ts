@@ -41,6 +41,13 @@ const posts = defineCollection({
           options: [{ value: 'calm', label: createElement('b', null, 'Calm') }],
         })
         .optional(),
+      size: field.enum({ options: ['small', 'large'], index: true }).optional(),
+      shape: z.literal('round').optional(),
+      mark: field
+        .enum({ options: [{ value: 'star', label: createElement('svg') }] })
+        .optional(),
+      day: field.date({ index: true }).optional(),
+      moment: field.datetime().optional(),
       slug: field.string({ index: 'unique' }).transform((slug) => slug.trim()),
       featured: field.boolean().default(false),
       author: reference(authors, { index: true }),
@@ -84,6 +91,7 @@ describe('describeSite', () => {
         expect.objectContaining({ key: 'email', unique: true }),
       ],
       sortKeys: ['email', '$id', '$createdAt', '$updatedAt'],
+      filterKeys: ['$id', '$createdAt', '$updatedAt'],
       upsertKeys: ['email'],
       deletesSubtree: false,
       removedOnDelete: [],
@@ -103,6 +111,64 @@ describe('describeSite', () => {
         }),
       ]),
     })
+  })
+
+  it('names the values of a text field with options and what a time field holds', async () => {
+    const site = await describeSite({
+      collections,
+      assetMetadata: false,
+      preview: false,
+      revision: null,
+      locale: 'en',
+    })
+    const fields = Object.fromEntries(
+      site.collections[1]!.fields.map(({ key, options, time }) => [
+        key,
+        { options, time },
+      ]),
+    )
+    expect(fields).toMatchObject({
+      title: { options: undefined, time: undefined },
+      tone: { options: [{ value: 'calm', label: 'Calm' }] },
+      size: {
+        options: [
+          { value: 'small', label: 'small' },
+          { value: 'large', label: 'large' },
+        ],
+      },
+      shape: { options: [{ value: 'round', label: 'round' }] },
+      mark: { options: [{ value: 'star', label: 'star' }] },
+      day: { time: 'date' },
+      moment: { time: 'datetime' },
+      featured: { options: undefined, time: undefined },
+    })
+  })
+
+  it("renders option labels in the page's language", async () => {
+    const site = await describeSite({
+      collections,
+      assetMetadata: false,
+      preview: false,
+      revision: null,
+      locale: 'de',
+      label: async () => 'Ruhig',
+    })
+    expect(
+      site.collections[1]!.fields.find((field) => field.key === 'tone'),
+    ).toMatchObject({ options: [{ value: 'calm', label: 'Ruhig' }] })
+  })
+
+  it('lists the system keys a collection filters by', async () => {
+    const site = await describeSite({
+      collections,
+      assetMetadata: false,
+      preview: false,
+      revision: null,
+      locale: 'en',
+    })
+    expect(site.collections[1]!.filterKeys).toEqual(
+      expect.arrayContaining(['$updatedAt', '$publishedAt']),
+    )
   })
 
   it('describes a site without collections', async () => {
