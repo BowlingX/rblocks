@@ -525,8 +525,10 @@ create or replace function app_private.collection_bounded_page(
   p_limit integer,
   p_offset integer,
   p_arms jsonb,
-  p_bounded boolean
-) returns uuid[]
+  p_bounded boolean,
+  out o_ids uuid[],
+  out o_sparse boolean
+)
 language plpgsql stable set enable_sort = off as $$
 declare
   v_direction text := case when p_desc then 'desc' else 'asc' end;
@@ -556,14 +558,56 @@ begin
     v_ids := v_ids || v_found;
     exit when cardinality(v_ids) >= v_needed;
     if v_walked = v_bound then
-      return null;
+      o_sparse := cardinality(v_found) * 300 < v_bound;
+      return;
     end if;
   end loop;
+  o_ids := v_ids;
+end;
+$$;
+
+comment on function app_private.collection_bounded_page(text, boolean, integer, integer, jsonb, boolean) is 'The ids of a field-sorted page over `p_from` and the arms `p_arms` of `collection_sort_arms`; with `p_bounded` each arm examines only its first `(p_limit + p_offset) * 20` value rows (at least 1,000). `o_ids` is null when an arm stops there before the page is full; `o_sparse` then tells whether under one in 300 of those rows matched.';
+
+
+-- Where the walk finds under one match in 300 rows, a page costs it a large share of the sort index, and the
+-- planner keeps that walk: it prices a row of it far below a probe by item. 1M items, 1,170 matches: 490 ms to 13 ms.
+create or replace function app_private.collection_matched_page(
+  p_from text,
+  p_desc boolean,
+  p_limit integer,
+  p_offset integer,
+  p_arms jsonb
+) returns uuid[]
+language plpgsql stable as $$
+declare
+  v_direction text := case when p_desc then 'desc' else 'asc' end;
+  v_matches uuid[];
+  v_rows text;
+  v_ids uuid[];
+begin
+  execute format('select array(select i.id from app_public.collection_item i%s limit 2001)', p_from) into v_matches;
+  if cardinality(v_matches) > 2000 then
+    return null;
+  end if;
+  v_rows := (
+    select string_agg(format(
+      '(select %s as branch, %s as sort_value, s.item_id from unnest($1) as m(id) join app_private.collection_item_value s on s.item_id = m.id where %s)',
+      a.branch, a.sort_value, a.conditions), ' union all ')
+    from jsonb_to_recordset(p_arms) as a(branch integer, conditions text, sort_value text)
+  );
+  if v_rows is null then
+    return '{}';
+  end if;
+  execute format(
+    'select coalesce(array_agg(page.item_id order by page.branch %1$s, page.sort_value %1$s, page.item_id %1$s), ''{}'') from ('
+    || 'select * from (%2$s) as matched order by matched.branch %1$s, matched.sort_value %1$s, matched.item_id %1$s limit %3$s) page',
+    v_direction, v_rows, p_limit + p_offset
+  ) into v_ids using v_matches;
   return v_ids;
 end;
 $$;
 
-comment on function app_private.collection_bounded_page(text, boolean, integer, integer, jsonb, boolean) is 'The ids of a field-sorted page over `p_from` and the arms `p_arms` of `collection_sort_arms`; with `p_bounded` each arm examines only its first `(p_limit + p_offset) * 20` value rows (at least 1,000), and the result is null when an arm stops there before the page is full.';
+comment on function app_private.collection_matched_page(text, boolean, integer, integer, jsonb) is 'The ids of a field-sorted page over `p_from` and the arms `p_arms` of `collection_sort_arms`, from the matches themselves: up to 2,000 items of `p_from` with their value rows, sorted. Null when `p_from` matches more. For the filters `collection_bounded_page` reports as sparse.';
 
 
 create or replace function app_private.collection_default_sort(p_collection app_public.collection) returns text
@@ -637,6 +681,7 @@ declare
   v_from text;
   v_arms jsonb;
   v_exact boolean;
+  v_walk record;
   v_ids uuid[];
 begin
   if p_search is not null and p_sort is null then
@@ -659,7 +704,10 @@ begin
     );
     v_exact := v_pushdown.o_rest is null and p_search is null;
     if v_exact or v_limit + v_offset <= 1000 then
-      v_ids := app_private.collection_bounded_page(v_from, p_desc, v_limit, v_offset, v_arms, not v_exact);
+      v_walk := app_private.collection_bounded_page(v_from, p_desc, v_limit, v_offset, v_arms, not v_exact);
+      v_ids := case when v_walk.o_sparse
+        then app_private.collection_matched_page(v_from, p_desc, v_limit, v_offset, v_arms)
+        else v_walk.o_ids end;
       if v_ids is not null then
         return query
           select i.* from unnest(v_ids[v_offset + 1 : v_offset + v_limit]) with ordinality as page(id, n)
