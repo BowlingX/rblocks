@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.31.0] - 2026-12-05
+
+### 🚀 Features
+
+- *(backend)* Draft reads of a publishable collection filter by $status
+
+### 🐛 Bug Fixes
+
+- *(backend)* $status refuses what is no status and the conditions it does not take
+
+### ⚡ Performance
+
+- *(backend)* A field-sorted page of rare matches comes from the matches
+- *(backend)* Draft $status filters walk an index over the status of live items
 ## [0.30.0] - 2026-11-29
 
 ### 🚀 Features

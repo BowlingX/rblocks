@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.33.0] - 2026-12-05
+
+### 🚀 Features
+
+- *(backend)* Draft reads of a publishable collection filter by $status
 ## [0.32.0] - 2026-11-29
 
 ### 🚀 Features
