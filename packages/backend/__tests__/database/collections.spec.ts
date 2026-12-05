@@ -714,6 +714,26 @@ describe('collection items', () => {
       expect(await page({ first: 3 })).toEqual([1150, 1151, 1152])
       expect(await page({ first: 3, offset: 47 })).toEqual([1197, 1198, 1199])
       expect(await page({ first: 3, desc: true })).toEqual([1199, 1198, 1197])
+      expect(await page({ first: 3, sort: 'since' })).toEqual([
+        1150, 1151, 1152,
+      ])
+
+      const [early] = await listItems(client, 'redirects', {
+        filter: { source: '/r10' },
+      })
+      expect(await page({ first: 3, after: early!.id })).toEqual([
+        1150, 1151, 1152,
+      ])
+
+      const spread = [
+        ...Array.from({ length: 12 }, (_, hundred) => hundred * 100),
+        ...Array.from({ length: 50 }, (_, last) => 1150 + last),
+      ]
+      expect(
+        await page({
+          filter: { source: { in: spread.map((hits) => `/r${hits}`) } },
+        }),
+      ).toEqual(spread.slice(0, 50))
     })
   })
 
