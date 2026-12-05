@@ -24,9 +24,12 @@ export function enumField(
 ) {
   // FIXME: Review this again
   const { options: rawOptions, ...rest } = options
-  const entries = rawOptions.map((o): EnumOption =>
+  const declared = rawOptions.map((o): EnumOption =>
     typeof o === 'string' ? { value: o, label: o } : o,
   )
+  const schema = z.enum(declared.map((e) => e.value))
+  const byValue = new Map(declared.map((entry) => [entry.value, entry]))
+  const entries = schema.options.flatMap((value) => byValue.get(value) ?? [])
   const hasLabels = rawOptions.some((o) => typeof o !== 'string')
   const enumNames = hasLabels ? entries.map((e) => e.label) : undefined
   const descriptions = entries.map((entry) => entry.description)
@@ -37,5 +40,5 @@ export function enumField(
     ...(descriptions.some(Boolean) && { enumDescriptions: descriptions }),
   }
 
-  return registerField(z.enum(entries.map((e) => e.value)), meta)
+  return registerField(schema, meta)
 }
