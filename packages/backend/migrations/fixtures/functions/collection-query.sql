@@ -156,6 +156,47 @@ $$;
 comment on function app_private.collection_within_split(app_private.index_field, boolean, jsonb, text) is 'Takes `within` out of a reference condition: the rest of the condition and a test that `p_column` points at or below one of its items.';
 
 
+create or replace function app_private.status_filter_sql(p_condition jsonb) returns text
+language plpgsql stable as $$
+declare
+  v_condition jsonb := case jsonb_typeof(p_condition) when 'object' then p_condition
+    else jsonb_build_object('eq', p_condition) end;
+  v_statuses app_public.document_status[] := enum_range(null::app_public.document_status);
+  v_op text;
+  v_operand jsonb;
+  v_named jsonb;
+begin
+  if v_condition = '{}' then
+    raise exception 'Empty condition for field $status' using errcode = 'BL013';
+  end if;
+  for v_op, v_operand in select e.key, e.value from jsonb_each(v_condition) as e loop
+    v_named := case
+      when v_op in ('eq', 'ne') then jsonb_build_array(v_operand)
+      when v_op in ('in', 'notIn') and jsonb_typeof(v_operand) = 'array' then v_operand
+      else '[]'
+    end;
+    if v_named = '[]' or exists (
+      select from jsonb_array_elements(v_named) as s
+      where jsonb_typeof(s) <> 'string' or not pg_input_is_valid(s #>> '{}', 'app_public.document_status')
+    ) then
+      raise exception 'Field $status takes draft, published or changed, with a value, ne, in or notIn'
+        using errcode = 'BL013';
+    end if;
+    v_statuses := array(
+      select s from unnest(v_statuses) as s where (v_named ? s::text) = (v_op in ('eq', 'in'))
+    );
+  end loop;
+  return case cardinality(v_statuses)
+    when 0 then 'false'
+    when 1 then format('(case when i.deleted_at is null then i.status end) = %L', v_statuses[1])
+    else format('(case when i.deleted_at is null then i.status end) = any (%L)', v_statuses)
+  end;
+end;
+$$;
+
+comment on function app_private.status_filter_sql(jsonb) is 'A `$status` condition as a test over items `i`: the statuses it leaves, so `ne` and `notIn` walk `collection_item_live_status_idx` as `eq` and `in` do. The test is on the index''s expression, the status of an item that is not deleted. Raises `BL013` for a value that is no status and for any other condition.';
+
+
 create or replace function app_private.collection_key_sql(
   p_collection app_public.collection,
   p_published boolean,
@@ -185,19 +226,7 @@ begin
     if p_published then
       raise exception 'Live items have no status to filter by' using errcode = 'BL013';
     end if;
-    if exists (
-      select from jsonb_each(case jsonb_typeof(p_condition) when 'object' then p_condition
-          else jsonb_build_object('eq', p_condition) end) as test,
-        jsonb_array_elements(case jsonb_typeof(test.value) when 'array' then test.value
-          else jsonb_build_array(test.value) end) as status
-      where test.key not in ('eq', 'ne', 'in', 'notIn')
-        or jsonb_typeof(status) <> 'string'
-        or not pg_input_is_valid(status #>> '{}', 'app_public.document_status')
-    ) then
-      raise exception 'Field $status takes draft, published or changed, with a value, ne, in or notIn'
-        using errcode = 'BL013';
-    end if;
-    o_test := app_private.filter_condition_sql(p_key, 'text', p_condition, 'i.status');
+    o_test := app_private.status_filter_sql(p_condition);
   elsif p_key in ('$within', '$notWithin') and p_collection.parent_field is not null then
     o_test := format(case when p_key = '$within' then '%s' else '(%s) is not true' end,
       app_private.collection_subtrees_sql('i', p_condition, p_published));

@@ -353,6 +353,16 @@ describe('collection items', () => {
         '/c',
       ])
       expect(await list({ $status: { ne: 'draft' } })).toEqual(['/a', '/b2'])
+      expect(await list({ $status: { notIn: ['published'] } })).toEqual([
+        '/b2',
+        '/c',
+      ])
+      expect(
+        await list({ $status: { in: ['draft', 'changed'], ne: 'changed' } }),
+      ).toEqual(['/c'])
+      expect(await list({ $status: { in: ['draft'], ne: 'draft' } })).toEqual(
+        [],
+      )
       expect(await list({ $not: { $status: 'draft' } })).toEqual(['/a', '/b2'])
       expect(
         await list({ $or: [{ $status: 'changed' }, { source: '/c' }] }),
@@ -366,6 +376,9 @@ describe('collection items', () => {
         () => list({ $status: 'live' }),
         () => list({ $status: { ne: 'publshed' } }),
         () => list({ $status: { in: ['draft', 7] } }),
+        () => list({ $status: { in: [] } }),
+        () => list({ $status: { ne: ['draft'] } }),
+        () => list({ $status: {} }),
         () => list({ $status: { gt: 'draft' } }),
         () =>
           listItems(client, 'submissions', { filter: { $status: 'draft' } }),
