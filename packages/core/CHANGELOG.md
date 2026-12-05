@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.40.0] - 2026-12-05
+
+### 🚀 Features
+
+- *(backend)* Draft reads of a publishable collection filter by $status
+
+### 🐛 Bug Fixes
+
+- *(core)* An enum field's labels follow the values its schema lists
 ## [0.39.0] - 2026-11-29
 
 ### 🚀 Features

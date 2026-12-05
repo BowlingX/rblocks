@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0] - 2026-12-05
+
+### 🚀 Features
+
+- *(native-bridge)* Site.describe names a text field's options, what a time field holds and the filter keys
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Site.describe names an option by its value where its label fails to render
 ## [0.15.0] - 2026-11-29
 
 ### 🚀 Features
