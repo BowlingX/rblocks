@@ -38,9 +38,11 @@ import type { SeedActor } from './db.js'
 
 import { type Api, createApi } from './api.js'
 import { ADMIN_SQL, CATEGORY_PARENT_SQL } from './targets.js'
-import { daysFromNow } from './time.js'
+import { DAY, daysFromNow } from './time.js'
 
 const RUNS = 3
+const PAGE = 51
+const COUNT_CAP = 10_000
 
 interface Targets {
   admin: SeedActor
@@ -53,6 +55,8 @@ interface Targets {
   largestPublishChange: string
   mostPublishedItem: string
   categoryParent: string
+  authors: string[]
+  newestEdit: Date
 }
 
 interface Probe {
@@ -81,15 +85,65 @@ select
      order by c.label, c.id limit 1) as "largestPublishChange",
   (select h.item_id from app_public.collection_item_history h
      group by h.item_id order by count(*) desc limit 1) as "mostPublishedItem",
-  ${CATEGORY_PARENT_SQL} as "categoryParent"
+  ${CATEGORY_PARENT_SQL} as "categoryParent",
+  (select json_agg(a.id) from (select i.id from app_public.collection_item i
+     join app_public.collection c on c.id = i.collection_id
+     where c.name = 'authors' and i.deleted_at is null order by i.id limit 2) as a) as authors,
+  (select max(i.updated_at) from app_public.collection_item i
+     join app_public.collection c on c.id = i.collection_id
+     where c.name = 'posts' and i.deleted_at is null) as "newestEdit"
 `
 
+const probe = <TVariables>(
+  name: string,
+  document: TypedDocumentNode<unknown, TVariables>,
+  variables: TVariables,
+) => ({ name, document, variables }) as Probe
+
+function draftFilters({ authors, categoryParent, newestEdit }: Targets) {
+  const year = newestEdit.getUTCFullYear() - 1
+  return {
+    'status changed': { $status: 'changed' },
+    'status draft or changed': { $status: { in: ['draft', 'changed'] } },
+    'status published': { $status: 'published' },
+    featured: { featured: true },
+    'two authors': { author: { in: authors } },
+    'within a category': { category: { within: [categoryParent] } },
+    'a year of dates': { date: { gte: `${year}-01-01`, lte: `${year}-12-31` } },
+    'a month of edits': {
+      $updatedAt: {
+        gte: new Date(newestEdit.getTime() - 30 * DAY).toISOString(),
+        lte: newestEdit.toISOString(),
+      },
+    },
+  }
+}
+
+function draftProbes(targets: Targets) {
+  const posts = { collection: 'posts', published: false }
+  const page = { ...posts, first: PAGE, fields: ['title'] }
+  return Object.entries(draftFilters(targets)).flatMap(([name, filter]) => [
+    probe(`drafts, ${name}`, ContentCollectionItemsQuery, { ...page, filter }),
+    probe(`drafts, ${name}: latest edits`, ContentCollectionItemsQuery, {
+      ...page,
+      filter,
+      sort: '$updatedAt',
+      desc: true,
+    }),
+    probe(`drafts, ${name}: by title`, ContentCollectionItemsQuery, {
+      ...page,
+      filter,
+      sort: 'title',
+    }),
+    probe(`drafts, ${name}: count`, ContentCollectionItemsCountQuery, {
+      ...posts,
+      filter,
+      cap: COUNT_CAP,
+    }),
+  ])
+}
+
 function probes(targets: Targets): Probe[] {
-  const probe = <TVariables>(
-    name: string,
-    document: TypedDocumentNode<unknown, TVariables>,
-    variables: TVariables,
-  ) => ({ name, document, variables }) as Probe
   return [
     probe('audit: latest page', AdminAuditEventsQuery, {
       first: 50,
@@ -214,6 +268,7 @@ function probes(targets: Targets): Probe[] {
       desc: true,
       targetKind: 'collection_item',
     }),
+    ...draftProbes(targets),
   ]
 }
 
@@ -232,17 +287,17 @@ function seqScans(statements: readonly ExplainedSql[]) {
   return [...new Set(scanned)].join(' ')
 }
 
-async function measure(api: Api, admin: SeedActor, probe: Probe) {
+async function measure(api: Api, admin: SeedActor, entry: Probe) {
   const run = api.explainAs(admin)
   let best = Infinity
   let statements: ExplainedSql[] = []
   for (let i = 0; i < RUNS; i++) {
     const start = performance.now()
-    statements = await run(probe.document, probe.variables as never)
+    statements = await run(entry.document, entry.variables as never)
     best = Math.min(best, performance.now() - start)
   }
   return {
-    probe: probe.name,
+    probe: entry.name,
     'wall ms': Math.round(best),
     sql: statements.length,
     'db ms': Number(
@@ -266,11 +321,14 @@ process.stderr.write = ((chunk: string | Uint8Array, ...rest: never[]) =>
     ? true
     : writeStderr(chunk, ...rest)) as typeof process.stderr.write
 
+const only = process.argv.slice(2)
 const { rows } = await pool.query<Targets>(TARGETS_SQL)
 const api = await createApi()
 try {
   const results = []
-  for (const entry of probes(rows[0]!)) {
+  for (const entry of probes(rows[0]!).filter(
+    ({ name }) => only.length === 0 || only.some((part) => name.includes(part)),
+  )) {
     results.push(await measure(api, rows[0]!.admin, entry))
   }
   console.table(results)
