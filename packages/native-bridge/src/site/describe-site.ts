@@ -28,7 +28,6 @@ export type SiteSummary = ReplyOutput<NativeMessages, 'site.describe'>
 
 type CollectionSummary = SiteSummary['collections'][number]
 
-/** Turns an option's label node into what native shows. */
 type OptionLabelOf = (node: ReactNode) => ReturnType<typeof labelOf>
 
 export interface SiteSources {
@@ -73,16 +72,23 @@ function flags(collection: CollectionSchema) {
   }
 }
 
-/** A value a text field takes with its label; a label that renders no text is the value. */
+async function labelText(name: ReactNode, label: OptionLabelOf) {
+  if (name === undefined || name === null) return ''
+  try {
+    return await label(name)
+  } catch {
+    return ''
+  }
+}
+
 async function optionOf(value: unknown, name: ReactNode, label: OptionLabelOf) {
-  const text = name === undefined || name === null ? '' : await label(name)
+  const text = await labelText(name, label)
   return {
     value: String(value),
     label: typeof text === 'string' && text ? text : String(value),
   }
 }
 
-/** What a field's schema says beyond its column: a text field's options, a time field's precision. */
 async function fieldDetails(
   { kind, key }: CollectionField,
   collection: CollectionSchema,

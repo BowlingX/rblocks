@@ -42,6 +42,14 @@ const posts = defineCollection({
         })
         .optional(),
       size: field.enum({ options: ['small', 'large'], index: true }).optional(),
+      rank: field
+        .enum({
+          options: [
+            { value: '10', label: 'Ten' },
+            { value: '2', label: 'Two' },
+          ],
+        })
+        .optional(),
       shape: z.literal('round').optional(),
       mark: field
         .enum({ options: [{ value: 'star', label: createElement('svg') }] })
@@ -136,6 +144,12 @@ describe('describeSite', () => {
           { value: 'large', label: 'large' },
         ],
       },
+      rank: {
+        options: [
+          { value: '2', label: 'Two' },
+          { value: '10', label: 'Ten' },
+        ],
+      },
       shape: { options: [{ value: 'round', label: 'round' }] },
       mark: { options: [{ value: 'star', label: 'star' }] },
       day: { time: 'date' },
@@ -156,6 +170,22 @@ describe('describeSite', () => {
     expect(
       site.collections[1]!.fields.find((field) => field.key === 'tone'),
     ).toMatchObject({ options: [{ value: 'calm', label: 'Ruhig' }] })
+  })
+
+  it('names an option by its value where its label fails to render', async () => {
+    const site = await describeSite({
+      collections,
+      assetMetadata: false,
+      preview: false,
+      revision: null,
+      locale: 'en',
+      label: async () => {
+        throw new Error('a label outside its provider')
+      },
+    })
+    expect(
+      site.collections[1]!.fields.find((field) => field.key === 'tone'),
+    ).toMatchObject({ options: [{ value: 'calm', label: 'calm' }] })
   })
 
   it('lists the system keys a collection filters by', async () => {
