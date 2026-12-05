@@ -185,7 +185,19 @@ begin
     if p_published then
       raise exception 'Live items have no status to filter by' using errcode = 'BL013';
     end if;
-    o_test := app_private.filter_condition_sql(p_key, 'text', p_condition, 'i.status::text');
+    if exists (
+      select from jsonb_each(case jsonb_typeof(p_condition) when 'object' then p_condition
+          else jsonb_build_object('eq', p_condition) end) as test,
+        jsonb_array_elements(case jsonb_typeof(test.value) when 'array' then test.value
+          else jsonb_build_array(test.value) end) as status
+      where test.key not in ('eq', 'ne', 'in', 'notIn')
+        or jsonb_typeof(status) <> 'string'
+        or not pg_input_is_valid(status #>> '{}', 'app_public.document_status')
+    ) then
+      raise exception 'Field $status takes draft, published or changed, with a value, ne, in or notIn'
+        using errcode = 'BL013';
+    end if;
+    o_test := app_private.filter_condition_sql(p_key, 'text', p_condition, 'i.status');
   elsif p_key in ('$within', '$notWithin') and p_collection.parent_field is not null then
     o_test := format(case when p_key = '$within' then '%s' else '(%s) is not true' end,
       app_private.collection_subtrees_sql('i', p_condition, p_published));
@@ -212,7 +224,7 @@ begin
 end;
 $$;
 
-comment on function app_private.collection_key_sql(app_public.collection, boolean, text, jsonb, boolean) is 'A join and a test over items `i` for one filter key: `$id`, an item timestamp, `$status` of a publishable collection''s drafts, `$within`/`$notWithin` and `$slugPath` in trees, or an indexed field. With `p_join` a single-valued field joins its value row with the test; without it the field left-joins its row (alias `v<field id>`, the same for every condition on it) and returns the test.';
+comment on function app_private.collection_key_sql(app_public.collection, boolean, text, jsonb, boolean) is 'A join and a test over items `i` for one filter key: `$id`, an item timestamp, `$status` of a publishable collection''s drafts (one of its three statuses with a value, `ne`, `in` or `notIn`), `$within`/`$notWithin` and `$slugPath` in trees, or an indexed field. With `p_join` a single-valued field joins its value row with the test; without it the field left-joins its row (alias `v<field id>`, the same for every condition on it) and returns the test.';
 
 
 create or replace function app_private.field_value_test(
