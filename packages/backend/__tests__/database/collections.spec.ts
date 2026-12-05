@@ -363,6 +363,10 @@ describe('collection items', () => {
       for (const refused of [
         () => list({ $status: 'published' }, true),
         () => list({ $status: { exists: true } }),
+        () => list({ $status: 'live' }),
+        () => list({ $status: { ne: 'publshed' } }),
+        () => list({ $status: { in: ['draft', 7] } }),
+        () => list({ $status: { gt: 'draft' } }),
         () =>
           listItems(client, 'submissions', { filter: { $status: 'draft' } }),
       ]) {
