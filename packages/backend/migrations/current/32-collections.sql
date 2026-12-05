@@ -146,6 +146,11 @@ create index collection_item_tree_idx on app_public.collection_item (collection_
   where sort_path is not null;
 create index collection_item_published_tree_idx on app_public.collection_item (collection_id, published_sort_path, id)
   where published_sort_path is not null;
+-- Draft $status pages of a rare status at 1M items: 31 to 137 ms without, 2 s sorted by a field; 2 to 9 ms with.
+-- Importing 1,000 items costs the same. Over live rows: a deleted item reads `draft`, and the planner took the
+-- trash's share for live drafts. With the id: a lookup by id drawn into the index read every item of the status.
+create index collection_item_live_status_idx on app_public.collection_item
+  (collection_id, (case when deleted_at is null then status end), id);
 create index collection_item_created_by_idx on app_public.collection_item (created_by) where created_by is not null;
 create index collection_item_updated_by_idx on app_public.collection_item (updated_by) where updated_by is not null;
 create index collection_item_deleted_idx on app_public.collection_item (deleted_at) where deleted_at is not null;
