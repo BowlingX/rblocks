@@ -288,17 +288,17 @@ importers:
         specifier: ^9.0.0
         version: 9.0.0
       '@hocuspocus/common':
-        specifier: ^4.8.0
-        version: 4.8.0
+        specifier: ^4.10.0
+        version: 4.10.0
       '@hocuspocus/extension-database':
-        specifier: ^4.8.0
-        version: 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hocuspocus/extension-redis':
-        specifier: ^4.8.0
-        version: 4.8.0(supports-color@10.2.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(supports-color@10.2.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hocuspocus/server':
-        specifier: ^4.8.0
-        version: 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hono/node-server':
         specifier: ^2.1.5
         version: 2.1.5(hono@4.13.13)
@@ -421,8 +421,8 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0(graphql@16.14.2)
       '@hocuspocus/provider':
-        specifier: ^4.8.0
-        version: 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@opentelemetry/context-async-hooks':
         specifier: ^2.12.0
         version: 2.12.0(@opentelemetry/api@1.9.0)
@@ -535,11 +535,11 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0(graphql@16.14.2)
       '@hocuspocus/provider':
-        specifier: ^4.8.0
-        version: 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@hocuspocus/provider-react':
-        specifier: ^4.8.0
-        version: 4.8.0(@hocuspocus/provider@4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(react@19.3.0)(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(react@19.3.0)(yjs@13.6.33)
       '@opentelemetry/api':
         specifier: ^1.9.0
         version: 1.9.0
@@ -1024,8 +1024,8 @@ importers:
         specifier: ^3.2.0
         version: 3.2.0(graphql@16.14.2)
       '@hocuspocus/provider':
-        specifier: ^4.8.0
-        version: 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+        specifier: ^4.10.0
+        version: 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@mcp-b/react-webmcp':
         specifier: ^5.0.1
         version: 5.0.1(react@19.3.0)
@@ -3101,35 +3101,35 @@ packages:
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
 
-  '@hocuspocus/common@4.8.0':
-    resolution: {integrity: sha512-UI8Vye3mds2aMUHaWfwkDq0+257JUpvKa0nyAOjXWLfyhYHsAq8eku+ynZc/PaShyOci/VD54cW/rLQJGHHPKg==}
+  '@hocuspocus/common@4.10.0':
+    resolution: {integrity: sha512-+26YOMJmwVi4Fp/k6KINVGewrFyMDfPWh/dT6Z6WkIPlPMLqb23R4BzubeZE1Jk8nhOx+P8zVt0p9aWIpSTX3A==}
 
-  '@hocuspocus/extension-database@4.8.0':
-    resolution: {integrity: sha512-QHvS84BpPMqKtBxGkfzwODiP3n7nAru4smrgv3nyYfQT0682VtAb3YS/wp12FwuFnyt9WEdQ7584s/bD0Lz69g==}
+  '@hocuspocus/extension-database@4.10.0':
+    resolution: {integrity: sha512-x1FYS0/0XPQLArhIkLLkcMhNwJfX4fSuSAoU0Ov1pqi52T+Du9l1LPB6qTKWXVPO1wb2/mr+ZtvhxnFu1bZcEg==}
     peerDependencies:
       yjs: ^13.6.8
 
-  '@hocuspocus/extension-redis@4.8.0':
-    resolution: {integrity: sha512-Tva3oOJor5X3xkeq9MU1cppzDr72VsRmWAPFXxUbT8rduggw7PaUs+9KETTnGGcNAqYbtkud6Xt/OMxCkdhhow==}
+  '@hocuspocus/extension-redis@4.10.0':
+    resolution: {integrity: sha512-L8BS7LtAFoHIFly+18+RkdR1hKK4L2hdEy1CFVCncnyEdmUFXaEZr6gOK6i4DCXCTqHciexg7a2JDWcZkZ7BhA==}
     peerDependencies:
       y-protocols: ^1.0.6
       yjs: ^13.6.8
 
-  '@hocuspocus/provider-react@4.8.0':
-    resolution: {integrity: sha512-l2QTv9r1qu94xMw5jY2N3NCc7/CFaRZ5LhRdAZzE+SDNWPMX5xUwQTDyLbE6IycgR64TFPat3HeHw9FucaKXwg==}
+  '@hocuspocus/provider-react@4.10.0':
+    resolution: {integrity: sha512-GpRrWrSW1rdxZYobkHZ9VQ5OH7TolSWuEmWXUHttfJva2nz5v7BFWWxMK/HcOysbwREHGdqe2lqtvjmgXKqc3Q==}
     peerDependencies:
-      '@hocuspocus/provider': ^4.8.0
+      '@hocuspocus/provider': ^4.10.0
       react: 19.3.0
       yjs: ^13.6.8
 
-  '@hocuspocus/provider@4.8.0':
-    resolution: {integrity: sha512-WUwwu3W55n0fkMF1uYhx4WXlRjJ/t7OjsxiuzTMMQGDvvZrZA37CAysdqc7JXLVmN6A5IIWadE921pxN9/JotA==}
+  '@hocuspocus/provider@4.10.0':
+    resolution: {integrity: sha512-1n8pthy4b5owKGmpDzns9R63KTM7L26mBZdqzzzfs4wkHWp9yYJcNiLypDww94/Zwgq2lmaReIwWB6KIgYc71Q==}
     peerDependencies:
       y-protocols: ^1.0.6
       yjs: ^13.6.8
 
-  '@hocuspocus/server@4.8.0':
-    resolution: {integrity: sha512-P8U4I4R4Ft+B37d4CFs4tG8oPJ3rnJJiFx3CXBJpKSIrXTz5YDldRmv7eGqmUq4QRSoWR6FjN4DUIX1QO0PccA==}
+  '@hocuspocus/server@4.10.0':
+    resolution: {integrity: sha512-zO6kDa6B2AGlLmL4G6NBm7joix1Jxp1gKqW0b4nBNf9B4AxLXnFW3uY1gF6Y5n7XzC12AxLsZrqh5NN1Y7PqWA==}
     engines: {node: '>=22'}
     peerDependencies:
       y-protocols: ^1.0.6
@@ -13759,22 +13759,22 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hocuspocus/common@4.8.0':
+  '@hocuspocus/common@4.10.0':
     dependencies:
       lib0: 0.2.119
 
-  '@hocuspocus/extension-database@4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@hocuspocus/extension-database@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
-      '@hocuspocus/server': 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@hocuspocus/server': 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       yjs: 13.6.33
     transitivePeerDependencies:
       - srvx
       - y-protocols
 
-  '@hocuspocus/extension-redis@4.8.0(supports-color@10.2.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@hocuspocus/extension-redis@4.10.0(supports-color@10.2.2)(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
-      '@hocuspocus/common': 4.8.0
-      '@hocuspocus/server': 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@hocuspocus/common': 4.10.0
+      '@hocuspocus/server': 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       '@sesamecare-oss/redlock': 1.4.0(ioredis@5.6.1(supports-color@10.2.2))
       ioredis: 5.6.1(supports-color@10.2.2)
       kleur: 4.1.5
@@ -13784,23 +13784,23 @@ snapshots:
       - srvx
       - supports-color
 
-  '@hocuspocus/provider-react@4.8.0(@hocuspocus/provider@4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(react@19.3.0)(yjs@13.6.33)':
+  '@hocuspocus/provider-react@4.10.0(@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33))(react@19.3.0)(yjs@13.6.33)':
     dependencies:
-      '@hocuspocus/provider': 4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
+      '@hocuspocus/provider': 4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)
       react: 19.3.0
       yjs: 13.6.33
 
-  '@hocuspocus/provider@4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@hocuspocus/provider@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
-      '@hocuspocus/common': 4.8.0
+      '@hocuspocus/common': 4.10.0
       '@lifeomic/attempt': 3.1.0
       lib0: 0.2.119
       y-protocols: 1.0.7(yjs@13.6.33)
       yjs: 13.6.33
 
-  '@hocuspocus/server@4.8.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
+  '@hocuspocus/server@4.10.0(y-protocols@1.0.7(yjs@13.6.33))(yjs@13.6.33)':
     dependencies:
-      '@hocuspocus/common': 4.8.0
+      '@hocuspocus/common': 4.10.0
       async-mutex: 0.5.0
       crossws: 0.4.17
       kleur: 4.1.5

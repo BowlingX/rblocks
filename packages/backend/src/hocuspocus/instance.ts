@@ -13,7 +13,6 @@ import {
   connectionAwarenessLimits,
   dropOversizedAwarenessStates,
 } from './awareness-limits.js'
-import { moveAwarenessOwnership } from './awareness-ownership.js'
 import { createDatabaseExtension } from './persistence.js'
 import { createRedisExtension } from './redis.js'
 import { TracedHocuspocus } from './traced.js'
@@ -62,10 +61,6 @@ export function createCollaboration(pool: Pool): Collaboration {
     },
     onDisconnect({ requestHeaders }) {
       rooms.close(requestHeaders)
-      return Promise.resolve()
-    },
-    onAwarenessUpdate(change) {
-      moveAwarenessOwnership(change)
       return Promise.resolve()
     },
     beforeHandleAwareness({
