@@ -147,5 +147,6 @@ The device must be on the Mac's network, and `DEVICE_HOST` overrides the name in
 | `BLOCKS_BASE_URL`, `BLOCKS_AUTH_ISSUER`, `BLOCKS_AUTH_URL`, `BLOCKS_GRAPHQL_URL` | the backend's URLs on `https://<name>.local:9005` |
 | `BLOCKS_COLLAB_URL`                                                              | `wss://<name>.local:9005/api/collaboration`       |
 | `BLOCKS_SELF_URL`                                                                | `https://<name>.local:3000`                       |
+| `BLOCKS_INSTANCE_URL`                                                            | `https://localhost:3000`                          |
 
 The backend serves https with `HTTPS_KEY_FILE` and `HTTPS_CERT_FILE`, and the site with `next dev --experimental-https`. Node ignores the system keychain, so the site trusts the mkcert root through `NODE_EXTRA_CA_CERTS`, and `next.config.ts` adds the name to `allowedDevOrigins`. `S3_ENDPOINT` and `IMGPROXY_URL` stay on http at ports 9010 and 9020. A site of your own needs the same variables; the rules of [Important ENVs](/docs/self-hosting/deployment#important-envs) still apply.
