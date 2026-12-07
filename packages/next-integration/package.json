@@ -60,7 +60,7 @@
     "istanbul-lib-coverage": "^3.2.2",
     "jose": "^6.2.4",
     "jsdom": "^27.4.0",
-    "msw": "^3.0.3",
+    "msw": "^3.0.9",
     "pino-pretty": "^13.2.0",
     "serwist": "^9.5.12",
     "typescript": "^7.0.2",

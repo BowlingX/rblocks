@@ -40,7 +40,7 @@
     "eslint-plugin-formatjs": "^8.1.1",
     "fallow": "3.44.0",
     "istanbul-lib-coverage": "^3.2.2",
-    "msw": "^3.0.3",
+    "msw": "^3.0.9",
     "oxfmt": "^0.63.0",
     "oxlint": "^1.85.0",
     "oxlint-plugin-react-doctor": "0.9.22",
