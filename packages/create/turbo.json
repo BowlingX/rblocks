@@ -18,7 +18,12 @@
       "inputs": ["src/**", "templates/**", "vitest.config.*"]
     },
     "test-ci": {
-      "inputs": ["src/**", "templates/**", "vitest.config.*"]
+      "inputs": [
+        "src/**",
+        "templates/**",
+        "vitest.config.*",
+        "$TURBO_ROOT$/pnpm-workspace.yaml"
+      ]
     }
   }
 }

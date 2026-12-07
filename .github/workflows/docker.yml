@@ -58,6 +58,7 @@ jobs:
               - packages/next/**
               - .github/workflows/docker-frontend.yml
             conformance:
+              - pnpm-workspace.yaml
               - packages/mcp/**
               - packages/next/**
               - packages/next-integration/**
