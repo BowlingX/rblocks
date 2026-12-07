@@ -91,6 +91,3 @@ minimumReleaseAgeExclude:
   - '@hocuspocus/provider-react@4.10.0'
   - '@hocuspocus/provider@4.10.0'
   - '@hocuspocus/server@4.10.0'
-
-patchedDependencies:
-  msw@3.0.3: patches/msw@3.0.3.patch
