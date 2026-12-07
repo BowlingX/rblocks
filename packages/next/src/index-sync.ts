@@ -114,7 +114,8 @@ function syncFailure(error: unknown) {
   return `${failureMessage(error)}. Search and collection indexes keep the last synced schema; ${remedy}.`
 }
 
-const NEXT_WORKER_ENTRY = /next[/\\]dist[/\\]compiled[/\\]jest-worker[/\\]/u
+const NEXT_WORKER_ENTRY =
+  /next[/\\]dist[/\\](?:lib[/\\]worker|compiled[/\\]jest-worker)[/\\]/u
 
 const inNextWorker = () => NEXT_WORKER_ENTRY.test(process.argv[1] ?? '')
 

@@ -91,19 +91,20 @@ test("pushes again when only the site's revision moved", async () => {
   expect(revisions[0]).not.toBe(revisions[1])
 })
 
-test.each(['processChild.js', 'threadChild.js'])(
+const { resolve } = createRequire(import.meta.url)
+
+test.each([
+  resolve('next/dist/lib/worker/worker-process-child.js'),
+  resolve('next/dist/lib/worker/worker-thread-child.js'),
+  '/app/node_modules/next/dist/compiled/jest-worker/processChild.js',
+])(
   'leaves the push to the server in the next dev workers started from %s',
   async (entry) => {
     const { argv } = process
     onTestFinished(() => {
       process.argv = argv
     })
-    process.argv = [
-      process.execPath,
-      createRequire(import.meta.url).resolve(
-        `next/dist/compiled/jest-worker/${entry}`,
-      ),
-    ]
+    process.argv = [process.execPath, entry]
     defineTestApp({ collections: { posts } })
     await vi.advanceTimersByTimeAsync(0)
 
