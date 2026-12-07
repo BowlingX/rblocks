@@ -18,19 +18,17 @@ function readManifest(file: string): Manifest {
   return JSON.parse(readFileSync(file, 'utf8')) as Manifest
 }
 
-function pnpmSetting<T>(key: string) {
-  const value = execFileSync('pnpm', ['config', 'get', key, '--json'], {
-    cwd: packageDir,
-    encoding: 'utf8',
-  })
-  return JSON.parse(value) as T
+function readCatalogs() {
+  const catalogs = execFileSync(
+    'pnpm',
+    ['config', 'get', 'catalogs', '--json'],
+    { cwd: packageDir, encoding: 'utf8' },
+  )
+  return JSON.parse(catalogs) as Record<string, Ranges>
 }
 
 function resolveCatalogs(ranges: Ranges = {}) {
-  const catalogs: Record<string, Ranges> = {
-    ...pnpmSetting<Record<string, Ranges>>('catalogs'),
-    default: pnpmSetting<Ranges>('catalog'),
-  }
+  const catalogs = readCatalogs()
   return Object.fromEntries(
     Object.entries(ranges).map(([name, range]) => {
       const [protocol, catalog] = range.split(':')
