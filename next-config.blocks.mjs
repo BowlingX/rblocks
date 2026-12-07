@@ -19,6 +19,7 @@ export function withBlocksCore(config = {}) {
     agentRules: false,
     ...config,
     experimental: {
+      agentUpgrade: false,
       ...config.experimental,
       swcPlugins: [formatjsSwcPlugin],
     },
