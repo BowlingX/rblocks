@@ -107,7 +107,7 @@
   "dependencies": {
     "@better-auth/core": "^1.7.26",
     "@graphql-typed-document-node/core": "^3.2.0",
-    "@hocuspocus/provider": "^4.8.0",
+    "@hocuspocus/provider": "^4.10.0",
     "@mcp-b/react-webmcp": "^5.0.1",
     "@modelcontextprotocol/client": "^2.4.0",
     "@modelcontextprotocol/core": "^2.4.0",
