@@ -16,11 +16,11 @@
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
   },
   "devDependencies": {
-    "@storybook/react-vite": "^10.6.3",
-    "msw": "^3.0.9",
-    "msw-storybook-addon": "^3.0.3",
-    "storybook": "10.6.3",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8"
+    "@storybook/react-vite": "catalog:",
+    "msw": "catalog:",
+    "msw-storybook-addon": "catalog:",
+    "storybook": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }
