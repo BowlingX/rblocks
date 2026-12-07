@@ -33,30 +33,30 @@
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
-    "@apollo/client": "^4.2.8",
+    "@apollo/client": "catalog:",
     "@rblocks/backend": "workspace:*",
     "@rblocks/cli-kit": "workspace:*",
     "@rblocks/core": "workspace:*",
     "@rblocks/next": "workspace:*",
-    "@serwist/cli": "^9.5.12",
-    "@serwist/next": "^9.5.12",
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitest/coverage-v8": "^5.0.5",
-    "esbuild": ">=0.25.0 <1.0.0",
-    "next": "^16.4.6",
-    "pino-pretty": "^13.2.0",
-    "railway": "3.16.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "serwist": "^9.5.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "@serwist/cli": "catalog:",
+    "@serwist/next": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "esbuild": "catalog:",
+    "next": "catalog:next16",
+    "pino-pretty": "catalog:",
+    "railway": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "serwist": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "engines": {
     "node": ">=22"
