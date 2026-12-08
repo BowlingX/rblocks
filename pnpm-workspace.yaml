@@ -65,7 +65,7 @@ catalog:
   '@rjsf/validator-ajv8': ^6.11.1
   '@serwist/cli': ^9.5.12
   '@serwist/next': ^9.5.12
-  '@serwist/window': ^9.5.12
+  '@serwist/window': ^9.6.0
   '@shikijs/core': ^4.5.0
   '@shikijs/engine-javascript': ^4.5.0
   '@shikijs/engine-oniguruma': ^4.5.0

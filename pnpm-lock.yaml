@@ -348,8 +348,8 @@ catalogs:
       specifier: ^9.5.12
       version: 9.5.12
     '@serwist/window':
-      specifier: ^9.5.12
-      version: 9.5.12
+      specifier: ^9.6.0
+      version: 9.6.0
     '@shikijs/core':
       specifier: ^4.5.0
       version: 4.5.0
@@ -1179,7 +1179,7 @@ importers:
         version: 6.11.1(@rjsf/utils@6.11.1(react@19.3.0))
       '@serwist/window':
         specifier: 'catalog:'
-        version: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
+        version: 9.6.0(browserslist@4.28.6)(typescript@7.0.2)
       '@tanstack/react-hotkeys':
         specifier: 'catalog:'
         version: 0.12.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -6473,6 +6473,14 @@ packages:
       browserslist:
         optional: true
 
+  '@serwist/utils@9.6.0':
+    resolution: {integrity: sha512-e4HdJE4tEeaaBh2ODOLIvqvb1aep2CZxJloah4puLAgx7l4jMwJutdr6zk3RmWbP12mJKjPMsGC28nWxHUtRAw==}
+    peerDependencies:
+      browserslist: '>=4'
+    peerDependenciesMeta:
+      browserslist:
+        optional: true
+
   '@serwist/webpack-plugin@9.5.12':
     resolution: {integrity: sha512-+a5Fap7wVR4oN5jg1GxVNbWW+xUv3LO7UWYfg2D8PkJZiTCcX8PwkcmdzMGVr39dyOtIMTSAANw0af1zMjVbOA==}
     engines: {node: '>=18.0.0'}
@@ -6487,6 +6495,14 @@ packages:
 
   '@serwist/window@9.5.12':
     resolution: {integrity: sha512-+fjApJme34qfwdGE2kLT8sFx+xWO+a15477MN/B/b1v4HOWBmARuA9C2xGFBCT77XzCrzQ/2DxcDePZsqEYOlw==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
+  '@serwist/window@9.6.0':
+    resolution: {integrity: sha512-7PKU0fCHZaug+O7a3TiKokH39VqVJRMpEduHIwZKNGXHbls3udh23D0l/yXpbhFVIsz/e8L7sZ7DIwZfeD95Hg==}
     peerDependencies:
       typescript: '>=5.0.0'
     peerDependenciesMeta:
@@ -12009,6 +12025,14 @@ packages:
       typescript:
         optional: true
 
+  serwist@9.6.0:
+    resolution: {integrity: sha512-uCKap2fCpZ+y30dcO1b3Z9BpStPjFaehWgH32msBy0rOvjBuGzDbb9mydH/oasd+B9LcFuEaGGcdhlDhZPIoYA==}
+    peerDependencies:
+      typescript: '>=5.0.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   set-cookie-parser@3.1.2:
     resolution: {integrity: sha512-5/r/lTwbJ3zQ+qwdUFZYeRNqda7P5HD8zQKqlSjdGt1/S0cjLAphHusj4Y58ahDtWn/g32xrIS58/ikOvwl0Lw==}
 
@@ -16662,7 +16686,7 @@ snapshots:
 
   '@react-aria/focus@3.22.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       react: 19.3.0
       react-aria: 3.49.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react-dom: 19.3.0(react@19.3.0)
@@ -16670,7 +16694,7 @@ snapshots:
   '@react-aria/interactions@3.28.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@react-types/shared': 3.35.0(react@19.3.0)
-      '@swc/helpers': 0.5.23
+      '@swc/helpers': 0.5.24
       react: 19.3.0
       react-aria: 3.49.0(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       react-dom: 19.3.0(react@19.3.0)
@@ -16965,6 +16989,10 @@ snapshots:
     optionalDependencies:
       browserslist: 4.28.6
 
+  '@serwist/utils@9.6.0(browserslist@4.28.6)':
+    optionalDependencies:
+      browserslist: 4.28.6
+
   '@serwist/webpack-plugin@9.5.12(browserslist@4.28.6)(typescript@7.0.2)':
     dependencies:
       '@serwist/build': 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
@@ -16980,6 +17008,15 @@ snapshots:
     dependencies:
       '@types/trusted-types': 2.0.7
       serwist: 9.5.12(browserslist@4.28.6)(typescript@7.0.2)
+    optionalDependencies:
+      typescript: 7.0.2
+    transitivePeerDependencies:
+      - browserslist
+
+  '@serwist/window@9.6.0(browserslist@4.28.6)(typescript@7.0.2)':
+    dependencies:
+      '@types/trusted-types': 2.0.7
+      serwist: 9.6.0(browserslist@4.28.6)(typescript@7.0.2)
     optionalDependencies:
       typescript: 7.0.2
     transitivePeerDependencies:
@@ -20175,7 +20212,7 @@ snapshots:
       graphql: 16.14.2
       lodash: 4.18.1
       pluralize: 7.0.0
-      semver: 7.8.5
+      semver: 7.8.6
       tamedevil: 0.1.1
       transliteration: 2.6.1
       tslib: 2.8.1
@@ -20201,7 +20238,7 @@ snapshots:
       chalk: 4.1.2
       debug: 4.4.3(supports-color@10.2.2)
       interpret: 3.1.1
-      semver: 7.8.5
+      semver: 7.8.6
       tslib: 2.8.1
       yargs: 17.7.2
     transitivePeerDependencies:
@@ -23101,8 +23138,7 @@ snapshots:
 
   semver@7.8.5: {}
 
-  semver@7.8.6:
-    optional: true
+  semver@7.8.6: {}
 
   sentence-case@3.0.4:
     dependencies:
@@ -23115,6 +23151,15 @@ snapshots:
   serwist@9.5.12(browserslist@4.28.6)(typescript@7.0.2):
     dependencies:
       '@serwist/utils': 9.5.12(browserslist@4.28.6)
+      idb: 8.0.3
+    optionalDependencies:
+      typescript: 7.0.2
+    transitivePeerDependencies:
+      - browserslist
+
+  serwist@9.6.0(browserslist@4.28.6)(typescript@7.0.2):
+    dependencies:
+      '@serwist/utils': 9.6.0(browserslist@4.28.6)
       idb: 8.0.3
     optionalDependencies:
       typescript: 7.0.2
