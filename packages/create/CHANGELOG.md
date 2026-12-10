@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.6] - 2026-12-10
+
+### 🐛 Bug Fixes
+
+- *(next)* Support Next 16.5 and bump to 16.5.1
+
+### ⚙️ Miscellaneous Tasks
+
+- Run MCP conformance on catalog bumps and read the catalogs once
+- Define dependency versions once in a pnpm catalog
+- Bump msw to 3.0.9 and drop the worker patch
+- *(backend)* Bump hocuspocus to 4.10.0 and drop the awareness ownership workaround
 ## [0.24.5] - 2026-12-05
 
 Released because its dependency `@rblocks/backend` was updated.

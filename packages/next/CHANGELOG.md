@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.27.2] - 2026-12-10
+
+### 🐛 Bug Fixes
+
+- *(next)* Support Next 16.5 and bump to 16.5.1
+
+### ⚙️ Miscellaneous Tasks
+
+- Define dependency versions once in a pnpm catalog
+- Bump msw to 3.0.9 and drop the worker patch
+- *(backend)* Bump hocuspocus to 4.10.0 and drop the awareness ownership workaround
 ## [0.27.1] - 2026-12-05
 
 Released because its dependency `@rblocks/native-bridge` was updated.
