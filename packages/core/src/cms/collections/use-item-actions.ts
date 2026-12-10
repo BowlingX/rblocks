@@ -6,7 +6,7 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { CollectionSchema } from '#schema/collection.js'
 
-import { purgeConfirmCopy } from '#editor/restore'
+import { purgeConfirmCopy, useEmptyTrashConfirm } from '#editor/restore'
 import { useActionToast } from '#errors/use-action-toast.js'
 import { type ConfirmCopy, useConfirmAction } from '#ui/dialog'
 
@@ -16,7 +16,7 @@ import type { CollectionMutations } from './use-collection-mutations.js'
 import { messages as gridMessages } from './collection-grid.lang.js'
 import { messages } from './collections-view.lang.js'
 import { deletesSubtrees } from './delete-rules.js'
-import { publishKind } from './item-status.js'
+import { isLive, publishKind } from './item-status.js'
 import { itemLabel } from './item-title.js'
 
 interface BulkCopy {
@@ -74,15 +74,15 @@ async function writeAll<TRow>(
   if (failed) throw failed.reason
 }
 
-function useBulkConfirm<TRow extends CollectionRow>(
+function useBulkConfirm(
   collection: CollectionSchema,
   copy: BulkCopy,
-  write: (row: TRow) => Promise<unknown>,
+  write: (row: CollectionRow) => Promise<unknown>,
 ) {
   const intl = useIntl()
   const run = useActionToast(copy.failed)
   const runAll = useCallback(
-    (rows: readonly TRow[]) =>
+    (rows: readonly CollectionRow[]) =>
       run(
         () => writeAll(rows, write),
         intl.formatMessage(copy.done, { count: rows.length }),
@@ -90,7 +90,8 @@ function useBulkConfirm<TRow extends CollectionRow>(
     [run, write, intl, copy.done],
   )
   return useConfirmAction(
-    (rows: readonly TRow[]) => (rows.length === 1 ? copy.one : copy.many),
+    (rows: readonly CollectionRow[]) =>
+      rows.length === 1 ? copy.one : copy.many,
     runAll,
     ([first, ...rest]) =>
       first && rest.length === 0
@@ -134,9 +135,35 @@ export function useItemActions(
 }
 
 /** Confirmed permanent deletes of deleted items that are not live, single or bulk. */
-export function usePurgeAction<TRow extends CollectionRow>(
+export function usePurgeAction(
   collection: CollectionSchema,
-  mutations: CollectionMutations,
+  purge: (row: CollectionRow) => Promise<unknown>,
 ) {
-  return useBulkConfirm<TRow>(collection, PURGE, mutations.purge)
+  return useBulkConfirm(collection, PURGE, purge)
+}
+
+/** Confirmed permanent delete of every deleted item that is not live, closing the open item unless it stays; without `rows` in the trash there is no `request`. */
+export function useEmptyTrashAction(
+  mutations: CollectionMutations,
+  rows: readonly CollectionRow[],
+  openId: string | null,
+  onOpenItem: (itemId: null) => void,
+) {
+  const intl = useIntl()
+  const run = useActionToast(messages.purgeFailed)
+  const staysOpen = rows.some((row) => row.rowId === openId && isLive(row))
+  const emptyAll = useCallback(
+    () =>
+      run(
+        async () => {
+          const count = await mutations.emptyTrash()
+          if (count > 0 && !staysOpen) onOpenItem(null)
+          return count
+        },
+        (count) => intl.formatMessage(messages.purged, { count }),
+      ),
+    [run, mutations, staysOpen, onOpenItem, intl],
+  )
+  const { request, dialog } = useEmptyTrashConfirm(emptyAll)
+  return { dialog, request: rows.length > 0 ? request : undefined }
 }

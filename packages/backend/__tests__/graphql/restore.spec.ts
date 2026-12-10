@@ -73,6 +73,7 @@ const OrphanedDocuments = graphql(`
         nodeType
         wasPublished
         sourceKind
+        isLive
       }
     }
   }
@@ -138,6 +139,22 @@ const EmptyAssetTrash = graphql(`
   }
 `)
 
+const PurgeDeletedTreeNode = graphql(`
+  mutation RestoreSpecPurgeDeletedTreeNode($nodeId: UUID!) {
+    purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+const EmptyDocumentTrash = graphql(`
+  mutation RestoreSpecEmptyDocumentTrash {
+    emptyDocumentTrash(input: {}) {
+      result
+    }
+  }
+`)
+
 describe('restore GraphQL surface', () => {
   let authHeaders: Headers
 
@@ -195,6 +212,7 @@ describe('restore GraphQL surface', () => {
     expect(match?.tree).toBe('document')
     expect(match?.nodeType).toBe('document')
     expect(match?.sourceKind).toBe('add')
+    expect(match?.isLive).toBe(false)
 
     const restored = await runAuthenticatedGraphQLQuery(
       RestoreDeletedTreeNode,
@@ -254,13 +272,36 @@ describe('restore GraphQL surface', () => {
     expect(trash).not.toContain(purgedId)
   })
 
+  test('purgeDeletedTreeNode deletes a trashed page for good', async () => {
+    const { documentId, nodeId } = await createPage('gql-purge', 'GQL Purge')
+    await runAuthenticatedGraphQLQuery(DeleteTreeNode, authHeaders, { nodeId })
+
+    const purged = await runAuthenticatedGraphQLQuery(
+      PurgeDeletedTreeNode,
+      authHeaders,
+      { nodeId },
+    )
+    expect(purged.errors).toBeUndefined()
+    expect(purged.data?.purgeDeletedTreeNode?.result).toBe(1)
+
+    const orphans = await runAuthenticatedGraphQLQuery(
+      OrphanedDocuments,
+      authHeaders,
+    )
+    expect(
+      orphans.data?.orphanedDocuments?.nodes.map((node) => node?.documentId),
+    ).not.toContain(documentId)
+  })
+
   test('purge mutations require authentication', async () => {
-    const purged = await runAnonymousGraphQLQuery(PurgeDeletedAssetNode, {
-      nodeId: crypto.randomUUID(),
-    })
-    expect(purged.errors).toBeDefined()
-    const emptied = await runAnonymousGraphQLQuery(EmptyAssetTrash)
-    expect(emptied.errors).toBeDefined()
+    const nodeId = crypto.randomUUID()
+    const refused = await Promise.all([
+      runAnonymousGraphQLQuery(PurgeDeletedAssetNode, { nodeId }),
+      runAnonymousGraphQLQuery(EmptyAssetTrash),
+      runAnonymousGraphQLQuery(PurgeDeletedTreeNode, { nodeId }),
+      runAnonymousGraphQLQuery(EmptyDocumentTrash),
+    ])
+    for (const res of refused) expect(res.errors).toBeDefined()
   })
 
   test('restore mutations require authentication', async () => {

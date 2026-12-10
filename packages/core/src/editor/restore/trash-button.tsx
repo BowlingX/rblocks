@@ -13,11 +13,13 @@ import { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 import { messages } from './trash-button.lang.js'
 
 interface TrashButtonProps {
-  /** Trees whose deleted items the dialog lists. */
-  trees: TreeKind[]
+  /** The tree whose deleted items the dialog lists. */
+  tree: TreeKind
+  /** Offers permanent deletes next to the restores. */
+  canPurge: boolean
 }
 
-export function TrashButton({ trees }: TrashButtonProps) {
+export function TrashButton({ tree, canPurge }: TrashButtonProps) {
   const intl = useIntl()
   const [open, setOpen] = useState(false)
   const handleOpen = useCallback(() => setOpen(true), [])
@@ -31,7 +33,12 @@ export function TrashButton({ trees }: TrashButtonProps) {
         icon={<Trash2 size={16} />}
         onClick={handleOpen}
       />
-      <RestoreDeletedDialog open={open} onOpenChange={setOpen} trees={trees} />
+      <RestoreDeletedDialog
+        open={open}
+        onOpenChange={setOpen}
+        tree={tree}
+        canPurge={canPurge}
+      />
     </>
   )
 }

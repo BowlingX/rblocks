@@ -30,6 +30,7 @@ import {
   mockContentRestoreCollectionItemMutationBlocks,
   mockContentUpdateCollectionItemMutationBlocks,
   mockDeletedCollectionItemsQueryBlocks,
+  mockEmptyCollectionTrashMutationBlocks,
   mockItemReferenceOptionsQueryBlocks,
   mockItemUsagesQueryBlocks,
   mockPurgeCollectionItemMutationBlocks,
@@ -732,6 +733,18 @@ function writeHandlers(
       store.items.splice(store.items.indexOf(item), 1)
       return HttpResponse.json({
         data: { purgeCollectionItem: { result: { rowId: item.rowId } } },
+      })
+    }),
+    mockEmptyCollectionTrashMutationBlocks(({ variables }) => {
+      onWrite?.('emptyTrash', variables)
+      const purged = store
+        .deleted(variables.collection)
+        .filter((item) => item.publishedAt === null)
+      for (const item of purged) {
+        store.items.splice(store.items.indexOf(item), 1)
+      }
+      return HttpResponse.json({
+        data: { emptyCollectionTrash: { result: purged.length } },
       })
     }),
     mockContentDeleteCollectionItemMutationBlocks(({ variables }) => {

@@ -1320,6 +1320,9 @@
   "KIm2E5": {
     "defaultMessage": "Pink"
   },
+  "KKHFgP": {
+    "defaultMessage": "{count, plural, =0 {Nothing deleted: every item is still live} one {Item deleted permanently} other {# items deleted permanently}}"
+  },
   "KOQe5s": {
     "defaultMessage": "No authorized apps yet"
   },
@@ -1413,6 +1416,9 @@
   "LnLGzU": {
     "defaultMessage": "JWKS URL"
   },
+  "LusVJd": {
+    "defaultMessage": "Something here is still live. It can be deleted permanently once its deletion is published."
+  },
   "LwdDVa": {
     "defaultMessage": "Uploaded"
   },
@@ -1505,9 +1511,6 @@
   },
   "NKM8LC": {
     "defaultMessage": "Can’t scan? Enter this secret manually:"
-  },
-  "NLbchx": {
-    "defaultMessage": "{count, plural, one {Item deleted permanently} other {# items deleted permanently}}"
   },
   "NMAqW+": {
     "defaultMessage": "The trash is empty."

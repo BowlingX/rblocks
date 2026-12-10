@@ -1458,9 +1458,6 @@
   "NKM8LC": {
     "defaultMessage": "Scannen nicht möglich? Gib diesen Schlüssel manuell ein:"
   },
-  "NLbchx": {
-    "defaultMessage": "{count, plural, one {Eintrag endgültig gelöscht} other {# Einträge endgültig gelöscht}}"
-  },
   "NMpezK": {
     "defaultMessage": "Authenticator-Code"
   },
@@ -3836,5 +3833,11 @@
   },
   "PjAeMV": {
     "defaultMessage": "Das lässt sich nicht rückgängig machen. Inhalte, die den Eintrag noch verwenden, verlieren ihn."
+  },
+  "LusVJd": {
+    "defaultMessage": "Etwas hiervon ist noch live. Es kann endgültig gelöscht werden, sobald seine Löschung veröffentlicht ist."
+  },
+  "KKHFgP": {
+    "defaultMessage": "{count, plural, =0 {Nichts gelöscht: alle Einträge sind noch live} one {Eintrag endgültig gelöscht} other {# Einträge endgültig gelöscht}}"
   }
 }

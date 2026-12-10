@@ -27,6 +27,7 @@ import {
   untilConnectionsCount,
   untilDocumentsCount,
   untilPresence,
+  untilServerDocValue,
   withCollabExtension,
 } from '../helpers/collab.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
@@ -124,6 +125,31 @@ describe('collaboration rooms', () => {
 
     expect(outcome).toBe('refused')
     await untilDocumentsCount(server.hocuspocus, 0)
+  })
+
+  test('closes the room of a variant that was deleted while it was open', async () => {
+    const room = await seedRoom()
+    await using client = await join(room)
+    await synced(client)
+    await using owner = await openOwnerClient()
+    await owner.client.query(
+      `delete from app_public.document_variant where id = $1`,
+      [room],
+    )
+
+    client.doc.getMap('structure').set('marker', 'edited')
+    await untilServerDocValue(
+      server.hocuspocus,
+      room,
+      'structure',
+      'marker',
+      'edited',
+    )
+    server.hocuspocus.flushPendingStores()
+
+    await expect
+      .poll(() => server.hocuspocus.getDocumentsCount(), { timeout: 10_000 })
+      .toBe(0)
   })
 
   test('serves a freshly created symbol room with its seeded content', async () => {

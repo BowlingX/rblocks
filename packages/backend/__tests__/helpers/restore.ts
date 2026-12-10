@@ -19,6 +19,7 @@ interface OrphanRow {
   source_kind: string
   deleted_by: string | null
   deleted_at: string | null
+  is_live: boolean
 }
 
 export async function orphanRows(
@@ -27,8 +28,9 @@ export async function orphanRows(
   trees: string[] | null = null,
 ) {
   const { rows } = await client.query<OrphanRow>(
-    `select * from app_public.orphaned_documents($2::app_public.tree_kind[])
-     where node_id = any($1::uuid[])`,
+    `select o.*, app_public.orphaned_document_is_live(o) as is_live
+     from app_public.orphaned_documents($2::app_public.tree_kind[]) o
+     where o.node_id = any($1::uuid[])`,
     [nodeIds, trees],
   )
   return rows
@@ -68,12 +70,17 @@ async function makeNode(
   return { documentId, nodeId: rows[0]!.id }
 }
 
-export const makePage = (client: PoolClient, slug: string, name = '') =>
+export const makePage = (
+  client: PoolClient,
+  slug: string,
+  name = '',
+  parentId: string | null = null,
+) =>
   makeNode(
     client,
     `select id from app_public.add_tree_node($4, $1, $2, $5, $3, null, 'document')`,
     slug,
-    { name },
+    { name, parentId },
   )
 
 export const makeSymbol = (
@@ -107,8 +114,78 @@ export async function draftCount(client: PoolClient) {
   return rows[0]!.count
 }
 
-export async function deleteTreeNode(client: PoolClient, nodeId: string) {
-  await client.query(`select app_public.delete_tree_node($1)`, [nodeId])
+const CONTENT_TREES = {
+  document: {
+    remove: 'delete_tree_node',
+    restore: 'restore_deleted_tree_node',
+    purge: 'purge_deleted_tree_node',
+    empty: 'empty_document_trash',
+  },
+  symbol: {
+    remove: 'delete_symbol_node',
+    restore: 'restore_deleted_symbol_node',
+    purge: 'purge_deleted_symbol_node',
+    empty: 'empty_symbol_trash',
+  },
+  template: {
+    remove: 'delete_template_node',
+    restore: 'restore_deleted_template_node',
+    purge: 'purge_deleted_template_node',
+    empty: 'empty_template_trash',
+  },
+} as const
+
+export type ContentTree = keyof typeof CONTENT_TREES
+
+export async function deleteContentNode(
+  client: PoolClient,
+  tree: ContentTree,
+  nodeId: string,
+) {
+  await client.query(`select app_public.${CONTENT_TREES[tree].remove}($1)`, [
+    nodeId,
+  ])
+}
+
+export const deleteTreeNode = (client: PoolClient, nodeId: string) =>
+  deleteContentNode(client, 'document', nodeId)
+
+export async function restoreContentNode(
+  client: PoolClient,
+  tree: ContentTree,
+  nodeId: string,
+) {
+  await client.query(`select app_public.${CONTENT_TREES[tree].restore}($1)`, [
+    nodeId,
+  ])
+}
+
+/** Deletes a trashed node permanently; resolves to the number of documents removed. */
+export async function purgeContentNode(
+  client: PoolClient,
+  tree: ContentTree,
+  nodeId: string,
+) {
+  const { rows } = await client.query<{ purged: number }>(
+    `select app_public.${CONTENT_TREES[tree].purge}($1) as purged`,
+    [nodeId],
+  )
+  return rows[0]!.purged
+}
+
+export async function emptyContentTrash(client: PoolClient, tree: ContentTree) {
+  const { rows } = await client.query<{ purged: number }>(
+    `select app_public.${CONTENT_TREES[tree].empty}() as purged`,
+  )
+  return rows[0]!.purged
+}
+
+export async function existingDocuments(client: PoolClient, ids: string[]) {
+  const { rows } = await client.query<{ id: string }>(
+    `select id from app_public.document where id = any($1::uuid[])`,
+    [ids],
+  )
+  return rows.map((row) => row.id)
 }
 
 export async function orphanWithMissingParent(client: PoolClient) {

@@ -75,6 +75,43 @@ export const DeleteCollectionItemMutation = graphql(`
   }
 `)
 
+export const CollectionTrashStateQuery = graphql(`
+  query McpCollectionTrashState($collection: String!, $after: Cursor) {
+    trash: deletedCollectionItems(
+      pCollection: $collection
+      first: 1000
+      after: $after
+    ) {
+      nodes {
+        rowId
+        publishedAt
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`)
+
+export const PurgeCollectionItemMutation = graphql(`
+  mutation McpPurgeCollectionItem($id: UUID!, $revision: Int!) {
+    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
+export const EmptyCollectionTrashMutation = graphql(`
+  mutation McpEmptyCollectionTrash($collection: String!) {
+    emptyCollectionTrash(input: { pCollection: $collection }) {
+      result
+    }
+  }
+`)
+
 export const RestoreCollectionItemMutation = graphql(`
   mutation McpRestoreCollectionItem(
     $id: UUID!

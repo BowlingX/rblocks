@@ -12,5 +12,5 @@ export {
   type HistoryVersionRow,
   toVersionRows,
 } from './group-history-by-variant.js'
-export { canPurgeTree, useRestoreActions } from './use-restore-actions.js'
+export { useRestoreActions } from './use-restore-actions.js'
 export { DocumentContentRestoredSubscription } from './operations.js'

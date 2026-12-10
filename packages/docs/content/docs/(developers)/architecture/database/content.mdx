@@ -71,7 +71,7 @@ One row per thing a variant references, maintained by the server from the varian
 
 Writers:
 
-- Hocuspocus persistence calls `app_private.sync_variant_refs(variant, kinds, ids)` after every snapshot store, inside a savepoint. The function writes only the difference, so a store that changes no reference writes nothing. Ids without a target row are skipped, and a failing sync never rolls back the stored document; the next store retries.
+- Hocuspocus persistence calls `app_private.sync_variant_refs(variant, kinds, ids)` after every snapshot store, inside a savepoint. The function writes only the difference, so a store that changes no reference writes nothing. Ids without a target row are skipped, and a failing sync never rolls back the stored document; the next store retries. The documents and items it references are key-share locked first (`lock_ref_targets`, shared with collection item writes), so a permanent delete of one waits for the store and its cascade removes the new reference.
 - `apply_publish_content` makes the published flags equal to the draft flags and records the references on the history row. Unpublish and symbol delete clear the published flags.
 - `restore_document_content` writes the references of the history entry back as draft rows. `create_document_variant` copies the baseline's draft rows and `create_document_from_template` those of the template.
 

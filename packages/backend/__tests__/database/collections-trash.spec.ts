@@ -8,6 +8,7 @@ import {
   type Item,
   redirect,
   redirects,
+  submissions,
 } from '../helpers/collections.js'
 import { syncIndexSpec } from '../helpers/index-spec.js'
 import { becomeUser, withOwner, withRootDb } from '../helpers/pg-session.js'
@@ -121,6 +122,66 @@ describe('collection trash', () => {
           deletedLive.revision,
         ]),
       ).rejects.toMatchObject({ code: 'BL016' })
+    })
+  })
+
+  test('emptying the trash deletes its items permanently, except live ones', async () => {
+    await withRootDb(async (client) => {
+      await becomeUser(client)
+      await syncIndexSpec(client, { collections: [redirects, submissions] })
+      const draft = await remove(
+        client,
+        await createItem(client, 'redirects', redirect('/a')),
+      )
+      const kept = await createItem(client, 'redirects', redirect('/b'))
+      const live = await createItem(client, 'redirects', redirect('/c'))
+      await withOwner(client, () =>
+        client.query('select app_private.set_collection_items_live($1, true)', [
+          [live.id],
+        ]),
+      )
+      await remove(client, live)
+      const elsewhere = await remove(
+        client,
+        await createItem(client, 'submissions', {
+          email: 'a@example.com',
+          message: 'Hi',
+          form: 'contact',
+        }),
+      )
+
+      const { rows } = await client.query<{ purged: number }>(
+        `select app_public.empty_collection_trash('redirects') as purged`,
+      )
+
+      expect(rows[0]!.purged).toBe(1)
+      const left = await client.query<{ id: string }>(
+        'select id from app_public.collection_item where id = any($1::uuid[])',
+        [[draft.id, kept.id, live.id, elsewhere.id]],
+      )
+      expect(left.rows.map((row) => row.id).toSorted()).toEqual(
+        [kept.id, live.id, elsewhere.id].toSorted(),
+      )
+      const audited = await withOwner(client, () =>
+        client.query(
+          `select 1 from app_public.audit_log
+           where entity_id = $1 and action = 'COLLECTION_ITEM_PURGED'`,
+          [draft.id],
+        ),
+      )
+      expect(audited.rows).toHaveLength(1)
+    })
+  })
+
+  test('emptying the trash requires content_write', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read', true)`,
+      )
+      await expect(
+        client.query(`select app_public.empty_collection_trash('redirects')`),
+      ).rejects.toMatchObject({ code: '42501' })
     })
   })
 })

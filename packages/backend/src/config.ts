@@ -162,6 +162,8 @@ const appConfig = parseEnv(process.env, {
     .int()
     .positive()
     .default(30),
+  /** Days after its deletion before a trashed page, symbol or template that is no longer live is deleted permanently. */
+  CONTENT_TRASH_RETENTION_DAYS: z.coerce.number().int().positive().default(30),
   /** Largest accepted profile picture upload, in bytes. */
   AVATAR_MAX_BYTES: z.coerce.number().int().positive().default(5_242_880),
   /** Edge length in pixels of the square profile picture rendition. */

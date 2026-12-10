@@ -18,6 +18,13 @@ import {
 } from '../helpers/pg-session.js'
 import { becomePublisher, submitAndApplyDraft } from '../helpers/publish.js'
 import {
+  deleteContentNode,
+  makePage,
+  makeSymbol,
+  makeTemplate,
+  purgeContentNode,
+} from '../helpers/restore.js'
+import {
   beginAssetReplacement,
   processAssetUpload,
 } from '../helpers/storage.js'
@@ -304,6 +311,58 @@ describe('audit timeline', () => {
           node_type: 'asset',
           actor_user_id: 'test-user-id-000',
         })
+      }))
+  })
+
+  describe('content trash events', () => {
+    test('deleting a trashed page, symbol or template permanently is a purged event that keeps its name', () =>
+      withRootDb(async (client) => {
+        await becomeUser(client)
+        const page = await makePage(client, 'purged-page', 'Purged page')
+        const symbol = await makeSymbol(client, 'purged-symbol', {
+          name: 'Purged symbol',
+        })
+        const template = await makeTemplate(client, 'purged-template', {
+          name: 'Purged template',
+        })
+        await deleteContentNode(client, 'document', page.nodeId)
+        await deleteContentNode(client, 'symbol', symbol.nodeId)
+        await deleteContentNode(client, 'template', template.nodeId)
+        await purgeContentNode(client, 'document', page.nodeId)
+        await purgeContentNode(client, 'symbol', symbol.nodeId)
+        await purgeContentNode(client, 'template', template.nodeId)
+        await becomeOwner(client)
+
+        const events = await readEvents(
+          client,
+          `action = 'purged' and node_id = any($1::uuid[])`,
+          [[page.nodeId, symbol.nodeId, template.nodeId]],
+        )
+        expect(
+          events
+            .map((e) => [e.target_kind, e.audit_action, e.name, e.document_id])
+            .toSorted(),
+        ).toEqual([
+          ['page', 'PAGE_PURGED', 'Purged page', page.documentId],
+          ['symbol', 'SYMBOL_PURGED', 'Purged symbol', symbol.documentId],
+          [
+            'template',
+            'TEMPLATE_PURGED',
+            'Purged template',
+            template.documentId,
+          ],
+        ])
+
+        const { rows: byDocument } = await client.query(
+          `select target_kind from app_public.audit_events(p_document_id => $1, p_action => 'purged')`,
+          [page.documentId],
+        )
+        expect(byDocument).toEqual([{ target_kind: 'page' }])
+        const { rows: byTarget } = await client.query(
+          `select target_kind from app_public.audit_events(p_target_id => $1, p_action => 'purged')`,
+          [symbol.nodeId],
+        )
+        expect(byTarget).toEqual([{ target_kind: 'symbol' }])
       }))
   })
 

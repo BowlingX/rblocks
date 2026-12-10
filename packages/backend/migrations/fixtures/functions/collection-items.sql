@@ -315,6 +315,18 @@ $$;
 comment on function app_public.restore_collection_item(uuid, integer, jsonb, uuid, boolean) is 'Restores a deleted item''s draft if still at `pRevision`, with the descendants deleted along with it. `pData` replaces its data, e.g. when another item took a unique value meanwhile. When its tree parent is gone, pass `pTargetParentId` or `pRestoreToRoot`. Needs `content_write`.';
 
 
+create or replace function app_private.purge_collection_items(p_collection_id uuid, p_ids uuid[]) returns void
+language plpgsql volatile as $$
+begin
+  perform app_private.audit_collection_items('COLLECTION_ITEM_PURGED', p_ids);
+  delete from app_public.collection_item where id = any (p_ids);
+  perform app_private.notify_collection_changed(p_collection_id, p_ids);
+end;
+$$;
+
+comment on function app_private.purge_collection_items(uuid, uuid[]) is 'Deletes the given items of one collection permanently, audited, and announces the change. Checks nothing; the caller holds their locks.';
+
+
 create or replace function app_public.purge_collection_item(p_id uuid, p_revision integer)
 returns app_public.collection_item
 language plpgsql volatile security definer set search_path = pg_catalog, public as $$
@@ -325,14 +337,37 @@ begin
     raise exception 'Only deleted items that are not live can be deleted permanently'
       using errcode = 'BL016';
   end if;
-  perform app_private.audit_collection_items('COLLECTION_ITEM_PURGED', array[p_id]);
-  delete from app_public.collection_item where id = p_id;
-  perform app_private.notify_collection_changed(v_item.collection_id, array[p_id]);
+  perform app_private.purge_collection_items(v_item.collection_id, array[p_id]);
   return v_item;
 end;
 $$;
 
 comment on function app_public.purge_collection_item(uuid, integer) is 'Permanently deletes a deleted item that is not live, if still at `pRevision`. References to it then read as missing. Needs `content_write`.';
+
+
+create or replace function app_public.empty_collection_trash(p_collection text) returns integer
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
+declare
+  v_collection app_public.collection := app_private.writable_collection(p_collection);
+  v_ids uuid[];
+begin
+  perform app_private.lock_collection_tree(v_collection.id);
+  select array_agg(locked.id) into v_ids
+  from (
+    select i.id from app_public.collection_item i
+    where i.collection_id = v_collection.id and i.deleted_at is not null and i.published_data is null
+    order by i.id
+    for update
+  ) locked;
+  if v_ids is null then
+    return 0;
+  end if;
+  perform app_private.purge_collection_items(v_collection.id, v_ids);
+  return cardinality(v_ids);
+end;
+$$;
+
+comment on function app_public.empty_collection_trash(text) is 'Permanently deletes every deleted item of a collection that is not live. References to them then read as missing. A deleted item that is still live stays until its deletion is published. Returns the number of items deleted. Needs `content_write`.';
 
 
 create or replace function app_public.move_collection_item(p_id uuid, p_order_index text)

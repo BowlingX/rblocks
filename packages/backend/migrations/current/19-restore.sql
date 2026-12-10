@@ -15,7 +15,7 @@ create table app_private.purged_tree_node (
   primary key (tree, node_id)
 );
 
-comment on table app_private.purged_tree_node is 'Trash entries deleted permanently: the trash and restores skip these nodes. Template and asset rows are dropped by the audit pruner together with the deletion records they hide.';
+comment on table app_private.purged_tree_node is 'Trash entries deleted permanently: the trash and restores skip these nodes. Template and asset rows are dropped by the audit pruner together with the deletion records they hide; page and symbol rows stay, since publish operations are never pruned.';
 
 --!include functions/restore-sources.sql
 --!include functions/restore.sql

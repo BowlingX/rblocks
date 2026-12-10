@@ -66,6 +66,9 @@ type Documents = {
     "\n  query McpCollectionItemState($id: UUID!) {\n    collectionItem(rowId: $id) {\n      ...McpCollectionItemState\n    }\n  }\n": typeof types.McpCollectionItemStateDocument,
     "\n  query McpDeletedCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: Cursor\n  ) {\n    deletedCollectionItems(\n      pCollection: $collection\n      first: $first\n      after: $after\n    ) {\n      nodes {\n        ...McpCollectionItemState\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.McpDeletedCollectionItemsDocument,
     "\n  mutation McpDeleteCollectionItem($id: UUID!, $revision: Int!) {\n    deleteCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        revision\n      }\n    }\n  }\n": typeof types.McpDeleteCollectionItemDocument,
+    "\n  query McpCollectionTrashState($collection: String!, $after: Cursor) {\n    trash: deletedCollectionItems(\n      pCollection: $collection\n      first: 1000\n      after: $after\n    ) {\n      nodes {\n        rowId\n        publishedAt\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": typeof types.McpCollectionTrashStateDocument,
+    "\n  mutation McpPurgeCollectionItem($id: UUID!, $revision: Int!) {\n    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.McpPurgeCollectionItemDocument,
+    "\n  mutation McpEmptyCollectionTrash($collection: String!) {\n    emptyCollectionTrash(input: { pCollection: $collection }) {\n      result\n    }\n  }\n": typeof types.McpEmptyCollectionTrashDocument,
     "\n  mutation McpRestoreCollectionItem(\n    $id: UUID!\n    $revision: Int!\n    $data: JSON\n    $parentId: UUID\n    $toRoot: Boolean = false\n  ) {\n    restoreCollectionItem(\n      input: {\n        pId: $id\n        pRevision: $revision\n        pData: $data\n        pTargetParentId: $parentId\n        pRestoreToRoot: $toRoot\n      }\n    ) {\n      result {\n        ...McpCollectionItemState\n      }\n    }\n  }\n": typeof types.McpRestoreCollectionItemDocument,
     "\n  mutation McpMoveCollectionItem($id: UUID!, $orderIndex: String!) {\n    moveCollectionItem(input: { pId: $id, pOrderIndex: $orderIndex }) {\n      result {\n        rowId\n        orderIndex\n      }\n    }\n  }\n": typeof types.McpMoveCollectionItemDocument,
     "\n  query McpItemUsageCount($itemIds: [UUID]!) {\n    collectionItemUsages(pItemIds: $itemIds) {\n      totalCount\n    }\n  }\n": typeof types.McpItemUsageCountDocument,
@@ -99,7 +102,13 @@ type Documents = {
     "\n  mutation McpDuplicateSymbolNode($nodeId: UUID!, $orderIndex: String!) {\n    duplicated: duplicateSymbolNode(\n      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": typeof types.McpDuplicateSymbolNodeDocument,
     "\n  mutation McpUpdateTemplateNode($nodeId: UUID!, $name: String, $icon: String) {\n    updateTemplateNode(\n      input: { pNodeId: $nodeId, pName: $name, pIcon: $icon }\n    ) {\n      result {\n        rowId\n        icon\n      }\n    }\n  }\n": typeof types.McpUpdateTemplateNodeDocument,
     "\n  mutation McpDuplicateTemplateNode($nodeId: UUID!, $orderIndex: String!) {\n    duplicated: duplicateTemplateNode(\n      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": typeof types.McpDuplicateTemplateNodeDocument,
-    "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n": typeof types.McpTreeTrashDocument,
+    "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        isLive\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n": typeof types.McpTreeTrashDocument,
+    "\n  mutation McpPurgeDeletedDocumentNode($nodeId: UUID!) {\n    purged: purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.McpPurgeDeletedDocumentNodeDocument,
+    "\n  mutation McpEmptyDocumentTrash {\n    purged: emptyDocumentTrash(input: {}) {\n      result\n    }\n  }\n": typeof types.McpEmptyDocumentTrashDocument,
+    "\n  mutation McpPurgeDeletedSymbolNode($nodeId: UUID!) {\n    purged: purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.McpPurgeDeletedSymbolNodeDocument,
+    "\n  mutation McpEmptySymbolTrash {\n    purged: emptySymbolTrash(input: {}) {\n      result\n    }\n  }\n": typeof types.McpEmptySymbolTrashDocument,
+    "\n  mutation McpPurgeDeletedTemplateNode($nodeId: UUID!) {\n    purged: purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.McpPurgeDeletedTemplateNodeDocument,
+    "\n  mutation McpEmptyTemplateTrash {\n    purged: emptyTemplateTrash(input: {}) {\n      result\n    }\n  }\n": typeof types.McpEmptyTemplateTrashDocument,
     "\n  mutation McpPurgeDeletedAssetNode($nodeId: UUID!) {\n    purged: purgeDeletedAssetNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.McpPurgeDeletedAssetNodeDocument,
     "\n  mutation McpEmptyAssetTrash {\n    purged: emptyAssetTrash(input: {}) {\n      result\n    }\n  }\n": typeof types.McpEmptyAssetTrashDocument,
 };
@@ -156,6 +165,9 @@ const documents: Documents = {
     "\n  query McpCollectionItemState($id: UUID!) {\n    collectionItem(rowId: $id) {\n      ...McpCollectionItemState\n    }\n  }\n": types.McpCollectionItemStateDocument,
     "\n  query McpDeletedCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: Cursor\n  ) {\n    deletedCollectionItems(\n      pCollection: $collection\n      first: $first\n      after: $after\n    ) {\n      nodes {\n        ...McpCollectionItemState\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.McpDeletedCollectionItemsDocument,
     "\n  mutation McpDeleteCollectionItem($id: UUID!, $revision: Int!) {\n    deleteCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        revision\n      }\n    }\n  }\n": types.McpDeleteCollectionItemDocument,
+    "\n  query McpCollectionTrashState($collection: String!, $after: Cursor) {\n    trash: deletedCollectionItems(\n      pCollection: $collection\n      first: 1000\n      after: $after\n    ) {\n      nodes {\n        rowId\n        publishedAt\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n": types.McpCollectionTrashStateDocument,
+    "\n  mutation McpPurgeCollectionItem($id: UUID!, $revision: Int!) {\n    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.McpPurgeCollectionItemDocument,
+    "\n  mutation McpEmptyCollectionTrash($collection: String!) {\n    emptyCollectionTrash(input: { pCollection: $collection }) {\n      result\n    }\n  }\n": types.McpEmptyCollectionTrashDocument,
     "\n  mutation McpRestoreCollectionItem(\n    $id: UUID!\n    $revision: Int!\n    $data: JSON\n    $parentId: UUID\n    $toRoot: Boolean = false\n  ) {\n    restoreCollectionItem(\n      input: {\n        pId: $id\n        pRevision: $revision\n        pData: $data\n        pTargetParentId: $parentId\n        pRestoreToRoot: $toRoot\n      }\n    ) {\n      result {\n        ...McpCollectionItemState\n      }\n    }\n  }\n": types.McpRestoreCollectionItemDocument,
     "\n  mutation McpMoveCollectionItem($id: UUID!, $orderIndex: String!) {\n    moveCollectionItem(input: { pId: $id, pOrderIndex: $orderIndex }) {\n      result {\n        rowId\n        orderIndex\n      }\n    }\n  }\n": types.McpMoveCollectionItemDocument,
     "\n  query McpItemUsageCount($itemIds: [UUID]!) {\n    collectionItemUsages(pItemIds: $itemIds) {\n      totalCount\n    }\n  }\n": types.McpItemUsageCountDocument,
@@ -189,7 +201,13 @@ const documents: Documents = {
     "\n  mutation McpDuplicateSymbolNode($nodeId: UUID!, $orderIndex: String!) {\n    duplicated: duplicateSymbolNode(\n      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": types.McpDuplicateSymbolNodeDocument,
     "\n  mutation McpUpdateTemplateNode($nodeId: UUID!, $name: String, $icon: String) {\n    updateTemplateNode(\n      input: { pNodeId: $nodeId, pName: $name, pIcon: $icon }\n    ) {\n      result {\n        rowId\n        icon\n      }\n    }\n  }\n": types.McpUpdateTemplateNodeDocument,
     "\n  mutation McpDuplicateTemplateNode($nodeId: UUID!, $orderIndex: String!) {\n    duplicated: duplicateTemplateNode(\n      input: { pNodeId: $nodeId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        rowId\n        slug\n        slugPath\n      }\n    }\n  }\n": types.McpDuplicateTemplateNodeDocument,
-    "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n": types.McpTreeTrashDocument,
+    "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        isLive\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n": types.McpTreeTrashDocument,
+    "\n  mutation McpPurgeDeletedDocumentNode($nodeId: UUID!) {\n    purged: purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.McpPurgeDeletedDocumentNodeDocument,
+    "\n  mutation McpEmptyDocumentTrash {\n    purged: emptyDocumentTrash(input: {}) {\n      result\n    }\n  }\n": types.McpEmptyDocumentTrashDocument,
+    "\n  mutation McpPurgeDeletedSymbolNode($nodeId: UUID!) {\n    purged: purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.McpPurgeDeletedSymbolNodeDocument,
+    "\n  mutation McpEmptySymbolTrash {\n    purged: emptySymbolTrash(input: {}) {\n      result\n    }\n  }\n": types.McpEmptySymbolTrashDocument,
+    "\n  mutation McpPurgeDeletedTemplateNode($nodeId: UUID!) {\n    purged: purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.McpPurgeDeletedTemplateNodeDocument,
+    "\n  mutation McpEmptyTemplateTrash {\n    purged: emptyTemplateTrash(input: {}) {\n      result\n    }\n  }\n": types.McpEmptyTemplateTrashDocument,
     "\n  mutation McpPurgeDeletedAssetNode($nodeId: UUID!) {\n    purged: purgeDeletedAssetNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.McpPurgeDeletedAssetNodeDocument,
     "\n  mutation McpEmptyAssetTrash {\n    purged: emptyAssetTrash(input: {}) {\n      result\n    }\n  }\n": types.McpEmptyAssetTrashDocument,
 };
@@ -419,6 +437,18 @@ export function graphql(source: "\n  mutation McpDeleteCollectionItem($id: UUID!
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
+export function graphql(source: "\n  query McpCollectionTrashState($collection: String!, $after: Cursor) {\n    trash: deletedCollectionItems(\n      pCollection: $collection\n      first: 1000\n      after: $after\n    ) {\n      nodes {\n        rowId\n        publishedAt\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpCollectionTrashState($collection: String!, $after: Cursor) {\n    trash: deletedCollectionItems(\n      pCollection: $collection\n      first: 1000\n      after: $after\n    ) {\n      nodes {\n        rowId\n        publishedAt\n      }\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpPurgeCollectionItem($id: UUID!, $revision: Int!) {\n    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpPurgeCollectionItem($id: UUID!, $revision: Int!) {\n    purgeCollectionItem(input: { pId: $id, pRevision: $revision }) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpEmptyCollectionTrash($collection: String!) {\n    emptyCollectionTrash(input: { pCollection: $collection }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpEmptyCollectionTrash($collection: String!) {\n    emptyCollectionTrash(input: { pCollection: $collection }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
 export function graphql(source: "\n  mutation McpRestoreCollectionItem(\n    $id: UUID!\n    $revision: Int!\n    $data: JSON\n    $parentId: UUID\n    $toRoot: Boolean = false\n  ) {\n    restoreCollectionItem(\n      input: {\n        pId: $id\n        pRevision: $revision\n        pData: $data\n        pTargetParentId: $parentId\n        pRestoreToRoot: $toRoot\n      }\n    ) {\n      result {\n        ...McpCollectionItemState\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation McpRestoreCollectionItem(\n    $id: UUID!\n    $revision: Int!\n    $data: JSON\n    $parentId: UUID\n    $toRoot: Boolean = false\n  ) {\n    restoreCollectionItem(\n      input: {\n        pId: $id\n        pRevision: $revision\n        pData: $data\n        pTargetParentId: $parentId\n        pRestoreToRoot: $toRoot\n      }\n    ) {\n      result {\n        ...McpCollectionItemState\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
@@ -551,7 +581,31 @@ export function graphql(source: "\n  mutation McpDuplicateTemplateNode($nodeId: 
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        isLive\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n"): (typeof documents)["\n  query McpTreeTrash($trees: [TreeKind!], $after: Cursor) {\n    trash: orphanedDocuments(pTrees: $trees, first: 1000, after: $after) {\n      pageInfo {\n        hasNextPage\n        endCursor\n      }\n      nodes {\n        nodeId\n        parentNodeId\n        lastKnownName\n        lastKnownSlugPath\n        nodeType\n        isLive\n        deletedAt\n        deletedBy\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpPurgeDeletedDocumentNode($nodeId: UUID!) {\n    purged: purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpPurgeDeletedDocumentNode($nodeId: UUID!) {\n    purged: purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpEmptyDocumentTrash {\n    purged: emptyDocumentTrash(input: {}) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpEmptyDocumentTrash {\n    purged: emptyDocumentTrash(input: {}) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpPurgeDeletedSymbolNode($nodeId: UUID!) {\n    purged: purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpPurgeDeletedSymbolNode($nodeId: UUID!) {\n    purged: purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpEmptySymbolTrash {\n    purged: emptySymbolTrash(input: {}) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpEmptySymbolTrash {\n    purged: emptySymbolTrash(input: {}) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpPurgeDeletedTemplateNode($nodeId: UUID!) {\n    purged: purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpPurgeDeletedTemplateNode($nodeId: UUID!) {\n    purged: purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation McpEmptyTemplateTrash {\n    purged: emptyTemplateTrash(input: {}) {\n      result\n    }\n  }\n"): (typeof documents)["\n  mutation McpEmptyTemplateTrash {\n    purged: emptyTemplateTrash(input: {}) {\n      result\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

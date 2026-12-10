@@ -7,15 +7,21 @@ import type { MessageDescriptor } from 'react-intl'
 import { useFailureToast } from '#errors/use-failure-toast.js'
 import { useToast } from '#ui/toast'
 
-/** Runs a mutation and toasts either the given success title or the failure. */
+/** Runs a mutation and toasts either the success title, given or built from its result, or the failure. */
 export function useActionToast(failed: MessageDescriptor) {
   const toast = useToast()
   const fail = useFailureToast(failed)
   return useCallback(
-    async (action: () => Promise<unknown>, title: string) => {
+    async <T>(
+      action: () => Promise<T>,
+      title: string | ((result: T) => string),
+    ) => {
       try {
-        await action()
-        toast.add({ title, type: 'success' })
+        const result = await action()
+        toast.add({
+          title: typeof title === 'string' ? title : title(result),
+          type: 'success',
+        })
       } catch (error) {
         fail(error)
       }

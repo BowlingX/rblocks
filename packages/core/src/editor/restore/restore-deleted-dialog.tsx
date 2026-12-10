@@ -7,17 +7,13 @@ import { useIntl } from 'react-intl'
 import type { TreeKind } from '#gql/graphql.js'
 
 import { type OrphanedDocumentRow, useOrphanedDocuments } from '#cms/restore'
-import {
-  type ConfirmCopy,
-  Dialog,
-  useConfirmAction,
-  useKindConfirm,
-} from '#ui/dialog'
+import { type ConfirmCopy, Dialog, useKindConfirm } from '#ui/dialog'
 
+import { useEmptyTrashConfirm } from './empty-trash.js'
 import { RestoreConflictDialog } from './restore-conflict-dialog.js'
 import { RestoreDeletedDialogView } from './restore-deleted-dialog-view.js'
 import { messages } from './restore-deleted-dialog.lang.js'
-import { isFolder, orphanLabel } from './restore-deleted-format.js'
+import { holdsOthers, orphanLabel } from './restore-deleted-format.js'
 import { purgeConfirmCopy, restoreConfirmCopy } from './restore-row-action.js'
 import { useRestoreConflict } from './use-restore-conflict.js'
 import { useTrashPurge } from './use-trash-purge.js'
@@ -25,8 +21,10 @@ import { useTrashPurge } from './use-trash-purge.js'
 interface RestoreDeletedDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  /** Trees whose deleted items the dialog lists. */
-  trees: TreeKind[]
+  /** The tree whose deleted items the dialog lists. */
+  tree: TreeKind
+  /** Offers permanent deletes next to the restores. */
+  canPurge: boolean
 }
 
 const ROW_COPY = {
@@ -44,22 +42,18 @@ const ROW_COPY = {
   ),
 } satisfies Record<string, ConfirmCopy>
 
-const EMPTY_COPY = purgeConfirmCopy(
-  messages.confirmEmptyTitle,
-  messages.confirmEmptyDescription,
-)
-
 type RowAction = keyof typeof ROW_COPY
 
 export function RestoreDeletedDialog({
   open,
   onOpenChange,
-  trees,
+  tree,
+  canPurge,
 }: RestoreDeletedDialogProps) {
-  const { loadMore, ...orphans } = useOrphanedDocuments(trees, !open)
+  const { loadMore, ...orphans } = useOrphanedDocuments(tree, !open)
   const intl = useIntl()
   const { restoreConfirmed, conflictDialog } = useRestoreConflict()
-  const { purgeNode, emptyAll, canEmpty } = useTrashPurge(trees)
+  const { purgeNode, emptyAll } = useTrashPurge(tree)
 
   const run = useCallback(
     (action: RowAction, row: OrphanedDocumentRow) =>
@@ -72,23 +66,24 @@ export function RestoreDeletedDialog({
   const handlers = useMemo(
     () => ({
       onRestore: request('restore'),
-      onPurge: (row: OrphanedDocumentRow) =>
-        request(isFolder(row) ? 'purgeFolder' : 'purge')(row),
+      onPurge: canPurge
+        ? (row: OrphanedDocumentRow) =>
+            request(holdsOthers(tree, row) ? 'purgeFolder' : 'purge')(row)
+        : undefined,
     }),
-    [request],
+    [request, canPurge, tree],
   )
-  const emptyConfirm = useConfirmAction<void>(EMPTY_COPY, emptyAll)
-  const { request: confirmEmpty } = emptyConfirm
-  const requestEmpty = useCallback(() => confirmEmpty(), [confirmEmpty])
+  const emptyConfirm = useEmptyTrashConfirm(emptyAll)
 
   return (
     <RestoreDeletedDialogView
       open={open}
       onOpenChange={onOpenChange}
+      tree={tree}
       {...orphans}
       onLoadMore={loadMore}
       {...handlers}
-      onEmptyTrash={canEmpty ? requestEmpty : undefined}
+      onEmptyTrash={canPurge ? emptyConfirm.request : undefined}
     >
       <Dialog.Confirm {...dialog} />
       <Dialog.Confirm {...emptyConfirm.dialog} />

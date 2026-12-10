@@ -13,7 +13,7 @@ create or replace view app_private.tree_deletion_audit as
 
 
 -- Deletion rows the trash can still restore from survive the retention window:
--- the node is absent from its tree, was not purged, and an asset leaf still has its asset.
+-- the node is absent from its tree, was not purged, and a leaf still has its asset or document.
 create or replace function app_private.prune_audit_log(p_days int) returns int
 language sql volatile as $$
   with pruned as (
@@ -25,9 +25,9 @@ language sql volatile as $$
           and not exists (select 1 from app_public.asset_tree t where a.tree = 'asset' and t.id = a.entity_id)
           and not exists (select 1 from app_private.purged_tree_node p where p.tree = a.tree and p.node_id = a.entity_id)
           and (
-            a.tree <> 'asset'
-            or a.node_type = 'folder'
-            or exists (select 1 from app_public.asset x where x.id = a.ref_id)
+            a.node_type = 'folder'
+            or exists (select 1 from app_public.asset x where a.tree = 'asset' and x.id = a.ref_id)
+            or exists (select 1 from app_public.document x where a.tree = 'template' and x.id = a.ref_id)
           )
       )
     returning 1
@@ -152,3 +152,50 @@ create or replace function app_private.deleted_node_sources(
   where (p_trees is null or 'asset' = any(p_trees))
     and not exists (select 1 from app_public.asset_tree t where t.id = s.target_id)
 $$;
+
+
+create or replace function app_private.nodeless_trash_documents() returns setof app_public.document
+language sql stable as $$
+  select d.*
+  from app_public.document d
+  where d.deleted_at is not null
+    and not exists (
+      select 1
+      from app_private.deleted_node_sources(array['document', 'symbol', 'template']::app_public.tree_kind[]) s
+      where s.src->>'document_id' = d.id::text
+    )
+$$;
+
+comment on function app_private.nodeless_trash_documents() is 'Soft-deleted documents no trash entry of any content tree names, deleted outside a user session. The page trash lists them without a node.';
+
+
+create or replace function app_private.trash_entry_live(
+  p_tree app_public.tree_kind,
+  p_node_id uuid,
+  p_document_id uuid
+) returns boolean
+language sql stable as $$
+  select p_tree <> 'asset' and (
+    exists (select 1 from app_public.published_tree t where t.id = p_node_id)
+    or exists (select 1 from app_public.published_tree t where t.document_id = p_document_id)
+    or exists (select 1 from app_public.published_symbol_tree t where t.id = p_node_id)
+    or exists (select 1 from app_public.published_symbol_tree t where t.document_id = p_document_id)
+    or (p_tree = 'symbol' and exists (
+      select 1 from app_public.document_variant v
+      where v.document_id = p_document_id and v.published_data is not null
+    ))
+    or exists (
+      select 1
+      from app_public.publish_operation po
+      join app_public.publish p on p.id = po.publish_id
+      where p.status in ('pending', 'applying')
+        and po.tree in ('document', 'symbol')
+        and po.target_id = any (
+          array[p_node_id]
+          || array(select v.id from app_public.document_variant v where v.document_id = p_document_id)
+        )
+    )
+  )
+$$;
+
+comment on function app_private.trash_entry_live(app_public.tree_kind, uuid, uuid) is 'Whether a trashed page, symbol or template is still live: a published tree holds its node or document, a symbol still has published content, or a submitted publish has an operation on it. The document counts wherever it is published, since deleting it removes those rows too. Null ids match nothing.';

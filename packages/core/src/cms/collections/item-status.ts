@@ -21,6 +21,10 @@ export function badgeStatus({
   return status ?? 'draft'
 }
 
+/** A live item cannot be deleted permanently, also while it is in the trash. */
+export const isLive = (row: Pick<CollectionRow, 'publishedAt'>) =>
+  row.publishedAt != null
+
 export function publishKind({ status, pendingOperation }: CollectionRow) {
   if (status === 'published') {
     return pendingOperation === 'unpublish' ? 'cancelUnpublish' : null

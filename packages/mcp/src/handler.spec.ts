@@ -563,6 +563,7 @@ const FULL_TOOL_SURFACE = [
   'move_collection_item',
   'patch_collection_item',
   'publish_collection_item',
+  'purge_collection_items',
   'restore_collection_item',
   'unpublish_collection_item',
   'update_asset',

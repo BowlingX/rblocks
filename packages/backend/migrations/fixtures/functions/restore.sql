@@ -1,15 +1,21 @@
 -- Asset leaves are re-linked only while the asset is still `ready`; purged or
--- expired ones drop out of the manifest instead of failing the restore.
+-- expired ones drop out of the manifest instead of failing the restore, as do
+-- leaves whose document was deleted permanently.
 create or replace function app_private.restore_source_available(
   p_tree app_public.tree_kind,
   p_src jsonb
 ) returns boolean as $$
-  select p_tree <> 'asset'
-    or p_src->>'node_type' = 'folder'
-    or exists (
-      select 1 from app_public.asset a
-      where a.id = nullif(p_src->>'asset_id', '')::uuid and a.state = 'ready'
-    )
+  select p_src->>'node_type' = 'folder'
+    or case when p_tree = 'asset'
+      then exists (
+        select 1 from app_public.asset a
+        where a.id = nullif(p_src->>'asset_id', '')::uuid and a.state = 'ready'
+      )
+      else exists (
+        select 1 from app_public.document d
+        where d.id = nullif(p_src->>'document_id', '')::uuid
+      )
+    end
 $$ language sql stable security definer;
 
 -- Parents-first manifest of the node and the descendants deleted together

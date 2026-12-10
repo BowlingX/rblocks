@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react'
 
-import { Folder, Trash2 } from 'lucide-react'
+import { Folder } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { type OrphanedDocumentRow, canPurgeTree } from '#cms/restore'
+import type { OrphanedDocumentRow } from '#cms/restore'
+import type { TreeKind } from '#gql/graphql.js'
+
 import { Badge } from '#ui/badge'
-import { Button } from '#ui/button'
 import {
   type CellContext,
   ExpandToggle,
@@ -22,6 +23,8 @@ import {
 } from '#utils/format-datetime.js'
 
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
+import { EmptyTrashButton } from './empty-trash.js'
+import { LiveBadge } from './live-badge.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
 import { isFolder, orphanLabel } from './restore-deleted-format.js'
@@ -56,6 +59,7 @@ function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
       <span className={truncate()}>
         {orphanLabel(row.original, intl.formatMessage(messages.untitled))}
       </span>
+      {row.original.isLive && <LiveBadge />}
     </div>
   )
 }
@@ -98,15 +102,21 @@ function DeletedCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
 type RowHandler = (row: OrphanedDocumentRow) => void
 
 export interface RestoreDeletedDialogViewProps extends RestoreGridDialogProps {
+  /** The tree the rows were deleted from. */
+  tree: TreeKind
   rows: OrphanedDocumentRow[]
   onRestore: RowHandler
-  /** Offers "Delete permanently" on the rows whose tree supports it. */
+  /** Offers "Delete permanently" on the rows that are no longer live. */
   onPurge?: RowHandler
   /** Offers "Empty trash" in the footer while items are listed. */
   onEmptyTrash?: () => void
 }
 
-function useOrphanColumns(onRestore: RowHandler, onPurge?: RowHandler) {
+function useOrphanColumns(
+  tree: TreeKind,
+  onRestore: RowHandler,
+  onPurge?: RowHandler,
+) {
   const intl = useIntl()
   return useMemo(
     () =>
@@ -130,12 +140,16 @@ function useOrphanColumns(onRestore: RowHandler, onPurge?: RowHandler) {
           size: 90,
           cell: KindCell,
         },
-        {
-          id: 'published',
-          header: intl.formatMessage(messages.colPublished),
-          size: 100,
-          cell: PublishedCell,
-        },
+        ...(tree === 'document'
+          ? [
+              {
+                id: 'published',
+                header: intl.formatMessage(messages.colPublished),
+                size: 100,
+                cell: PublishedCell,
+              },
+            ]
+          : []),
         {
           id: 'deleted',
           header: intl.formatMessage(messages.colDeleted),
@@ -151,39 +165,32 @@ function useOrphanColumns(onRestore: RowHandler, onPurge?: RowHandler) {
         createActionsColumn<OrphanedTreeRow>((row) => {
           if (!canRestore(row)) return []
           const restore = restoreRowAction(intl, () => onRestore(row))
-          return onPurge && canPurgeTree(row.tree)
+          return onPurge && !row.isLive
             ? [restore, purgeRowAction(intl, () => onPurge(row))]
             : [restore]
         }),
       ]),
-    [intl, onRestore, onPurge],
+    [intl, tree, onRestore, onPurge],
   )
 }
 
 export function RestoreDeletedDialogView({
+  tree,
   rows,
   onRestore,
   onPurge,
   onEmptyTrash,
   ...props
 }: RestoreDeletedDialogViewProps) {
-  const intl = useIntl()
   const treeRows = useMemo(() => buildOrphanTree(rows), [rows])
-  const columns = useOrphanColumns(onRestore, onPurge)
+  const columns = useOrphanColumns(tree, onRestore, onPurge)
 
   return (
     <RestoreGridDialog<OrphanedTreeRow>
       {...props}
       actions={
         onEmptyTrash && rows.length > 0 ? (
-          <Button
-            size="sm"
-            variant="ghost"
-            startIcon={<Trash2 />}
-            onClick={onEmptyTrash}
-          >
-            {intl.formatMessage(messages.emptyTrash)}
-          </Button>
+          <EmptyTrashButton onClick={onEmptyTrash} />
         ) : null
       }
       messages={messages}

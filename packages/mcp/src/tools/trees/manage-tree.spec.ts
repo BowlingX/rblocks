@@ -19,8 +19,11 @@ import {
   DuplicateDocumentNodeMutation,
   DuplicateTemplateNodeMutation,
   EmptyAssetTrashMutation,
+  EmptyDocumentTrashMutation,
+  EmptySymbolTrashMutation,
   MoveDocumentNodeMutation,
   PurgeDeletedAssetNodeMutation,
+  PurgeDeletedDocumentNodeMutation,
   RenameDocumentNodeMutation,
   ReslugDocumentNodeMutation,
   SymbolSubtreeQuery,
@@ -516,8 +519,12 @@ it('manage_tree validation: names the field an action is missing', async () => {
 })
 
 function trashed(
-  nodeId: string,
-  overrides: Partial<{ parentNodeId: string; nodeType: string }> = {},
+  nodeId: string | null,
+  overrides: Partial<{
+    parentNodeId: string
+    nodeType: string
+    isLive: boolean
+  }> = {},
 ) {
   return {
     nodeId,
@@ -525,6 +532,7 @@ function trashed(
     lastKnownName: nodeId,
     lastKnownSlugPath: `images/${nodeId}`,
     nodeType: overrides.nodeType ?? 'asset',
+    isLive: overrides.isLive ?? false,
     deletedAt: '2026-06-01T10:00:00Z',
     deletedBy: 'user-1',
   }
@@ -583,11 +591,27 @@ it('manage_tree purge: reports what a trashed folder takes with it and changes n
   expect(client.sent).toHaveLength(1)
 })
 
+it('manage_tree purge: ends on trash entries that name each other as parent', async () => {
+  client.queue(
+    trashOf(
+      trashed('first', { nodeType: 'folder', parentNodeId: 'second' }),
+      trashed('second', { nodeType: 'folder', parentNodeId: 'first' }),
+    ),
+  )
+
+  const result = await manageTree({
+    tree: 'asset',
+    action: 'purge',
+    node: 'first',
+  })
+
+  expect(result.structuredContent).toMatchObject({ nodeId: 'first' })
+})
+
 it('manage_tree purge: deletes a trash entry named by its path once confirmed', async () => {
   client.queue(
     assetTrash,
     answer(PurgeDeletedAssetNodeMutation, { purged: { result: 1 } }),
-    trashOf(trashed('album', { nodeType: 'folder' })),
   )
 
   const result = await manageTree({
@@ -598,10 +622,11 @@ it('manage_tree purge: deletes a trash entry named by its path once confirmed', 
   })
 
   expect(client.sent[1]!.variables).toEqual({ nodeId: 'logo.svg' })
+  expect(client.sent).toHaveLength(2)
   expect(result.structuredContent).toMatchObject({
     confirmed: true,
     deleted: 1,
-    assetsDeleted: 1,
+    itemsDeleted: 1,
     kept: [],
   })
 })
@@ -639,7 +664,7 @@ it('manage_tree empty_trash: reports the entries the server kept', async () => {
 
   expect(result.structuredContent).toMatchObject({
     deleted: 1,
-    assetsDeleted: 1,
+    itemsDeleted: 1,
     kept: [
       expect.objectContaining({ nodeId: 'album' }),
       expect.objectContaining({ nodeId: 'hero.png' }),
@@ -671,18 +696,110 @@ it('manage_tree empty_trash: deletes the whole asset trash once confirmed', asyn
   expect(result.structuredContent).toMatchObject({
     confirmed: true,
     deleted: 3,
-    assetsDeleted: 2,
+    itemsDeleted: 2,
   })
 })
 
-it('manage_tree purge: says that only the asset trash can be deleted permanently', async () => {
+const pageTrash = trashOf(
+  trashed('archive', { nodeType: 'folder' }),
+  trashed('launch', {
+    parentNodeId: 'archive',
+    nodeType: 'page',
+    isLive: true,
+  }),
+  trashed('draft', { nodeType: 'page' }),
+  trashed(null, { nodeType: 'page' }),
+)
+
+it('manage_tree purge: deletes a trashed page for good', async () => {
+  client.queue(
+    pageTrash,
+    answer(PurgeDeletedDocumentNodeMutation, { purged: { result: 1 } }),
+  )
+
   const result = await manageTree({
     tree: 'page',
-    action: 'empty_trash',
+    action: 'purge',
+    node: 'draft',
+    confirm: true,
+  })
+
+  expect(client.sent[0]!.variables).toMatchObject({ trees: ['document'] })
+  expect(client.sent[1]!.variables).toEqual({ nodeId: 'draft' })
+  expect(result.structuredContent).toMatchObject({
+    tree: 'page',
+    deleted: 1,
+    itemsDeleted: 1,
+  })
+})
+
+it('manage_tree purge: refuses an entry that is still live', async () => {
+  client.queue(pageTrash)
+
+  const result = await manageTree({
+    tree: 'page',
+    action: 'purge',
+    node: 'archive',
     confirm: true,
   })
 
   expect(result.isError).toBe(true)
-  expect(result.content[0]?.text).toContain('only the asset tree')
-  expect(client.sent).toHaveLength(0)
+  expect(result.content[0]?.text).toContain('images/launch')
+  expect(client.sent).toHaveLength(1)
+})
+
+it('manage_tree empty_trash: counts documents without a node and leaves out what stays live', async () => {
+  client.queue(pageTrash)
+
+  const result = await manageTree({ tree: 'page', action: 'empty_trash' })
+
+  expect(result.structuredContent).toMatchObject({
+    confirmed: false,
+    wouldDelete: 2,
+    slugPaths: ['images/draft'],
+    hint: expect.stringContaining('2 entries stay in the trash'),
+  })
+})
+
+it('manage_tree empty_trash: empties the trash of the tree named only', async () => {
+  client.queue(
+    pageTrash,
+    answer(EmptyDocumentTrashMutation, { purged: { result: 2 } }),
+    trashOf(
+      trashed('archive', { nodeType: 'folder' }),
+      trashed('launch', {
+        parentNodeId: 'archive',
+        nodeType: 'page',
+        isLive: true,
+      }),
+    ),
+  )
+  const pages = await manageTree({
+    tree: 'page',
+    action: 'empty_trash',
+    confirm: true,
+  })
+  expect(pages.structuredContent).toMatchObject({
+    deleted: 2,
+    itemsDeleted: 2,
+    kept: [
+      expect.objectContaining({ nodeId: 'archive' }),
+      expect.objectContaining({ nodeId: 'launch', isLive: true }),
+    ],
+  })
+
+  client = recordingClient()
+  client.queue(
+    trashOf(trashed('badge', { nodeType: 'symbol' })),
+    answer(EmptySymbolTrashMutation, { purged: { result: 1 } }),
+    trashOf(),
+  )
+  await manageTree({ tree: 'symbol', action: 'empty_trash', confirm: true })
+
+  expect(client.sent[0]!.variables).toMatchObject({ trees: ['symbol'] })
+  expect(client.operationNames()).toEqual([
+    'McpTreeTrash',
+    'McpEmptySymbolTrash',
+    'McpTreeTrash',
+  ])
 })

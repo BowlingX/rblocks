@@ -114,6 +114,7 @@ comment on constraint collection_item_collection_id_fkey on app_public.collectio
 comment on column app_public.collection_item.revision is 'Increases with every saved change; writes pass the revision they started from and fail when it moved on.';
 comment on column app_public.collection_item.data is E'@behavior -attribute:select\nDraft data; live in collections without a publish flow. Read through `draftData`, which needs `content_read`.';
 comment on column app_public.collection_item.published_data is E'@behavior -attribute:select\nLive data of a publishable collection. Null before the first publish, after unpublish or delete, and in collections without a publish flow. Read through `liveData`.';
+comment on column app_public.collection_item.published_at is 'When the item last went live. Null while it is not live; a live item cannot be deleted permanently.';
 comment on column app_public.collection_item.order_index is 'Draft fractional order key in sortable collections, compared byte-wise. Null otherwise.';
 comment on column app_public.collection_item.published_order_index is 'Live order key of a publishable, sortable collection. Null otherwise.';
 comment on column app_public.collection_item.draft_is_live is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nWhether the draft is the live data, as in collections without a publish flow.';

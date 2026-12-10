@@ -3,7 +3,7 @@ import type { GraphQLClient } from '#graphql/client.js'
 
 import { ToolError, ToolErrorCode } from '#tools/result.js'
 
-import { CollectionItemStateQuery } from './operations.js'
+import { CollectionItemStateQuery, ItemUsageCountQuery } from './operations.js'
 
 /** The stored state of `id`; refuses an id that is missing or belongs to another collection. */
 export async function readItemState(
@@ -20,6 +20,16 @@ export async function readItemState(
     )
   }
   return state
+}
+
+/** A live item cannot be deleted permanently, also while it is in the trash. */
+export const isLive = (item: { publishedAt?: string | null }) =>
+  item.publishedAt != null
+
+/** References from documents and other items to `itemIds`. */
+export async function usageCount(gql: GraphQLClient, itemIds: string[]) {
+  const data = await gql(ItemUsageCountQuery, { itemIds })
+  return data.collectionItemUsages?.totalCount ?? 0
 }
 
 /** An item as stored, unparsed: for trashed items and items that no longer fit the schema. */

@@ -14,6 +14,7 @@ export const OrphanedDocumentRowFragment = graphql(`
     sourceKind
     sourceOpId
     nodeType
+    isLive
     deletedByUser {
       name
       image
@@ -209,6 +210,54 @@ export const RestoreDeletedAssetNodeMutation = graphql(`
         name
         nodeType
       }
+    }
+  }
+`)
+
+export const PurgeDeletedTreeNodeMutation = graphql(`
+  mutation PurgeDeletedTreeNode($nodeId: UUID!) {
+    purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyDocumentTrashMutation = graphql(`
+  mutation EmptyDocumentTrash {
+    emptyDocumentTrash(input: {}) {
+      result
+    }
+  }
+`)
+
+export const PurgeDeletedSymbolNodeMutation = graphql(`
+  mutation PurgeDeletedSymbolNode($nodeId: UUID!) {
+    purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptySymbolTrashMutation = graphql(`
+  mutation EmptySymbolTrash {
+    emptySymbolTrash(input: {}) {
+      result
+    }
+  }
+`)
+
+export const PurgeDeletedTemplateNodeMutation = graphql(`
+  mutation PurgeDeletedTemplateNode($nodeId: UUID!) {
+    purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyTemplateTrashMutation = graphql(`
+  mutation EmptyTemplateTrash {
+    emptyTemplateTrash(input: {}) {
+      result
     }
   }
 `)

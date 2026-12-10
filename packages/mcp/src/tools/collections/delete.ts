@@ -10,19 +10,23 @@ import type { CollectionTarget } from './field-writes.js'
 
 import { collectionClient } from './context.js'
 import { collectionCall } from './failures.js'
-import { readItemState } from './item-state.js'
+import { readItemState, usageCount } from './item-state.js'
 import { itemTool } from './item-tool.js'
+import { DeleteCollectionItemMutation } from './operations.js'
 import {
-  DeleteCollectionItemMutation,
-  ItemUsageCountQuery,
-} from './operations.js'
-import { ID_INPUT, REVISION_INPUT, targetOf } from './writes.js'
+  CONFIRM_INPUT,
+  ID_INPUT,
+  REVISION_INPUT,
+  targetOf,
+  USED_BY_OUTPUT,
+} from './writes.js'
 
 const DESCRIPTION = [
   'Move an item to the trash, in a tree with every item below it. Without',
   '`confirm` it only reports what would go and changes nothing.',
-  'find_collection_items with `deleted` lists the trash and',
-  'restore_collection_item brings items back. The `removesReferencesIn`',
+  'find_collection_items with `deleted` lists the trash,',
+  'restore_collection_item brings items back and purge_collection_items',
+  'deletes them for good. The `removesReferencesIn`',
   'fields drop their references to deleted items; find_usages with `itemId`',
   'lists the documents and items counted in `usedBy`. A live item of a',
   'publishable collection stays live until someone submits the draft publish.',
@@ -33,7 +37,7 @@ function deleteInput(name: z.ZodType<string>) {
     collection: name,
     id: ID_INPUT,
     revision: REVISION_INPUT,
-    confirm: z.boolean().optional().describe('Required to actually delete.'),
+    confirm: CONFIRM_INPUT,
   })
 }
 
@@ -57,11 +61,7 @@ const OutputSchema = z.union([
     removesReferencesIn: z.array(
       z.object({ collection: z.string(), field: z.string() }),
     ),
-    usedBy: z
-      .number()
-      .describe(
-        'References from documents and other items to the items that would go.',
-      ),
+    usedBy: USED_BY_OUTPUT,
     hint: z.string(),
   }),
   z.object({ confirmed: z.literal(true), ...Shared, note: z.string() }),
@@ -79,11 +79,6 @@ async function subtreeSize(
       where: { $within: id } as CollectionWhere<CollectionSchema>,
     }),
   )
-}
-
-async function usageCount(ctx: CollectionToolsContext, id: string) {
-  const data = await ctx.gql(ItemUsageCountQuery, { itemIds: [id] })
-  return data.collectionItemUsages?.totalCount ?? 0
 }
 
 /** The subtree goes along, so the parent field of the item's own collection drops nothing. */
@@ -110,7 +105,7 @@ async function deleteItem(ctx: CollectionToolsContext, input: DeleteInput) {
   if (!input.confirm) {
     const [wouldDelete, usedBy] = await Promise.all([
       subtreeSize(ctx, target, input.id),
-      usageCount(ctx, input.id),
+      usageCount(ctx.gql, [input.id]),
     ])
     return jsonResult({
       confirmed: false as const,

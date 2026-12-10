@@ -3118,6 +3118,43 @@
       "value": "Pink"
     }
   ],
+  "KKHFgP": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Nichts gelöscht: alle Einträge sind noch live"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Eintrag endgültig gelöscht"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Einträge endgültig gelöscht"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "KOQe5s": [
     {
       "type": 0,
@@ -3310,6 +3347,12 @@
     {
       "type": 0,
       "value": "JWKS-URL"
+    }
+  ],
+  "LusVJd": [
+    {
+      "type": 0,
+      "value": "Etwas hiervon ist noch live. Es kann endgültig gelöscht werden, sobald seine Löschung veröffentlicht ist."
     }
   ],
   "LwdDVa": [
@@ -3546,35 +3589,6 @@
     {
       "type": 0,
       "value": "Scannen nicht möglich? Gib diesen Schlüssel manuell ein:"
-    }
-  ],
-  "NLbchx": [
-    {
-      "type": 6,
-      "value": "count",
-      "options": {
-        "one": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Eintrag endgültig gelöscht"
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 7
-            },
-            {
-              "type": 0,
-              "value": " Einträge endgültig gelöscht"
-            }
-          ]
-        }
-      },
-      "offset": 0,
-      "pluralType": "cardinal"
     }
   ],
   "NMAqW+": [

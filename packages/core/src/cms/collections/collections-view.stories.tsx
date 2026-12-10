@@ -349,6 +349,15 @@ async function trashRowAction(
   return { canvas, body }
 }
 
+async function confirmPurge(canvasElement: HTMLElement, name?: string) {
+  const body = within(canvasElement.ownerDocument.body)
+  const dialog = await body.findByRole('alertdialog', { name })
+  await userEvent.click(
+    await within(dialog).findByRole('button', { name: 'Delete permanently' }),
+  )
+  return body
+}
+
 async function editInDrawer(
   canvasElement: HTMLElement,
   field: string,
@@ -368,7 +377,7 @@ async function editInDrawer(
 export const Trash = meta.story({
   ...trashStory,
   play: async ({ canvasElement }) => {
-    const { canvas, body } = await trashRowAction(
+    const { canvas } = await trashRowAction(
       canvasElement,
       'Post 058',
       'Restore',
@@ -382,15 +391,71 @@ export const Trash = meta.story({
     await waitFor(() => expect(canvas.queryByText('Post 058')).toBeNull())
 
     await trashRowAction(canvasElement, 'Post 052', 'Delete permanently')
-    const dialog = await body.findByRole('alertdialog')
-    await userEvent.click(
-      await within(dialog).findByRole('button', { name: 'Delete permanently' }),
-    )
+    await confirmPurge(canvasElement)
     await waitFor(() =>
       expect(onWrite).toHaveBeenCalledWith(
         'purge',
         expect.objectContaining({ id: 'posts-052' }),
       ),
+    )
+  },
+})
+
+/** Emptying the trash deletes every deleted item permanently, except those still live, and closes the open item. */
+export const EmptyTrash = meta.story({
+  ...trashStory,
+  beforeEach({ msw }) {
+    const items = seedTrash()
+    const live = items.find((row) => row.rowId === 'posts-055')!
+    live.deletedAt = '2026-10-03T10:00:00Z'
+    live.publishedAt = '2026-09-01T10:00:00Z'
+    msw.use(...collectionStoryHandlers(items, { onWrite }))
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await findGrid(canvas, 'Deleted items', 'Post 058')
+    await userEvent.click(within(table).getByText('Post 058'))
+    await canvas.findByRole('dialog', { name: 'Post 058' })
+    await userEvent.click(canvas.getByRole('button', { name: 'Empty trash' }))
+    const body = await confirmPurge(canvasElement, 'Empty the trash?')
+
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith('emptyTrash', {
+        collection: 'posts',
+      }),
+    )
+    await body.findByText('2 items deleted permanently')
+    await waitFor(() =>
+      expect(canvas.queryByRole('dialog', { name: 'Post 058' })).toBeNull(),
+    )
+    await waitFor(() =>
+      expect(within(table).queryByText('Post 058')).toBeNull(),
+    )
+    await expect(within(table).getByText('Post 055')).toBeVisible()
+  },
+})
+
+/** A deleted item that is not live can be deleted permanently from its panel, which then closes. */
+export const PurgeFromPanel = meta.story({
+  ...trashStory,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await findGrid(canvas, 'Deleted items', 'Post 052')
+    await userEvent.click(within(table).getByText('Post 052'))
+    const drawer = await canvas.findByRole('dialog', { name: 'Post 052' })
+    await userEvent.click(
+      await within(drawer).findByRole('button', { name: 'Delete permanently' }),
+    )
+    await confirmPurge(canvasElement)
+
+    await waitFor(() =>
+      expect(onWrite).toHaveBeenCalledWith(
+        'purge',
+        expect.objectContaining({ id: 'posts-052' }),
+      ),
+    )
+    await waitFor(() =>
+      expect(canvas.queryByRole('dialog', { name: 'Post 052' })).toBeNull(),
     )
   },
 })

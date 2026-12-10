@@ -32,4 +32,15 @@ export const REVISION_INPUT = z
     'The `revision` you read; the write is refused when the item changed since. Leave out to write over any change.',
   )
 
+export const CONFIRM_INPUT = z
+  .boolean()
+  .optional()
+  .describe('Required to actually delete.')
+
+export const USED_BY_OUTPUT = z
+  .number()
+  .describe(
+    'References from documents and other items to the items that would go.',
+  )
+
 export const DATA_INPUT = z.record(z.string(), z.unknown())

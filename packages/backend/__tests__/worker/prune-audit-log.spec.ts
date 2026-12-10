@@ -63,6 +63,7 @@ async function seedTemplateDeletion(
   client: PoolClient,
   entityId: string,
   daysAgo: number,
+  documentId: string | null = null,
 ) {
   const { rows } = await client.query<{ id: string }>(
     `insert into app_public.audit_log (action, entity_type, entity_id, created_at)
@@ -73,8 +74,9 @@ async function seedTemplateDeletion(
   const id = rows[0]!.id
   auditIds.push(id)
   await client.query(
-    `insert into app_public.audit_template_detail (audit_id, slug, node_type) values ($1, 'x', 'folder')`,
-    [id],
+    `insert into app_public.audit_template_detail (audit_id, slug, node_type, document_id)
+     values ($1, 'x', $2, $3)`,
+    [id, documentId ? 'template' : 'folder', documentId],
   )
   return id
 }
@@ -162,6 +164,12 @@ describe('pruneAuditLog', () => {
       client,
       await newId(client),
     )
+    const goneTemplateDeletion = await seedTemplateDeletion(
+      client,
+      await newId(client),
+      400,
+      await newId(client),
+    )
 
     await pruneAuditLog({}, buildPoolHelpers(getDbPool()))
 
@@ -169,6 +177,7 @@ describe('pruneAuditLog', () => {
     expect(left.has(folderDeletion)).toBe(true)
     expect(left.has(purgedDeletion)).toBe(false)
     expect(left.has(goneAssetDeletion)).toBe(false)
+    expect(left.has(goneTemplateDeletion)).toBe(false)
     const { rows } = await client.query<{ node_id: string }>(
       `select node_id from app_private.purged_tree_node where node_id = any($1::uuid[])`,
       [[oldPurge, recentPurge]],

@@ -589,6 +589,10 @@ dropped where `removedOnDelete` says so.
 - Delete `Islands` without `confirm` and note `wouldDelete`, then with it.
   Confirm `Santorini` and `Crete` went to the trash too. Restore `Islands` and
   confirm both came back below it.
+- Create a throwaway author, delete it with `confirm`, then
+  `purge_collection_items` it **without** `confirm` and record `wouldDelete`
+  and `usedBy`. Purge it with `confirm` and assert `get_collection_item` no
+  longer finds it.
 
 ## Phase 13: Previews
 
@@ -670,7 +674,7 @@ A row per tool, with what you called it for and whether it worked:
 - Collections: `list_collections`, `describe_collections`,
   `find_collection_items`, `get_collection_item`, `create_collection_items`,
   `patch_collection_item`, `delete_collection_item`,
-  `restore_collection_item`, `move_collection_item`,
+  `restore_collection_item`, `purge_collection_items`, `move_collection_item`,
   `publish_collection_item`, `unpublish_collection_item`.
 - Previews: `render_document`, `preview_component`, and where the client
   renders MCP Apps views `screenshot_preview` and `read_preview_screenshot`.

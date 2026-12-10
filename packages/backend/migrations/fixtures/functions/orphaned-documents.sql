@@ -44,22 +44,28 @@ language sql stable security definer as $$
     -- listed for visibility, but there is no node to restore.
     select d.id, d.deleted_at, app_private.baseline_variant_id(d.id),
       null, null, null, null, false, null, null, null, null, 'document'
-    from app_public.document d
-    where d.deleted_at is not null
-      and (p_trees is null or 'document' = any(p_trees))
+    from app_private.nodeless_trash_documents() d
+    where (p_trees is null or 'document' = any(p_trees))
       and (select app_public.has_permission('content_read'))
-      and not exists (
-        select 1 from sources s
-        where s.tree <> 'asset' and s.src->>'document_id' = d.id::text
-      )
   ) orphans
   -- document_id breaks ties so cursor pages stay stable for rows without a node.
   order by deleted_at desc nulls last, last_known_slug_path nulls last, node_id, document_id;
 $$;
 
-comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';
+comment on function app_public.orphaned_documents(app_public.tree_kind[]) is 'Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore and purge mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees.';
 
 grant execute on function app_public.orphaned_documents(app_public.tree_kind[]) to ":DB_ROLE_USER";
+
+
+create or replace function app_public.orphaned_document_is_live(o app_public.orphaned_document) returns boolean
+language sql stable security definer as $$
+  select app_public.has_permission('content_read')
+    and app_private.trash_entry_live(coalesce(o.tree, 'document'), o.node_id, o.document_id)
+$$;
+
+comment on function app_public.orphaned_document_is_live(app_public.orphaned_document) is 'True while the entry is still live because its deletion is not published yet. Such an entry cannot be deleted permanently. Always false for assets.';
+
+grant execute on function app_public.orphaned_document_is_live(app_public.orphaned_document) to ":DB_ROLE_USER";
 
 -- Picks the trash entry's source row like restore_sources, by document instead of node.
 create or replace function app_public.document_deleted_name(d app_public.document)
