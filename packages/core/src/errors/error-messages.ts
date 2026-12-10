@@ -129,6 +129,10 @@ export const errorMessages = defineMessages({
     defaultMessage:
       'A new file for this asset is still uploading. Wait for it to finish or cancel it.',
   },
+  TRASH_ENTRY_LIVE: {
+    defaultMessage:
+      'Something here is still live. It can be deleted permanently once its deletion is published.',
+  },
   VARIANT_LIMIT: {
     defaultMessage:
       'A document holds at most 100 variants. Delete one before adding another.',

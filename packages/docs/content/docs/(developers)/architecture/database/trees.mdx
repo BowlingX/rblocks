@@ -53,7 +53,7 @@ Before-triggers enforce that a node's parent is a folder, with one deliberate ex
 
 After-triggers manage soft deletion of the referenced content:
 
-- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable; see [Content](/docs/architecture/database/content).
+- **Document-bearing trees** (document, symbol, template) share one orphan pair: after a delete, if the document is referenced by _no_ row in any of the three trees, `document.deleted_at` is set; a later insert referencing it clears the marker. Content is retained and restorable until it is [deleted from the trash](/docs/architecture/history-restore#deleting-from-the-trash), by an editor or after `CONTENT_TRASH_RETENTION_DAYS` (default 30); see [Content](/docs/architecture/database/content).
 - **`symbol_tree`** deletes leave the references alone: pages that embed a trashed symbol keep their `$symbol-ref` nodes, so a restore brings every placement back. Draft reads and the editor show the symbol as absent; the live site drops it once the deletion is published.
 - **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/docs/architecture/database/assets).
 
@@ -87,6 +87,7 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Update settings    | `update_tree_node`                    | `update_symbol_node`                             | `update_template_node`                        | -                                       |
 | Duplicate          | `duplicate_tree_node`                 | `duplicate_symbol_node`                          | `duplicate_template_node`                     | -                                       |
 | Delete             | `delete_tree_node`                    | `delete_symbol_node`                             | `delete_template_node`                        | `delete_asset_node`                     |
+| Delete for good    | `purge_deleted_tree_node`             | `purge_deleted_symbol_node`                      | `purge_deleted_template_node`                 | `purge_deleted_asset_node`              |
 | Children / subtree | `tree_children`, `fetch_subtree`      | `symbol_children`, `fetch_symbol_subtree`        | `template_children`, `fetch_template_subtree` | `asset_children`, `fetch_asset_subtree` |
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
 | Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |

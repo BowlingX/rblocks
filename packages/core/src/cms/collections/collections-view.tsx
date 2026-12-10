@@ -25,6 +25,7 @@ import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
 import { removedReferenceLabels } from './delete-rules.js'
 import { useItemHistoryDialog } from './item-history-dialog.js'
+import { useItemPurgeDialog } from './item-purge-dialog.js'
 import { useCollectionMutations } from './use-collection-mutations.js'
 import { useCollectionRefresh } from './use-collection-refresh.js'
 
@@ -74,6 +75,7 @@ function ActiveCollection({
     () => removedReferenceLabels(collections, collection),
     [collections, collection],
   )
+  const purge = useItemPurgeDialog(collection, mutations, itemId, close)
   return (
     <>
       {trash ? (
@@ -83,6 +85,7 @@ function ActiveCollection({
           readOnly={readOnly}
           activeId={itemId}
           onOpenItem={onOpenItem}
+          onPurge={purge.request}
           onExit={hideTrash}
           drawerHostRef={setContainer}
         />
@@ -108,8 +111,10 @@ function ActiveCollection({
         readOnly={readOnly}
         onClose={close}
         onHistory={onHistory}
+        onPurge={purge.request}
       />
       {history.dialog}
+      {purge.dialog}
     </>
   )
 }

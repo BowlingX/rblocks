@@ -71,6 +71,7 @@ function orphan(overrides: Partial<OrphanedDocumentRow>): OrphanedDocumentRow {
     wasPublished: true,
     sourceKind: 'delete',
     sourceOpId: crypto.randomUUID(),
+    isLive: false,
     ...overrides,
   }
 }

@@ -26,6 +26,7 @@ const DESCRIPTION = [
   '`data` replaces its stored data, e.g. when another item took one of its',
   'unique values meanwhile. In a tree whose parent of the item is gone, pass',
   '`parent`. References that were dropped when it was deleted stay dropped.',
+  'purge_collection_items deletes trashed items for good instead.',
 ].join(' ')
 
 function restoreInput(name: z.ZodType<string>) {

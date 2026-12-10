@@ -3114,6 +3114,43 @@
       "value": "Pink"
     }
   ],
+  "KKHFgP": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Nothing deleted: every item is still live"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Item deleted permanently"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items deleted permanently"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
+    }
+  ],
   "KOQe5s": [
     {
       "type": 0,
@@ -3306,6 +3343,12 @@
     {
       "type": 0,
       "value": "JWKS URL"
+    }
+  ],
+  "LusVJd": [
+    {
+      "type": 0,
+      "value": "Something here is still live. It can be deleted permanently once its deletion is published."
     }
   ],
   "LwdDVa": [
@@ -3542,35 +3585,6 @@
     {
       "type": 0,
       "value": "Can’t scan? Enter this secret manually:"
-    }
-  ],
-  "NLbchx": [
-    {
-      "type": 6,
-      "value": "count",
-      "options": {
-        "one": {
-          "value": [
-            {
-              "type": 0,
-              "value": "Item deleted permanently"
-            }
-          ]
-        },
-        "other": {
-          "value": [
-            {
-              "type": 7
-            },
-            {
-              "type": 0,
-              "value": " items deleted permanently"
-            }
-          ]
-        }
-      },
-      "offset": 0,
-      "pluralType": "cardinal"
     }
   ],
   "NMAqW+": [

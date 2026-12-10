@@ -4,6 +4,8 @@ export {
   RestoreConflictDialog,
 } from './restore-conflict-dialog.js'
 export type { ResolveFn, RestoreTarget } from './restore-conflict.types.js'
+export { EmptyTrashButton, useEmptyTrashConfirm } from './empty-trash.js'
+export { LiveBadge } from './live-badge.js'
 export { RestoreDeletedDialog } from './restore-deleted-dialog.js'
 export {
   purgeConfirmCopy,

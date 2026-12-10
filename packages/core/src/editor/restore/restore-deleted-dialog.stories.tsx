@@ -4,7 +4,6 @@ import { HttpResponse } from 'msw/http'
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
-import type { TreeKind } from '#gql/graphql.js'
 
 import preview from '#.storybook/preview'
 import {
@@ -40,6 +39,7 @@ const orphan = (
   sourceKind: 'delete',
   sourceOpId: crypto.randomUUID(),
   nodeType: 'document',
+  isLive: false,
   ...overrides,
 })
 
@@ -50,6 +50,7 @@ const meta = preview.meta({
   args: {
     open: true,
     onOpenChange: fn(),
+    tree: 'document' as const,
     rows: [],
     loading: false,
     loadingMore: false,
@@ -236,6 +237,7 @@ function ConfirmThenConflictHost() {
     <RestoreDeletedDialogView
       open
       onOpenChange={fn()}
+      tree="document"
       rows={[orphan({ lastKnownName: 'Winter Campaign' })]}
       totalCount={1}
       loading={false}
@@ -302,27 +304,69 @@ const deletedAsset = (name: string) =>
     wasPublished: false,
   })
 
-/** Only rows of a tree with permanent deletion offer it beside Restore; the footer empties the whole trash. */
+async function openRowActions(name: string) {
+  const row = (await screen.findByText(name)).closest('tr')!
+  await userEvent.click(within(row).getByRole('button', { name: 'Actions' }))
+  return row
+}
+
+async function expectRestoreOnly() {
+  await screen.findByRole('menuitem', { name: 'Restore' })
+  expect(
+    screen.queryByRole('menuitem', { name: 'Delete permanently' }),
+  ).toBeNull()
+}
+
+/** A row that is still live offers Restore only; the footer empties the whole trash. */
 export const PurgeActions = meta.story({
   args: {
-    rows: [deletedAsset('hero.png'), orphan({ lastKnownName: 'Old Page' })],
+    rows: [
+      orphan({ lastKnownName: 'Old Page' }),
+      orphan({ lastKnownName: 'Live Page', isLive: true }),
+    ],
     totalCount: 2,
     onPurge: fn(),
     onEmptyTrash: fn(),
   },
-  play: async () => {
-    const pageRow = (await screen.findByText('Old Page')).closest('tr')!
-    await userEvent.click(
-      within(pageRow).getByRole('button', { name: 'Actions' }),
-    )
-    await screen.findByRole('menuitem', { name: 'Restore' })
+  play: async ({ args }) => {
+    const liveRow = await openRowActions('Live Page')
     expect(
-      screen.queryByRole('menuitem', { name: 'Delete permanently' }),
-    ).toBeNull()
+      within(liveRow).getByText('Live until published'),
+    ).toBeInTheDocument()
+    await expectRestoreOnly()
+    await userEvent.keyboard('{Escape}')
+
+    await openRowActions('Old Page')
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete permanently' }),
+    )
+    await waitFor(() =>
+      expect(args.onPurge).toHaveBeenCalledWith(
+        expect.objectContaining({ lastKnownName: 'Old Page' }),
+      ),
+    )
   },
 })
 
-const ASSET_TREES: TreeKind[] = ['asset']
+/** Symbols and templates never publish as pages, so their trash has no Published column. */
+export const SymbolTrash = meta.story({
+  args: {
+    tree: 'symbol' as const,
+    rows: [
+      orphan({
+        lastKnownName: 'Header',
+        lastKnownSlugPath: 'navigation/header',
+        tree: 'symbol',
+        wasPublished: false,
+      }),
+    ],
+    totalCount: 1,
+  },
+  play: async () => {
+    await screen.findByText('Header')
+    expect(screen.queryByRole('columnheader', { name: 'Published' })).toBeNull()
+  },
+})
 
 let trashed: OrphanedDocumentRow[] = []
 
@@ -357,19 +401,29 @@ async function confirmPurge(title: string) {
   )
 }
 
-/** A confirmed permanent delete takes the entry out of the trash; emptying the trash clears the rest. */
-export const PurgesFromTrash = meta.story({
+const trashOf = (rows: () => OrphanedDocumentRow[]) => ({
   decorators: [withGalleryProviders],
-  beforeEach({ msw }) {
-    trashed = [deletedAsset('hero.png'), deletedAsset('logo.svg')]
+  beforeEach({
+    msw,
+  }: {
+    msw: { use: (...handlers: typeof trashHandlers) => void }
+  }) {
+    trashed = rows()
     msw.use(...trashHandlers)
   },
+})
+
+const assetTrash = (...names: string[]) =>
+  trashOf(() => names.map((name) => deletedAsset(name)))
+
+/** A confirmed permanent delete takes the entry out of the trash; emptying the trash clears the rest. */
+export const PurgesFromTrash = meta.story({
+  ...assetTrash('hero.png', 'logo.svg'),
   render: () => (
-    <RestoreDeletedDialog open onOpenChange={fn()} trees={ASSET_TREES} />
+    <RestoreDeletedDialog open onOpenChange={fn()} tree="asset" canPurge />
   ),
   play: async () => {
-    const row = (await screen.findByText('hero.png')).closest('tr')!
-    await userEvent.click(within(row).getByRole('button', { name: 'Actions' }))
+    await openRowActions('hero.png')
     await userEvent.click(
       await screen.findByRole('menuitem', { name: 'Delete permanently' }),
     )
@@ -382,6 +436,42 @@ export const PurgesFromTrash = meta.story({
     await waitFor(() =>
       expect(screen.getByText('The trash is empty.')).toBeInTheDocument(),
     )
+    expect(screen.queryByRole('button', { name: 'Empty trash' })).toBeNull()
+  },
+})
+
+/** Pages nest, so deleting one permanently warns about the deleted pages below it. */
+export const PagePurgeConfirm = meta.story({
+  ...trashOf(() => [orphan({ lastKnownName: 'Products' })]),
+  render: () => (
+    <RestoreDeletedDialog open onOpenChange={fn()} tree="document" canPurge />
+  ),
+  play: async () => {
+    await openRowActions('Products')
+    await userEvent.click(
+      await screen.findByRole('menuitem', { name: 'Delete permanently' }),
+    )
+    const confirm = await screen.findByRole('alertdialog', {
+      name: 'Delete Products permanently?',
+    })
+    expect(confirm).toHaveTextContent('includes the deleted items inside it')
+  },
+})
+
+/** Without write access the trash lists and restores, and deletes nothing permanently. */
+export const ReadOnlyTrash = meta.story({
+  ...assetTrash('hero.png'),
+  render: () => (
+    <RestoreDeletedDialog
+      open
+      onOpenChange={fn()}
+      tree="asset"
+      canPurge={false}
+    />
+  ),
+  play: async () => {
+    await openRowActions('hero.png')
+    await expectRestoreOnly()
     expect(screen.queryByRole('button', { name: 'Empty trash' })).toBeNull()
   },
 })

@@ -5,6 +5,7 @@ create or replace function app_private.sync_variant_refs(
 ) returns void as $$
 begin
   perform app_private.assert_content_write();
+  perform app_private.lock_ref_targets(p_kinds, p_ids);
 
   with next as (
     select r.kind, r.asset_id, r.document_id, r.item_id

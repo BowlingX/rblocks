@@ -65,6 +65,49 @@ test('creates and lists collection items through the API', async () => {
   })
 })
 
+const DeleteItemMutation = graphql(`
+  mutation CollectionsSpecDeleteItem($id: UUID!, $revision: Int!) {
+    deleteCollectionItem(input: { pId: $id, pRevision: $revision }) {
+      result {
+        rowId
+      }
+    }
+  }
+`)
+
+const EmptyTrashMutation = graphql(`
+  mutation CollectionsSpecEmptyTrash($collection: String!) {
+    emptyCollectionTrash(input: { pCollection: $collection }) {
+      result
+    }
+  }
+`)
+
+test('empties the trash of a collection through the API', async () => {
+  await withSyncedCollections([notes], async () => {
+    const { headers } = await signedInUser('collections-trash')
+    const created = await runAuthenticatedGraphQLQuery(
+      CreateItemMutation,
+      headers,
+      { collection: 'graphql-notes', data: { title: 'Gone', topic: 'news' } },
+    )
+    const item = created.data?.createCollectionItem?.result
+    await runAuthenticatedGraphQLQuery(DeleteItemMutation, headers, {
+      id: item?.rowId ?? '',
+      revision: item?.revision ?? 0,
+    })
+
+    const emptied = await runAuthenticatedGraphQLQuery(
+      EmptyTrashMutation,
+      headers,
+      { collection: 'graphql-notes' },
+    )
+
+    expect(emptied.errors).toBeUndefined()
+    expect(emptied.data?.emptyCollectionTrash?.result).toBe(1)
+  })
+})
+
 const ImportItemsMutation = graphql(`
   mutation ImportCollectionItems($collection: String!, $items: JSON!) {
     importCollectionItems(input: { collection: $collection, items: $items }) {

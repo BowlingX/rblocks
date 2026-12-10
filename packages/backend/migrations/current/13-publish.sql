@@ -71,7 +71,9 @@ create table app_public.publish_operation (
   document_ref              uuid generated always as (nullif(coalesce(
     payload ->> 'document_id',
     before_tree_state ->> 'document_id',
-    expected_prior_state ->> 'document_id'), '')::uuid) stored
+    expected_prior_state ->> 'document_id'), '')::uuid) stored,
+  snapshot_document_ids     jsonb generated always as (
+    jsonb_path_query_array(deleted_subtree_snapshot, '$[*].document.id')) stored
 );
 
 comment on table app_public.publish_operation is E'@interface mode:single type:operation\n@type add name:PublishOperationAdd\n@type move name:PublishOperationMove\n@type rename_slug name:PublishOperationRenameSlug\n@type update_metadata name:PublishOperationUpdateMetadata\n@type delete name:PublishOperationDelete\n@type publish_content name:PublishOperationPublishContent\n@type unpublish name:PublishOperationUnpublish\n@behavior -insert -update -delete\nOne operation within a publish.';
@@ -84,6 +86,7 @@ comment on column app_public.publish_operation.payload is E'@behavior -attribute
 comment on column app_public.publish_operation.expected_prior_state is E'@behavior -attribute:select\nWorker-internal optimistic-concurrency snapshot; for `publish_content`, the content fingerprint recorded at submit.';
 comment on column app_public.publish_operation.before_tree_state is E'@behavior -attribute:select\nPre-apply snapshot of the published_tree row that this op mutated. Captured by start_applying_publish to enable a future undo path.';
 comment on column app_public.publish_operation.deleted_subtree_snapshot is E'@behavior -attribute:select\nFor delete ops: serialised snapshot of the deleted subtree + each wrapped document''s published_data/metadata/data. Captured by apply_op_delete before the row is removed. Surfaced to GraphQL via the `deletedNode` computed column (root entry) and the future undo path.';
+comment on column app_public.publish_operation.snapshot_document_ids is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe ids of the documents whose content `deleted_subtree_snapshot` holds, so a permanent delete finds the snapshots to clean.';
 
 create unique index publish_operation_dedup_idx
   on app_public.publish_operation (publish_id, tree, target_id, operation);
@@ -126,6 +129,9 @@ create index publish_operation_restore_source_idx
   where operation in ('add', 'delete');
 create index publish_operation_document_ref_idx
   on app_public.publish_operation (document_ref) where document_ref is not null;
+create index publish_operation_snapshot_documents_idx
+  on app_public.publish_operation using gin (snapshot_document_ids)
+  where snapshot_document_ids is not null;
 
 
 alter table app_public.publish enable row level security;

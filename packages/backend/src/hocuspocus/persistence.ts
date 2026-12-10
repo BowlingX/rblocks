@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg'
 
+import { SkipFurtherHooksError } from '@hocuspocus/common'
 import { Database } from '@hocuspocus/extension-database'
 import { logger } from '@rblocks/core/logger'
 
@@ -192,9 +193,33 @@ async function syncVariantRefs(
   }
 }
 
+class VariantGoneError extends Error {}
+
+async function storeFailure(client: PoolClient, variantId: string) {
+  const { rowCount } = await client.query(
+    `select 1 from app_public.document_variant where id = $1`,
+    [variantId],
+  )
+  return rowCount === 0
+    ? new VariantGoneError(`storeDocumentState: variant ${variantId} not found`)
+    : new Error(`storeDocumentState: variant ${variantId} not writable`)
+}
+
 export interface VariantState {
   variantId: string
   state: Buffer
+}
+
+async function storeVariant(
+  client: PoolClient,
+  { variantId, state }: VariantState,
+  snapshot: SerializedSnapshot | null,
+) {
+  const updated = await updateVariant(client, variantId, state, snapshot)
+  if (updated.rowCount === 0) throw await storeFailure(client, variantId)
+  if (snapshot && updated.rows[0]?.content_changed) {
+    await syncVariantRefs(client, variantId, snapshot.refs)
+  }
 }
 
 /** Stores several variants in one transaction; a missing variant rolls back all of them. */
@@ -203,23 +228,15 @@ export async function storeDocumentStates(
   states: readonly VariantState[],
   context: CollabContext,
 ): Promise<void> {
-  const serialized = states.map(({ variantId, state }) => ({
-    variantId,
-    state,
-    snapshot: trySerialize(state, variantId),
+  const serialized = states.map((variant) => ({
+    variant,
+    snapshot: trySerialize(variant.state, variant.variantId),
   }))
 
   await withUser(pool, context, async (client) => {
-    for (const { variantId, state, snapshot } of serialized) {
+    for (const { variant, snapshot } of serialized) {
       // oxlint-disable-next-line no-await-in-loop
-      const updated = await updateVariant(client, variantId, state, snapshot)
-      if (updated.rowCount === 0) {
-        throw new Error(`storeDocumentState: variant ${variantId} not found`)
-      }
-      if (snapshot && updated.rows[0]?.content_changed) {
-        // oxlint-disable-next-line no-await-in-loop
-        await syncVariantRefs(client, variantId, snapshot.refs)
-      }
+      await storeVariant(client, variant, snapshot)
     }
   })
 }
@@ -237,13 +254,19 @@ export function createDatabaseExtension(pool: Pool) {
   return new Database({
     fetch: ({ documentName, context }) =>
       fetchDocumentState(pool, documentName, context),
-    store: async ({ documentName, state, lastContext }) => {
-      await storeDocumentState(
-        pool,
-        documentName,
-        Buffer.from(state),
-        lastContext,
-      )
+    store: async ({ documentName, state, lastContext, instance }) => {
+      try {
+        await storeDocumentState(
+          pool,
+          documentName,
+          Buffer.from(state),
+          lastContext,
+        )
+      } catch (error) {
+        if (!(error instanceof VariantGoneError)) throw error
+        instance.closeConnections(documentName)
+        throw new SkipFurtherHooksError(error.message)
+      }
     },
   })
 }

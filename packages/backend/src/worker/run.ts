@@ -69,6 +69,11 @@ const tasks = {
       (m) => m.purgeDeletedCollectionItems,
     ),
   ),
+  purgeDeletedContent: lazyTask(() =>
+    import('#worker/tasks/purge-deleted-content.js').then(
+      (m) => m.purgeDeletedContent,
+    ),
+  ),
   purgeExpiredClientAssertions: lazyTask(() =>
     import('#worker/tasks/purge-expired-client-assertions.js').then(
       (m) => m.purgeExpiredClientAssertions,
@@ -187,6 +192,7 @@ export async function startWorker(
       '30 3 * * * purgeDeletedAssets',
       '35 3 * * * purgeAssetVersions',
       '45 3 * * * purgeDeletedCollectionItems',
+      '50 3 * * * purgeDeletedContent',
       '0 4 * * * purgeStaleOauthClients',
       '15 4 * * * purgeExpiredClientAssertions',
       '30 4 * * * purgeExpiredOauthTokens',

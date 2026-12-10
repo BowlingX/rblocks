@@ -10,7 +10,13 @@ import type { TreeKind } from '#gql/graphql.js'
 
 import {
   EmptyAssetTrashMutation,
+  EmptyDocumentTrashMutation,
+  EmptySymbolTrashMutation,
+  EmptyTemplateTrashMutation,
   PurgeDeletedAssetNodeMutation,
+  PurgeDeletedSymbolNodeMutation,
+  PurgeDeletedTemplateNodeMutation,
+  PurgeDeletedTreeNodeMutation,
   RestoreDeletedAssetNodeMutation,
   RestoreDeletedSymbolNodeMutation,
   RestoreDeletedTemplateNodeMutation,
@@ -42,20 +48,23 @@ const RESTORE_DELETED = {
 } satisfies Record<TreeKind, unknown>
 
 const PURGE_DELETED = {
+  document: {
+    node: PurgeDeletedTreeNodeMutation,
+    all: EmptyDocumentTrashMutation,
+  },
+  symbol: {
+    node: PurgeDeletedSymbolNodeMutation,
+    all: EmptySymbolTrashMutation,
+  },
+  template: {
+    node: PurgeDeletedTemplateNodeMutation,
+    all: EmptyTemplateTrashMutation,
+  },
   asset: {
     node: PurgeDeletedAssetNodeMutation,
     all: EmptyAssetTrashMutation,
   },
-} satisfies Partial<Record<TreeKind, unknown>>
-
-type PurgeableTree = keyof typeof PURGE_DELETED
-
-/** Whether deleted items of this tree can be deleted permanently. */
-export function canPurgeTree(
-  tree: TreeKind | null | undefined,
-): tree is PurgeableTree {
-  return tree != null && tree in PURGE_DELETED
-}
+} satisfies Record<TreeKind, unknown>
 
 const TRASH_QUERIES = ['OrphanedDocuments']
 
@@ -87,20 +96,18 @@ function restoreActions(client: ApolloClient) {
         variables: { historyId, variantId: variantId ?? null },
       })
     },
-    async purgeDeletedNode(tree: PurgeableTree, nodeId: string) {
+    async purgeDeletedNode(tree: TreeKind, nodeId: string) {
       await client.mutate({
         mutation: PURGE_DELETED[tree].node,
         variables: { nodeId },
         refetchQueries: TRASH_QUERIES,
       })
     },
-    async emptyTrash(trees: readonly PurgeableTree[]) {
-      await Promise.all(
-        trees.map((tree) =>
-          client.mutate({ mutation: PURGE_DELETED[tree].all }),
-        ),
-      )
-      await client.refetchQueries({ include: TRASH_QUERIES })
+    async emptyTrash(tree: TreeKind) {
+      await client.mutate({
+        mutation: PURGE_DELETED[tree].all,
+        refetchQueries: TRASH_QUERIES,
+      })
     },
   }
 }

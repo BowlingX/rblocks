@@ -18,8 +18,8 @@ import { useFetchMorePagination } from './use-connection-pagination.js'
 
 const PAGE_SIZE = 30
 
-export function useOrphanedDocuments(trees: TreeKind[], skip = false) {
-  const variables = useMemo(() => ({ first: PAGE_SIZE, trees }), [trees])
+export function useOrphanedDocuments(tree: TreeKind, skip = false) {
+  const variables = useMemo(() => ({ first: PAGE_SIZE, trees: [tree] }), [tree])
   const orphansQuery = useQuery(OrphanedDocumentsQuery, {
     variables,
     fetchPolicy: 'cache-and-network',

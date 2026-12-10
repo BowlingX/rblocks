@@ -18,6 +18,7 @@ import { deleteCollectionItem } from './delete.js'
 import { type ItemTool, registerItemTool } from './item-tool.js'
 import { moveCollectionItem } from './move.js'
 import { patchCollectionItem } from './patch.js'
+import { purgeCollectionItems } from './purge.js'
 import { publishCollectionItem, unpublishCollectionItem } from './queue.js'
 import { restoreCollectionItem } from './restore.js'
 
@@ -86,6 +87,7 @@ const create = run(createCollectionItems)
 const patch = run(patchCollectionItem)
 const remove = run(deleteCollectionItem)
 const restore = run(restoreCollectionItem)
+const purge = run(purgeCollectionItems)
 const move = run(moveCollectionItem)
 
 describe('create_collection_items', () => {
@@ -443,6 +445,113 @@ describe('restore_collection_item', () => {
     expect(result.content[0]?.text).toContain(
       'Pass `data` with other values for the taken fields.',
     )
+  })
+})
+
+describe('purge_collection_items', () => {
+  const TRASHED = { deletedAt: '2026-10-03T00:00:00Z' }
+  const trash = (
+    ...nodes: { rowId: string; publishedAt: string | null }[]
+  ) => ({
+    data: {
+      trash: { nodes, pageInfo: { hasNextPage: false, endCursor: null } },
+    },
+  })
+
+  it('reports what an item would take with it without confirm', async () => {
+    client.queue(
+      { data: { collectionItem: state(TOPIC, TRASHED) } },
+      { data: { collectionItemUsages: { totalCount: 2 } } },
+    )
+    const result = await purge({ collection: 'topics', id: TOPIC })
+    expect(result.structuredContent).toEqual({
+      confirmed: false,
+      id: TOPIC,
+      staysLive: 0,
+      wouldDelete: 1,
+      usedBy: 2,
+      hint: expect.stringContaining('"confirm": true'),
+    })
+    expect(client.sent).toHaveLength(2)
+  })
+
+  it('deletes a trashed item for good at the revision it read', async () => {
+    client.queue(
+      { data: { collectionItem: state(TOPIC, TRASHED) } },
+      { data: { purgeCollectionItem: { result: { rowId: TOPIC } } } },
+    )
+    const result = await purge({
+      collection: 'topics',
+      id: TOPIC,
+      confirm: true,
+    })
+    expect(client.sent[1]?.variables).toEqual({ id: TOPIC, revision: 3 })
+    expect(result.structuredContent).toEqual({
+      confirmed: true,
+      id: TOPIC,
+      staysLive: 0,
+      deleted: 1,
+    })
+  })
+
+  it.each([
+    ['is not in the trash', {}, 'delete_collection_item'],
+    [
+      'is still live',
+      { ...TRASHED, publishedAt: '2026-09-01T00:00:00Z' },
+      'still live',
+    ],
+  ])('refuses an item that %s', async (_case, overrides, text) => {
+    client.queue({ data: { collectionItem: state(TOPIC, overrides) } })
+    const result = await purge({
+      collection: 'topics',
+      id: TOPIC,
+      confirm: true,
+    })
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain(text)
+    expect(client.sent).toHaveLength(1)
+  })
+
+  it('counts the trash it would empty, leaving out live items', async () => {
+    client.queue(
+      trash(
+        { rowId: TOPIC, publishedAt: null },
+        { rowId: OTHER, publishedAt: '2026-09-01T00:00:00Z' },
+        { rowId: ITEM, publishedAt: null },
+      ),
+      { data: { collectionItemUsages: { totalCount: 4 } } },
+    )
+    const result = await purge({ collection: 'topics' })
+    expect(client.sent[1]?.variables).toEqual({ itemIds: [TOPIC, ITEM] })
+    expect(result.structuredContent).toMatchObject({
+      confirmed: false,
+      id: null,
+      staysLive: 1,
+      wouldDelete: 2,
+      usedBy: 4,
+    })
+  })
+
+  it('empties the trash of the collection once confirmed', async () => {
+    client.queue(
+      { data: { emptyCollectionTrash: { result: 2 } } },
+      trash({ rowId: OTHER, publishedAt: '2026-09-01T00:00:00Z' }),
+    )
+    const result = await purge({ collection: 'topics', confirm: true })
+    expect(client.sent[0]?.variables).toEqual({ collection: 'topics' })
+    expect(result.structuredContent).toEqual({
+      confirmed: true,
+      id: null,
+      staysLive: 1,
+      deleted: 2,
+    })
+  })
+
+  it('refuses a revision without an item', async () => {
+    const result = await purge({ collection: 'topics', revision: 3 })
+    expect(result.isError).toBe(true)
+    expect(client.sent).toHaveLength(0)
   })
 })
 

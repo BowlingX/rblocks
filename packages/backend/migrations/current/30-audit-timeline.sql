@@ -3,7 +3,7 @@ create type app_public.audit_target_kind as enum (
   'user', 'oauth_client', 'identity_provider', 'auth_settings'
 );
 
-comment on type app_public.audit_target_kind is 'What an audit event happened to. `page` and `symbol` events and `collection_item` events of a publish are derived from publish operations, the rest from `AuditLog` rows.';
+comment on type app_public.audit_target_kind is 'What an audit event happened to. `page` and `symbol` events, except their permanent deletion from the trash, and `collection_item` events of a publish are derived from publish operations, the rest from `AuditLog` rows.';
 
 create type app_public.audit_event_action as enum (
   'created', 'updated', 'moved', 'renamed', 'deleted', 'uploaded',

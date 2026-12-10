@@ -8,10 +8,13 @@ import { type IntlShape, useIntl } from 'react-intl'
 import type { CollectionSchema } from '#schema/collection.js'
 import type { RowAction, RowSelectionState } from '#ui/data-grid'
 
-import { UsageConfirm } from '#cms/references'
-import { purgeRowAction, restoreRowAction } from '#editor/restore'
+import {
+  EmptyTrashButton,
+  LiveBadge,
+  purgeRowAction,
+  restoreRowAction,
+} from '#editor/restore'
 import { useFailureToast } from '#errors/use-failure-toast.js'
-import { Badge } from '#ui/badge'
 import { Button } from '#ui/button'
 import {
   createActionsColumn,
@@ -21,16 +24,17 @@ import {
   DataGrid,
   useDataGridCount,
 } from '#ui/data-grid'
+import { Dialog } from '#ui/dialog'
 import { ListToolbar } from '#ui/list-toolbar'
 import { Text } from '#ui/text'
 import { useToast } from '#ui/toast'
 
+import type { CollectionRow } from './collection-row.js'
 import type { CollectionMutations } from './use-collection-mutations.js'
 
 import { titleColumn, useActiveRowProps } from './collection-columns.js'
 import { messages as countMessages } from './collection-count.lang.js'
 import { collectionFields } from './collection-fields.js'
-import { rowIds } from './collection-row.js'
 import {
   collectionTree,
   subRowsOf,
@@ -41,8 +45,9 @@ import { messages } from './collections-view.lang.js'
 import styles from './collections-view.module.css'
 import { ItemRestoreConflictDialog } from './item-restore-conflict-dialog.js'
 import { ItemRestoreLocationDialog } from './item-restore-location-dialog.js'
+import { isLive } from './item-status.js'
 import { type DeletedRow, useDeletedItems } from './use-deleted-items.js'
-import { usePurgeAction } from './use-item-actions.js'
+import { useEmptyTrashAction } from './use-item-actions.js'
 import { restoreOutcome, useItemRestore } from './use-item-restore.js'
 
 export interface CollectionTrashProps {
@@ -50,7 +55,9 @@ export interface CollectionTrashProps {
   mutations: CollectionMutations
   readOnly: boolean
   activeId: string | null
-  onOpenItem: (itemId: string) => void
+  onOpenItem: (itemId: string | null) => void
+  /** Asks to delete deleted items that are not live permanently. */
+  onPurge: (rows: readonly CollectionRow[]) => void
   onExit: () => void
   /** Receives the element over the grid that the item drawer renders into. */
   drawerHostRef: (element: HTMLElement | null) => void
@@ -65,15 +72,8 @@ const NO_SELECTION: RowSelectionState = {}
 
 const rowId = (row: DeletedRow) => row.rowId
 
-const isLive = (row: DeletedRow) => row.publishedAt != null
-
 function LiveCell({ row }: { row: { original: DeletedRow } }) {
-  const intl = useIntl()
-  return isLive(row.original) ? (
-    <Badge variant="info" shape="pill">
-      {intl.formatMessage(messages.liveUntilPublished)}
-    </Badge>
-  ) : null
+  return isLive(row.original) ? <LiveBadge /> : null
 }
 
 async function restoreEach(
@@ -167,21 +167,63 @@ function trashColumns(
   ])
 }
 
-function TrashToolbar({
-  selected,
-  readOnly,
-  onExit,
-  onRestoreSelected,
-  onPurgeSelected,
-}: {
+interface SelectionActionsProps {
   selected: readonly DeletedRow[]
-  readOnly: boolean
-  onExit: () => void
   onRestoreSelected: () => void
   onPurgeSelected: () => void
+}
+
+function SelectionActions({
+  selected,
+  onRestoreSelected,
+  onPurgeSelected,
+}: SelectionActionsProps) {
+  const intl = useIntl()
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        startIcon={<ArchiveRestore />}
+        onClick={onRestoreSelected}
+      >
+        {intl.formatMessage(messages.restoreSelected)}
+      </Button>
+      {selected.some((row) => isLive(row)) ? null : (
+        <Button
+          size="sm"
+          variant="ghost"
+          startIcon={<Trash2 />}
+          onClick={onPurgeSelected}
+        >
+          {intl.formatMessage(messages.deleteSelectedPermanently)}
+        </Button>
+      )}
+    </>
+  )
+}
+
+function TrashToolbar({
+  readOnly,
+  onExit,
+  onEmptyTrash,
+  ...selection
+}: SelectionActionsProps & {
+  readOnly: boolean
+  onExit: () => void
+  /** Offered while nothing is selected. */
+  onEmptyTrash?: () => void
 }) {
   const intl = useIntl()
-  const purgeable = selected.length > 0 && !selected.some((row) => isLive(row))
+  const emptyButton = onEmptyTrash ? (
+    <EmptyTrashButton onClick={onEmptyTrash} />
+  ) : null
+  const actions =
+    selection.selected.length > 0 ? (
+      <SelectionActions {...selection} />
+    ) : (
+      emptyButton
+    )
   return (
     <ListToolbar
       search={
@@ -199,30 +241,7 @@ function TrashToolbar({
           </Text>
         </div>
       }
-      actions={
-        readOnly || selected.length === 0 ? null : (
-          <>
-            <Button
-              size="sm"
-              variant="ghost"
-              startIcon={<ArchiveRestore />}
-              onClick={onRestoreSelected}
-            >
-              {intl.formatMessage(messages.restoreSelected)}
-            </Button>
-            {purgeable ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                startIcon={<Trash2 />}
-                onClick={onPurgeSelected}
-              >
-                {intl.formatMessage(messages.deleteSelectedPermanently)}
-              </Button>
-            ) : null}
-          </>
-        )
-      }
+      actions={readOnly ? null : actions}
     />
   )
 }
@@ -276,6 +295,7 @@ export function CollectionTrash({
   readOnly,
   activeId,
   onOpenItem,
+  onPurge,
   onExit,
   drawerHostRef,
 }: CollectionTrashProps) {
@@ -286,17 +306,19 @@ export function CollectionTrash({
     collection,
     mutations,
   )
-  const purge = usePurgeAction<DeletedRow>(collection, mutations)
+  const emptyTrash = useEmptyTrashAction(
+    mutations,
+    trash.rows,
+    activeId,
+    onOpenItem,
+  )
   const restoreAll = useRestoreAll(mutations)
   const { selection, setSelection, selected, restoreSelected, purgeSelected } =
-    useTrashSelection(trash.rows, restoreAll, purge.request)
+    useTrashSelection(trash.rows, restoreAll, onPurge)
   const columns = useMemo(
     () =>
-      trashColumns(intl, collection, readOnly, {
-        onRestore: restore,
-        onPurge: purge.request,
-      }),
-    [intl, collection, readOnly, restore, purge.request],
+      trashColumns(intl, collection, readOnly, { onRestore: restore, onPurge }),
+    [intl, collection, readOnly, restore, onPurge],
   )
   const openRow = useCallback(
     (row: DeletedRow) => onOpenItem(row.rowId),
@@ -308,7 +330,6 @@ export function CollectionTrash({
     list.totalCount,
     list.rows.length,
   )
-  const purgeIds = useMemo(() => rowIds(purge.subject), [purge.subject])
   return (
     <div className={styles['items']}>
       <TrashToolbar
@@ -317,6 +338,7 @@ export function CollectionTrash({
         onExit={onExit}
         onRestoreSelected={restoreSelected}
         onPurgeSelected={purgeSelected}
+        onEmptyTrash={emptyTrash.request}
       />
       <DataGrid.Root<DeletedRow>
         aria-label={intl.formatMessage(messages.trash)}
@@ -339,7 +361,7 @@ export function CollectionTrash({
         count={count}
         fill
       />
-      <UsageConfirm {...purge.dialog} itemIds={purgeIds} />
+      <Dialog.Confirm {...emptyTrash.dialog} />
       <ItemRestoreConflictDialog {...conflictDialog} />
       <ItemRestoreLocationDialog {...locationDialog} />
     </div>

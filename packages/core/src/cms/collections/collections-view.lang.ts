@@ -48,7 +48,6 @@ export const messages = {
     },
     restoreFailed: { defaultMessage: 'Could not restore the item' },
     purgeFailed: { defaultMessage: 'Could not delete the item permanently' },
-    liveUntilPublished: { defaultMessage: 'Live until published' },
     trashEmpty: { defaultMessage: 'No deleted items.' },
     colDeleted: { defaultMessage: 'Deleted' },
     colDeletedBy: { defaultMessage: 'Deleted by' },
@@ -89,7 +88,7 @@ export const messages = {
   }),
   purged: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
-      '{count, plural, one {Item deleted permanently} other {# items deleted permanently}}',
+      '{count, plural, =0 {Nothing deleted: every item is still live} one {Item deleted permanently} other {# items deleted permanently}}',
   }),
   restoreSkipped: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:

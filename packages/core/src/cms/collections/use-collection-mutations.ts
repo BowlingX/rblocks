@@ -31,7 +31,10 @@ import {
 import type { CollectionRow } from './collection-row.js'
 
 import { itemCacheId, moveCollectionItem } from './move-collection-item.js'
-import { PurgeCollectionItemMutation } from './operations.js'
+import {
+  EmptyCollectionTrashMutation,
+  PurgeCollectionItemMutation,
+} from './operations.js'
 
 type WriteResult = {
   item?: {
@@ -123,6 +126,14 @@ export function useCollectionMutations(
         client
           .mutate({ mutation: PurgeCollectionItemMutation, ...evicting(row) })
           .then(listChanged),
+      /** Permanently deletes every deleted item that is not live and resolves to their number. */
+      async emptyTrash() {
+        const result = await client.mutate({
+          mutation: EmptyCollectionTrashMutation,
+          variables: { collection: name },
+        })
+        return listChanged(result.data?.emptyCollectionTrash?.result ?? 0)
+      },
       publish: (row: Pick<CollectionRow, 'rowId'>) =>
         client.mutate({
           mutation: ContentPublishCollectionItemMutation,

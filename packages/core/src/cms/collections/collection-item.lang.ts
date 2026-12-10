@@ -15,4 +15,5 @@ export const messages = defineMessages({
     defaultMessage: 'Restore it to edit it again.',
   },
   restore: { defaultMessage: 'Restore' },
+  deletePermanently: { defaultMessage: 'Delete permanently' },
 })

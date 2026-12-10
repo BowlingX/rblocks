@@ -5,7 +5,6 @@ import { useMemo } from 'react'
 import { FolderPlus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import type { TreeKind } from '#gql/graphql.js'
 import type { TreeDataSource } from '#ui/tree'
 
 import { folderMessages } from '#editor/create-node'
@@ -22,8 +21,6 @@ import {
   type CreateAssetFolderResult,
   CreateAssetFolderPopover,
 } from './create-asset-folder-form.js'
-
-const ASSET_TREES: TreeKind[] = ['asset']
 
 interface AssetGalleryTreeHeaderProps {
   dataSource: TreeDataSource<GalleryTreeNode> | null | undefined
@@ -55,7 +52,7 @@ export function AssetGalleryTreeHeader({
       </Text>
       {readOnly ? null : (
         <div className={styles['actions']}>
-          <TrashButton trees={ASSET_TREES} />
+          <TrashButton tree="asset" canPurge />
           {parentSelectContext ? (
             <AssetFolderParentProvider value={parentSelectContext}>
               <CreateAssetFolderPopover

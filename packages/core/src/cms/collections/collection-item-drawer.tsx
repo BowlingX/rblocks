@@ -21,10 +21,12 @@ import type { StoredItem } from './use-item-save.js'
 import { messages as gridMessages } from './collection-grid.lang.js'
 import { CollectionItemEditor } from './collection-item-editor.js'
 import { messages } from './collection-item.lang.js'
-import { toCollectionRow } from './collection-row.js'
+import { type CollectionRow, toCollectionRow } from './collection-row.js'
 import { messages as viewMessages } from './collections-view.lang.js'
+import styles from './collections-view.module.css'
 import { ItemRestoreConflictDialog } from './item-restore-conflict-dialog.js'
 import { ItemRestoreLocationDialog } from './item-restore-location-dialog.js'
+import { isLive } from './item-status.js'
 import { itemTitle } from './item-title.js'
 import { CollectionItemQuery } from './operations.js'
 import { useItemRestore } from './use-item-restore.js'
@@ -43,6 +45,8 @@ export interface CollectionItemDrawerProps {
   onClose: () => void
   /** Shows the item's published versions, reloading the editor after a restore. */
   onHistory?: (item: StoredItem, onRestored: () => void) => void
+  /** Asks to delete a deleted item that is not live permanently. */
+  onPurge: (items: readonly CollectionRow[]) => void
 }
 
 interface ItemPanelProps extends Omit<
@@ -80,12 +84,13 @@ function DeletedItemPanel({
   mutations,
   readOnly,
   onRestored,
-}: {
-  collection: CollectionSchema
-  item: StoredItem
+  onPurge,
+}: Pick<
+  CollectionItemDrawerProps,
+  'collection' | 'mutations' | 'readOnly' | 'onPurge'
+> & {
+  item: CollectionRow
   title: string
-  mutations: CollectionMutations
-  readOnly?: boolean
   onRestored: () => void
 }) {
   const intl = useIntl()
@@ -95,6 +100,7 @@ function DeletedItemPanel({
     onRestored,
   )
   const restoreItem = useCallback(() => restore(item), [item, restore])
+  const purgeItem = useCallback(() => onPurge([item]), [item, onPurge])
   return (
     <StatePanel title={title}>
       <Alert
@@ -102,9 +108,16 @@ function DeletedItemPanel({
         title={intl.formatMessage(messages.deletedTitle)}
         action={
           readOnly ? undefined : (
-            <Button size="sm" variant="secondary" onClick={restoreItem}>
-              {intl.formatMessage(messages.restore)}
-            </Button>
+            <div className={styles['deletedActions']}>
+              <Button size="sm" variant="secondary" onClick={restoreItem}>
+                {intl.formatMessage(messages.restore)}
+              </Button>
+              {isLive(item) ? null : (
+                <Button size="sm" variant="ghost" onClick={purgeItem}>
+                  {intl.formatMessage(messages.deletePermanently)}
+                </Button>
+              )}
+            </div>
           )
         }
       >
@@ -131,6 +144,7 @@ function StoredItemPanel({
   itemId,
   title,
   onHistory,
+  onPurge,
   ...editor
 }: ItemPanelProps) {
   const intl = useIntl()
@@ -170,6 +184,7 @@ function StoredItemPanel({
         mutations={editor.mutations}
         readOnly={editor.readOnly}
         onRestored={reload}
+        onPurge={onPurge}
       />
     )
   }
@@ -186,9 +201,16 @@ function StoredItemPanel({
   )
 }
 
-function ItemPanel({ itemId, onHistory, ...panel }: ItemPanelProps) {
+function ItemPanel({ itemId, onHistory, onPurge, ...panel }: ItemPanelProps) {
   if (itemId !== NEW_ITEM) {
-    return <StoredItemPanel itemId={itemId} onHistory={onHistory} {...panel} />
+    return (
+      <StoredItemPanel
+        itemId={itemId}
+        onHistory={onHistory}
+        onPurge={onPurge}
+        {...panel}
+      />
+    )
   }
   return (
     <CollectionItemEditor

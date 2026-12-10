@@ -39,6 +39,26 @@ $$;
 comment on function app_private.resolve_ref_targets(uuid[], app_public.reference_kind[], uuid[]) is 'Existing targets of parallel source, kind and id arrays as `content_ref` target columns, once per source.';
 
 
+create or replace function app_private.lock_ref_targets(
+  p_kinds app_public.reference_kind[],
+  p_ids   uuid[]
+) returns void
+language plpgsql volatile as $$
+begin
+  perform 1 from app_public.document d
+  where d.id in (select n.id from unnest(p_kinds, p_ids) n(kind, id) where n.kind in ('symbol', 'link'))
+  order by d.id
+  for key share;
+  perform 1 from app_public.collection_item i
+  where i.id in (select n.id from unnest(p_kinds, p_ids) n(kind, id) where n.kind = 'item')
+  order by i.id
+  for key share;
+end;
+$$;
+
+comment on function app_private.lock_ref_targets(app_public.reference_kind[], uuid[]) is 'Key-share locks the documents and items among parallel kind and id arrays, in id order. A purge of one then waits for the store that references it, so its cascade removes the new reference; a store that comes second no longer finds the target.';
+
+
 create or replace function app_private.sync_item_refs(p_ids uuid[], p_live boolean default false) returns void
 language plpgsql volatile set jit = off as $$
 declare
@@ -51,10 +71,7 @@ begin
   from app_public.collection_item i
   cross join lateral app_private.item_ref_targets(i.data) t
   where i.id = any (p_ids) and i.deleted_at is null;
-  -- A purge of a referenced item waits for this store, so its cascade removes the new reference.
-  perform 1 from app_public.collection_item target
-  where target.id in (select n.id from unnest(v_kinds, v_targets) n(kind, id) where n.kind = 'item')
-  for key share;
+  perform app_private.lock_ref_targets(v_kinds, v_targets);
   with next as (
     select r.* from app_private.resolve_ref_targets(v_sources, v_kinds, v_targets) r
   ),

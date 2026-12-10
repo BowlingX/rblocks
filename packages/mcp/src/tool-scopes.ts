@@ -19,6 +19,7 @@ const TOOL_SCOPES: Readonly<Record<string, readonly McpScope[]>> = {
   patch_collection_item: [CONTENT_WRITE_SCOPE],
   delete_collection_item: [CONTENT_WRITE_SCOPE],
   restore_collection_item: [CONTENT_WRITE_SCOPE],
+  purge_collection_items: [CONTENT_WRITE_SCOPE],
   move_collection_item: [CONTENT_WRITE_SCOPE],
   publish_collection_item: [CONTENT_WRITE_SCOPE],
   unpublish_collection_item: [CONTENT_WRITE_SCOPE],

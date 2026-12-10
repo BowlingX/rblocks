@@ -588,6 +588,14 @@ export const mockPurgeCollectionItemMutationBlocks = (
   options?: RequestHandlerOptions,
 ) => blocks.mutation<PurgeCollectionItemMutation, PurgeCollectionItemMutationVariables>(Gql.PurgeCollectionItemDocument, resolver, options)
 
+export type EmptyCollectionTrashMutation = Unmasked<Gql.EmptyCollectionTrashMutation>
+export type EmptyCollectionTrashMutationVariables = Gql.EmptyCollectionTrashMutationVariables
+
+export const mockEmptyCollectionTrashMutationBlocks = (
+  resolver: GraphQLResponseResolver<EmptyCollectionTrashMutation, EmptyCollectionTrashMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<EmptyCollectionTrashMutation, EmptyCollectionTrashMutationVariables>(Gql.EmptyCollectionTrashDocument, resolver, options)
+
 export type CollectionItemCountQuery = Unmasked<Gql.CollectionItemCountQuery>
 export type CollectionItemCountQueryVariables = Gql.CollectionItemCountQueryVariables
 
@@ -993,6 +1001,54 @@ export const mockRestoreDeletedAssetNodeMutationBlocks = (
   resolver: GraphQLResponseResolver<RestoreDeletedAssetNodeMutation, RestoreDeletedAssetNodeMutationVariables>,
   options?: RequestHandlerOptions,
 ) => blocks.mutation<RestoreDeletedAssetNodeMutation, RestoreDeletedAssetNodeMutationVariables>(Gql.RestoreDeletedAssetNodeDocument, resolver, options)
+
+export type PurgeDeletedTreeNodeMutation = Unmasked<Gql.PurgeDeletedTreeNodeMutation>
+export type PurgeDeletedTreeNodeMutationVariables = Gql.PurgeDeletedTreeNodeMutationVariables
+
+export const mockPurgeDeletedTreeNodeMutationBlocks = (
+  resolver: GraphQLResponseResolver<PurgeDeletedTreeNodeMutation, PurgeDeletedTreeNodeMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<PurgeDeletedTreeNodeMutation, PurgeDeletedTreeNodeMutationVariables>(Gql.PurgeDeletedTreeNodeDocument, resolver, options)
+
+export type EmptyDocumentTrashMutation = Unmasked<Gql.EmptyDocumentTrashMutation>
+export type EmptyDocumentTrashMutationVariables = Gql.EmptyDocumentTrashMutationVariables
+
+export const mockEmptyDocumentTrashMutationBlocks = (
+  resolver: GraphQLResponseResolver<EmptyDocumentTrashMutation, EmptyDocumentTrashMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<EmptyDocumentTrashMutation, EmptyDocumentTrashMutationVariables>(Gql.EmptyDocumentTrashDocument, resolver, options)
+
+export type PurgeDeletedSymbolNodeMutation = Unmasked<Gql.PurgeDeletedSymbolNodeMutation>
+export type PurgeDeletedSymbolNodeMutationVariables = Gql.PurgeDeletedSymbolNodeMutationVariables
+
+export const mockPurgeDeletedSymbolNodeMutationBlocks = (
+  resolver: GraphQLResponseResolver<PurgeDeletedSymbolNodeMutation, PurgeDeletedSymbolNodeMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<PurgeDeletedSymbolNodeMutation, PurgeDeletedSymbolNodeMutationVariables>(Gql.PurgeDeletedSymbolNodeDocument, resolver, options)
+
+export type EmptySymbolTrashMutation = Unmasked<Gql.EmptySymbolTrashMutation>
+export type EmptySymbolTrashMutationVariables = Gql.EmptySymbolTrashMutationVariables
+
+export const mockEmptySymbolTrashMutationBlocks = (
+  resolver: GraphQLResponseResolver<EmptySymbolTrashMutation, EmptySymbolTrashMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<EmptySymbolTrashMutation, EmptySymbolTrashMutationVariables>(Gql.EmptySymbolTrashDocument, resolver, options)
+
+export type PurgeDeletedTemplateNodeMutation = Unmasked<Gql.PurgeDeletedTemplateNodeMutation>
+export type PurgeDeletedTemplateNodeMutationVariables = Gql.PurgeDeletedTemplateNodeMutationVariables
+
+export const mockPurgeDeletedTemplateNodeMutationBlocks = (
+  resolver: GraphQLResponseResolver<PurgeDeletedTemplateNodeMutation, PurgeDeletedTemplateNodeMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<PurgeDeletedTemplateNodeMutation, PurgeDeletedTemplateNodeMutationVariables>(Gql.PurgeDeletedTemplateNodeDocument, resolver, options)
+
+export type EmptyTemplateTrashMutation = Unmasked<Gql.EmptyTemplateTrashMutation>
+export type EmptyTemplateTrashMutationVariables = Gql.EmptyTemplateTrashMutationVariables
+
+export const mockEmptyTemplateTrashMutationBlocks = (
+  resolver: GraphQLResponseResolver<EmptyTemplateTrashMutation, EmptyTemplateTrashMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<EmptyTemplateTrashMutation, EmptyTemplateTrashMutationVariables>(Gql.EmptyTemplateTrashDocument, resolver, options)
 
 export type PurgeDeletedAssetNodeMutation = Unmasked<Gql.PurgeDeletedAssetNodeMutation>
 export type PurgeDeletedAssetNodeMutationVariables = Gql.PurgeDeletedAssetNodeMutationVariables

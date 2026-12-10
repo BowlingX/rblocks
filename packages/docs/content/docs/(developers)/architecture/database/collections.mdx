@@ -147,7 +147,7 @@ The worker applies collection operations (`apply_collection_ops`) before the tre
 
 Applied operations appear in the audit timeline as `collection_item` events (published, unpublished, deleted), count in the publish's audit row, and add the collection to `affectedTargets.collectionNames`, which `registerCacheInvalidations` maps to the `collection:<name>` tag. `collectionItemIds` names the items of collections with at most 1,000 changed items for their `collection-item:<id>` tags; `bulkCollectionNames` lists the others, which invalidate `collection-items:<name>`. Publishing 250k items takes about 50 ms to derive these sets; items a publish moves in a tree without an operation on them or above them, such as the children of a parent that went live again, count as changed.
 
-The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored.
+The daily `purgeDeletedCollectionItems` task removes items deleted more than `COLLECTION_ITEM_RETENTION_DAYS` (default 30) ago once they are no longer live; until then a deletion can be restored. Editors can delete sooner: `purge_collection_item(id, revision)` deletes one trashed item permanently and `empty_collection_trash(collection)` every trashed item of a collection (`content_write`). Both leave items that are still live in the trash, the first with `BL016`, and write a `COLLECTION_ITEM_PURGED` audit row per item; references to a purged item then read as missing.
 
 ## Reading through the content API
 

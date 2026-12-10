@@ -479,9 +479,58 @@ export const TreeTrashQuery = graphql(`
         lastKnownName
         lastKnownSlugPath
         nodeType
+        isLive
         deletedAt
         deletedBy
       }
+    }
+  }
+`)
+
+export const PurgeDeletedDocumentNodeMutation = graphql(`
+  mutation McpPurgeDeletedDocumentNode($nodeId: UUID!) {
+    purged: purgeDeletedTreeNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyDocumentTrashMutation = graphql(`
+  mutation McpEmptyDocumentTrash {
+    purged: emptyDocumentTrash(input: {}) {
+      result
+    }
+  }
+`)
+
+export const PurgeDeletedSymbolNodeMutation = graphql(`
+  mutation McpPurgeDeletedSymbolNode($nodeId: UUID!) {
+    purged: purgeDeletedSymbolNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptySymbolTrashMutation = graphql(`
+  mutation McpEmptySymbolTrash {
+    purged: emptySymbolTrash(input: {}) {
+      result
+    }
+  }
+`)
+
+export const PurgeDeletedTemplateNodeMutation = graphql(`
+  mutation McpPurgeDeletedTemplateNode($nodeId: UUID!) {
+    purged: purgeDeletedTemplateNode(input: { pNodeId: $nodeId }) {
+      result
+    }
+  }
+`)
+
+export const EmptyTemplateTrashMutation = graphql(`
+  mutation McpEmptyTemplateTrash {
+    purged: emptyTemplateTrash(input: {}) {
+      result
     }
   }
 `)

@@ -35,6 +35,7 @@ export const ErrorCode = {
   AssetConflict: 'ASSET_CONFLICT',
   AssetReplaceKind: 'ASSET_REPLACE_KIND',
   AssetReplaceInFlight: 'ASSET_REPLACE_IN_FLIGHT',
+  TrashEntryLive: 'TRASH_ENTRY_LIVE',
   StorageNotConfigured: 'STORAGE_NOT_CONFIGURED',
   TooManyIds: 'TOO_MANY_IDS',
   AdminLockout: 'ADMIN_LOCKOUT',
@@ -319,6 +320,12 @@ export const KNOWN_PG_ERRORS: readonly PgErrorMapping[] = [
     code: ErrorCode.AssetReplaceInFlight,
     message:
       'A new file for this asset is still uploading. Wait for it to finish or cancel it.',
+  },
+  {
+    sqlstate: 'BL029',
+    code: ErrorCode.TrashEntryLive,
+    message:
+      'Something here is still live. It can be deleted permanently once its deletion is published.',
   },
   {
     sqlstate: 'BL025',

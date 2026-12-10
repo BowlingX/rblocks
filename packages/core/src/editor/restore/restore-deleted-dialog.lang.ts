@@ -37,6 +37,7 @@ export const messages = {
         'Every deleted item is deleted permanently. Content that still uses them loses them.',
     },
     purgeFailed: { defaultMessage: 'Couldn’t delete permanently' },
+    liveUntilPublished: { defaultMessage: 'Live until published' },
   }),
   deletedCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:

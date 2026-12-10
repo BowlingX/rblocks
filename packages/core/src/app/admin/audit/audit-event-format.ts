@@ -163,6 +163,7 @@ const TREE_ACTIONS: readonly AuditEventAction[] = [
   'moved',
   'renamed',
   'deleted',
+  'purged',
 ]
 
 const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
@@ -180,7 +181,7 @@ const ACTIONS_BY_KIND: Record<AuditTargetKind, readonly AuditEventAction[]> = {
   ],
   variant: ['created', 'updated', 'deleted'],
   template: TREE_ACTIONS,
-  asset: [...TREE_ACTIONS, 'uploaded', 'replaced', 'restored', 'purged'],
+  asset: [...TREE_ACTIONS, 'uploaded', 'replaced', 'restored'],
   publish: ['publish_applied', 'publish_failed'],
   user: [
     'created',

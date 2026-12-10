@@ -123,6 +123,14 @@ export const PurgeCollectionItemMutation = graphql(`
   }
 `)
 
+export const EmptyCollectionTrashMutation = graphql(`
+  mutation EmptyCollectionTrash($collection: String!) {
+    emptyCollectionTrash(input: { pCollection: $collection }) {
+      result
+    }
+  }
+`)
+
 export const CollectionItemCountQuery = graphql(`
   query CollectionItemCount($name: String!) {
     collectionByName(name: $name) {
