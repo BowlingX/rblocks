@@ -59,14 +59,14 @@ export function insertRule(doc: Doc, type: string) {
     held && doc.canDropType(type, targetId, position)
 }
 
-const ROOT: NodeTarget = { targetId: 'root', position: 'inside' }
+/** The document root as a target, which the outline's rows leave out. */
+export const ROOT_TARGET: NodeTarget = { targetId: 'root', position: 'inside' }
 
 /** Every target that takes a new component of `type`: the document root first, then the outline's rows in order. */
 export function insertTargets(doc: Doc, type: string): NodeTarget[] {
-  const takes = insertRule(doc, type)
-  return [ROOT, ...dropTargetsFor(doc, { types: [type] })].filter((target) =>
-    takes(target),
-  )
+  if (!holds(doc, type)) return []
+  const rows = dropTargetsFor(doc, { types: [type] })
+  return doc.canDropType(type, 'root', 'inside') ? [ROOT_TARGET, ...rows] : rows
 }
 
 /** Where a component of `type` goes: at `target` where it fits, or by the selection without one; null where nothing takes it. */

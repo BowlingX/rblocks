@@ -16,7 +16,7 @@ import type { NodeDrop, NodeTarget, Point, Rect } from '#protocol'
 
 import { type CanvasValue, clientPointOf, worldPointOf } from '#canvas'
 import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
-import { coreTarget, insertRule } from '#commands'
+import { coreTarget, insertRule, ROOT_TARGET } from '#commands'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -134,7 +134,7 @@ function nodeDrop(
 /** The end of the document root as a target: after its `last` component, or inside the empty root. */
 function rootTarget(last: string | undefined): NodeTarget {
   return last === undefined
-    ? { targetId: 'root', position: 'inside' }
+    ? ROOT_TARGET
     : { targetId: last, position: 'after' }
 }
 
@@ -158,7 +158,7 @@ function rootEnd(
   )
 }
 
-/** The end of the document root in the frame nearest to a point in the page's client coordinates; null where the root's end doesn't `take` a drop. */
+/** The end of the document root in the frame nearest to a point in the page's client coordinates; null where the root's end doesn't `take` a drop. Mirrors core's resolveRootFallback. */
 function rootDrop(
   canvas: CanvasValue,
   doc: Doc,
@@ -168,8 +168,9 @@ function rootDrop(
   const { surface } = canvas
   const last = doc.getChildren('root').at(-1)
   const target = rootTarget(last)
-  const frame = getNearestIframeEntry(surface.iframes, client.x, client.y)
-  if (!frame || !takes(target)) return null
+  const frame =
+    takes(target) && getNearestIframeEntry(surface.iframes, client.x, client.y)
+  if (!frame) return null
   const end = rootEnd(surface, frame.iframe, last)
   return (
     end && {

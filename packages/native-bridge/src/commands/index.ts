@@ -5,6 +5,7 @@ export {
   insertRule,
   insertsAfter,
   insertTargets,
+  ROOT_TARGET,
 } from './node-insert.js'
 export {
   useCommandHandlers,
