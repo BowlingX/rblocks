@@ -1,5 +1,5 @@
 const FRAME_LIMIT = 50
-/** How long the tiles that don't show yet have to follow the latest one that does, in ms. */
+/** How long previews without any height have to grow once every other one shows, in ms. */
 const GRACE = 200
 
 /** Resolves after the next frame, or after `FRAME_LIMIT` ms where the page draws none, as in a hidden web view. */
@@ -24,19 +24,26 @@ function shows(tile: Element) {
   return !!preview && getComputedStyle(preview).opacity === '1'
 }
 
-/** Waits until every tile shows, at most until `deadline`; each one that shows gives the others `GRACE` ms to follow, which `until` tells for the `before` that showed last time. */
+/** Whether a tile's preview rendered its component without any height: it shows only once the component grows. */
+function isEmpty(tile: Element) {
+  const content = frameOf(tile)?.contentDocument?.querySelector('body > *')
+  return !!content && content.getBoundingClientRect().height === 0
+}
+
+/** Waits until every tile shows, at most until `deadline`; once only tiles without height are left, they have `GRACE` ms to grow, which end at `until`. */
 async function shown(
   tiles: readonly Element[],
   deadline: number,
-  before = 0,
   until = deadline,
 ): Promise<void> {
   const now = performance.now()
-  const count = tiles.filter((tile) => shows(tile)).length
-  const end = count > before ? Math.min(deadline, now + GRACE) : until
-  if (count === tiles.length || now >= end) return
+  const waiting = tiles.filter((tile) => !shows(tile))
+  const end = waiting.every((tile) => isEmpty(tile))
+    ? Math.min(until, now + GRACE)
+    : deadline
+  if (waiting.length === 0 || now >= end) return
   await frame()
-  return shown(tiles, deadline, count, end)
+  return shown(tiles, deadline, end)
 }
 
 /** Resolves once the fonts and images inside a tile's preview loaded. */
@@ -51,7 +58,7 @@ async function loaded(tile: Element) {
   )
 }
 
-/** Waits until the tiles under `root` show their previews with their fonts and images, at most `limit` ms and no longer than `GRACE` ms for those that don't follow the others; returns the types that don't show then. */
+/** Waits until the tiles under `root` show their previews with their fonts and images, at most `limit` ms, and only `GRACE` ms for those whose component renders without any height; returns the types that don't show then. */
 export async function settled(root: HTMLElement, limit: number) {
   const deadline = performance.now() + limit
   const tiles = [...root.querySelectorAll<HTMLElement>('[data-type]')]
