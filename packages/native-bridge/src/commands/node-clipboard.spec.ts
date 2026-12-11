@@ -1,33 +1,16 @@
 import { createIntl } from 'react-intl'
 import { describe, expect, it } from 'vitest'
 
-import { createDemoDocument } from '#__fixtures__/demo-document.js'
-import { createSelectionStore } from '#selection'
-import { BridgeError } from '#transport'
+import { createDemoEdit, refusal } from '#__fixtures__/demo-edits.js'
 
 import { copyNode, nodeCommands, pasteNode } from './node-clipboard.js'
 import { stepHistory } from './node-edits.js'
 
 const intl = createIntl({ locale: 'en' })
 
-function demo() {
-  const { doc, ids } = createDemoDocument()
-  return { doc, ids, selection: createSelectionStore() }
-}
-
-function refusal(run: () => unknown) {
-  try {
-    run()
-  } catch (error) {
-    if (error instanceof BridgeError) return error.code
-    throw error
-  }
-  return null
-}
-
 describe('copyNode', () => {
   it('copies a component with its label and the components inside it', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     expect(copyNode(doc, intl, ids.first).clip).toMatchObject({
       label: 'First card',
       count: 1,
@@ -36,7 +19,7 @@ describe('copyNode', () => {
   })
 
   it('refuses slots and unknown nodes', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     expect(refusal(() => copyNode(doc, intl, ids.slot))).toBe('not_found')
     expect(refusal(() => copyNode(doc, intl, 'missing'))).toBe('not_found')
   })
@@ -44,7 +27,7 @@ describe('copyNode', () => {
 
 describe('pasteNode', () => {
   it('pastes after the node as one undo step and selects the copy', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const { snapshot } = copyNode(doc, intl, ids.first).clip
     const { nodeId } = pasteNode(doc, selection, snapshot, ids.second)
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, nodeId])
@@ -54,7 +37,7 @@ describe('pasteNode', () => {
   })
 
   it('pastes beside a node at the root, and at the end of the root without a node', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const card = copyNode(doc, intl, ids.first).clip.snapshot
     const beside = pasteNode(doc, selection, card, ids.banner).nodeId
     expect(doc.getChildren('root')).toEqual([ids.banner, beside, ids.section])
@@ -64,7 +47,7 @@ describe('pasteNode', () => {
   })
 
   it('rejects a copy nothing takes and an unreadable one', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const section = copyNode(doc, intl, ids.section).clip.snapshot
     expect(refusal(() => pasteNode(doc, selection, section, ids.first))).toBe(
       'rejected',
@@ -80,7 +63,7 @@ describe('pasteNode', () => {
 
 describe('nodeCommands', () => {
   it('tells moves, paste, the parent and where a component can be added for the nodes', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     const card = copyNode(doc, intl, ids.first).clip.snapshot
     expect(nodeCommands(doc, [ids.first], card)).toEqual({
       moveUp: false,
@@ -111,7 +94,7 @@ describe('nodeCommands', () => {
   })
 
   it('moves nodes up or down only within one slot', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     expect(nodeCommands(doc, [ids.second, ids.section], null)).toMatchObject({
       moveUp: false,
       moveDown: false,
@@ -123,7 +106,7 @@ describe('nodeCommands', () => {
   })
 
   it('pastes at the root without nodes, and refuses unknown nodes', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     const section = copyNode(doc, intl, ids.section).clip.snapshot
     expect(nodeCommands(doc, [], section)).toMatchObject({
       moveUp: false,

@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { createDemoDocument } from '#__fixtures__/demo-document.js'
-import { createSelectionStore, selectNodes } from '#selection'
-import { BridgeError } from '#transport'
+import { createDemoEdit, refusal } from '#__fixtures__/demo-edits.js'
+import { selectNodes } from '#selection'
 
 import {
   duplicateNodes,
@@ -13,24 +12,9 @@ import {
   stepHistory,
 } from './node-edits.js'
 
-function demo() {
-  const { doc, ids } = createDemoDocument()
-  return { doc, ids, selection: createSelectionStore() }
-}
-
-function refusal(run: () => unknown) {
-  try {
-    run()
-  } catch (error) {
-    if (error instanceof BridgeError) return error.code
-    throw error
-  }
-  return null
-}
-
 describe('removeNodes', () => {
   it('hands a removed selected node over to the node that follows it', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.first])
     expect(removeNodes(doc, selection, [ids.first])).toEqual({
       nextNodeId: ids.second,
@@ -40,7 +24,7 @@ describe('removeNodes', () => {
   })
 
   it('keeps the rest of a selection and leaves other selections alone', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.first, ids.banner])
     removeNodes(doc, selection, [ids.first])
     expect(selection.getState().nodeIds).toEqual([ids.banner])
@@ -50,7 +34,7 @@ describe('removeNodes', () => {
   })
 
   it('removes several nodes as one undo step and hands over to what remains', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.first, ids.second])
     expect(removeNodes(doc, selection, [ids.first, ids.second])).toEqual({
       nextNodeId: ids.section,
@@ -62,7 +46,7 @@ describe('removeNodes', () => {
   })
 
   it('removes only the outermost of nested nodes and hands over past them', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.first, ids.section, ids.banner])
     expect(removeNodes(doc, selection, [ids.first, ids.section])).toEqual({
       nextNodeId: ids.banner,
@@ -74,7 +58,7 @@ describe('removeNodes', () => {
   })
 
   it('refuses slots and unknown nodes', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     expect(refusal(() => removeNodes(doc, selection, [ids.slot]))).toBe(
       'not_found',
     )
@@ -86,7 +70,7 @@ describe('removeNodes', () => {
 })
 
 it('duplicates nodes right after each as one undo step and selects the copies', () => {
-  const { doc, ids, selection } = demo()
+  const { doc, ids, selection } = createDemoEdit()
   const { nodeIds } = duplicateNodes(doc, selection, [ids.first, ids.second])
   const [first, second] = nodeIds
   expect(doc.getChildren(ids.slot)).toEqual([
@@ -101,7 +85,7 @@ it('duplicates nodes right after each as one undo step and selects the copies', 
 })
 
 it('duplicates only the outermost of nested nodes', () => {
-  const { doc, ids, selection } = demo()
+  const { doc, ids, selection } = createDemoEdit()
   const { nodeIds } = duplicateNodes(doc, selection, [ids.first, ids.section])
   expect(nodeIds).toHaveLength(1)
   expect(doc.getChildren('root')).toEqual([ids.banner, ids.section, nodeIds[0]])
@@ -110,7 +94,7 @@ it('duplicates only the outermost of nested nodes', () => {
 
 describe('moveNodes', () => {
   it('moves nodes in order to a target as one undo step', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     moveNodes(doc, [ids.second, ids.first], {
       targetId: ids.slot,
       position: 'inside',
@@ -123,7 +107,7 @@ describe('moveNodes', () => {
   })
 
   it('rejects targets the drop rules forbid, such as a section in the card slot', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     expect(
       refusal(() =>
         moveNodes(doc, [ids.banner], {
@@ -149,7 +133,7 @@ describe('moveNodes', () => {
 })
 
 it('moves nodes past a neighbour, and runs nothing without one', () => {
-  const { doc, ids } = demo()
+  const { doc, ids } = createDemoEdit()
   expect(moveNodesBy(doc, [ids.first], 1)).toEqual({ ran: true })
   expect(doc.getChildren(ids.slot)).toEqual([ids.second, ids.first])
   expect(moveNodesBy(doc, [ids.first], 1)).toEqual({ ran: false })
@@ -159,7 +143,7 @@ it('moves nodes past a neighbour, and runs nothing without one', () => {
 })
 
 it('moves nodes past a neighbour in their slot order, and runs nothing across slots', () => {
-  const { doc, ids } = demo()
+  const { doc, ids } = createDemoEdit()
   const card = doc.addNode(ids.slot, 'card', { label: 'Third card' })
   expect(moveNodesBy(doc, [card, ids.first], 1)).toEqual({ ran: false })
   expect(moveNodesBy(doc, [ids.second, ids.first], 1)).toEqual({ ran: true })
@@ -172,7 +156,7 @@ it('moves nodes past a neighbour in their slot order, and runs nothing across sl
 })
 
 it('renames a node as one undo step and steps through the history', () => {
-  const { doc, ids } = demo()
+  const { doc, ids } = createDemoEdit()
   expect(stepHistory(doc, 'undo')).toEqual({ ran: false })
   renameNode(doc, ids.banner, 'Hero')
   expect(doc.getNodeName(ids.banner)).toBe('Hero')

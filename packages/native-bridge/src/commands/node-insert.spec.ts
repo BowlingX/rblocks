@@ -8,7 +8,8 @@ import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import * as z from 'zod'
 
-import { createDemoDocument, demoSchemas } from '#__fixtures__/demo-document.js'
+import { demoSchemas } from '#__fixtures__/demo-document.js'
+import { createDemoEdit, refusal } from '#__fixtures__/demo-edits.js'
 import { createSelectionStore, selectNodes } from '#selection'
 
 import { stepHistory } from './node-edits.js'
@@ -18,13 +19,6 @@ import {
   insertPlaces,
   insertsAfter,
 } from './node-insert.js'
-
-function demo() {
-  const { doc, ids } = createDemoDocument()
-  return { doc, ids, selection: createSelectionStore() }
-}
-
-const refuses = (code: string) => expect.objectContaining({ code })
 
 /** A slider with one slide in a document whose root takes only what `allowed` lists, set after the nodes went in. */
 function restricted(allowed: 'slider' | 'section') {
@@ -56,7 +50,7 @@ function restricted(allowed: 'slider' | 'section') {
 
 describe('insertNode', () => {
   it('adds a component with its defaults at a target as one undo step and selects it', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const { nodeId } = insertNode(doc, selection, 'card', {
       targetId: ids.first,
       position: 'after',
@@ -72,7 +66,7 @@ describe('insertNode', () => {
   })
 
   it('adds to the end of a slot and before a node, with the slots the component declares', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const card = insertNode(doc, selection, 'card', {
       targetId: ids.slot,
       position: 'inside',
@@ -87,7 +81,7 @@ describe('insertNode', () => {
   })
 
   it('places by the selection without a target: into its first slot that takes the type, else after it, else at the end of the root', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.banner, ids.section])
     const inside = insertNode(doc, selection, 'card', null).nodeId
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, inside])
@@ -105,31 +99,34 @@ describe('insertNode', () => {
   })
 
   it('refuses a place that takes no such component, an unknown type and a target that is gone, and changes nothing', () => {
-    const { doc, ids, selection } = demo()
+    const { doc, ids, selection } = createDemoEdit()
     const after = { targetId: ids.first, position: 'after' } as const
-    expect(() => insertNode(doc, selection, 'section', after)).toThrow(
-      refuses('rejected'),
-    )
+    const refused = (type: string, target: typeof after | null) =>
+      refusal(() => insertNode(doc, selection, type, target))
+    expect(refused('section', after)).toBe('rejected')
     selectNodes(selection, [ids.first])
-    expect(() => insertNode(doc, selection, 'section', null)).toThrow(
-      refuses('rejected'),
-    )
-    expect(() => insertNode(doc, selection, 'missing', after)).toThrow(
-      refuses('not_found'),
-    )
+    expect(refused('section', null)).toBe('rejected')
+    expect(refused('missing', after)).toBe('not_found')
     doc.deleteNode(ids.first)
     doc.undoManager.clear()
-    expect(() => insertNode(doc, selection, 'card', after)).toThrow(
-      refuses('not_found'),
-    )
+    expect(refused('card', after)).toBe('not_found')
     expect(doc.getChildren(ids.slot)).toEqual([ids.second])
     expect(doc.undoManager.canUndo()).toBe(false)
+  })
+
+  it('refuses at a target what a document with a restricted root offers nowhere', () => {
+    const { doc, ids } = restricted('section')
+    const beside = { targetId: ids.slide, position: 'before' } as const
+    expect(
+      refusal(() => insertNode(doc, createSelectionStore(), 'slide', beside)),
+    ).toBe('rejected')
+    expect(doc.getChildren(`${ids.slider}:slides`)).toEqual([ids.slide])
   })
 })
 
 describe('insertOptions', () => {
   it('lists the components that fit a target in the order the site lists them', async () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     const options = await insertOptions(doc, [], {
       targetId: ids.slot,
       position: 'inside',
@@ -153,7 +150,7 @@ describe('insertOptions', () => {
   })
 
   it('lists every component without a target, disabled where the selection places none', async () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     const enabled = async (selected: string[]) =>
       (await insertOptions(doc, selected, null))
         .filter((option) => !option.disabled)
@@ -196,7 +193,7 @@ describe('insertOptions', () => {
 
 describe('insertPlaces', () => {
   it('offers before, after and inside each slot of one component', () => {
-    const { doc, ids } = demo()
+    const { doc, ids } = createDemoEdit()
     expect(insertPlaces(doc, [ids.section])).toEqual([
       {
         target: { targetId: ids.section, position: 'before' },
