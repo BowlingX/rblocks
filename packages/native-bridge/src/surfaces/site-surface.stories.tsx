@@ -6,12 +6,15 @@ import { defineCollection, defineLookup, field } from '@rblocks/core/schema'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as z from 'zod'
 
+import type { ComponentBatch } from '#protocol'
+
 import preview from '#.storybook/preview'
 import {
   ASSET_METADATA,
   expectAssetMetadataAnswers,
 } from '#__fixtures__/asset-metadata-story.js'
 import { NativeLanguage } from '#__fixtures__/canvas-story.jsx'
+import { demoRegistry } from '#__fixtures__/demo-document.js'
 import { createNativePeer, type NativePeer } from '#__fixtures__/native-peer.js'
 import { BridgeSession } from '#bridge'
 import { SiteSurface } from '#surfaces'
@@ -73,6 +76,7 @@ function SiteStory({ withPreview }: { withPreview: boolean }) {
     <BridgeSession transport={current().transport} surface="site">
       <NativeLanguage>
         <SiteSurface
+          registry={demoRegistry}
           collections={COLLECTIONS}
           assetMetadataSchema={ASSET_METADATA}
           lookups={lookups}
@@ -248,6 +252,56 @@ export const ChangedWithAPreview = meta.story({
     expect(await peer.client.request('site.describe', {})).toMatchObject({
       preview: true,
     })
+  },
+})
+
+const BATCH: ComponentBatch = {
+  types: ['banner', 'card', 'missing'],
+  tile: { width: 160, height: 120 },
+  columns: 2,
+  viewport: 'tablet',
+  colorScheme: 'dark',
+  limit: 3000,
+}
+
+/** Draws a batch of component previews on a grid and answers once they show; the next batch and a clear answer a waiting one with every type late. */
+export const ComponentPreviews = meta.story({
+  beforeEach: fresh,
+  render: () => <SiteStory withPreview />,
+  play: async ({ canvasElement }) => {
+    const peer = current()
+    await said(peer)
+    expect(await peer.client.request('components.render', BATCH)).toEqual({
+      late: ['missing'],
+    })
+    const tiles = [
+      ...canvasElement.querySelectorAll<HTMLElement>('[data-type]'),
+    ]
+    const origin = tiles[0]!.parentElement!.getBoundingClientRect()
+    const boxes = tiles.map((tile) => {
+      const { x, y, width, height } = tile.getBoundingClientRect()
+      return [x - origin.x, y - origin.y, width, height]
+    })
+    expect(boxes).toEqual([
+      [0, 0, 160, 120],
+      [160, 0, 160, 120],
+      [0, 120, 160, 120],
+    ])
+    expect(tiles[0]!.querySelector('iframe')!.style.width).toBe('768px')
+    const replaced = peer.client.request('components.render', {
+      ...BATCH,
+      types: ['card'],
+    })
+    const cleared = peer.client.request('components.render', {
+      ...BATCH,
+      types: ['banner'],
+    })
+    await peer.client.request('components.clear', {})
+    expect(await replaced).toEqual({ late: ['card'] })
+    expect(await cleared).toEqual({ late: ['banner'] })
+    await waitFor(() =>
+      expect(canvasElement.querySelector('[data-type]')).toBeNull(),
+    )
   },
 })
 

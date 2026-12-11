@@ -700,6 +700,18 @@ const EXCHANGES: Exchanges = {
     { href: 'https://site.test/blog/launch' },
   ],
   'site.endPreview': [{}, {}],
+  'components.render': [
+    {
+      types: ['Teaser', 'Slide'],
+      tile: { width: 148, height: 111 },
+      columns: 4,
+      viewport: 'tablet',
+      colorScheme: 'dark',
+      limit: 1500,
+    },
+    { late: ['Slide'] },
+  ],
+  'components.clear': [{}, {}],
   'collections.describeForm': [
     { collection: 'posts' },
     {

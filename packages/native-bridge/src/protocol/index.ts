@@ -70,6 +70,7 @@ export {
   type PageMessages,
   pageMessages,
 } from './messages.js'
+export type { ComponentBatch } from './components.js'
 export type { RouteOpen } from './navigation.js'
 export {
   type InsertOption,

@@ -673,6 +673,67 @@
       "required": ["colors"],
       "additionalProperties": false
     },
+    "ComponentBatch": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tile": {
+          "description": "The box of each preview, in CSS pixels.",
+          "$ref": "#/$defs/Size"
+        },
+        "columns": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "viewport": {
+          "type": "string",
+          "enum": ["desktop", "tablet", "mobile"],
+          "description": "The viewport each component is laid out in before it is scaled into its box."
+        },
+        "colorScheme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How long the previews may take to show, in ms."
+        }
+      },
+      "required": [
+        "types",
+        "tile",
+        "columns",
+        "viewport",
+        "colorScheme",
+        "limit"
+      ],
+      "additionalProperties": false,
+      "description": "Component previews on a grid from the page's origin: preview n stands in column n % columns, row by row."
+    },
+    "ComponentsRenderReply": {
+      "type": "object",
+      "properties": {
+        "late": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The types that don't show: unknown, without defaults that render, or late."
+        }
+      },
+      "required": ["late"],
+      "additionalProperties": false
+    },
     "Configure": {
       "type": "object",
       "properties": {
@@ -3314,6 +3375,52 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "components.render"
+                },
+                "payload": {
+                  "$ref": "#/$defs/ComponentBatch"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Draws one batch of component previews in place of the last one, for native to photograph. Answered once every preview shows with its fonts and images, or the limit passed; the next batch answers this one with every type late."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "components.clear"
+                },
+                "payload": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Drops the previews; a batch that still waits is answered with every type late."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
                   "const": "collections.describeForm"
                 },
                 "payload": {
@@ -5561,6 +5668,50 @@
                 "type": {
                   "type": "string",
                   "const": "site.endPreview"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "components.render"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/ComponentsRenderReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "components.clear"
                 },
                 "id": {
                   "type": "string",

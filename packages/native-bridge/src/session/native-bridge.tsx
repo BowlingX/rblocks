@@ -109,12 +109,14 @@ function renderDocument(params: NativeRouteParams) {
 }
 
 function NativeSite({ revision }: { revision: string | null }) {
-  const { collections, assetMetadataSchema, lookup } = useWorkspaceConfig()
+  const { componentRegistry, collections, assetMetadataSchema, lookup } =
+    useWorkspaceConfig()
   const fieldLabel = useWorkspaceFieldLabel()
   const preview = useSitePreview()
   return (
     <FieldLabelContext value={fieldLabel}>
       <SiteSurface
+        registry={componentRegistry}
         collections={collections}
         assetMetadataSchema={assetMetadataSchema}
         lookups={lookup}
