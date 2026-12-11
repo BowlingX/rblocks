@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.17.0] - 2026-12-11
+
+### 🚀 Features
+
+- *(native-bridge)* The page tells where a new component lands, at a point and in the outline
+- *(native-bridge)* The site page draws batches of component previews for native to photograph
+- *(native-bridge)* The page adds a component at a target or by the selection and lists what fits there
+
+### 💼 Other
+
+- Super-release 1.20.0 plans the release preview of a stacked pull request
+
+### 🚜 Refactor
+
+- *(native-bridge)* The component sheet's stylesheet holds no comment
+- *(native-bridge)* The root target has one name, and insert targets check the type once
+- *(native-bridge)* Only a preview without any height leaves its batch early
+- *(native-bridge)* A preview that never shows leaves its batch after 200 ms
+- *(native-bridge)* An insert and its options share one placement rule, and the command specs one demo
 ## [0.16.1] - 2026-12-10
 
 ### 🐛 Bug Fixes

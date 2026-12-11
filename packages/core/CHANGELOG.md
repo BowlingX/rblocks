@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.41.0] - 2026-12-11
+
+### 🚀 Features
+
+- Delete permanently and empty trash for pages, symbols, templates and collections
+
+### 🐛 Bug Fixes
+
+- *(core)* Mark live trash entries with an icon and tooltip instead of a badge
+
+### 💼 Other
+
+- Super-release 1.20.0 plans the release preview of a stacked pull request
 ## [0.40.1] - 2026-12-10
 
 ### 🐛 Bug Fixes
