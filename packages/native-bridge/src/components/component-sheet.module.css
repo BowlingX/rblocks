@@ -10,7 +10,6 @@
   overflow: hidden;
 }
 
-/* Fills its tile and shows at once: a picture taken while it fades in is faint. */
 .preview {
   position: absolute;
   inset: 0;
