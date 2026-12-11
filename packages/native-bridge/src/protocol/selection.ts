@@ -64,6 +64,10 @@ const selectedNodeSchema = named(
       z.array(spacingKnobSchema),
       "The component's spacing knobs in the order its schema lists them.",
     ),
+    insertsAfter: described(
+      z.boolean(),
+      'A component can be added after the node.',
+    ),
   }),
 )
 

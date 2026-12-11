@@ -79,7 +79,7 @@ describe('pasteNode', () => {
 })
 
 describe('nodeCommands', () => {
-  it('tells moves, paste and the parent for the nodes', () => {
+  it('tells moves, paste, the parent and where a component can be added for the nodes', () => {
     const { doc, ids } = demo()
     const card = copyNode(doc, intl, ids.first).clip.snapshot
     expect(nodeCommands(doc, [ids.first], card)).toEqual({
@@ -87,12 +87,25 @@ describe('nodeCommands', () => {
       moveDown: true,
       paste: true,
       parentId: ids.section,
+      insert: [
+        {
+          target: { targetId: ids.first, position: 'before' },
+          slot: null,
+          disabled: false,
+        },
+        {
+          target: { targetId: ids.first, position: 'after' },
+          slot: null,
+          disabled: false,
+        },
+      ],
     })
     expect(nodeCommands(doc, [ids.first, ids.second], null)).toEqual({
       moveUp: false,
       moveDown: false,
       paste: false,
       parentId: ids.section,
+      insert: [],
     })
     expect(nodeCommands(doc, [ids.banner], card).parentId).toBeNull()
   })

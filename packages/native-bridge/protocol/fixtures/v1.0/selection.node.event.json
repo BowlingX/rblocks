@@ -33,7 +33,8 @@
           "value": 72,
           "text": "Padding top: 72px"
         }
-      ]
+      ],
+      "insertsAfter": true
     }
   }
 }

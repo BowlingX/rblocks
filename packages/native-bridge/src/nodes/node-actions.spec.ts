@@ -49,6 +49,7 @@ describe('selectedNodeOf', () => {
       parentId: null,
       actions: [],
       knobs: [],
+      insertsAfter: true,
     })
     doc.deleteNode(ids.panel)
     expect(await selectedNodeOf(doc, apis, ids.panel)).toBeNull()

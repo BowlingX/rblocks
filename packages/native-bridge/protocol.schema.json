@@ -1443,10 +1443,33 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "The component's own icon; null where its schema names none."
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "node.insert without a target places none: neither the selection nor the document root takes the component."
         }
       },
-      "required": ["type", "label", "category", "icon"],
+      "required": ["type", "label", "category", "icon", "disabled"],
+      "additionalProperties": false
+    },
+    "InsertPlace": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/NodeTarget"
+        },
+        "slot": {
+          "description": "The slot's label for a target inside one; null beside the node.",
+          "type": ["string", "null"]
+        },
+        "disabled": {
+          "type": "boolean",
+          "description": "No component fits there."
+        }
+      },
+      "required": ["target", "slot", "disabled"],
       "additionalProperties": false
     },
     "Insets": {
@@ -2655,7 +2678,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Adds a component at a target as one undo step; answers with the new node."
+              "description": "Adds a component as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it."
             },
             {
               "type": "object",
@@ -2678,7 +2701,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The components that can be added at a target."
+              "description": "The components that can be added, in the order the site lists them: at a target those that fit it; without one every component the document can hold."
             },
             {
               "type": "object",
@@ -3603,9 +3626,16 @@
             }
           ],
           "description": "The component whose slot holds the first node; null at the document root."
+        },
+        "insert": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InsertPlace"
+          },
+          "description": "Where a component can be added for one node: before it, after it and inside each of its slots; empty for none or several nodes."
         }
       },
-      "required": ["moveUp", "moveDown", "paste", "parentId"],
+      "required": ["moveUp", "moveDown", "paste", "parentId", "insert"],
       "additionalProperties": false
     },
     "NodeCopyReply": {
@@ -3710,7 +3740,14 @@
       "type": "object",
       "properties": {
         "target": {
-          "$ref": "#/$defs/NodeTarget"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeTarget"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": ["target"],
@@ -3738,7 +3775,14 @@
           "description": "A component type."
         },
         "target": {
-          "$ref": "#/$defs/NodeTarget"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeTarget"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": ["type", "target"],
@@ -6614,9 +6658,13 @@
             "$ref": "#/$defs/SpacingKnob"
           },
           "description": "The component's spacing knobs in the order its schema lists them."
+        },
+        "insertsAfter": {
+          "type": "boolean",
+          "description": "A component can be added after the node."
         }
       },
-      "required": ["nodeId", "parentId", "actions", "knobs"],
+      "required": ["nodeId", "parentId", "actions", "knobs", "insertsAfter"],
       "additionalProperties": false
     },
     "SelectionAtPayload": {

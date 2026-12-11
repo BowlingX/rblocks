@@ -6,6 +6,32 @@
     "moveUp": false,
     "moveDown": true,
     "paste": true,
-    "parentId": null
+    "parentId": null,
+    "insert": [
+      {
+        "target": {
+          "targetId": "hero",
+          "position": "before"
+        },
+        "slot": null,
+        "disabled": false
+      },
+      {
+        "target": {
+          "targetId": "hero",
+          "position": "after"
+        },
+        "slot": null,
+        "disabled": false
+      },
+      {
+        "target": {
+          "targetId": "hero:actions",
+          "position": "inside"
+        },
+        "slot": "Actions",
+        "disabled": true
+      }
+    ]
   }
 }

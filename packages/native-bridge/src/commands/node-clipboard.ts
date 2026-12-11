@@ -22,6 +22,7 @@ import { selectNodes } from '#selection'
 import { BridgeError } from '#transport'
 
 import { edgeMove, requireComponents } from './node-edits.js'
+import { insertPlaces } from './node-insert.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -88,6 +89,7 @@ export function nodeCommands(
     paste:
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
     parentId: first ? selectableParentOf(doc, first) : null,
+    insert: insertPlaces(doc, nodeIds),
   }
 }
 

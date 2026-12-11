@@ -430,6 +430,71 @@ export const Drag = meta.story({
   },
 })
 
+/** Lists the components a place takes, adds one there as one undo step and selects it, places by the selection without a target, refuses what a place does not take, and tells where the selected node takes a component. */
+export const Insert = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async () => {
+    const { peer, ids, doc } = current()
+    await showFrames(peer)
+    const inSlot = { targetId: ids.slot, position: 'inside' } as const
+    const { options } = await peer.client.request('node.insertOptions', {
+      target: inSlot,
+    })
+    expect(options.map(({ type, disabled }) => [type, disabled])).toEqual([
+      ['banner', false],
+      ['card', false],
+    ])
+    expect(options[0]?.icon?.svg).toContain('lucide-megaphone')
+
+    const card = await peer.client.request('node.insert', {
+      type: 'card',
+      target: inSlot,
+    })
+    expect(doc.getChildren(ids.slot)).toEqual([
+      ids.first,
+      ids.second,
+      card.nodeId,
+    ])
+    await waitFor(() =>
+      expect(peer.last('selection.node')?.node).toMatchObject({
+        nodeId: card.nodeId,
+        insertsAfter: true,
+      }),
+    )
+    expect(peer.last('selection.changed')).toEqual({ nodeIds: [card.nodeId] })
+
+    const bySelection = await peer.client.request('node.insertOptions', {
+      target: null,
+    })
+    expect(
+      bySelection.options
+        .filter(({ disabled }) => !disabled)
+        .map(({ type }) => type),
+    ).toEqual(['banner', 'card'])
+    const banner = await peer.client.request('node.insert', {
+      type: 'banner',
+      target: null,
+    })
+    expect(doc.getChildren(ids.slot).at(-1)).toBe(banner.nodeId)
+    expect(await peer.client.request('history.undo', {})).toEqual({ ran: true })
+    expect(doc.getChildren(ids.slot).at(-1)).toBe(card.nodeId)
+
+    await expect(
+      peer.client.request('node.insert', { type: 'section', target: inSlot }),
+    ).rejects.toMatchObject({ code: 'rejected' })
+    const commands = await peer.client.request('node.commands', {
+      nodeIds: [ids.section],
+      snapshot: null,
+    })
+    expect(commands.insert.map(({ target, slot }) => [target, slot])).toEqual([
+      [{ targetId: ids.section, position: 'before' }, null],
+      [{ targetId: ids.section, position: 'after' }, null],
+      [inSlot, 'Content'],
+    ])
+  },
+})
+
 async function pointerOnFirst(canvasElement: HTMLElement) {
   const { peer, ids } = current()
   await showFrames(peer)
@@ -775,7 +840,7 @@ export const NodeKnobs = meta.story({
   },
 })
 
-/** Still reports the actions and knobs read-only, and refuses running or moving them. */
+/** Still reports the actions and knobs and lists what could be added read-only, and refuses running, moving or adding. */
 export const NodeActionsReadOnly = meta.story({
   beforeEach: panels.fresh({ readOnly: true }),
   render: panels.render,
@@ -794,6 +859,13 @@ export const NodeActionsReadOnly = meta.story({
         nodeId: ids.panel,
         key: 'paddingTop:top:inside',
       }),
+    ).rejects.toMatchObject({ code: 'read_only' })
+    const { options } = await peer.client.request('node.insertOptions', {
+      target: null,
+    })
+    expect(options.some(({ type }) => type === 'panel')).toBe(true)
+    await expect(
+      peer.client.request('node.insert', { type: 'panel', target: null }),
     ).rejects.toMatchObject({ code: 'read_only' })
   },
 })
