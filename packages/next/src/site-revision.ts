@@ -67,16 +67,13 @@ function fingerprint(value: unknown, seen = new WeakSet<object>()): unknown {
   }
 }
 
-/** What `defaultValues` gives; the function by its name where two calls give different values, such as fresh ids. */
 function defaultsOf(defaultValues: (() => unknown) | undefined) {
   if (!defaultValues) return
   try {
     const [first, second] = [defaultValues(), defaultValues()].map((values) =>
-      fingerprint(values),
+      canonicalJson(fingerprint(values)),
     )
-    return canonicalJson(first) === canonicalJson(second)
-      ? first
-      : defaultValues
+    return first === second ? first : defaultValues
   } catch {
     return defaultValues
   }
@@ -108,9 +105,9 @@ function appFingerprint(app: App) {
 }
 
 /**
- * Moves with every schema, label, flag, icon and default value the apps on
- * this server define, the same for each of them; reads the registries without
- * rendering, once per defined app.
+ * Moves with every schema, label, flag and icon the apps on this server define
+ * and with their components' default values, the same for each of them; reads
+ * the registries without rendering, once per defined app.
  */
 export function siteRevision(apps: readonly App[] = registeredApps()) {
   const text = apps
