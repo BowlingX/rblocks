@@ -57,6 +57,18 @@ const clipSchema = named(
   }),
 )
 
+const insertPlaceSchema = named(
+  'InsertPlace',
+  z.strictObject({
+    target: nodeTargetSchema,
+    slot: described(
+      z.string().nullable(),
+      "The slot's label for a target inside one; null beside the node.",
+    ),
+    disabled: described(z.boolean(), 'No component fits there.'),
+  }),
+)
+
 const commandStateSchema = named(
   'NodeCommandState',
   z.strictObject({
@@ -72,6 +84,10 @@ const commandStateSchema = named(
     parentId: described(
       idSchema.nullable(),
       'The component whose slot holds the first node; null at the document root.',
+    ),
+    insert: described(
+      z.array(insertPlaceSchema),
+      'Where a component can be added for one node: before it, after it and inside each of its slots; empty for none or several nodes.',
     ),
   }),
 )
@@ -98,7 +114,14 @@ const insertOptionSchema = named(
     type: componentTypeSchema,
     label: z.string(),
     category: z.string().nullable(),
-    icon: graphicSchema.nullable(),
+    icon: described(
+      graphicSchema.nullable(),
+      "The component's own icon; null where its schema names none.",
+    ),
+    disabled: described(
+      z.boolean(),
+      'node.insert without a target places none: neither the selection nor the document root takes the component.',
+    ),
   }),
 )
 
@@ -147,13 +170,16 @@ export const nodeNativeMessages = defineMessages({
     z.strictObject({ drop: dropSchema.nullable() }),
   ),
   'node.insert': request(
-    'Adds a component at a target as one undo step; answers with the new node.',
-    z.strictObject({ type: componentTypeSchema, target: nodeTargetSchema }),
+    'Adds a component as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it.',
+    z.strictObject({
+      type: componentTypeSchema,
+      target: nodeTargetSchema.nullable(),
+    }),
     nodeRefSchema,
   ),
   'node.insertOptions': request(
-    'The components that can be added at a target.',
-    z.strictObject({ target: nodeTargetSchema }),
+    'The components that can be added, in the order the site lists them: at a target those that fit it; without one every component the document can hold.',
+    z.strictObject({ target: nodeTargetSchema.nullable() }),
     z.strictObject({ options: z.array(insertOptionSchema) }),
   ),
   'node.copy': request(
@@ -212,4 +238,5 @@ export const nodeNativeMessages = defineMessages({
 export type NodeTarget = z.infer<typeof nodeTargetSchema>
 export type NodeClip = z.infer<typeof clipSchema>
 export type InsertOption = z.infer<typeof insertOptionSchema>
+export type InsertPlace = z.infer<typeof insertPlaceSchema>
 export type NodeDrop = z.infer<typeof dropSchema>

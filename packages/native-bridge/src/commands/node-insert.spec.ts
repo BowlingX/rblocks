@@ -1,0 +1,236 @@
+import { createPageDocument } from '@rblocks/core/cms'
+import {
+  sectionSchema,
+  sliderSchema,
+} from '@rblocks/core/internal/editor/stories/dnd.story-fixtures.jsx'
+import { defineDocument } from '@rblocks/core/schema'
+import { describe, expect, it } from 'vitest'
+import * as Y from 'yjs'
+import * as z from 'zod'
+
+import { createDemoDocument, demoSchemas } from '#__fixtures__/demo-document.js'
+import { createSelectionStore, selectNodes } from '#selection'
+
+import { stepHistory } from './node-edits.js'
+import {
+  insertNode,
+  insertOptions,
+  insertPlaces,
+  insertsAfter,
+} from './node-insert.js'
+
+function demo() {
+  const { doc, ids } = createDemoDocument()
+  return { doc, ids, selection: createSelectionStore() }
+}
+
+const refuses = (code: string) => expect.objectContaining({ code })
+
+/** A slider with one slide in a document whose root takes only what `allowed` lists, set after the nodes went in. */
+function restricted(allowed: 'slider' | 'section') {
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: {
+      ...demoSchemas,
+      slider: { ...sliderSchema, category: 'Media' },
+    },
+    documentTypeRegistry: {
+      slider: defineDocument({
+        type: 'slider',
+        meta: z.object({}),
+        allowedTypes: [sliderSchema],
+      }),
+      section: defineDocument({
+        type: 'section',
+        meta: z.object({}),
+        allowedTypes: [sectionSchema],
+      }),
+    },
+  })
+  const slider = doc.addNode('root', 'slider')
+  const slide = doc.addNode(`${slider}:slides`, 'slide')
+  doc.getMeta().set('type', allowed)
+  doc.undoManager.clear()
+  return { doc, ids: { slider, slide } }
+}
+
+describe('insertNode', () => {
+  it('adds a component with its defaults at a target as one undo step and selects it', () => {
+    const { doc, ids, selection } = demo()
+    const { nodeId } = insertNode(doc, selection, 'card', {
+      targetId: ids.first,
+      position: 'after',
+    })
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, nodeId, ids.second])
+    expect(doc.getNodeProps(nodeId)).toMatchObject({ label: 'Card' })
+    expect(selection.getState().nodeIds).toEqual([nodeId])
+    expect(stepHistory(doc, 'undo')).toEqual({ ran: true })
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second])
+    expect(stepHistory(doc, 'undo')).toEqual({ ran: false })
+    stepHistory(doc, 'redo')
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, nodeId, ids.second])
+  })
+
+  it('adds to the end of a slot and before a node, with the slots the component declares', () => {
+    const { doc, ids, selection } = demo()
+    const card = insertNode(doc, selection, 'card', {
+      targetId: ids.slot,
+      position: 'inside',
+    }).nodeId
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, card])
+    const section = insertNode(doc, selection, 'section', {
+      targetId: ids.banner,
+      position: 'before',
+    }).nodeId
+    expect(doc.getChildren('root')).toEqual([section, ids.banner, ids.section])
+    expect(doc.getChildren(section)).toEqual([`${section}:content`])
+  })
+
+  it('places by the selection without a target: into its first slot that takes the type, else after it, else at the end of the root', () => {
+    const { doc, ids, selection } = demo()
+    selectNodes(selection, [ids.banner, ids.section])
+    const inside = insertNode(doc, selection, 'card', null).nodeId
+    expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, inside])
+    selectNodes(selection, [ids.first])
+    const after = insertNode(doc, selection, 'banner', null).nodeId
+    expect(doc.getChildren(ids.slot)).toEqual([
+      ids.first,
+      after,
+      ids.second,
+      inside,
+    ])
+    selectNodes(selection, [])
+    const last = insertNode(doc, selection, 'container', null).nodeId
+    expect(doc.getChildren('root')).toEqual([ids.banner, ids.section, last])
+  })
+
+  it('refuses a place that takes no such component, an unknown type and a target that is gone, and changes nothing', () => {
+    const { doc, ids, selection } = demo()
+    const after = { targetId: ids.first, position: 'after' } as const
+    expect(() => insertNode(doc, selection, 'section', after)).toThrow(
+      refuses('rejected'),
+    )
+    selectNodes(selection, [ids.first])
+    expect(() => insertNode(doc, selection, 'section', null)).toThrow(
+      refuses('rejected'),
+    )
+    expect(() => insertNode(doc, selection, 'missing', after)).toThrow(
+      refuses('not_found'),
+    )
+    doc.deleteNode(ids.first)
+    doc.undoManager.clear()
+    expect(() => insertNode(doc, selection, 'card', after)).toThrow(
+      refuses('not_found'),
+    )
+    expect(doc.getChildren(ids.slot)).toEqual([ids.second])
+    expect(doc.undoManager.canUndo()).toBe(false)
+  })
+})
+
+describe('insertOptions', () => {
+  it('lists the components that fit a target in the order the site lists them', async () => {
+    const { doc, ids } = demo()
+    const options = await insertOptions(doc, [], {
+      targetId: ids.slot,
+      position: 'inside',
+    })
+    expect(options).toEqual([
+      {
+        type: 'banner',
+        label: 'Banner',
+        category: null,
+        icon: { svg: expect.stringContaining('lucide-megaphone') },
+        disabled: false,
+      },
+      {
+        type: 'card',
+        label: 'Card',
+        category: null,
+        icon: null,
+        disabled: false,
+      },
+    ])
+  })
+
+  it('lists every component without a target, disabled where the selection places none', async () => {
+    const { doc, ids } = demo()
+    const enabled = async (selected: string[]) =>
+      (await insertOptions(doc, selected, null))
+        .filter((option) => !option.disabled)
+        .map((option) => option.type)
+    expect(await enabled([])).toEqual(Object.keys(demoSchemas))
+    expect(await enabled([ids.first])).toEqual(['banner', 'card'])
+    expect(await enabled([ids.section])).toEqual(Object.keys(demoSchemas))
+    expect(await insertOptions(doc, [ids.first], null)).toHaveLength(
+      Object.keys(demoSchemas).length,
+    )
+  })
+
+  it('lists only what a document with a restricted root can hold', async () => {
+    const { doc, ids } = restricted('slider')
+    expect(await insertOptions(doc, [], null)).toEqual([
+      {
+        type: 'slide',
+        label: 'Slide',
+        category: null,
+        icon: null,
+        disabled: true,
+      },
+      {
+        type: 'slider',
+        label: 'Slider',
+        category: 'Media',
+        icon: null,
+        disabled: false,
+      },
+    ])
+    const beside = { targetId: ids.slide, position: 'before' } as const
+    expect(
+      (await insertOptions(doc, [], beside)).map(({ type }) => type),
+    ).toEqual(['slide'])
+    expect(await insertOptions(restricted('section').doc, [], beside)).toEqual(
+      [],
+    )
+  })
+})
+
+describe('insertPlaces', () => {
+  it('offers before, after and inside each slot of one component', () => {
+    const { doc, ids } = demo()
+    expect(insertPlaces(doc, [ids.section])).toEqual([
+      {
+        target: { targetId: ids.section, position: 'before' },
+        slot: null,
+        disabled: false,
+      },
+      {
+        target: { targetId: ids.section, position: 'after' },
+        slot: null,
+        disabled: false,
+      },
+      {
+        target: { targetId: ids.slot, position: 'inside' },
+        slot: 'Content',
+        disabled: false,
+      },
+    ])
+    expect(insertPlaces(doc, [ids.first]).map((place) => place.slot)).toEqual([
+      null,
+      null,
+    ])
+    expect(insertPlaces(doc, [])).toEqual([])
+    expect(insertPlaces(doc, [ids.first, ids.second])).toEqual([])
+  })
+
+  it('disables the places no component the document can hold fits', () => {
+    const { doc, ids } = restricted('section')
+    expect(
+      insertPlaces(doc, [ids.slide]).map((place) => place.disabled),
+    ).toEqual([true, true])
+    expect(
+      insertPlaces(doc, [ids.slider]).map((place) => place.disabled),
+    ).toEqual([false, false, true])
+    expect(insertsAfter(doc, ids.slide)).toBe(false)
+    expect(insertsAfter(doc, ids.slider)).toBe(true)
+  })
+})

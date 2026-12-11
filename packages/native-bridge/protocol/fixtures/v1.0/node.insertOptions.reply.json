@@ -8,7 +8,17 @@
         "type": "Teaser",
         "label": "Teaser",
         "category": "Content",
-        "icon": null
+        "icon": {
+          "svg": "<svg viewBox=\"0 0 16 16\"><path d=\"M2 4h12v8H2z\"/></svg>"
+        },
+        "disabled": false
+      },
+      {
+        "type": "Slide",
+        "label": "Slide",
+        "category": null,
+        "icon": null,
+        "disabled": true
       }
     ]
   }

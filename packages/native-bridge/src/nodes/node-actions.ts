@@ -5,7 +5,7 @@ import type { EditorAction, EditorApiMethods } from '@rblocks/core/schema'
 
 import type { Graphic, NodeAction, SelectedNode } from '#protocol'
 
-import { editAsOne, selectableParentOf } from '#commands'
+import { editAsOne, insertsAfter, selectableParentOf } from '#commands'
 import { graphicOf } from '#render'
 
 import type { EditorApis } from './editor-apis.js'
@@ -79,6 +79,7 @@ export async function selectedNodeOf(
       ),
     ),
     knobs: knobBindingsOf(doc, nodeId).map((knob) => spacingKnobOf(knob)),
+    insertsAfter: insertsAfter(doc, nodeId),
   }
 }
 

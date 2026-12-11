@@ -17,10 +17,11 @@ import {
   useCanvas,
 } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
-import { copyNode, nodeCommands } from '#commands'
+import { copyNode, insertOptions, nodeCommands } from '#commands'
 import { nodeLabel } from '#measure'
 import { type NativeMessages } from '#protocol'
 import { pressedField, useEditsInPlace, useRichtext } from '#richtext'
+import { useSelection } from '#selection'
 import { componentOf } from '#selection/hit-test.js'
 
 import { dropAt } from './drop-target.js'
@@ -46,6 +47,7 @@ export function useNodeQueries(doc: Doc) {
   const richtext = useRichtext()
   const intl = useIntl()
   const editable = useEditsInPlace()
+  const selection = useSelection()
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'node.at': ({ point }) => {
@@ -64,9 +66,12 @@ export function useNodeQueries(doc: Doc) {
       }),
       'node.commands': ({ nodeIds, snapshot }) =>
         nodeCommands(doc, nodeIds, snapshot),
+      'node.insertOptions': async ({ target }) => ({
+        options: await insertOptions(doc, selection.getState().nodeIds, target),
+      }),
       'node.copy': ({ nodeId }) => copyNode(doc, intl, nodeId),
     }),
-    [canvas, doc, intl, richtext, editable],
+    [canvas, doc, intl, richtext, editable, selection],
   )
   useBridgeHandlers(handlers)
 }

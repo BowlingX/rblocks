@@ -221,6 +221,7 @@ const EVENTS: Events = {
           text: 'Padding top: 72px',
         },
       ],
+      insertsAfter: true,
     },
   },
   'outline.snapshot': {
@@ -428,10 +429,25 @@ const EXCHANGES: Exchanges = {
   ],
   'node.insert': [{ type: 'Teaser', target }, { nodeId: 'teaser' }],
   'node.insertOptions': [
-    { target: { targetId: 'root', position: 'inside' } },
+    { target: null },
     {
       options: [
-        { type: 'Teaser', label: 'Teaser', category: 'Content', icon: null },
+        {
+          type: 'Teaser',
+          label: 'Teaser',
+          category: 'Content',
+          icon: {
+            svg: '<svg viewBox="0 0 16 16"><path d="M2 4h12v8H2z"/></svg>',
+          },
+          disabled: false,
+        },
+        {
+          type: 'Slide',
+          label: 'Slide',
+          category: null,
+          icon: null,
+          disabled: true,
+        },
       ],
     },
   ],
@@ -445,7 +461,25 @@ const EXCHANGES: Exchanges = {
   ],
   'node.commands': [
     { nodeIds: ['hero'], snapshot: 'AQLmA4CkAQ==' },
-    { moveUp: false, moveDown: true, paste: true, parentId: null },
+    {
+      moveUp: false,
+      moveDown: true,
+      paste: true,
+      parentId: null,
+      insert: [
+        {
+          target: { targetId: 'hero', position: 'before' },
+          slot: null,
+          disabled: false,
+        },
+        { target, slot: null, disabled: false },
+        {
+          target: { targetId: 'hero:actions', position: 'inside' },
+          slot: 'Actions',
+          disabled: true,
+        },
+      ],
+    },
   ],
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],

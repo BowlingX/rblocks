@@ -3,9 +3,6 @@
   "type": "node.insertOptions",
   "id": "req-17",
   "payload": {
-    "target": {
-      "targetId": "root",
-      "position": "inside"
-    }
+    "target": null
   }
 }

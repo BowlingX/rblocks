@@ -73,6 +73,7 @@ export {
 export type { RouteOpen } from './navigation.js'
 export {
   type InsertOption,
+  type InsertPlace,
   type NodeClip,
   type NodeDrop,
   type NodeTarget,

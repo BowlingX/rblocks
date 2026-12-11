@@ -18,6 +18,7 @@ import {
   removeNodes,
   stepHistory,
 } from './node-edits.js'
+import { insertNode } from './node-insert.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -48,6 +49,8 @@ export function useCommandHandlers(doc: Doc) {
       'node.moveBy': ({ nodeIds, offset }) => moveNodesBy(doc, nodeIds, offset),
       'node.paste': ({ snapshot, nodeId }) =>
         pasteNode(doc, selection, snapshot, nodeId),
+      'node.insert': ({ type, target }) =>
+        insertNode(doc, selection, type, target),
     }),
     [doc, selection],
   )
