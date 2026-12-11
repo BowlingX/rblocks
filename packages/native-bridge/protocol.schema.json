@@ -3383,7 +3383,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Draws one batch of component previews in place of the last one, for native to photograph. Answered once every preview shows with its fonts and images, or the limit passed; the next batch answers this one with every type late."
+              "description": "Draws one batch of component previews in place of the last one, for native to photograph. Answered once every preview shows with its fonts and images, once those that show wait 200 ms for the others, or once the limit passed; the next batch answers this one with every type late."
             },
             {
               "type": "object",

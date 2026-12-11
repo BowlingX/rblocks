@@ -264,7 +264,7 @@ const BATCH: ComponentBatch = {
   limit: 3000,
 }
 
-/** Draws a batch of component previews on a grid and answers once they show; the next batch and a clear answer a waiting one with every type late. */
+/** Draws a batch of component previews on a grid from the page's origin and answers once they show, soon after the others for one that never does; the next batch and a clear answer a waiting one with every type late. */
 export const ComponentPreviews = meta.story({
   beforeEach: fresh,
   render: () => <SiteStory withPreview />,
@@ -277,10 +277,9 @@ export const ComponentPreviews = meta.story({
     const tiles = [
       ...canvasElement.querySelectorAll<HTMLElement>('[data-type]'),
     ]
-    const origin = tiles[0]!.parentElement!.getBoundingClientRect()
     const boxes = tiles.map((tile) => {
       const { x, y, width, height } = tile.getBoundingClientRect()
-      return [x - origin.x, y - origin.y, width, height]
+      return [x, y, width, height]
     })
     expect(boxes).toEqual([
       [0, 0, 160, 120],
@@ -288,6 +287,14 @@ export const ComponentPreviews = meta.story({
       [0, 120, 160, 120],
     ])
     expect(tiles[0]!.querySelector('iframe')!.style.width).toBe('768px')
+    const asked = performance.now()
+    expect(
+      await peer.client.request('components.render', {
+        ...BATCH,
+        types: ['banner', 'price'],
+      }),
+    ).toEqual({ late: ['price'] })
+    expect(performance.now() - asked).toBeLessThan(BATCH.limit / 2)
     const replaced = peer.client.request('components.render', {
       ...BATCH,
       types: ['card'],

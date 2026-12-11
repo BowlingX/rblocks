@@ -26,7 +26,7 @@ const componentBatchSchema = named(
 
 export const componentsNativeMessages = defineMessages({
   'components.render': request(
-    'Draws one batch of component previews in place of the last one, for native to photograph. Answered once every preview shows with its fonts and images, or the limit passed; the next batch answers this one with every type late.',
+    'Draws one batch of component previews in place of the last one, for native to photograph. Answered once every preview shows with its fonts and images, once those that show wait 200 ms for the others, or once the limit passed; the next batch answers this one with every type late.',
     componentBatchSchema,
     z.strictObject({
       late: described(
