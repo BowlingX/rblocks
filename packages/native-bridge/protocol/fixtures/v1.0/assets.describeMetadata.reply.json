@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "assets.describeMetadata",
-  "id": "req-33",
+  "id": "req-35",
   "result": {
     "form": {
       "jsonSchema": {

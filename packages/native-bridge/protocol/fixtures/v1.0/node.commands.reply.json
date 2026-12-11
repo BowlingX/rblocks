@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "node.commands",
-  "id": "req-20",
+  "id": "req-22",
   "result": {
     "moveUp": false,
     "moveDown": true,

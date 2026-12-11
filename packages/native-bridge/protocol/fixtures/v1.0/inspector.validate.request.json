@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "inspector.validate",
-  "id": "req-24",
+  "id": "req-26",
   "payload": {
     "nodeId": "hero",
     "value": {

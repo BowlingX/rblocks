@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "node.copy",
-  "id": "req-18",
+  "id": "req-20",
   "payload": {
     "nodeId": "hero"
   }
