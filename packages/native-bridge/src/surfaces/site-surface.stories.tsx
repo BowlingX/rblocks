@@ -264,7 +264,7 @@ const BATCH: ComponentBatch = {
   limit: 3000,
 }
 
-/** Draws a batch of component previews on a grid from the page's origin and answers once they show, soon after the others for one that never does; the next batch and a clear answer a waiting one with every type late. */
+/** Draws a batch of component previews on a grid from the page's origin and answers once they show, soon after the others for one that renders without any height; the next batch and a clear answer a waiting one with every type late. */
 export const ComponentPreviews = meta.story({
   beforeEach: fresh,
   render: () => <SiteStory withPreview />,
@@ -295,6 +295,10 @@ export const ComponentPreviews = meta.story({
       }),
     ).toEqual({ late: ['price'] })
     expect(performance.now() - asked).toBeLessThan(BATCH.limit / 2)
+    const price = canvasElement.querySelector<HTMLIFrameElement>(
+      '[data-type="price"] iframe',
+    )
+    expect(price?.contentDocument?.querySelector('body > *')).not.toBeNull()
     const replaced = peer.client.request('components.render', {
       ...BATCH,
       types: ['card'],
