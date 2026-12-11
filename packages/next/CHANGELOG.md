@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.27.4] - 2026-12-11
+
+### 🐛 Bug Fixes
+
+- *(next)* The site revision moves with a component's default values
+
+### 🚜 Refactor
+
+- *(next)* The revision compares a component's default values once, as text
 ## [0.27.3] - 2026-12-11
 
 Released because its dependency `@rblocks/native-bridge` was updated.
