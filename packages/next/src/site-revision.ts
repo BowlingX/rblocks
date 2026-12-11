@@ -1,4 +1,6 @@
 import 'server-only'
+import type { SchemaRegistry } from '@rblocks/core/cms'
+
 import { describeFormSchema } from '@rblocks/core/internal/ui/form/json-form/json-schema/describe-form-schema.js'
 import { canonicalJson } from '@rblocks/core/utils/canonical-json'
 import { createHash } from 'node:crypto'
@@ -65,13 +67,36 @@ function fingerprint(value: unknown, seen = new WeakSet<object>()): unknown {
   }
 }
 
+/** What `defaultValues` gives; the function by its name where two calls give different values, such as fresh ids. */
+function defaultsOf(defaultValues: (() => unknown) | undefined) {
+  if (!defaultValues) return
+  try {
+    const [first, second] = [defaultValues(), defaultValues()].map((values) =>
+      fingerprint(values),
+    )
+    return canonicalJson(first) === canonicalJson(second)
+      ? first
+      : defaultValues
+  } catch {
+    return defaultValues
+  }
+}
+
+const withDefaults = (schemas: SchemaRegistry) =>
+  Object.fromEntries(
+    Object.entries(schemas).map(([type, schema]) => [
+      type,
+      { ...schema, defaultValues: defaultsOf(schema.defaultValues) },
+    ]),
+  )
+
 function appFingerprint(app: App) {
   const known = appFingerprints.get(app)
   if (known) return known
   const text = canonicalJson(
     fingerprint({
       indexSpec: app.indexSpec,
-      components: app.schemaRegistry,
+      components: withDefaults(app.schemaRegistry),
       documents: app.documentTypeRegistry,
       collections: app.collections,
       assetMetadata: app.assetMetadataSchema ?? null,
@@ -83,9 +108,9 @@ function appFingerprint(app: App) {
 }
 
 /**
- * Moves with every schema, label, flag and icon the apps on this server
- * define, the same for each of them; reads the registries without rendering,
- * once per defined app.
+ * Moves with every schema, label, flag, icon and default value the apps on
+ * this server define, the same for each of them; reads the registries without
+ * rendering, once per defined app.
  */
 export function siteRevision(apps: readonly App[] = registeredApps()) {
   const text = apps

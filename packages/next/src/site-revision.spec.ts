@@ -1,6 +1,10 @@
 import { createElement } from 'react'
 
-import { type CollectionSchema, field } from '@rblocks/core/schema'
+import {
+  type CollectionSchema,
+  defineComponent,
+  field,
+} from '@rblocks/core/schema'
 import { expect, it } from 'vitest'
 import * as z from 'zod'
 
@@ -56,6 +60,28 @@ it("moves with the site's asset metadata", () => {
       assetMetadataSchema: z.object({ credit: z.string() }),
     }),
   ).not.toBe(base())
+})
+
+const hero = (defaultValues?: () => { title: string }) =>
+  defineComponent({
+    type: 'hero',
+    props: field.object({ title: field.string({ label: 'Title' }) }),
+    ...(defaultValues && { defaultValues }),
+  })
+
+const heroRevision = (defaultValues?: () => { title: string }) =>
+  revisionOf({ schemaRegistry: { hero: hero(defaultValues) } })
+
+it("moves with a component's default values", () => {
+  const welcome = heroRevision(() => ({ title: 'Welcome' }))
+  expect(heroRevision(() => ({ title: 'Welcome' }))).toBe(welcome)
+  expect(heroRevision(() => ({ title: 'Hello' }))).not.toBe(welcome)
+  expect(welcome).not.toBe(heroRevision())
+})
+
+it('names one revision for default values that differ on each call', () => {
+  const fresh = () => heroRevision(() => ({ title: crypto.randomUUID() }))
+  expect(fresh()).toBe(fresh())
 })
 
 it('keeps the revision across the order of keys', () => {

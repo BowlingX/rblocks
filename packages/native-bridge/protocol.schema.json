@@ -7049,7 +7049,7 @@
               "type": "null"
             }
           ],
-          "description": "Moves with every schema, label and flag the site's code defines; null where the site says none, as in development without a build."
+          "description": "Moves with every schema, label, flag and default value the site's code defines; null where the site says none, as in development without a build."
         },
         "locale": {
           "$ref": "#/$defs/LanguageTag"
@@ -7095,7 +7095,7 @@
               "type": "null"
             }
           ],
-          "description": "Moves with every schema, label and flag the site's code defines; null where the site says none, as in development without a build."
+          "description": "Moves with every schema, label, flag and default value the site's code defines; null where the site says none, as in development without a build."
         },
         "locale": {
           "description": "The language labels are described in.",
