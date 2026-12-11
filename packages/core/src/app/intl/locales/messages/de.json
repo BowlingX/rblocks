@@ -3760,6 +3760,12 @@
       "value": "Ein Dokument hat höchstens 100 Varianten. Lösche eine, bevor du eine weitere anlegst."
     }
   ],
+  "OX9V4o": [
+    {
+      "type": 0,
+      "value": "Endgültig löschbar, sobald die Löschung veröffentlicht ist"
+    }
+  ],
   "OXwmiu": [
     {
       "type": 0,

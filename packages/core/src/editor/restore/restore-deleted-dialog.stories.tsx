@@ -317,22 +317,38 @@ async function expectRestoreOnly() {
   ).toBeNull()
 }
 
-/** A row that is still live offers Restore only; the footer empties the whole trash. */
+/** A row that is still live says why on its icon and offers Restore only; the footer empties the whole trash. */
 export const PurgeActions = meta.story({
   args: {
     rows: [
       orphan({ lastKnownName: 'Old Page' }),
-      orphan({ lastKnownName: 'Live Page', isLive: true }),
+      orphan({
+        nodeId: 'live-folder',
+        lastKnownName: 'Live Folder',
+        lastKnownSlugPath: null,
+        nodeType: 'folder',
+        isLive: true,
+      }),
+      orphan({
+        parentNodeId: 'live-folder',
+        lastKnownName: 'Live Page',
+        isLive: true,
+      }),
     ],
-    totalCount: 2,
+    totalCount: 3,
     onPurge: fn(),
     onEmptyTrash: fn(),
   },
   play: async ({ args }) => {
-    const liveRow = await openRowActions('Live Page')
-    expect(
-      within(liveRow).getByText('Live until published'),
-    ).toBeInTheDocument()
+    const liveRow = (await screen.findByText('Live Page')).closest('tr')!
+    await userEvent.hover(
+      within(liveRow).getByRole('button', { name: 'Live until published' }),
+    )
+    await screen.findByText('Permanently removable when deletion is published')
+    await openRowActions('Live Page')
+    await expectRestoreOnly()
+    await userEvent.keyboard('{Escape}')
+    await openRowActions('Live Folder')
     await expectRestoreOnly()
     await userEvent.keyboard('{Escape}')
 
