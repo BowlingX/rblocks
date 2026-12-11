@@ -11,7 +11,7 @@ import { described, named } from './registry.js'
 
 const revisionSchema = described(
   z.string().min(1).nullable(),
-  "Moves with every schema, label, flag and default value the site's code defines; null where the site says none, as in development without a build.",
+  "Moves with every schema, label and flag the site's code defines and with its components' default values; null where the site says none, as in development without a build.",
 )
 
 const collectionOptionSchema = named(

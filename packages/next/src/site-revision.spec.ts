@@ -62,15 +62,16 @@ it("moves with the site's asset metadata", () => {
   ).not.toBe(base())
 })
 
-const hero = (defaultValues?: () => { title: string }) =>
-  defineComponent({
-    type: 'hero',
-    props: field.object({ title: field.string({ label: 'Title' }) }),
-    ...(defaultValues && { defaultValues }),
-  })
-
 const heroRevision = (defaultValues?: () => { title: string }) =>
-  revisionOf({ schemaRegistry: { hero: hero(defaultValues) } })
+  revisionOf({
+    schemaRegistry: {
+      hero: defineComponent({
+        type: 'hero',
+        props: field.object({ title: field.string({ label: 'Title' }) }),
+        defaultValues,
+      }),
+    },
+  })
 
 it("moves with a component's default values", () => {
   const welcome = heroRevision(() => ({ title: 'Welcome' }))
