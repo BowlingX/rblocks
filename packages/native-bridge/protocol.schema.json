@@ -2777,6 +2777,52 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "node.insertTargets"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeInsertTargetsPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Every target that takes a new component of the type: the document root first, where it takes one, then the nodes and slots in document order; empty for a type the document cannot hold."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insertTarget"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeInsertTargetPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Where a new component of the type lands when dropped at a point in world coordinates: at the innermost node under it that takes one, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
                   "const": "node.copy"
                 },
                 "payload": {
@@ -3766,7 +3812,7 @@
           "minLength": 1
         },
         "rect": {
-          "description": "The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into.",
+          "description": "The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into; the frame for the empty document root.",
           "$ref": "#/$defs/Rect"
         },
         "direction": {
@@ -3893,6 +3939,63 @@
         }
       },
       "required": ["type", "target"],
+      "additionalProperties": false
+    },
+    "NodeInsertTargetPayload": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A component type."
+        },
+        "point": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["type", "point"],
+      "additionalProperties": false
+    },
+    "NodeInsertTargetReply": {
+      "type": "object",
+      "properties": {
+        "drop": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NodeDrop"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": ["drop"],
+      "additionalProperties": false
+    },
+    "NodeInsertTargetsPayload": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A component type."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "NodeInsertTargetsReply": {
+      "type": "object",
+      "properties": {
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NodeTarget"
+          }
+        }
+      },
+      "required": ["targets"],
       "additionalProperties": false
     },
     "NodeMoveByPayload": {
@@ -5103,6 +5206,50 @@
                 },
                 "result": {
                   "$ref": "#/$defs/NodeInsertOptionsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insertTargets"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeInsertTargetsReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "node.insertTarget"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeInsertTargetReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],

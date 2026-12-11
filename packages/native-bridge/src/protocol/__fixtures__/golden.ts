@@ -428,6 +428,26 @@ const EXCHANGES: Exchanges = {
     },
   ],
   'node.insert': [{ type: 'Teaser', target }, { nodeId: 'teaser' }],
+  'node.insertTargets': [
+    { type: 'Teaser' },
+    {
+      targets: [
+        { targetId: 'root', position: 'inside' },
+        { targetId: 'hero', position: 'after' },
+      ],
+    },
+  ],
+  'node.insertTarget': [
+    { type: 'Teaser', point: { x: 240, y: 900 } },
+    {
+      drop: {
+        target: { targetId: 'footer', position: 'after' },
+        frameId: 'page-1',
+        rect: { x: 0, y: 480, width: 1024, height: 120 },
+        direction: 'vertical',
+      },
+    },
+  ],
   'node.insertOptions': [
     { target: null },
     {

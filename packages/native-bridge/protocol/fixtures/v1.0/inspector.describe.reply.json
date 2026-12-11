@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "inspector.describe",
-  "id": "req-23",
+  "id": "req-25",
   "result": {
     "form": {
       "type": "Hero",

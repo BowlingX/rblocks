@@ -17,7 +17,9 @@ import {
   insertNode,
   insertOptions,
   insertPlaces,
+  insertRule,
   insertsAfter,
+  insertTargets,
 } from './node-insert.js'
 
 /** A slider with one slide in a document whose root takes only what `allowed` lists, set after the nodes went in. */
@@ -188,6 +190,50 @@ describe('insertOptions', () => {
     expect(await insertOptions(restricted('section').doc, [], beside)).toEqual(
       [],
     )
+  })
+})
+
+describe('insertTargets', () => {
+  it('lists the root first, then every row that takes the component in document order', () => {
+    const { doc, ids } = createDemoEdit()
+    const beside = (targetId: string) => [
+      { targetId, position: 'before' },
+      { targetId, position: 'after' },
+    ]
+    expect(insertTargets(doc, 'card')).toEqual([
+      { targetId: 'root', position: 'inside' },
+      ...beside(ids.banner),
+      { targetId: ids.section, position: 'before' },
+      { targetId: ids.section, position: 'inside' },
+      { targetId: ids.section, position: 'after' },
+      { targetId: ids.slot, position: 'inside' },
+      ...beside(ids.first),
+      ...beside(ids.second),
+    ])
+    expect(insertTargets(doc, 'section')).toEqual([
+      { targetId: 'root', position: 'inside' },
+      ...beside(ids.banner),
+      ...beside(ids.section),
+    ])
+  })
+
+  it('lists nothing for a component the document cannot hold or the site lacks', () => {
+    expect(insertTargets(restricted('section').doc, 'slide')).toEqual([])
+    expect(insertTargets(createDemoEdit().doc, 'nope')).toEqual([])
+  })
+
+  it('takes a component where node.insert adds it', () => {
+    const { doc, ids, selection } = createDemoEdit()
+    const takes = insertRule(doc, 'section')
+    const inSlot = { targetId: ids.slot, position: 'inside' } as const
+    expect(takes(inSlot)).toBe(false)
+    expect(refusal(() => insertNode(doc, selection, 'section', inSlot))).toBe(
+      'rejected',
+    )
+    for (const target of insertTargets(doc, 'section')) {
+      expect(takes(target)).toBe(true)
+    }
+    expect(insertRule(restricted('section').doc, 'slide')(inSlot)).toBe(false)
   })
 })
 

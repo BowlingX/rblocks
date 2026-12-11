@@ -1,0 +1,17 @@
+{
+  "kind": "reply",
+  "type": "node.insertTargets",
+  "id": "req-17",
+  "result": {
+    "targets": [
+      {
+        "targetId": "root",
+        "position": "inside"
+      },
+      {
+        "targetId": "hero",
+        "position": "after"
+      }
+    ]
+  }
+}

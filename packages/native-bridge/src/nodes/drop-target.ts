@@ -5,14 +5,18 @@ import { canDropNodes } from '@rblocks/core/cms/document.js'
 import { calculateElementRect } from '@rblocks/core/internal/editor/selection.js'
 import {
   getDropInfo,
+  getIframeElementScreenRect,
+  getNearestIframeEntry,
+  getSiblingDirection,
   iterateNodeElements,
 } from '@rblocks/core/internal/editor/utils.js'
+import { attributeSelector } from '@rblocks/core/internal/utils/attribute-selector/index.js'
 
 import type { NodeDrop, NodeTarget, Point, Rect } from '#protocol'
 
 import { type CanvasValue, clientPointOf, worldPointOf } from '#canvas'
 import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
-import { coreTarget } from '#commands'
+import { coreTarget, insertRule } from '#commands'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -91,15 +95,13 @@ function candidateDrop(
 
 function innermostDrop(
   doc: Doc,
-  nodeIds: readonly string[],
+  takes: Takes,
+  dragged: ReadonlySet<string>,
   client: Point,
   hit: NodeHit,
 ) {
   const candidates = [...iterateNodeElements(hit.hit.target, doc.ydoc.guid)]
-  const dragged = new Set(nodeIds)
   if (candidates.some(({ nodeId }) => dragged.has(nodeId))) return null
-  const takes: Takes = (target) =>
-    canDropNodes(doc, nodeIds, coreTarget(target))
   let entry: Element = hit.hit.target
   for (const candidate of candidates) {
     const drop = candidateDrop(takes, client, hit, candidate, entry)
@@ -107,6 +109,76 @@ function innermostDrop(
     entry = candidate.element
   }
   return null
+}
+
+/** The innermost node under a point in the page's client coordinates that `takes` a drop, by the web editor's edge bands; null over a `dragged` node. */
+function nodeDrop(
+  canvas: CanvasValue,
+  doc: Doc,
+  client: Point,
+  takes: Takes,
+  dragged: ReadonlySet<string>,
+): NodeDrop | null {
+  const hit = nodeHitAt(canvas.surface, doc, client)
+  const drop = hit && innermostDrop(doc, takes, dragged, client, hit)
+  return drop
+    ? {
+        target: drop.target,
+        frameId: hit.iframeId,
+        rect: worldRectOf(canvas, drop.rect),
+        direction: drop.direction,
+      }
+    : null
+}
+
+/** The end of the document root as a target: after its `last` component, or inside the empty root. */
+function rootTarget(last: string | undefined): NodeTarget {
+  return last === undefined
+    ? { targetId: 'root', position: 'inside' }
+    : { targetId: last, position: 'after' }
+}
+
+/** Where the root's end shows in a frame, in the page's client coordinates: its `last` component with the direction of its siblings, or the whole frame for the empty root; null for a component the frame doesn't show. */
+function rootEnd(
+  surface: CanvasValue['surface'],
+  iframe: HTMLIFrameElement,
+  last: string | undefined,
+) {
+  if (last === undefined) {
+    const rect: OverlayRect = iframe.getBoundingClientRect()
+    return { rect, direction: 'vertical' as const }
+  }
+  const selector = attributeSelector('data-node-id', last)
+  const shown = getIframeElementScreenRect(surface, iframe, selector)
+  return (
+    shown && {
+      rect: shown.rect,
+      direction: getSiblingDirection(shown.element),
+    }
+  )
+}
+
+/** The end of the document root in the frame nearest to a point in the page's client coordinates; null where the root's end doesn't `take` a drop. */
+function rootDrop(
+  canvas: CanvasValue,
+  doc: Doc,
+  client: Point,
+  takes: Takes,
+): NodeDrop | null {
+  const { surface } = canvas
+  const last = doc.getChildren('root').at(-1)
+  const target = rootTarget(last)
+  const frame = getNearestIframeEntry(surface.iframes, client.x, client.y)
+  if (!frame || !takes(target)) return null
+  const end = rootEnd(surface, frame.iframe, last)
+  return (
+    end && {
+      target,
+      frameId: frame.iframeId,
+      rect: worldRectOf(canvas, end.rect),
+      direction: end.direction,
+    }
+  )
 }
 
 /**
@@ -120,15 +192,30 @@ export function dropAt(
   point: Point,
   nodeIds: readonly string[],
 ): NodeDrop | null {
+  return nodeDrop(
+    canvas,
+    doc,
+    clientPointOf(canvas, point),
+    (target) => canDropNodes(doc, nodeIds, coreTarget(target)),
+    new Set(nodeIds),
+  )
+}
+
+/**
+ * Where a new component of `type` lands when dropped at a point in world
+ * coordinates: where {@link dropAt} lands a node, and off every node that
+ * takes it at the end of the document root; null where nothing takes it.
+ */
+export function insertAt(
+  canvas: CanvasValue,
+  doc: Doc,
+  point: Point,
+  type: string,
+): NodeDrop | null {
   const client = clientPointOf(canvas, point)
-  const hit = nodeHitAt(canvas.surface, doc, client)
-  const drop = hit && innermostDrop(doc, nodeIds, client, hit)
-  return drop
-    ? {
-        target: drop.target,
-        frameId: hit.iframeId,
-        rect: worldRectOf(canvas, drop.rect),
-        direction: drop.direction,
-      }
-    : null
+  const takes = insertRule(doc, type)
+  return (
+    nodeDrop(canvas, doc, client, takes, new Set()) ??
+    rootDrop(canvas, doc, client, takes)
+  )
 }

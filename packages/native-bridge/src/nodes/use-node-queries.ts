@@ -17,14 +17,14 @@ import {
   useCanvas,
 } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
-import { copyNode, insertOptions, nodeCommands } from '#commands'
+import { copyNode, insertOptions, insertTargets, nodeCommands } from '#commands'
 import { nodeLabel } from '#measure'
 import { type NativeMessages } from '#protocol'
 import { pressedField, useEditsInPlace, useRichtext } from '#richtext'
 import { useSelection } from '#selection'
 import { componentOf } from '#selection/hit-test.js'
 
-import { dropAt } from './drop-target.js'
+import { dropAt, insertAt } from './drop-target.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -41,7 +41,7 @@ function nodeRects(
   }
 }
 
-/** Answers native's questions about nodes: the one under a point, where a drag can drop and lands, which commands run, and their copies. */
+/** Answers native's questions about nodes: the one under a point, where dragged nodes and a new component can drop and land, which commands run, and their copies. */
 export function useNodeQueries(doc: Doc) {
   const canvas = useCanvas()
   const richtext = useRichtext()
@@ -68,6 +68,12 @@ export function useNodeQueries(doc: Doc) {
         nodeCommands(doc, nodeIds, snapshot),
       'node.insertOptions': async ({ target }) => ({
         options: await insertOptions(doc, selection.getState().nodeIds, target),
+      }),
+      'node.insertTargets': ({ type }) => ({
+        targets: insertTargets(doc, type),
+      }),
+      'node.insertTarget': ({ type, point }) => ({
+        drop: insertAt(canvas, doc, point, type),
       }),
       'node.copy': ({ nodeId }) => copyNode(doc, intl, nodeId),
     }),

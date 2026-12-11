@@ -99,7 +99,7 @@ const dropSchema = named(
     frameId: idSchema,
     rect: described(
       rectSchema,
-      'The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into.',
+      'The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into; the frame for the empty document root.',
     ),
     direction: described(
       z.enum(['vertical', 'horizontal']),
@@ -181,6 +181,16 @@ export const nodeNativeMessages = defineMessages({
     'The components that can be added, in the order the site lists them: at a target those that fit it; without one every component the document can hold.',
     z.strictObject({ target: nodeTargetSchema.nullable() }),
     z.strictObject({ options: z.array(insertOptionSchema) }),
+  ),
+  'node.insertTargets': request(
+    'Every target that takes a new component of the type: the document root first, where it takes one, then the nodes and slots in document order; empty for a type the document cannot hold.',
+    z.strictObject({ type: componentTypeSchema }),
+    z.strictObject({ targets: z.array(nodeTargetSchema) }),
+  ),
+  'node.insertTarget': request(
+    'Where a new component of the type lands when dropped at a point in world coordinates: at the innermost node under it that takes one, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it.',
+    z.strictObject({ type: componentTypeSchema, point: pointSchema }),
+    z.strictObject({ drop: dropSchema.nullable() }),
   ),
   'node.copy': request(
     'Copies a component and its descendants for node.paste.',

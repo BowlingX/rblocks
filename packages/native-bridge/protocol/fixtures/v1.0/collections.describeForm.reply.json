@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "collections.describeForm",
-  "id": "req-45",
+  "id": "req-47",
   "result": {
     "form": {
       "jsonSchema": {

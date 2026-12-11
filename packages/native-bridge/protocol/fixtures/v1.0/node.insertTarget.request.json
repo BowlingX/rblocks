@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "node.insertTarget",
+  "id": "req-18",
+  "payload": {
+    "type": "Teaser",
+    "point": {
+      "x": 240,
+      "y": 900
+    }
+  }
+}

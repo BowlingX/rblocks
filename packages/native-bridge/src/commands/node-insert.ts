@@ -4,6 +4,7 @@ import {
   type SchemaRegistry,
 } from '@rblocks/core/cms'
 import {
+  dropTargetsFor,
   insertNodeCommand,
   isSelectableNode,
   placementFor,
@@ -42,6 +43,32 @@ function selectionPlacement(
   return placementFor(doc, type, anchor, ['inside', 'after'])
 }
 
+/** Whether the site has the component `type` and the document can hold it. */
+function holds(doc: Doc, type: string) {
+  const reachable = reachableIn(doc)
+  return (
+    ownValue(doc.registry, type) !== undefined &&
+    (!reachable || reachable.has(type))
+  )
+}
+
+/** Tells which targets take a new component of `type`: `node.insert` adds it there. */
+export function insertRule(doc: Doc, type: string) {
+  const held = holds(doc, type)
+  return ({ targetId, position }: NodeTarget) =>
+    held && doc.canDropType(type, targetId, position)
+}
+
+const ROOT: NodeTarget = { targetId: 'root', position: 'inside' }
+
+/** Every target that takes a new component of `type`: the document root first, then the outline's rows in order. */
+export function insertTargets(doc: Doc, type: string): NodeTarget[] {
+  const takes = insertRule(doc, type)
+  return [ROOT, ...dropTargetsFor(doc, { types: [type] })].filter((target) =>
+    takes(target),
+  )
+}
+
 /** Where a component of `type` goes: at `target` where it fits, or by the selection without one; null where nothing takes it. */
 function placementOf(
   doc: Doc,
@@ -49,14 +76,8 @@ function placementOf(
   type: string,
   target: NodeTarget | null,
 ) {
-  const reachable = reachableIn(doc)
-  if (!target) {
-    return !reachable || reachable.has(type)
-      ? selectionPlacement(doc, selected, type)
-      : null
-  }
-  const place = coreTarget(target)
-  return typesInsertableAt(doc, place, reachable).includes(type) ? place : null
+  if (target) return insertRule(doc, type)(target) ? coreTarget(target) : null
+  return holds(doc, type) ? selectionPlacement(doc, selected, type) : null
 }
 
 async function optionOf(

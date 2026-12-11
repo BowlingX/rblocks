@@ -430,6 +430,72 @@ export const Drag = meta.story({
   },
 })
 
+/** Tells where a new component lands: over a node where dragged nodes do, by the rules for its type; off every node after the root's last component, in the frame nearest to the point; in an empty document inside the root, with that frame as rect; nowhere for a component nothing takes. */
+export const InsertDrop = meta.story({
+  beforeEach: fresh({ input: 'touch' }),
+  render,
+  play: async () => {
+    const { peer, ids, doc } = current()
+    const [banner, second, section] = await shownRects(peer, [
+      ids.banner,
+      ids.second,
+      ids.section,
+    ])
+    const insertAt = async (type: string, point: Point) =>
+      (await peer.client.request('node.insertTarget', { type, point })).drop
+    const middle = second.x + second.width / 2
+    const overCard = await insertAt('card', { x: middle, y: second.y + 2 })
+    expect(overCard).toMatchObject({
+      target: { targetId: ids.second, position: 'before' },
+      frameId: 'page-1',
+      direction: 'vertical',
+    })
+    expectNear(overCard?.rect, second)
+    expect(
+      await insertAt('section', { x: middle, y: banner.y + 2 }),
+    ).toMatchObject({ target: { targetId: ids.banner, position: 'before' } })
+    expect(await insertAt('section', centerOf(second))).toMatchObject({
+      target: { targetId: ids.section },
+    })
+
+    const [desktop, mobile] = peer.last('frames.layout')!.frames
+    const below = await insertAt('card', {
+      x: middle,
+      y: desktop!.rect.y + desktop!.rect.height + 200,
+    })
+    expect(below).toMatchObject({
+      target: { targetId: ids.section, position: 'after' },
+      frameId: 'page-1',
+      direction: 'vertical',
+    })
+    expectNear(below?.rect, section)
+    expect(
+      await insertAt('card', {
+        x: mobile!.rect.x + mobile!.rect.width + 200,
+        y: 100,
+      }),
+    ).toMatchObject({
+      target: { targetId: ids.section, position: 'after' },
+      frameId: 'page-2',
+    })
+    expect(await insertAt('nope', centerOf(second))).toBeNull()
+    expect(await insertAt('nope', { x: middle, y: -200 })).toBeNull()
+
+    doc.deleteNode(ids.banner)
+    doc.deleteNode(ids.section)
+    await waitFor(async () => {
+      const empty = await insertAt('card', { x: -50, y: -50 })
+      expect(empty).toMatchObject({
+        target: { targetId: 'root', position: 'inside' },
+        frameId: 'page-1',
+        direction: 'vertical',
+      })
+      const frame = peer.last('frames.layout')!.frames[0]!.rect
+      expectNear(empty?.rect, { ...frame, x: banner.x, y: banner.y })
+    })
+  },
+})
+
 /** Lists the components a place takes, adds one there as one undo step and selects it, places by the selection without a target, refuses what a place does not take, and tells where the selected node takes a component. */
 export const Insert = meta.story({
   beforeEach: fresh({ input: 'touch' }),

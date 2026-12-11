@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "node.insertTargets",
+  "id": "req-17",
+  "payload": {
+    "type": "Teaser"
+  }
+}
