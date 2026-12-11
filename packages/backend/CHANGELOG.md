@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.32.0] - 2026-12-11
+
+### 🚀 Features
+
+- Delete permanently and empty trash for pages, symbols, templates and collections
+
+### 💼 Other
+
+- Super-release 1.20.0 plans the release preview of a stacked pull request
 ## [0.31.1] - 2026-12-10
 
 ### 🐛 Bug Fixes
