@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.24.8] - 2026-12-11
+
+Released because its dependency `@rblocks/next` was updated.
 ## [0.24.7] - 2026-12-11
 
 Released because its dependency `@rblocks/backend` was updated.
