@@ -1,4 +1,6 @@
 const FRAME_LIMIT = 50
+/** How long the tiles that don't show yet have to follow the latest one that does, in ms. */
+const GRACE = 200
 
 /** Resolves after the next frame, or after `FRAME_LIMIT` ms where the page draws none, as in a hidden web view. */
 function frame() {
@@ -11,20 +13,31 @@ function frame() {
   })
 }
 
-async function frames(count: number): Promise<void> {
-  if (count <= 0) return
-  await frame()
-  return frames(count - 1)
-}
-
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)))
 
 const frameOf = (tile: Element) => tile.querySelector('iframe')
 
 /** Whether a tile's preview measured its content and shows. */
-const shows = (tile: Element) =>
-  frameOf(tile)?.parentElement?.style.opacity === '1'
+function shows(tile: Element) {
+  const preview = frameOf(tile)?.parentElement
+  return !!preview && getComputedStyle(preview).opacity === '1'
+}
+
+/** Waits until every tile shows, at most until `deadline`; each one that shows gives the others `GRACE` ms to follow, which `until` tells for the `before` that showed last time. */
+async function shown(
+  tiles: readonly Element[],
+  deadline: number,
+  before = 0,
+  until = deadline,
+): Promise<void> {
+  const now = performance.now()
+  const count = tiles.filter((tile) => shows(tile)).length
+  const end = count > before ? Math.min(deadline, now + GRACE) : until
+  if (count === tiles.length || now >= end) return
+  await frame()
+  return shown(tiles, deadline, count, end)
+}
 
 /** Resolves once the fonts and images inside a tile's preview loaded. */
 async function loaded(tile: Element) {
@@ -38,23 +51,18 @@ async function loaded(tile: Element) {
   )
 }
 
-/** Waits until every tile under `root` shows its preview with its fonts and images, at most `limit` ms; returns the types that don't show then. */
+/** Waits until the tiles under `root` show their previews with their fonts and images, at most `limit` ms and no longer than `GRACE` ms for those that don't follow the others; returns the types that don't show then. */
 export async function settled(root: HTMLElement, limit: number) {
   const deadline = performance.now() + limit
   const tiles = [...root.querySelectorAll<HTMLElement>('[data-type]')]
   const drawn = tiles.filter((tile) => frameOf(tile) !== null)
-  const shown = async (): Promise<void> => {
-    if (drawn.every((tile) => shows(tile)) || performance.now() >= deadline)
-      return
-    await frame()
-    return shown()
-  }
-  await shown()
+  await shown(drawn, deadline)
   await Promise.race([
     Promise.all(drawn.map((tile) => loaded(tile))),
     wait(deadline - performance.now()),
   ])
-  await frames(2)
+  await frame()
+  await frame()
   return tiles
     .filter((tile) => !shows(tile))
     .map((tile) => tile.dataset['type']!)
