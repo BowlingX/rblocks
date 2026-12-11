@@ -15,7 +15,7 @@ import {
 } from '@rblocks/core/internal/editor/insert/insert-placement.js'
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 
-import type { Graphic, InsertOption, InsertPlace, NodeTarget } from '#protocol'
+import type { InsertOption, InsertPlace, NodeTarget } from '#protocol'
 import type { SelectionStore } from '#selection'
 
 import { graphicOf } from '#render'
@@ -25,11 +25,6 @@ import { BridgeError } from '#transport'
 import { coreTarget } from './node-edits.js'
 
 type Doc = PageDocument<SchemaRegistry>
-
-const icons = new WeakMap<
-  SchemaRegistry,
-  Map<string, Promise<Graphic | null>>
->()
 
 function reachableIn(doc: Doc) {
   const allowed = doc.getRootAllowedTypes()
@@ -47,18 +42,21 @@ function selectionPlacement(
   return placementFor(doc, type, anchor, ['inside', 'after'])
 }
 
-function iconOf(registry: SchemaRegistry, type: string) {
-  const icon = ownValue(registry, type)?.treeIcon
-  if (icon == null) return null
-  const drawn =
-    icons.get(registry) ?? new Map<string, Promise<Graphic | null>>()
-  icons.set(registry, drawn)
-  let graphic = drawn.get(type)
-  if (!graphic) {
-    graphic = graphicOf(icon).catch(() => null)
-    drawn.set(type, graphic)
+/** Where a component of `type` goes: at `target` where it fits, or by the selection without one; null where nothing takes it. */
+function placementOf(
+  doc: Doc,
+  selected: readonly string[],
+  type: string,
+  target: NodeTarget | null,
+) {
+  const reachable = reachableIn(doc)
+  if (!target) {
+    return !reachable || reachable.has(type)
+      ? selectionPlacement(doc, selected, type)
+      : null
   }
-  return graphic
+  const place = coreTarget(target)
+  return typesInsertableAt(doc, place, reachable).includes(type) ? place : null
 }
 
 async function optionOf(
@@ -67,11 +65,12 @@ async function optionOf(
   disabled: boolean,
 ): Promise<InsertOption> {
   const schema = ownValue(doc.registry, type)
+  const icon = schema?.treeIcon
   return {
     type,
     label: schema?.displayLabel || type,
     category: schema?.category || null,
-    icon: await iconOf(doc.registry, type),
+    icon: icon == null ? null : await graphicOf(icon).catch(() => null),
     disabled,
   }
 }
@@ -110,31 +109,21 @@ export function insertPlaces(
   const [nodeId] = nodeIds
   if (nodeId === undefined || nodeIds.length > 1) return []
   const reachable = reachableIn(doc)
-  const beside = !canInsertAnyAt(doc, { nodeId, position: 'after' }, reachable)
+  const place = (target: NodeTarget, slot: string | null): InsertPlace => ({
+    target,
+    slot,
+    disabled: !canInsertAnyAt(doc, coreTarget(target), reachable),
+  })
   const slots = Object.entries(slotsOf(doc.registry, doc.getNodeType(nodeId)))
   return [
-    {
-      target: { targetId: nodeId, position: 'before' },
-      slot: null,
-      disabled: beside,
-    },
-    {
-      target: { targetId: nodeId, position: 'after' },
-      slot: null,
-      disabled: beside,
-    },
-    ...slots.map(([slotName, slot]) => ({
-      target: {
-        targetId: `${nodeId}:${slotName}`,
-        position: 'inside' as const,
-      },
-      slot: slot.label ?? slotName,
-      disabled: !canInsertAnyAt(
-        doc,
-        { nodeId, position: 'inside', slotName },
-        reachable,
+    place({ targetId: nodeId, position: 'before' }, null),
+    place({ targetId: nodeId, position: 'after' }, null),
+    ...slots.map(([slotName, slot]) =>
+      place(
+        { targetId: `${nodeId}:${slotName}`, position: 'inside' },
+        slot.label ?? slotName,
       ),
-    })),
+    ),
   ]
 }
 
@@ -157,15 +146,8 @@ export function insertNode(
   if (target && isGone(doc, target)) {
     refuse('not_found', `No node ${target.targetId}`)
   }
-  const placement = target
-    ? coreTarget(target)
-    : selectionPlacement(doc, selection.getState().nodeIds, type)
-  if (
-    !placement ||
-    !doc.canDropType(type, placement.nodeId, placement.position)
-  ) {
-    refuse('rejected', `Nothing takes ${type} there`)
-  }
+  const placement = placementOf(doc, selection.getState().nodeIds, type, target)
+  if (!placement) refuse('rejected', `Nothing takes ${type} there`)
   const nodeId = insertNodeCommand(doc, type, placement)
   selectNodes(selection, [nodeId])
   return { nodeId }
