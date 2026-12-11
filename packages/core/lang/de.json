@@ -3839,5 +3839,8 @@
   },
   "KKHFgP": {
     "defaultMessage": "{count, plural, =0 {Nichts gelöscht: alle Einträge sind noch live} one {Eintrag endgültig gelöscht} other {# Einträge endgültig gelöscht}}"
+  },
+  "OX9V4o": {
+    "defaultMessage": "Endgültig löschbar, sobald die Löschung veröffentlicht ist"
   }
 }

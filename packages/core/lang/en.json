@@ -1590,6 +1590,9 @@
   "OUokT2": {
     "defaultMessage": "A document holds at most 100 variants. Delete one before adding another."
   },
+  "OX9V4o": {
+    "defaultMessage": "Permanently removable when deletion is published"
+  },
   "OXwmiu": {
     "defaultMessage": "Change role of {name}"
   },

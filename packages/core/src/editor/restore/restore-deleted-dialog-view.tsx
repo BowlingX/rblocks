@@ -24,7 +24,7 @@ import {
 
 import { type OrphanedTreeRow, buildOrphanTree } from './build-orphan-tree.js'
 import { EmptyTrashButton } from './empty-trash.js'
-import { LiveBadge } from './live-badge.js'
+import { LiveIcon } from './live-icon.js'
 import { messages } from './restore-deleted-dialog.lang.js'
 import styles from './restore-deleted-dialog.module.css'
 import { isFolder, orphanLabel } from './restore-deleted-format.js'
@@ -50,16 +50,20 @@ function kindMessage(row: OrphanedDocumentRow) {
   return KIND_MESSAGES[row.tree ?? 'document']
 }
 
+function NameIcon({ row }: { row: OrphanedTreeRow }) {
+  if (row.isLive) return <LiveIcon folder={isFolder(row)} />
+  return isFolder(row) ? <Folder size={16} aria-hidden /> : null
+}
+
 function NameCell({ row }: CellContext<OrphanedTreeRow, unknown>) {
   const intl = useIntl()
   return (
     <div className={styles['nameCell']}>
       <ExpandToggle row={row} />
-      {isFolder(row.original) && <Folder size={16} aria-hidden />}
+      <NameIcon row={row.original} />
       <span className={truncate()}>
         {orphanLabel(row.original, intl.formatMessage(messages.untitled))}
       </span>
-      {row.original.isLive && <LiveBadge />}
     </div>
   )
 }

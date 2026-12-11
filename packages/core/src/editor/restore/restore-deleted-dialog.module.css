@@ -6,4 +6,11 @@
     min-width: 0;
     width: 100%;
   }
+
+  .liveIcon {
+    display: flex;
+    flex-shrink: 0;
+    cursor: help;
+    color: var(--blocks-warning);
+  }
 }

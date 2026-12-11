@@ -38,6 +38,9 @@ export const messages = {
     },
     purgeFailed: { defaultMessage: 'Couldn’t delete permanently' },
     liveUntilPublished: { defaultMessage: 'Live until published' },
+    liveHint: {
+      defaultMessage: 'Permanently removable when deletion is published',
+    },
   }),
   deletedCount: defineMessage<{ readonly count: number | bigint }>({
     defaultMessage:
