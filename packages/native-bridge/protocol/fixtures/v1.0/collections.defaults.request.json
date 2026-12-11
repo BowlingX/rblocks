@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "collections.defaults",
-  "id": "req-44",
+  "id": "req-46",
   "payload": {
     "collection": "posts",
     "value": null

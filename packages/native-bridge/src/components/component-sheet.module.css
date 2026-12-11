@@ -1,0 +1,19 @@
+.sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Fills its tile and shows at once: a picture taken while it fades in is faint. */
+.preview {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  transition: none;
+}

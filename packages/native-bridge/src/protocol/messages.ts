@@ -11,6 +11,7 @@ import {
 } from './catalog.js'
 import { collectionsNativeMessages } from './collections.js'
 import { colorsNativeMessages, colorsPageMessages } from './colors.js'
+import { componentsNativeMessages } from './components.js'
 import { csvNativeMessages } from './csv.js'
 import { documentNativeMessages, documentPageMessages } from './document.js'
 import { handshakeNativeMessages, handshakePageMessages } from './handshake.js'
@@ -63,6 +64,7 @@ export const nativeMessages = combineCatalogs(
   richtextNativeMessages,
   assetsNativeMessages,
   siteNativeMessages,
+  componentsNativeMessages,
   collectionsNativeMessages,
   csvNativeMessages,
   previewNativeMessages,

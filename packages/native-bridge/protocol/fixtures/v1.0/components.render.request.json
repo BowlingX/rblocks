@@ -1,0 +1,16 @@
+{
+  "kind": "request",
+  "type": "components.render",
+  "id": "req-43",
+  "payload": {
+    "types": ["Teaser", "Slide"],
+    "tile": {
+      "width": 148,
+      "height": 111
+    },
+    "columns": 4,
+    "viewport": "tablet",
+    "colorScheme": "dark",
+    "limit": 1500
+  }
+}

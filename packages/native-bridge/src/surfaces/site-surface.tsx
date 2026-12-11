@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 
+import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
 import type { CollectionRegistry } from '@rblocks/core/schema'
 import type * as z from 'zod'
@@ -10,6 +11,7 @@ import type { NativeMessages } from '#protocol'
 import type { MessageHandlers } from '#transport'
 
 import { Configured, useBridge, useBridgeHandlers } from '#bridge'
+import { ComponentSheet } from '#components'
 import {
   describeAssetMetadata,
   validateAssetMetadata,
@@ -30,6 +32,8 @@ import { BridgeError } from '#transport'
 import type { SitePreview } from './site-preview.js'
 
 export interface SiteSurfaceProps {
+  /** The site's components, whose previews the page draws for native to photograph; without them, `components.render` is answered `unsupported`. */
+  registry?: ComponentRegistry<SchemaRegistry> | undefined
   collections?: CollectionRegistry | undefined
   /** The site's own asset metadata, which the page describes and validates for native's asset library. */
   assetMetadataSchema?: z.ZodType | undefined
@@ -79,7 +83,7 @@ function SiteHandlers({
   lookups,
   preview,
   revision = null,
-}: SiteSurfaceProps) {
+}: Omit<SiteSurfaceProps, 'registry'>) {
   const language = useFormLanguage()
   const { locale } = language
   const described = useSiteChanged(
@@ -155,13 +159,14 @@ function SiteHandlers({
  * The page native keeps per signed-in session without a document: describes
  * the site's collections and asset metadata in the page's language, gives an
  * item's form, defaults and parsed value, reads and writes CSV, runs lookups
- * and colors and opens previews once native configured it. Says
- * `site.changed` when what it described changes.
+ * and colors, opens previews and draws component previews once native
+ * configured it. Says `site.changed` when what it described changes.
  */
-export function SiteSurface(props: SiteSurfaceProps) {
+export function SiteSurface({ registry, ...props }: SiteSurfaceProps) {
   return (
     <Configured>
       <SiteHandlers {...props} />
+      {registry && <ComponentSheet registry={registry} />}
     </Configured>
   )
 }
