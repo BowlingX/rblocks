@@ -167,6 +167,7 @@ type Documents = {
     "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": typeof types.CreateAvatarUploadDocument,
     "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": typeof types.FinalizeAvatarUploadDocument,
     "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n": typeof types.ManagedUserImageDocument,
+    "\n  query CurrentUserImage {\n    currentUserImage\n  }\n": typeof types.CurrentUserImageDocument,
     "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": typeof types.RemoveAvatarDocument,
     "\n  mutation UserProfileCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": typeof types.UserProfileCreateDocumentDocument,
     "\n  mutation UserProfilePublishDocument($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.UserProfilePublishDocumentDocument,
@@ -332,6 +333,7 @@ const documents: Documents = {
     "\n  mutation CreateAvatarUpload($input: CreateAvatarUploadInput!) {\n    createAvatarUpload(input: $input) {\n      userAssetId\n      method\n      url\n      headers\n    }\n  }\n": types.CreateAvatarUploadDocument,
     "\n  mutation FinalizeAvatarUpload($userAssetId: UUID!) {\n    finalizeAvatarUpload(userAssetId: $userAssetId) {\n      image\n    }\n  }\n": types.FinalizeAvatarUploadDocument,
     "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n": types.ManagedUserImageDocument,
+    "\n  query CurrentUserImage {\n    currentUserImage\n  }\n": types.CurrentUserImageDocument,
     "\n  mutation RemoveAvatar {\n    removeAvatar(input: {}) {\n      result\n    }\n  }\n": types.RemoveAvatarDocument,
     "\n  mutation UserProfileCreateDocument(\n    $rowId: UUID!\n    $data: Base64EncodedBinary!\n  ) {\n    createDocumentWithContent(input: { pRowId: $rowId, pData: $data }) {\n      result {\n        documentId\n      }\n    }\n  }\n": types.UserProfileCreateDocumentDocument,
     "\n  mutation UserProfilePublishDocument($documentId: UUID!) {\n    publishDocument(input: { pDocumentId: $documentId }) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.UserProfilePublishDocumentDocument,
@@ -970,6 +972,10 @@ export function graphql(source: "\n  mutation FinalizeAvatarUpload($userAssetId:
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n"): (typeof documents)["\n  query ManagedUserImage($rowId: String!) {\n    managedUser(rowId: $rowId) {\n      image\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CurrentUserImage {\n    currentUserImage\n  }\n"): (typeof documents)["\n  query CurrentUserImage {\n    currentUserImage\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

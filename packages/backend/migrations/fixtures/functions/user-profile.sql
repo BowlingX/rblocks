@@ -173,3 +173,13 @@ comment on function app_public.current_actor_kind() is 'Whether the request acts
 
 grant execute on function app_public.current_actor_kind() to ":DB_ROLE_USER";
 grant execute on function app_public.current_actor_kind() to ":DB_ROLE_ANON";
+
+create or replace function app_public.current_user_image() returns text
+stable parallel safe
+begin atomic
+  select up.image from app_public.user_profile up where up.id = app_public.current_user_id();
+end;
+
+comment on function app_public.current_user_image() is 'The URL of the profile picture of the currently authenticated user, or null without one.';
+
+grant execute on function app_public.current_user_image() to ":DB_ROLE_USER";
