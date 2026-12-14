@@ -15,6 +15,7 @@ const PAGE_CAPABILITIES = [
   'richtext',
   'inspector',
   'presence',
+  'pointers',
   'camera',
 ] as const satisfies readonly Capability[]
 

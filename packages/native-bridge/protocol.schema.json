@@ -354,7 +354,7 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, navigation, camera; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces camera pans and zooms the canvas with camera.show, which the page applies as a transform; without it, the web view scrolls and zooms the page's document."
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, pointers, navigation, camera; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces camera pans and zooms the canvas with camera.show, which the page applies as a transform; without it, the web view scrolls and zooms the page's document."
     },
     "CollectionField": {
       "type": "object",
@@ -2215,7 +2215,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Pauses pointer hover, e.g. while native drags a frame, or resumes it."
+              "description": "Pauses pointer hover, e.g. while native drags a frame, or resumes it, and tells whether the pointer is over the canvas."
             },
             {
               "type": "object",
@@ -4754,6 +4754,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "presence.pointers"
+                },
+                "payload": {
+                  "$ref": "#/$defs/PresencePointersPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The pointers of the other users over the canvas, at most once per frame while one moves, to a native that announced pointers."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "site.changed"
                 },
                 "payload": {
@@ -6042,9 +6061,26 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        },
+        "inside": {
+          "type": "boolean",
+          "description": "False once the pointer left the canvas, which withdraws the pointer the page shares with the other users."
         }
       },
-      "required": ["enabled"],
+      "required": ["enabled", "inside"],
+      "additionalProperties": false
+    },
+    "PresencePointersPayload": {
+      "type": "object",
+      "properties": {
+        "pointers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RemotePointer"
+          }
+        }
+      },
+      "required": ["pointers"],
       "additionalProperties": false
     },
     "PresenceUser": {
@@ -6386,6 +6422,30 @@
       "required": ["name", "color"],
       "additionalProperties": false,
       "description": "Who edits: another user, or an agent or machine client acting as one."
+    },
+    "RemotePointer": {
+      "type": "object",
+      "properties": {
+        "clientId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The awareness client id, unique per open connection."
+        },
+        "name": {
+          "type": "string"
+        },
+        "color": {
+          "$ref": "#/$defs/Color"
+        },
+        "point": {
+          "description": "In world coordinates.",
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["clientId", "name", "color", "point"],
+      "additionalProperties": false,
+      "description": "Another user's pointer over the canvas."
     },
     "RemoteTarget": {
       "type": "object",

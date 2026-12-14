@@ -337,6 +337,16 @@ const EVENTS: Events = {
       },
     ],
   },
+  'presence.pointers': {
+    pointers: [
+      {
+        clientId: remoteUser.clientId,
+        name: remoteUser.name,
+        color: remoteUser.color,
+        point: { x: 412.5, y: 286 },
+      },
+    ],
+  },
   'preview.state': {
     settings: {
       document: {
@@ -355,7 +365,7 @@ const EVENTS: Events = {
   },
   'camera.show': { camera },
   'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
-  'pointer.hover': { enabled: false },
+  'pointer.hover': { enabled: false, inside: true },
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },
   'knob.begin': { nodeId: 'hero', key: 'paddingTop:top:inside' },

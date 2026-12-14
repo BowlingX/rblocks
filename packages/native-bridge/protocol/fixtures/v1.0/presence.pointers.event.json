@@ -1,0 +1,17 @@
+{
+  "kind": "event",
+  "type": "presence.pointers",
+  "payload": {
+    "pointers": [
+      {
+        "clientId": 2840123771,
+        "name": "Ada Lovelace",
+        "color": "#1e88e5",
+        "point": {
+          "x": 412.5,
+          "y": 286
+        }
+      }
+    ]
+  }
+}

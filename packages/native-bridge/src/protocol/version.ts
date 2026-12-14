@@ -20,6 +20,7 @@ export const CAPABILITIES = [
   'inspector',
   'richtext',
   'presence',
+  'pointers',
   'navigation',
   'camera',
 ] as const

@@ -4,11 +4,11 @@ export function pointOf(event: MouseEvent): Point {
   return { x: event.clientX, y: event.clientY }
 }
 
-export function passiveListeners(target: HTMLElement) {
+export function passiveListeners(target: GlobalEventHandlers) {
   const controller = new AbortController()
-  const on = <K extends keyof HTMLElementEventMap>(
+  const on = <K extends keyof GlobalEventHandlersEventMap>(
     type: K,
-    listener: (event: HTMLElementEventMap[K]) => void,
+    listener: (event: GlobalEventHandlersEventMap[K]) => void,
   ) =>
     target.addEventListener(type, listener, {
       signal: controller.signal,

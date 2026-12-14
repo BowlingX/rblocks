@@ -109,8 +109,8 @@ export function useSelectionBridge(doc: Doc, claim: PointClaim) {
       }),
       'selection.hover': ({ nodeId }) =>
         setHover(selection, { highlightNodeId: nodeId }),
-      'pointer.hover': ({ enabled }) =>
-        setHover(selection, { hoverEnabled: enabled }),
+      'pointer.hover': ({ enabled, inside }) =>
+        setHover(selection, { hoverEnabled: enabled, pointerInside: inside }),
     }),
     [doc, selection, pick],
   )

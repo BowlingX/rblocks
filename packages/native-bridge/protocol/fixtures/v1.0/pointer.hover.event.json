@@ -2,6 +2,7 @@
   "kind": "event",
   "type": "pointer.hover",
   "payload": {
-    "enabled": false
+    "enabled": false,
+    "inside": true
   }
 }
