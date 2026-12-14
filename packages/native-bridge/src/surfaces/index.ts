@@ -1,5 +1,6 @@
 export { BridgeSession, type BridgeSessionProps } from '#bridge'
 export { useNativeLanguage } from '#session/native-language.js'
+export { RemotePresence } from '#presence'
 export {
   type NativeRouteParams,
   NativeRoutes,
