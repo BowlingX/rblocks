@@ -160,6 +160,7 @@ const pictureUrl = (plan: () => Step) =>
 
 /** Turns the picture id stored as a user's `image` into its public URL. */
 export const AvatarUrlPlugin = wrapPlans({
+  Query: { currentUserImage: pictureUrl },
   UserProfile: { image: pictureUrl },
   ManagedUser: { image: pictureUrl },
 })

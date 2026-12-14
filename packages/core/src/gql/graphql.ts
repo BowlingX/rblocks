@@ -7859,6 +7859,8 @@ export type Query = Node & {
   currentUserEmail?: Maybe<Scalars['String']['output']>;
   /** Returns the ID of the currently authenticated user, or null if not authenticated. */
   currentUserId?: Maybe<Scalars['String']['output']>;
+  /** The URL of the profile picture of the currently authenticated user, or null without one. */
+  currentUserImage?: Maybe<Scalars['String']['output']>;
   /** Returns the display name of the currently authenticated user, or null if not authenticated. */
   currentUserName?: Maybe<Scalars['String']['output']>;
   /** Returns the effective application permission set of the current session (e.g. `{document_publish, publish_read}`), or empty if none. Non-application tokens carried in the session are filtered out. */

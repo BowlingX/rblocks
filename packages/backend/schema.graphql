@@ -8234,6 +8234,11 @@ type Query implements Node {
   currentUserId: String
 
   """
+  The URL of the profile picture of the currently authenticated user, or null without one.
+  """
+  currentUserImage: String
+
+  """
   Returns the display name of the currently authenticated user, or null if not authenticated.
   """
   currentUserName: String

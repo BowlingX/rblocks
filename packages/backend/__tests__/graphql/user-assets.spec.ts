@@ -53,6 +53,12 @@ const ManagedUserImageQuery = graphql(`
   }
 `)
 
+const CurrentUserImageQuery = graphql(`
+  query CurrentUserImage {
+    currentUserImage
+  }
+`)
+
 const RemoveAvatarMutation = graphql(`
   mutation RemoveAvatar {
     removeAvatar(input: {}) {
@@ -128,11 +134,16 @@ describe('avatar uploads', () => {
 
   test('only the picture id is stored; clients get its public URL', async () => {
     const { userId, headers } = await signedInUser('avatar')
+    const ownImage = async () =>
+      (await runAuthenticatedGraphQLQuery(CurrentUserImageQuery, headers)).data!
+        .currentUserImage
+    expect(await ownImage()).toBeNull()
     const { userAssetId, image } = await uploadAvatar(headers)
 
     expect(image).toBe(
       new URL(`/api/avatars/${userAssetId}`, config.AUTH_AUDIENCE).href,
     )
+    expect(await ownImage()).toBe(image)
     expect((await storedUser(userId))?.image).toBe(userAssetId)
     const session = await getTestAuth().api.getSession({ headers })
     expect(session?.user.image).toBe(image)
