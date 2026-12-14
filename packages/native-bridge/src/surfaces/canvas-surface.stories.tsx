@@ -722,7 +722,8 @@ export const Presence = meta.story({
  * editor's canvas has that place, and reports the others' pointers in world
  * coordinates, both through the frame the pointer is over, also after native
  * moved it. A touch shares nothing; native's drags keep what is shared, and
- * the pointer leaving the canvas withdraws it.
+ * the pointer leaving the canvas withdraws it. While native reports it off
+ * the canvas a move shares nothing, until native reports it back.
  */
 export const Pointers = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
@@ -773,8 +774,10 @@ export const Pointers = meta.story({
     expect(shared()).toEqual({ x: 1066, y: 40, doc: 'root' })
     await peer.client.emit('pointer.hover', { enabled: false, inside: false })
     await waitFor(() => expect(shared()).toBeNull())
-    await peer.client.emit('pointer.hover', { enabled: true, inside: true })
     pointer('pointermove', { pointerType: 'mouse' })
+    await nextFrame()
+    expect(shared()).toBeNull()
+    await peer.client.emit('pointer.hover', { enabled: true, inside: true })
     await waitFor(() => expect(shared()).toMatchObject({ x: 1066, y: 40 }))
     pointer('pointerleave', { pointerType: 'mouse' })
     await waitFor(() => expect(shared()).toBeNull())
