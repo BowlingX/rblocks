@@ -47,6 +47,7 @@ import {
 
 import { HistoryStatus } from './history-status.js'
 import { usePointerHover } from './pointer-hover.js'
+import { PointerPresence } from './pointer-presence.js'
 import { IN_MEMORY_SESSION, type SessionStatus } from './session-status.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -80,6 +81,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
     <>
       <SelectedNodeReport doc={doc} />
       <OutlineBridge doc={doc} />
+      <PointerPresence />
     </>
   )
 }
@@ -119,7 +121,8 @@ function EditingCanvas({
  * native, answering native's camera, selection, node, drag, outline, richtext,
  * inspector, asset metadata and history messages. Double clicks and long presses edit richtext in place.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
- * the users of an enclosing `RemotePresence` edit.
+ * the users of an enclosing `RemotePresence` edit, and in a room the canvas
+ * shares the native user's pointer and reports the other users'.
  */
 export function CanvasSurface({
   doc,

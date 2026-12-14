@@ -8,9 +8,8 @@ import { type PageDocument, type SchemaRegistry } from '@rblocks/core/cms'
 
 import type { Point } from '#protocol'
 
-import { useCanvas, whenChanged } from '#canvas'
+import { followMoves, followPointer, useCanvas, whenChanged } from '#canvas'
 import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
-import { passiveListeners, pointOf } from '#canvas/passive-listeners.js'
 import {
   editableFieldOf,
   setHovered,
@@ -42,38 +41,6 @@ function hoverAt(
 ) {
   const hit = point && nodeHitAt(surface, doc, point)
   return hit ? hoverOf(doc, hit, hintsFields) : NOTHING
-}
-
-const HOVERING = new Set(['mouse', 'pen'])
-
-function followPointer(
-  root: HTMLElement,
-  onPointer: (point: Point | null) => void,
-) {
-  const { on, stop } = passiveListeners(root)
-  on('pointermove', (event) => {
-    if (HOVERING.has(event.pointerType)) onPointer(pointOf(event))
-  })
-  on('pointerleave', (event) => {
-    if (HOVERING.has(event.pointerType)) onPointer(null)
-  })
-  return stop
-}
-
-function followMoves(
-  store: ReturnType<typeof useCanvas>['store'],
-  moved: () => void,
-) {
-  const controller = new AbortController()
-  const options = { passive: true, signal: controller.signal }
-  window.addEventListener('scroll', moved, options)
-  window.visualViewport?.addEventListener('scroll', moved, options)
-  window.visualViewport?.addEventListener('resize', moved, options)
-  const stopCanvas = store.subscribe(moved)
-  return () => {
-    controller.abort()
-    stopCanvas()
-  }
 }
 
 /**

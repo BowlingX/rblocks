@@ -28,6 +28,7 @@ import {
   fieldElement,
   fieldPoint,
   longPress,
+  moveMouseInField,
   pastFirstLine,
   pointerAt,
   pressAt,
@@ -239,12 +240,12 @@ export const EditsText = meta.story({
   },
 })
 
-/** With a pointer, the overlay hints the field under it while native has hover on, and after a pause once the pointer moves again; a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. */
+/** With a pointer, the overlay hints the field under it while native has hover on, and after a pause once the pointer moves again; a double click edits a field with the word there selected and moves to another field, and a click outside ends editing. The room sees the pointer also while it moves inside the edited frame. */
 export const PointerEditing = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer, ids } = current()
+    const { peer, ids, awareness } = current()
     await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
     const heading = fieldPoint(canvasElement, 'page-1', 'heading')
@@ -255,9 +256,9 @@ export const PointerEditing = meta.story({
     await waitFor(() =>
       expect(peer.last('overlay')?.textFields).toMatchObject(hinted),
     )
-    await peer.client.emit('pointer.hover', { enabled: false })
+    await peer.client.emit('pointer.hover', { enabled: false, inside: true })
     await waitFor(() => expect(peer.last('overlay')?.textFields).toEqual([]))
-    await peer.client.emit('pointer.hover', { enabled: true })
+    await peer.client.emit('pointer.hover', { enabled: true, inside: true })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(peer.last('overlay')?.textFields).toEqual([])
     pointerAt(root, heading)('pointermove', { pointerType: 'mouse' })
@@ -286,6 +287,14 @@ export const PointerEditing = meta.story({
     await waitFor(() =>
       expect(selectedText(canvasElement, 'page-1')).toBe('Hello'),
     )
+
+    const body = worldPointIn(root, fieldPoint(canvasElement, 'page-1', 'body'))
+    await waitFor(() => {
+      moveMouseInField(canvasElement, 'page-1', 'body')
+      const shared = awareness.getLocalState()?.['pointer'] as Point
+      expect(shared.x).toBeCloseTo(body.x, 0)
+      expect(shared.y).toBeCloseTo(body.y, 0)
+    })
 
     const { field } = peer.last('overlay')!.richtext!
     pointerAt(root, clientPointIn(root, outside(field)))('pointerdown', {

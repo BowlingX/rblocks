@@ -67,6 +67,25 @@ export function fieldPoint(
   return inPage(canvasElement, frameId, { x: left + inset, y: top + inset })
 }
 
+/** Moves a mouse inside a frame's document, where `fieldPoint` is in the page. */
+export function moveMouseInField(
+  canvasElement: HTMLElement,
+  frameId: string,
+  fieldPath: string,
+  inset = 4,
+) {
+  const content = fieldContent(canvasElement, frameId, fieldPath)
+  const { left, top } = content.getBoundingClientRect()
+  content.dispatchEvent(
+    new PointerEvent('pointermove', {
+      bubbles: true,
+      clientX: left + inset,
+      clientY: top + inset,
+      pointerType: 'mouse',
+    }),
+  )
+}
+
 /** A point `gap` frame pixels past the end of a field's first line, still over the field, in the page's client coordinates. */
 export function pastFirstLine(
   canvasElement: HTMLElement,

@@ -85,6 +85,7 @@ export type { Overlay } from './overlay.js'
 export type { NodeAction, SelectedNode, SpacingKnob } from './selection.js'
 export {
   type PresenceUser,
+  type RemotePointer,
   type RemoteUser,
   remoteUserSchema,
 } from './presence.js'

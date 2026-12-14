@@ -9,6 +9,8 @@ export interface SelectionState {
   highlightNodeId: string | null
   /** False while native pauses pointer hover. */
   hoverEnabled: boolean
+  /** False once native saw the pointer leave the canvas. */
+  pointerInside: boolean
 }
 
 export function createSelectionStore() {
@@ -17,6 +19,7 @@ export function createSelectionStore() {
     pointerNodeId: null,
     highlightNodeId: null,
     hoverEnabled: true,
+    pointerInside: true,
   }))
 }
 

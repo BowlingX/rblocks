@@ -1,4 +1,5 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
+import { MIN_VISIBLE_MS } from '@rblocks/core/internal/editor/presence/remote-editing/use-held-editing-targets.js'
 import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events.js'
 import { expect, waitFor, within } from 'storybook/test'
 
@@ -580,9 +581,9 @@ export const PointerInput = meta.story({
     await waitFor(() =>
       expect(peer.last('overlay')?.hover?.nodeId).toBe(ids.first),
     )
-    await peer.client.emit('pointer.hover', { enabled: false })
+    await peer.client.emit('pointer.hover', { enabled: false, inside: true })
     await waitFor(() => expect(peer.last('overlay')?.hover).toBeNull())
-    await peer.client.emit('pointer.hover', { enabled: true })
+    await peer.client.emit('pointer.hover', { enabled: true, inside: true })
     await nextFrame()
     await nextFrame()
     expect(peer.last('overlay')?.hover).toBeNull()
@@ -627,7 +628,7 @@ export const PointerOnTouch = meta.story({
 
 const AVATAR = '0b4f5c4e-7f3a-4d55-9a57-3c4b0c2d1e6f'
 
-/** Lists the other users in the room and marks what they edit as the web editor does: one marker per claimed node, shared by everyone who claims it, an agent's edits as the agent's and a claim inside a narrower one of the same actor dropped; selecting claims nothing. */
+/** Lists the other users in the room and marks what they edit as the web editor does: one marker per claimed node, shared by everyone who claims it, an agent's edits as the agent's and a claim inside a narrower one of the same actor dropped; selecting claims nothing. A marker stays for the web editor's minimum after its claim went. */
 export const Presence = meta.story({
   beforeEach: fresh(),
   render,
@@ -709,31 +710,109 @@ export const Presence = meta.story({
     await waitFor(() =>
       expect(peer.last('presence.users')).toEqual({ users: [] }),
     )
-    await waitFor(() => expect(peer.last('overlay')?.remote).toEqual([]))
+    expect(peer.last('overlay')?.remote).toHaveLength(3)
+    await waitFor(() => expect(peer.last('overlay')?.remote).toEqual([]), {
+      timeout: MIN_VISIBLE_MS + 1000,
+    })
   },
 })
 
-/** Streams presence, the outline and the camera only to a native that announced them: before, it reports no users or camera, marks nothing others edit, sends no outline and asks for no reveal; a configure that announces them turns them on, and the camera reports once native showed one. */
+/**
+ * Shares the native user's mouse over the canvas with the room where the web
+ * editor's canvas has that place, and reports the others' pointers in world
+ * coordinates, both through the frame the pointer is over, also after native
+ * moved it. A touch shares nothing; native's drags keep what is shared, and
+ * the pointer leaving the canvas withdraws it.
+ */
+export const Pointers = meta.story({
+  beforeEach: fresh({ input: 'pointer' }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer, awareness } = current()
+    await showFrames(peer)
+    await waitFor(() =>
+      expect(peer.last('presence.pointers')).toEqual({ pointers: [] }),
+    )
+    const ada = { clientId: 7, name: 'Ada', color: '#aa3355' }
+    awareness.setRemoteState(7, {
+      user: { name: ada.name, color: ada.color },
+      pointer: { x: 1066, y: 40, doc: 'root' },
+    })
+    awareness.setRemoteState(8, {
+      user: { name: 'Grace', color: '#3355aa' },
+      pointer: { x: 5, y: 5, doc: 'symbol-1' },
+    })
+    await waitFor(() =>
+      expect(peer.last('presence.pointers')).toEqual({
+        pointers: [{ ...ada, point: { x: 1154, y: 40 } }],
+      }),
+    )
+    await peer.client.emit('frames.move', {
+      frameId: 'page-2',
+      origin: { x: 1200, y: 60 },
+    })
+    await waitFor(() =>
+      expect(peer.last('presence.pointers')?.pointers[0]?.point).toEqual({
+        x: 1210,
+        y: 100,
+      }),
+    )
+
+    const shared = () => awareness.getLocalState()?.['pointer']
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const pointer = pointerAt(root, clientPointIn(root, { x: 1210, y: 100 }))
+    pointer('pointermove', { pointerType: 'touch' })
+    await nextFrame()
+    expect(shared()).toBeUndefined()
+    pointer('pointermove', { pointerType: 'mouse' })
+    await waitFor(() =>
+      expect(shared()).toEqual({ x: 1066, y: 40, doc: 'root' }),
+    )
+    await peer.client.emit('pointer.hover', { enabled: false, inside: true })
+    await nextFrame()
+    expect(shared()).toEqual({ x: 1066, y: 40, doc: 'root' })
+    await peer.client.emit('pointer.hover', { enabled: false, inside: false })
+    await waitFor(() => expect(shared()).toBeNull())
+    await peer.client.emit('pointer.hover', { enabled: true, inside: true })
+    pointer('pointermove', { pointerType: 'mouse' })
+    await waitFor(() => expect(shared()).toMatchObject({ x: 1066, y: 40 }))
+    pointer('pointerleave', { pointerType: 'mouse' })
+    await waitFor(() => expect(shared()).toBeNull())
+
+    awareness.setRemoteState(7, null)
+    await waitFor(() =>
+      expect(peer.last('presence.pointers')).toEqual({ pointers: [] }),
+    )
+  },
+})
+
+/** Streams presence, pointers, the outline and the camera only to a native that announced them: before, it reports no users, pointers or camera, marks nothing others edit, shares no pointer, sends no outline and asks for no reveal; a configure that announces them turns them on, and the camera reports once native showed one. */
 export const AnnouncedCapabilities = meta.story({
   beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
   render,
-  play: async () => {
+  play: async ({ canvasElement }) => {
     const { peer, ids, awareness } = current()
     awareness.setRemoteState(7, {
       user: { name: 'Ada', color: '#aa3355' },
       editing: { doc: 'root', targets: [{ node: ids.banner }] },
+      pointer: { x: 10, y: 20, doc: 'root' },
     })
     await showFrames(peer)
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const mouse = pointerAt(root, clientPointIn(root, { x: 30, y: 30 }))
+    mouse('pointermove', { pointerType: 'mouse' })
     const point = centerOf(await selectedRect(peer, ids.banner))
     const pick = () =>
       peer.client.request('selection.at', { point, extend: false })
     await pick()
     await showFrames(peer)
     expect(peer.last('overlay')?.remote).toEqual([])
+    expect(awareness.getLocalState()?.['pointer']).toBeUndefined()
     expect(
       (
         [
           'presence.users',
+          'presence.pointers',
           'outline.snapshot',
           'outline.icons',
           'outline.reveal',
@@ -752,6 +831,20 @@ export const AnnouncedCapabilities = meta.story({
       ]),
     )
     await waitFor(() => expect(peer.last('overlay')?.remote).toHaveLength(1))
+    await waitFor(() =>
+      expect(peer.last('presence.pointers')?.pointers).toMatchObject([
+        { name: 'Ada', point: { x: 10, y: 20 } },
+      ]),
+    )
+    await waitFor(() => {
+      pointerAt(root, clientPointIn(root, { x: 30, y: 30 }))('pointermove', {
+        pointerType: 'mouse',
+      })
+      expect(awareness.getLocalState()?.['pointer']).toMatchObject({
+        x: 30,
+        y: 30,
+      })
+    })
     await waitFor(() =>
       expect(peer.last('outline.snapshot')?.rows.length).toBeGreaterThan(0),
     )

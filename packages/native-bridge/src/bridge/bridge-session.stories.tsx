@@ -88,6 +88,7 @@ export const Handshake = meta.story({
         'richtext',
         'inspector',
         'presence',
+        'pointers',
         'camera',
       ],
       presets: [

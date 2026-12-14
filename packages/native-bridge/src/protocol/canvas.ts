@@ -110,8 +110,14 @@ export const canvasNativeMessages = defineMessages({
     z.strictObject({ frameId: idSchema, origin: pointSchema }),
   ),
   'pointer.hover': event(
-    'Pauses pointer hover, e.g. while native drags a frame, or resumes it.',
-    z.strictObject({ enabled: z.boolean() }),
+    'Pauses pointer hover, e.g. while native drags a frame, or resumes it, and tells whether the pointer is over the canvas.',
+    z.strictObject({
+      enabled: z.boolean(),
+      inside: described(
+        z.boolean(),
+        'False once the pointer left the canvas, which withdraws the pointer the page shares with the other users.',
+      ),
+    }),
   ),
 })
 

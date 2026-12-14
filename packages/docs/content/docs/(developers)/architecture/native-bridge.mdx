@@ -40,7 +40,7 @@ The protocol version is `{ major, minor }`. The page opens the session with `hel
 - A minor only adds message types, optional fields or enum values. Every object is strict, so a side uses an addition only once the peer announced a minor that has it.
 - A type the receiver does not know is answered `unknown_type`.
 - On a different major the app opens documents read-only until the older side updates.
-- Capabilities switch what the page streams. Only to a native that announced them does it report `presence.users` and `overlay.remote` (`presence`), stream `outline.snapshot`, `outline.icons` and `outline.reveal` (`outline`), and hint at editable fields and edit in place on a double click or a long press (`richtext`); a later `configure` turns them on or off. The inspector streams only what native asks for. A page that announces `navigation` itself opens native's `route.open` in place, see [Navigation](#navigation).
+- Capabilities switch what the page streams. Only to a native that announced them does it report `presence.users` and `overlay.remote` and share the native user's pointer (`presence`), report `presence.pointers` (`pointers`), stream `outline.snapshot`, `outline.icons` and `outline.reveal` (`outline`), and hint at editable fields and edit in place on a double click or a long press (`richtext`); a later `configure` turns them on or off. The inspector streams only what native asks for. A page that announces `navigation` itself opens native's `route.open` in place, see [Navigation](#navigation).
 
 ### Schema and fixtures
 
@@ -118,7 +118,7 @@ Native's draft preview shows the site's own pages in a web view of the signed-in
 
 ## Presence
 
-The native user takes part like a web editor user. They appear in the document's room, and their richtext caret shows to others. The page shows their carets in richtext and, to a native that announced `presence`, reports the other users as `presence.users` and outlines what they and their agents edit in `overlay.remote`. Selecting claims nothing, as in the web editor.
+The native user takes part like a web editor user. They appear in the document's room, and their richtext caret and their mouse or pen over the canvas show to others. The page shows their carets in richtext and, to a native that announced `presence`, reports the other users as `presence.users` and outlines what they and their agents edit in `overlay.remote`, each for at least as long as the web editor shows its marker. To a native that announced `pointers` it reports the other users' pointers as `presence.pointers` in world coordinates. The web editor lays its frames out side by side, native places them where it likes, so a pointer moves between the two through the frame it is over. Selecting claims nothing, as in the web editor.
 
 ## Session renewal
 
