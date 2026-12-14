@@ -80,7 +80,7 @@ function ShareLocalPointer({ awareness }: { awareness: PresenceAwareness }) {
     const root = canvas.rootRef.current
     if (!root) return
     const share = sharedPointer(awareness, (client) =>
-      webPointOf(canvas, client),
+      selection.getState().pointerInside ? webPointOf(canvas, client) : null,
     )
     const stops = [
       followPointer(root, (point) =>
@@ -93,8 +93,10 @@ function ShareLocalPointer({ awareness }: { awareness: PresenceAwareness }) {
       ),
       followLeaving(share),
       selection.subscribe((state, previous) => {
-        if (!state.pointerInside) share.withdraw()
-        else if (previous.hoverEnabled && !state.hoverEnabled) share.forget()
+        if (state.pointerInside !== previous.pointerInside) {
+          if (state.pointerInside) share.moved()
+          else share.withdraw()
+        } else if (previous.hoverEnabled && !state.hoverEnabled) share.forget()
       }),
     ]
     return () => {

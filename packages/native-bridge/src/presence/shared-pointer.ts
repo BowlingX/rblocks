@@ -13,8 +13,8 @@ const rounded = (value: number) => Math.round(value * 10) / 10
 /**
  * Shares the local pointer with the room as the web editor does: where `place`
  * puts its client point on the web editor's canvas, at most once per publish
- * interval. `place` answers null while the canvas has no frame to place it in,
- * which withdraws the pointer.
+ * interval. `place` answers null while the pointer has no place there, which
+ * withdraws it.
  */
 export function sharedPointer(
   awareness: PointerAwarenessWriter,

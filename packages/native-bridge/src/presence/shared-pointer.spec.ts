@@ -83,3 +83,15 @@ it('withdraws the pointer while the canvas places it nowhere', () => {
   shared.move({ x: 2, y: 2 })
   expect(pointer()).toBeNull()
 })
+
+it('shares a pointer that rests where it had no place once it has one', () => {
+  let placed = false
+  const { pointer, shared } = share((client) => (placed ? client : null))
+  shared.move({ x: 3, y: 3 })
+  vi.advanceTimersByTime(POINTER_PUBLISH_INTERVAL_MS)
+  expect(pointer()).toBeUndefined()
+  placed = true
+  shared.moved()
+  vi.advanceTimersByTime(POINTER_PUBLISH_INTERVAL_MS)
+  expect(pointer()).toMatchObject({ x: 3, y: 3 })
+})
