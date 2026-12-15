@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "lookup.resolve",
-  "id": "req-29",
+  "id": "req-28",
   "payload": {
     "lookup": "categories",
     "mode": "tree",

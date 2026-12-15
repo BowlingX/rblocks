@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "node.remove",
-  "id": "req-10",
+  "id": "req-9",
   "payload": {
     "nodeIds": ["hero"]
   }

@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "node.moveBy",
-  "id": "req-13",
+  "id": "req-12",
   "payload": {
     "nodeIds": ["footer"],
     "offset": -1

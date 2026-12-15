@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "node.commands",
-  "id": "req-22",
+  "id": "req-21",
   "payload": {
     "nodeIds": ["hero"],
     "snapshot": "AQLmA4CkAQ=="

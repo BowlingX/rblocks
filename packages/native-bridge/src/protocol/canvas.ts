@@ -93,11 +93,6 @@ export const canvasNativeMessages = defineMessages({
     cameraViewSchema,
     cameraReplySchema,
   ),
-  'camera.reset': request(
-    "The camera at 100% with the primary frame in view, in a web view of view's size.",
-    cameraViewSchema,
-    cameraReplySchema,
-  ),
   'camera.reveal': request(
     "The nearest camera from camera that shows the node in a web view of view's size: in the primary frame, else in the nearest frame that renders it.",
     nodeRefSchema.extend({

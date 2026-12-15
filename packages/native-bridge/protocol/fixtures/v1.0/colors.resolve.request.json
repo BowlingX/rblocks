@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "colors.resolve",
-  "id": "req-41",
+  "id": "req-40",
   "payload": {
     "values": ["var(--brand)", "oklch(70% 0.1 200)", "currentColor"]
   }
