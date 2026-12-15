@@ -136,7 +136,6 @@ export const World = meta.story({
     await showFrames(peer)
     const before = await selectedRect(peer, ids.second)
     window.scrollBy({ left: 116, top: 66 })
-    expect(peer.all('camera.changed')).toEqual([])
     await selectedRect(peer, ids.first)
     expect(await selectedRect(peer, ids.second)).toEqual(before)
 
@@ -183,7 +182,7 @@ export const World = meta.story({
   },
 })
 
-/** Fills the web view once native announced `camera` and transforms the world to the camera native shows, which it reports; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
+/** Fills the web view once native announced `camera` and transforms the world to the camera native shows, which its marker then names; a camera for another page scale waits for that scale; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
@@ -206,13 +205,28 @@ export const Camera = meta.story({
       y: center.y - window.innerHeight / 2 / scale,
       scale,
     }
-    await peer.client.emit('camera.show', { camera })
+    const marker = within(canvasElement).getByTestId('native-canvas-marker')
+    expect(marker.style.transform).toBe('translate(1px, 1px)')
+    await peer.client.emit('camera.show', {
+      camera,
+      generation: 2,
+      pageScale: 1,
+    })
     await waitFor(() =>
-      expect(peer.last('camera.changed')?.camera).toEqual(camera),
+      expect(marker.style.transform).toBe('translate(2px, 1px)'),
     )
     const shown = clientPointIn(root, center)
     expect(shown.x).toBeCloseTo(window.innerWidth / 2)
     expect(shown.y).toBeCloseTo(window.innerHeight / 2)
+    await peer.client.emit('camera.show', {
+      camera: { ...camera, scale: 1 },
+      generation: 3,
+      pageScale: 2,
+    })
+    await nextFrame()
+    await nextFrame()
+    expect(marker.style.transform).toBe('translate(2px, 1px)')
+    expect(clientPointIn(root, center)).toEqual(shown)
     await selectedRect(peer, ids.first)
     expect(await selectedRect(peer, ids.second)).toEqual(before)
     expect(
@@ -789,7 +803,7 @@ export const Pointers = meta.story({
   },
 })
 
-/** Streams presence, pointers, the outline and the camera only to a native that announced them: before, it reports no users, pointers or camera, marks nothing others edit, shares no pointer, sends no outline and asks for no reveal; a configure that announces them turns them on, and the camera reports once native showed one. */
+/** Streams presence, pointers and the outline, and follows a camera, only for a native that announced them: before, it reports no users or pointers, scrolls its world, marks nothing others edit, shares no pointer, sends no outline and asks for no reveal; a configure that announces them turns them on, and the world follows the camera native shows. */
 export const AnnouncedCapabilities = meta.story({
   beforeEach: fresh({ input: 'touch', capabilities: ['canvas'] }),
   render,
@@ -819,10 +833,10 @@ export const AnnouncedCapabilities = meta.story({
           'outline.snapshot',
           'outline.icons',
           'outline.reveal',
-          'camera.changed',
         ] as const
       ).flatMap((type) => peer.all(type)),
     ).toEqual([])
+    expect(root.dataset['viewport']).toBe('scroll')
 
     await peer.client.request('configure', {
       ...peer.configuration,
@@ -855,11 +869,15 @@ export const AnnouncedCapabilities = meta.story({
     await waitFor(() =>
       expect(peer.all('outline.reveal')).toEqual([{ nodeId: ids.banner }]),
     )
-    expect(peer.all('camera.changed')).toEqual([])
-    const camera = { x: 0, y: 0, scale: 1 }
-    await peer.client.emit('camera.show', { camera })
+    expect(root.dataset['viewport']).toBe('camera')
+    await peer.client.emit('camera.show', {
+      camera: { x: 0, y: 0, scale: 1 },
+      generation: 5,
+      pageScale: 1,
+    })
+    const marker = within(canvasElement).getByTestId('native-canvas-marker')
     await waitFor(() =>
-      expect(peer.all('camera.changed')).toEqual([{ camera }]),
+      expect(marker.style.transform).toBe('translate(5px, 1px)'),
     )
   },
 })

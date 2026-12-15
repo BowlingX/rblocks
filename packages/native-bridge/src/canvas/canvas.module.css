@@ -21,9 +21,25 @@
   }
 
   .root[data-viewport='camera'] {
-    position: fixed;
-    inset: 0;
+    top: var(--view-top, 0);
+    left: var(--view-left, 0);
+    width: var(--view-width, 100vw);
+    height: var(--view-height, 100vh);
     touch-action: none;
+  }
+
+  .root[data-viewport='camera'] .placement iframe {
+    will-change: opacity;
+  }
+
+  .marker {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 7px;
+    height: 3px;
+    pointer-events: none;
+    will-change: transform;
   }
 
   .camera,

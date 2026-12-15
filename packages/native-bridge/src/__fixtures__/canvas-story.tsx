@@ -144,7 +144,11 @@ export async function showFrames(peer: NativePeer) {
   const camera = { x: -16, y: -16, scale: 1 }
   const root = await waitFor(canvasRoot)
   if (root.dataset['viewport'] === 'camera') {
-    await peer.client.emit('camera.show', { camera })
+    await peer.client.emit('camera.show', {
+      camera,
+      generation: 1,
+      pageScale: 1,
+    })
   } else {
     window.scrollTo({ left: camera.x - WORLD.x, top: camera.y - WORLD.y })
   }

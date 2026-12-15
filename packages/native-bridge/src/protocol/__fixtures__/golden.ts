@@ -152,7 +152,6 @@ const EVENTS: Events = {
     ],
     world: { x: -50000, y: -50000, width: 100000, height: 100000 },
   },
-  'camera.changed': { camera },
   overlay: {
     hover: null,
     selection: [heroRects],
@@ -363,7 +362,7 @@ const EVENTS: Events = {
     },
     ended: false,
   },
-  'camera.show': { camera },
+  'camera.show': { camera, generation: 7, pageScale: 2.5 },
   'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
   'pointer.hover': { enabled: false, inside: true },
   'selection.set': { nodeIds: ['hero', 'footer'] },

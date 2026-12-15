@@ -71,16 +71,22 @@ export const canvasPageMessages = defineMessages({
       ),
     }),
   ),
-  'camera.changed': event(
-    'The camera the page shows the canvas with, at most once per frame after it applied one, for a native that announced camera.',
-    z.strictObject({ camera: cameraSchema }),
-  ),
 })
 
 export const canvasNativeMessages = defineMessages({
   'camera.show': event(
-    'Shows the canvas with camera, for a native that announced camera: the page transforms the world to it.',
-    z.strictObject({ camera: cameraSchema }),
+    "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it once the web view's page scale is pageScale, and marks its layers with generation.",
+    z.strictObject({
+      camera: cameraSchema,
+      generation: described(
+        z.number().int().nonnegative(),
+        "Names this camera in the marker's layer once the page's layers show it.",
+      ),
+      pageScale: described(
+        z.number().positive(),
+        'The page scale of the web view the camera is for, 1 unmagnified. It magnifies the page once more, so the page divides the camera by it and the canvas keeps its place and size.',
+      ),
+    }),
   ),
   'camera.fit': request(
     "The camera of the web editor's Reset View in a web view of view's size: the primary frame, or every frame without one, across the width inside the insets at up to 100%, its top 24 points below the top inset for the frame labels.",
