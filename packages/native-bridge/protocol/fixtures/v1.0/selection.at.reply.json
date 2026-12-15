@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "selection.at",
-  "id": "req-8",
+  "id": "req-7",
   "result": {
     "nodeIds": ["hero"]
   }

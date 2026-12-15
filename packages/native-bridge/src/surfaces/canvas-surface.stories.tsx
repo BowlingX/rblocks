@@ -144,8 +144,6 @@ export const World = meta.story({
     expect(fit.scale).toBeCloseTo(800 / 1024)
     expect(fit.x + 800 / 2 / fit.scale).toBeCloseTo(1024 / 2)
     expect(fit.y * fit.scale).toBeCloseTo(-FRAME_LABEL_SPACE)
-    const reset = (await peer.client.request('camera.reset', { view })).camera
-    expect(reset?.scale).toBe(1)
 
     const far = { x: 5000, y: 5000, scale: 0.3 }
     const { camera: revealed } = await peer.client.request('camera.reveal', {
@@ -200,15 +198,9 @@ export const Camera = meta.story({
     tall.style.height = '300vh'
     document.body.append(tall)
     window.scrollTo(0, 120)
-    await waitFor(() =>
-      expect(root.style.getPropertyValue('--view-top')).toBe('120px'),
-    )
+    expect(window.scrollY).toBe(120)
     expect(root.getBoundingClientRect().top).toBe(0)
     tall.remove()
-    window.scrollTo(0, 0)
-    await waitFor(() =>
-      expect(root.style.getPropertyValue('--view-top')).toBe('0px'),
-    )
     await showFrames(peer)
     const before = await selectedRect(peer, ids.second)
     const center = centerOf(before)

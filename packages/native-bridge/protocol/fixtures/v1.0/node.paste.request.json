@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "node.paste",
-  "id": "req-21",
+  "id": "req-20",
   "payload": {
     "snapshot": "AQLmA4CkAQ==",
     "nodeId": "hero"

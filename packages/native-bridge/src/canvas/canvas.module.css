@@ -21,16 +21,9 @@
   }
 
   .root[data-viewport='camera'] {
-    top: var(--view-top, 0);
-    left: var(--view-left, 0);
-    width: 100vw;
-    height: 100vh;
+    position: fixed;
+    inset: 0;
     touch-action: none;
-    --frame-hint: opacity;
-  }
-
-  .root[data-sharp='true'] {
-    --frame-hint: auto;
   }
 
   .marker {
@@ -53,11 +46,11 @@
     transform-origin: 0 0;
   }
 
-  .placement {
-    position: absolute;
+  .camera[data-layered] iframe {
+    will-change: opacity;
   }
 
-  .placement iframe {
-    will-change: var(--frame-hint, auto);
+  .placement {
+    position: absolute;
   }
 }

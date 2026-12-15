@@ -2501,29 +2501,6 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "camera.reset"
-                },
-                "payload": {
-                  "$ref": "#/$defs/CameraView"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "The camera at 100% with the primary frame in view, in a web view of view's size."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
                   "const": "camera.reveal"
                 },
                 "payload": {
@@ -4935,28 +4912,6 @@
                 "type": {
                   "type": "string",
                   "const": "camera.fit"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/CameraReply"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "camera.reset"
                 },
                 "id": {
                   "type": "string",

@@ -3,14 +3,7 @@ import type { CameraFrame } from '@rblocks/core/ui/canvas'
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { expect, it } from 'vitest'
 
-import {
-  fitTarget,
-  fitView,
-  MIN_ZOOM,
-  resetView,
-  revealView,
-  VIEW_MARGIN,
-} from './camera-views.js'
+import { fitTarget, fitView, MIN_ZOOM, revealView } from './camera-views.js'
 
 const canvasRect = {
   left: 0,
@@ -72,20 +65,6 @@ it('never fits below the smallest zoom or above 100%, centering what fits at 100
   expect(fitView(view(), { x: 0, y: 0, width: 100, height: 10 })).toEqual({
     x: 100 + (700 - 100) / 2,
     y: 40 + FRAME_LABEL_SPACE,
-    scale: 1,
-  })
-})
-
-it('resets to 100% with the frame centered and its top below the insets', () => {
-  const reset = resetView(view({ x: -300, y: 20, scale: 0.4 }), {
-    x: 0,
-    y: 0,
-    width: 375,
-    height: 812,
-  })
-  expect(reset).toEqual({
-    x: 100 + (700 - 375) / 2,
-    y: 40 + VIEW_MARGIN,
     scale: 1,
   })
 })

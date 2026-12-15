@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "site.describe",
-  "id": "req-42",
+  "id": "req-41",
   "result": {
     "revision": "v1:4f2a",
     "locale": "de",

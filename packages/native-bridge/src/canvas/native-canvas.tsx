@@ -177,10 +177,7 @@ export function NativeCanvas({
   const markerRef = useRef<HTMLDivElement>(null)
   const followsCamera = useNativeCapability('camera')
   const viewport = VIEWPORTS[followsCamera ? 'camera' : 'scroll']
-  const camera = useMemo<CameraElements>(
-    () => ({ rootRef, cameraRef, markerRef }),
-    [],
-  )
+  const camera = useMemo<CameraElements>(() => ({ cameraRef, markerRef }), [])
   const value = useMemo<CanvasValue>(
     () => ({
       frames: FRAMES,
@@ -214,6 +211,7 @@ export function NativeCanvas({
           ref={cameraRef}
           className={styles['camera']}
           style={viewport.camera}
+          data-layered={followsCamera || undefined}
         >
           <div ref={contentRef} className={styles['world']}>
             {FRAMES.map((frame) => (

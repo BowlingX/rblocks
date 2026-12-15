@@ -393,7 +393,6 @@ const EXCHANGES: Exchanges = {
   'history.undo': [{}, { ran: true }],
   'history.redo': [{}, { ran: false }],
   'camera.fit': [{ view }, { camera }],
-  'camera.reset': [{ view }, { camera: { x: -280, y: -52, scale: 1 } }],
   'camera.reveal': [{ nodeId: 'hero', camera, view }, { camera: null }],
   'selection.at': [
     { point: { x: 240, y: 132 }, extend: false },
