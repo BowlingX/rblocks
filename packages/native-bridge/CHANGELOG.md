@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.18.0] - 2026-12-15
+
+### 🚀 Features
+
+- *(native-bridge)* Export RemotePresence with the surfaces
+- *(native-bridge)* Share and report pointers, and hold what others edit as the web editor does
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Share no pointer while native reports it off the canvas
 ## [0.17.1] - 2026-12-11
 
 ### 🐛 Bug Fixes

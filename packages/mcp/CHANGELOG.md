@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.35.0] - 2026-12-15
+
+### 🚀 Features
+
+- *(backend)* CurrentUserImage answers the signed-in user's profile picture
 ## [0.34.0] - 2026-12-11
 
 ### 🚀 Features
