@@ -79,8 +79,8 @@ export const canvasNativeMessages = defineMessages({
     z.strictObject({
       camera: cameraSchema,
       generation: described(
-        z.number().int().nonnegative(),
-        "Names this camera in the marker's layer once the page's layers show it.",
+        z.number().int().nonnegative().max(1_000_000),
+        "Names this camera in the marker's layer once the page's layers show it. A CSS length carries it there, exact for whole numbers of this size, so native starts over before 1,000,000.",
       ),
       pageScale: described(
         z.number().positive(),
