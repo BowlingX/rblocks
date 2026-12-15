@@ -182,7 +182,7 @@ export const World = meta.story({
   },
 })
 
-/** Fills the web view once native announced `camera` and transforms the world to the camera native shows, which its marker then names; a camera for another page scale waits for that scale; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
+/** Fills the web view once native announced `camera`, wherever its document scrolls to, and transforms the world to the camera native shows, which its marker then names; a camera for another page scale waits for that scale; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
@@ -196,6 +196,19 @@ export const Camera = meta.story({
       width: window.innerWidth,
       height: window.innerHeight,
     })
+    const tall = document.createElement('div')
+    tall.style.height = '300vh'
+    document.body.append(tall)
+    window.scrollTo(0, 120)
+    await waitFor(() =>
+      expect(root.style.getPropertyValue('--view-top')).toBe('120px'),
+    )
+    expect(root.getBoundingClientRect().top).toBe(0)
+    tall.remove()
+    window.scrollTo(0, 0)
+    await waitFor(() =>
+      expect(root.style.getPropertyValue('--view-top')).toBe('0px'),
+    )
     await showFrames(peer)
     const before = await selectedRect(peer, ids.second)
     const center = centerOf(before)

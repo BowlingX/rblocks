@@ -141,9 +141,13 @@ export function useCameraViewport({
     const camera = cameraRef.current
     view?.addEventListener('resize', apply)
     view?.addEventListener('scroll', apply)
+    // The visual viewport reports a scroll of its own offset only; the
+    // document's scrolling moves what shows as well.
+    window.addEventListener('scroll', apply)
     return () => {
       view?.removeEventListener('resize', apply)
       view?.removeEventListener('scroll', apply)
+      window.removeEventListener('scroll', apply)
       for (const property of Object.keys(VIEW_PROPERTIES)) {
         root?.style.removeProperty(property)
       }
