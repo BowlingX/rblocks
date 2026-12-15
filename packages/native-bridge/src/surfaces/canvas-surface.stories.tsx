@@ -182,7 +182,7 @@ export const World = meta.story({
   },
 })
 
-/** Fills the web view once native announced `camera`, wherever its document scrolls to, and transforms the world to the camera native shows, which its marker then names; a camera for another page scale waits for that scale; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
+/** Fills the web view once native announced `camera`, wherever its document scrolls to, and transforms the world to the camera native shows, which its marker then names; gives the frames layers of their own except for a sharp camera; measures in world coordinates, which the camera leaves alone, and picks the node under a world point at any zoom. */
 export const Camera = meta.story({
   beforeEach: fresh(),
   render,
@@ -219,27 +219,22 @@ export const Camera = meta.story({
       scale,
     }
     const marker = within(canvasElement).getByTestId('native-canvas-marker')
-    expect(marker.style.transform).toBe('translate(1px, 1px)')
+    const layerHints = () =>
+      canvasFrames(canvasElement).map(
+        (frame) => getComputedStyle(frame).willChange,
+      )
+    expect(marker.style.transform).toBe('translateX(1px)')
+    expect(layerHints()).toEqual(['opacity', 'opacity'])
     await peer.client.emit('camera.show', {
       camera,
       generation: 2,
-      pageScale: 1,
+      sharp: true,
     })
-    await waitFor(() =>
-      expect(marker.style.transform).toBe('translate(2px, 1px)'),
-    )
+    await waitFor(() => expect(marker.style.transform).toBe('translateX(2px)'))
+    expect(layerHints()).toEqual(['auto', 'auto'])
     const shown = clientPointIn(root, center)
     expect(shown.x).toBeCloseTo(window.innerWidth / 2)
     expect(shown.y).toBeCloseTo(window.innerHeight / 2)
-    await peer.client.emit('camera.show', {
-      camera: { ...camera, scale: 1 },
-      generation: 3,
-      pageScale: 2,
-    })
-    await nextFrame()
-    await nextFrame()
-    expect(marker.style.transform).toBe('translate(2px, 1px)')
-    expect(clientPointIn(root, center)).toEqual(shown)
     await selectedRect(peer, ids.first)
     expect(await selectedRect(peer, ids.second)).toEqual(before)
     expect(
@@ -886,12 +881,10 @@ export const AnnouncedCapabilities = meta.story({
     await peer.client.emit('camera.show', {
       camera: { x: 0, y: 0, scale: 1 },
       generation: 5,
-      pageScale: 1,
+      sharp: false,
     })
     const marker = within(canvasElement).getByTestId('native-canvas-marker')
-    await waitFor(() =>
-      expect(marker.style.transform).toBe('translate(5px, 1px)'),
-    )
+    await waitFor(() => expect(marker.style.transform).toBe('translateX(5px)'))
   },
 })
 

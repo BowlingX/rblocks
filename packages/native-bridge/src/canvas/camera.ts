@@ -29,24 +29,13 @@ export function screenRectOf(
   }
 }
 
-/** A camera native showed, as a transform, with what names its paint. */
-export interface CameraPaint {
-  transform: Transform
-  generation: number
-  pageScale: number
+/** The CSS transform that shows the world with `camera`. */
+export function cameraStyle(camera: Camera) {
+  const { x, y, scale } = transformOf(camera)
+  return `translate(${x}px, ${y}px) scale(${scale})`
 }
 
-/** Whether the web view's page scale `scale` is the one a camera came with. */
-export function hasPageScale(scale: number, wanted: number) {
-  return Math.abs(scale - wanted) <= 0.0005 * Math.max(1, wanted)
-}
-
-/** The CSS transform that shows `transform` under a page scale, which magnifies the page once more. */
-export function cameraStyle({ x, y, scale }: Transform, pageScale: number) {
-  return `translate(${x / pageScale}px, ${y / pageScale}px) scale(${scale / pageScale})`
-}
-
-/** The CSS transform of the marker, whose layer native reads the generation and the page scale from. */
-export function markerStyle(generation: number, pageScale: number) {
-  return `translate(${generation}px, ${pageScale}px)`
+/** The CSS transform of the marker, whose layer native reads the generation from. */
+export function markerStyle(generation: number) {
+  return `translateX(${generation}px)`
 }

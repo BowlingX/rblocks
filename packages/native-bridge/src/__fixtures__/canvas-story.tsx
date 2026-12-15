@@ -147,7 +147,7 @@ export async function showFrames(peer: NativePeer) {
     await peer.client.emit('camera.show', {
       camera,
       generation: 1,
-      pageScale: 1,
+      sharp: false,
     })
   } else {
     window.scrollTo({ left: camera.x - WORLD.x, top: camera.y - WORLD.y })

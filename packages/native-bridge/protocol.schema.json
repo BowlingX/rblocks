@@ -329,13 +329,12 @@
           "maximum": 1000000,
           "description": "Names this camera in the marker's layer once the page's layers show it. A CSS length carries it there, exact for whole numbers of this size, so native starts over before 1,000,000."
         },
-        "pageScale": {
-          "type": "number",
-          "exclusiveMinimum": 0,
-          "description": "The page scale of the web view the camera is for, 1 unmagnified. It magnifies the page once more, so the page divides the camera by it and the canvas keeps its place and size."
+        "sharp": {
+          "type": "boolean",
+          "description": "Draws the frames at the camera's scale, for a camera that rests. False keeps each frame in a layer of its own, drawn at 100%, which another camera moves without drawing the frame anew."
         }
       },
-      "required": ["camera", "generation", "pageScale"],
+      "required": ["camera", "generation", "sharp"],
       "additionalProperties": false
     },
     "CameraView": {
@@ -2178,7 +2177,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it once the web view's page scale is pageScale, and marks its layers with generation."
+              "description": "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it and marks its layers with generation."
             },
             {
               "type": "object",

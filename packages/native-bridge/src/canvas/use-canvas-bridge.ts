@@ -6,7 +6,6 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useRef,
 } from 'react'
 
 import type { MessageHandlers } from '#transport'
@@ -15,15 +14,7 @@ import { useBridge, useBridgeHandlers, useFrameChannel } from '#bridge'
 import { type NativeMessages } from '#protocol'
 
 import { fitTarget, fitView, resetView, revealView } from './camera-views.js'
-import {
-  type CameraPaint,
-  cameraOf,
-  cameraStyle,
-  hasPageScale,
-  markerStyle,
-  screenRectOf,
-  transformOf,
-} from './camera.js'
+import { cameraOf, cameraStyle, markerStyle, screenRectOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
 import { moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
@@ -81,91 +72,46 @@ export interface CameraElements {
   markerRef: RefObject<HTMLElement | null>
 }
 
-const UNMOVED: CameraPaint = {
-  transform: { x: 0, y: 0, scale: 1 },
-  generation: 0,
-  pageScale: 1,
-}
-
-/** What the web view shows of the page, which the root spans. */
-const VIEW_PROPERTIES = {
-  '--view-left': 'pageLeft',
-  '--view-top': 'pageTop',
-  '--view-width': 'width',
-  '--view-height': 'height',
-} as const
-
 /**
- * Moves the world to each camera native shows with `camera.show`. A camera
- * waits for the web view's page scale to be the one it came with, so both
- * reach the layers in one paint. The page scale magnifies the page once
- * more, so the camera is divided by it and the root spans what still shows.
- * The marker's layer carries the generation of the camera the layers show
- * and the page scale it was divided by.
+ * Moves the world to each camera native shows with `camera.show`. The root
+ * stays in the view however the document scrolls. The marker's layer carries
+ * the generation of the camera the page's layers show.
  */
 export function useCameraViewport({
   rootRef,
   cameraRef,
   markerRef,
 }: CameraElements) {
-  const shownRef = useRef(UNMOVED)
-  const stagedRef = useRef<CameraPaint | null>(null)
-  const apply = useCallback(() => {
-    const view = window.visualViewport
-    const scale = view?.scale ?? 1
-    const staged = stagedRef.current
-    if (staged && hasPageScale(scale, staged.pageScale)) {
-      shownRef.current = staged
-      stagedRef.current = null
-    }
-    const shown = shownRef.current
-    const root = rootRef.current
-    if (root && view) {
-      for (const [property, key] of Object.entries(VIEW_PROPERTIES)) {
-        root.style.setProperty(property, `${view[key]}px`)
-      }
-    }
-    cameraRef.current?.style.setProperty(
-      'transform',
-      cameraStyle(shown.transform, scale),
-    )
-    markerRef.current?.style.setProperty(
-      'transform',
-      markerStyle(shown.generation, scale),
-    )
-  }, [rootRef, cameraRef, markerRef])
   useLayoutEffect(() => {
-    apply()
-    const view = window.visualViewport
     const root = rootRef.current
     const camera = cameraRef.current
-    view?.addEventListener('resize', apply)
-    view?.addEventListener('scroll', apply)
-    // The visual viewport reports a scroll of its own offset only; the
-    // document's scrolling moves what shows as well.
-    window.addEventListener('scroll', apply)
+    const follow = () => {
+      root?.style.setProperty('--view-left', `${window.scrollX}px`)
+      root?.style.setProperty('--view-top', `${window.scrollY}px`)
+    }
+    follow()
+    window.addEventListener('scroll', follow)
     return () => {
-      view?.removeEventListener('resize', apply)
-      view?.removeEventListener('scroll', apply)
-      window.removeEventListener('scroll', apply)
-      for (const property of Object.keys(VIEW_PROPERTIES)) {
-        root?.style.removeProperty(property)
-      }
+      window.removeEventListener('scroll', follow)
+      root?.style.removeProperty('--view-left')
+      root?.style.removeProperty('--view-top')
+      delete root?.dataset['sharp']
       camera?.style.removeProperty('transform')
     }
-  }, [apply, rootRef, cameraRef])
+  }, [rootRef, cameraRef])
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
-      'camera.show': ({ camera, generation, pageScale }) => {
-        stagedRef.current = {
-          transform: transformOf(camera),
-          generation,
-          pageScale,
-        }
-        apply()
+      'camera.show': ({ camera, generation, sharp }) => {
+        const root = rootRef.current
+        if (root) root.dataset['sharp'] = String(sharp)
+        cameraRef.current?.style.setProperty('transform', cameraStyle(camera))
+        markerRef.current?.style.setProperty(
+          'transform',
+          markerStyle(generation),
+        )
       },
     }),
-    [apply],
+    [rootRef, cameraRef, markerRef],
   )
   useBridgeHandlers(handlers)
 }
