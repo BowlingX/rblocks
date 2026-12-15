@@ -23,13 +23,14 @@
   .root[data-viewport='camera'] {
     top: var(--view-top, 0);
     left: var(--view-left, 0);
-    width: var(--view-width, 100vw);
-    height: var(--view-height, 100vh);
+    width: 100vw;
+    height: 100vh;
     touch-action: none;
+    --frame-hint: opacity;
   }
 
-  .root[data-viewport='camera'] .placement iframe {
-    will-change: opacity;
+  .root[data-sharp='true'] {
+    --frame-hint: auto;
   }
 
   .marker {
@@ -54,5 +55,9 @@
 
   .placement {
     position: absolute;
+  }
+
+  .placement iframe {
+    will-change: var(--frame-hint, auto);
   }
 }

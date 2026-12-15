@@ -8,6 +8,6 @@
       "scale": 0.5
     },
     "generation": 7,
-    "pageScale": 2.5
+    "sharp": true
   }
 }

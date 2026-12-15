@@ -75,16 +75,16 @@ export const canvasPageMessages = defineMessages({
 
 export const canvasNativeMessages = defineMessages({
   'camera.show': event(
-    "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it once the web view's page scale is pageScale, and marks its layers with generation.",
+    'Shows the canvas with camera, for a native that announced camera: the page transforms the world to it and marks its layers with generation.',
     z.strictObject({
       camera: cameraSchema,
       generation: described(
         z.number().int().nonnegative().max(1_000_000),
         "Names this camera in the marker's layer once the page's layers show it. A CSS length carries it there, exact for whole numbers of this size, so native starts over before 1,000,000.",
       ),
-      pageScale: described(
-        z.number().positive(),
-        'The page scale of the web view the camera is for, 1 unmagnified. It magnifies the page once more, so the page divides the camera by it and the canvas keeps its place and size.',
+      sharp: described(
+        z.boolean(),
+        "Draws the frames at the camera's scale, for a camera that rests. False keeps each frame in a layer of its own, drawn at 100%, which another camera moves without drawing the frame anew.",
       ),
     }),
   ),

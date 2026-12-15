@@ -40,7 +40,7 @@ interface ViewportStyle {
   camera?: CSSProperties
 }
 
-/** The web view scrolls a root as large as the world; a camera's root follows what the web view shows. */
+/** The web view scrolls a root as large as the world; a camera's root stays in view. */
 const VIEWPORTS: Record<ViewportStyle['name'], ViewportStyle> = {
   camera: { name: 'camera' },
   scroll: {
