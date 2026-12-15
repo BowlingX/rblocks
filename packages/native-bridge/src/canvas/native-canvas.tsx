@@ -11,7 +11,6 @@ import {
 } from 'react'
 
 import { CanvasFrame, type RegisteredIframe } from '@rblocks/core/frame'
-import { useCameraTransform } from '@rblocks/core/ui/canvas'
 import {
   DEFAULT_FRAMES,
   type EditorFrame,
@@ -21,25 +20,35 @@ import { useStore } from 'zustand'
 
 import { useNativeCapability } from '#bridge'
 
-import { transformOf } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
 import { createCanvasStore } from './canvas-store.js'
 import { useCanvasViewport } from './canvas-viewport.js'
 import styles from './canvas.module.css'
 import {
+  type CameraElements,
   useCameraHandlers,
-  useCameraReport,
   useCameraViewport,
   useFramesLayout,
-  type WorldMove,
 } from './use-canvas-bridge.js'
 import { WORLD } from './world.js'
 
 const FRAMES = editorFrameList(DEFAULT_FRAMES)
 
-const WORLD_STYLE: CSSProperties = { width: WORLD.width, height: WORLD.height }
+interface ViewportStyle {
+  name: 'camera' | 'scroll'
+  root?: CSSProperties
+  camera?: CSSProperties
+}
 
-const ORIGIN_STYLE: CSSProperties = { left: -WORLD.x, top: -WORLD.y }
+/** The web view scrolls a root as large as the world; a camera's root follows what the web view shows. */
+const VIEWPORTS: Record<ViewportStyle['name'], ViewportStyle> = {
+  camera: { name: 'camera' },
+  scroll: {
+    name: 'scroll',
+    root: { width: WORLD.width, height: WORLD.height },
+    camera: { left: -WORLD.x, top: -WORLD.y },
+  },
+}
 
 export interface NativeCanvasProps {
   /** Rendered in every frame, e.g. the page. */
@@ -126,13 +135,9 @@ const PlacedFrame = memo(function PlacedFrame({
   )
 })
 
-function CameraReport() {
-  useCameraReport()
+function CameraViewport(elements: CameraElements) {
+  useCameraViewport(elements)
   return null
-}
-
-function CameraViewport({ move }: { move: WorldMove }) {
-  return useCameraViewport(move) ? <CameraReport /> : null
 }
 
 function ScrollViewport() {
@@ -140,17 +145,18 @@ function ScrollViewport() {
   return null
 }
 
-function CanvasBridge({ move }: { move: WorldMove | null }) {
+function CanvasBridge({ camera }: { camera: CameraElements | null }) {
   useCameraHandlers()
   useFramesLayout()
-  return move ? <CameraViewport move={move} /> : <ScrollViewport />
+  return camera ? <CameraViewport {...camera} /> : <ScrollViewport />
 }
 
 /**
  * The canvas native drives: its frames side by side in a large world, which
  * the web view scrolls and zooms, or which follows native's camera once
- * native announced `camera`. It paints nothing behind the frames, so native's
- * backdrop shows through the web view. The frames leave pointer events to
+ * native announced `camera`; a marker's layer then names the camera the
+ * layers show. It paints nothing behind the frames, so native's backdrop
+ * shows through the web view. The frames leave pointer events to
  * native but stay in the accessibility tree, so assistive technology and UI
  * tests read the canvas. Answers the camera and frame messages and reports
  * `frames.layout`.
@@ -166,10 +172,15 @@ export function NativeCanvas({
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
+  const cameraRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const markerRef = useRef<HTMLDivElement>(null)
   const followsCamera = useNativeCapability('camera')
-  const { cameraRef, contentRef, onGestureChange } = useCameraTransform({
-    initialTransform: transformOf(store.getState().camera),
-  })
+  const viewport = VIEWPORTS[followsCamera ? 'camera' : 'scroll']
+  const camera = useMemo<CameraElements>(
+    () => ({ rootRef, cameraRef, markerRef }),
+    [],
+  )
   const value = useMemo<CanvasValue>(
     () => ({
       frames: FRAMES,
@@ -180,21 +191,29 @@ export function NativeCanvas({
       place,
       rootRef,
     }),
-    [store, contentRef, iframes, register, placements, place],
+    [store, iframes, register, placements, place],
   )
   return (
     <CanvasContext value={value}>
+      {/* First in the page: native takes the first layer of the marker's size. */}
+      {followsCamera && (
+        <div
+          ref={markerRef}
+          className={styles['marker']}
+          data-testid="native-canvas-marker"
+        />
+      )}
       <div
         ref={rootRef}
         className={styles['root']}
-        style={followsCamera ? undefined : WORLD_STYLE}
-        data-viewport={followsCamera ? 'camera' : 'scroll'}
+        style={viewport.root}
+        data-viewport={viewport.name}
         data-testid="native-canvas"
       >
         <div
           ref={cameraRef}
           className={styles['camera']}
-          style={followsCamera ? undefined : ORIGIN_STYLE}
+          style={viewport.camera}
         >
           <div ref={contentRef} className={styles['world']}>
             {FRAMES.map((frame) => (
@@ -210,7 +229,7 @@ export function NativeCanvas({
           </div>
         </div>
       </div>
-      <CanvasBridge move={followsCamera ? onGestureChange : null} />
+      <CanvasBridge camera={followsCamera ? camera : null} />
       {children}
     </CanvasContext>
   )

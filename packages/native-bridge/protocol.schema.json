@@ -263,16 +263,6 @@
       "additionalProperties": false,
       "description": "The canvas camera: the world point at the top left of the web view and the zoom factor."
     },
-    "CameraChangedPayload": {
-      "type": "object",
-      "properties": {
-        "camera": {
-          "$ref": "#/$defs/Camera"
-        }
-      },
-      "required": ["camera"],
-      "additionalProperties": false
-    },
     "CameraReply": {
       "type": "object",
       "properties": {
@@ -332,9 +322,20 @@
       "properties": {
         "camera": {
           "$ref": "#/$defs/Camera"
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Names this camera in the marker's layer once the page's layers show it."
+        },
+        "pageScale": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "The page scale of the web view the camera is for, 1 unmagnified. It magnifies the page once more, so the page divides the camera by it and the canvas keeps its place and size."
         }
       },
-      "required": ["camera"],
+      "required": ["camera", "generation", "pageScale"],
       "additionalProperties": false
     },
     "CameraView": {
@@ -2177,7 +2178,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it."
+              "description": "Shows the canvas with camera, for a native that announced camera: the page transforms the world to it once the web view's page scale is pageScale, and marks its layers with generation."
             },
             {
               "type": "object",
@@ -4440,25 +4441,6 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "The canvas frames, whenever one moves or resizes."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "event"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "camera.changed"
-                },
-                "payload": {
-                  "$ref": "#/$defs/CameraChangedPayload"
-                }
-              },
-              "required": ["kind", "type", "payload"],
-              "additionalProperties": false,
-              "description": "The camera the page shows the canvas with, at most once per frame after it applied one, for a native that announced camera."
             },
             {
               "type": "object",

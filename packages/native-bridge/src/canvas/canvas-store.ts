@@ -2,7 +2,7 @@ import type { EditorFrame } from '@rblocks/core/viewport'
 
 import { createStore } from 'zustand/vanilla'
 
-import type { Camera, Point } from '#protocol'
+import type { Point } from '#protocol'
 
 import { BridgeError } from '#transport'
 
@@ -12,14 +12,11 @@ import { clampedToWorld } from './world.js'
 export interface CanvasState {
   /** Where each frame starts, in world coordinates. */
   origins: Readonly<Record<string, Point>>
-  /** The camera native showed last, which the world follows for a native that announced `camera`. */
-  camera: Camera
 }
 
 export function createCanvasStore(frames: readonly EditorFrame[]) {
   return createStore<CanvasState>()(() => ({
     origins: initialOrigins(frames),
-    camera: { x: 0, y: 0, scale: 1 },
   }))
 }
 
