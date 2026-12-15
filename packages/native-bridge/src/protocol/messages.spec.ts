@@ -57,6 +57,20 @@ it.each(messages)('rejects unknown keys in %s', (_name, envelope) => {
   })
 })
 
+it('keeps the generation of a camera within what its marker carries', () => {
+  const [, shown] = messages.find(([, { type }]) => type === 'camera.show')!
+  const read = (generation: number) =>
+    readMessage(nativeMessages, {
+      ...shown,
+      payload: { ...shown.payload, generation },
+    })
+  expect(read(1_000_000)).toMatchObject({ ok: true })
+  expect(read(1_000_001)).toMatchObject({
+    ok: false,
+    failure: { error: { code: 'invalid_payload' } },
+  })
+})
+
 it('builds events and requests', () => {
   expect(message('selection.set', { nodeIds: ['hero'] })).toEqual({
     kind: 'event',
