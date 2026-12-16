@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.19.0] - 2026-12-16
+
+### 🚀 Features
+
+- *(native-bridge)* Native drags a frame by its layer while the page follows
+- *(native-bridge)* A shown camera waits for its page scale and names itself in a marker's layer
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* A shown camera draws the frames sharp without a page scale
+- *(native-bridge)* The camera's root follows the document's scrolling
+- *(native-bridge)* A camera's generation stays within what the marker's length carries
+
+### 🚜 Refactor
+
+- *(native-bridge)* A lifted frame keeps its layer until its own move puts it down
+- *(native-bridge)* CSS alone holds the camera's root in the view, and camera.reset goes
+
+### 📚 Documentation
+
+- *(native-bridge)* Native moves the backdrop with its own camera
 ## [0.18.0] - 2026-12-15
 
 ### 🚀 Features
