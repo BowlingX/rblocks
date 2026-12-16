@@ -91,8 +91,9 @@ export const LiftedFrame = meta.story({
   beforeEach: fresh({ capabilities: SCROLLING }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer } = current()
+    const { peer, ids } = current()
     await showFrames(peer)
+    await selectedRect(peer, ids.first)
     const canvas = within(canvasElement)
     const iframe = canvasFrames(canvasElement)[1]!
     const placement = iframe.closest<HTMLElement>('[data-frame-id]')!
@@ -119,6 +120,20 @@ export const LiftedFrame = meta.story({
     }
     await lift(1, 40)
     await lift(2, 90)
+    // Native places the marks in the layout reported before them.
+    const reports = () =>
+      peer
+        .sent()
+        .map(({ type }) => type)
+        .filter((type) => type === 'frames.layout' || type === 'overlay')
+    await waitFor(() =>
+      expect(reports().slice(-4)).toEqual([
+        'frames.layout',
+        'overlay',
+        'frames.layout',
+        'overlay',
+      ]),
+    )
     await peer.client.emit('frames.move', {
       frameId: 'page-2',
       origin: { x: 1200, y: 90 },

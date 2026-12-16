@@ -36,15 +36,18 @@ it('keeps frame origins inside the world', () => {
   })
 })
 
-it('lifts a frame until a move without a generation', () => {
-  const store = createCanvasStore(frames)
+it('lifts frames, each until a move without a generation', () => {
+  const store = createCanvasStore([
+    ...frames,
+    { ...frames[0], id: 'page-2', role: 'secondary' },
+  ])
   const move = { frameId: 'page-1', origin: { x: 50, y: 60 } }
-  expect(store.getState().lifted).toBeNull()
+  expect(store.getState().lifted).toEqual({})
   moveFrame(store, { ...move, generation: 3 })
-  expect(store.getState().lifted).toEqual({ frameId: 'page-1', generation: 3 })
+  moveFrame(store, { ...move, frameId: 'page-2', generation: 4 })
+  moveFrame(store, { ...move, generation: 5 })
+  expect(store.getState().lifted).toEqual({ 'page-1': 5, 'page-2': 4 })
   moveFrame(store, move)
-  expect(store.getState()).toEqual({
-    origins: { 'page-1': move.origin },
-    lifted: null,
-  })
+  expect(store.getState().lifted).toEqual({ 'page-2': 4 })
+  expect(store.getState().origins['page-1']).toEqual(move.origin)
 })

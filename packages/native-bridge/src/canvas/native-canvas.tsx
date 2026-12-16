@@ -116,9 +116,7 @@ const PlacedFrame = memo(function PlacedFrame({
 }: PlacedFrameProps) {
   const { store, register, place } = useCanvas()
   const origin = useStore(store, (state) => state.origins[frame.id])
-  const generation = useStore(store, ({ lifted }) =>
-    lifted?.frameId === frame.id ? lifted.generation : null,
-  )
+  const generation = useStore(store, (state) => state.lifted[frame.id])
   const placementStyle = useMemo<CSSProperties>(
     () => ({ left: origin?.x, top: origin?.y }),
     [origin],
@@ -137,9 +135,9 @@ const PlacedFrame = memo(function PlacedFrame({
       className={styles['placement']}
       style={placementStyle}
       data-frame-id={frame.id}
-      data-lifted={generation !== null || undefined}
+      data-lifted={generation !== undefined || undefined}
     >
-      {generation !== null && <LiftMarker generation={generation} />}
+      {generation !== undefined && <LiftMarker generation={generation} />}
       <CanvasFrame
         id={frame.id}
         docKey={docKey}
