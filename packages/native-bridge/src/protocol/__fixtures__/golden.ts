@@ -363,7 +363,11 @@ const EVENTS: Events = {
     ended: false,
   },
   'camera.show': { camera, generation: 7, sharp: true },
-  'frames.move': { frameId: 'page-2', origin: { x: 1180, y: 40 } },
+  'frames.move': {
+    frameId: 'page-2',
+    origin: { x: 1180, y: 40 },
+    generation: 12,
+  },
   'pointer.hover': { enabled: false, inside: true },
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },

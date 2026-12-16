@@ -86,6 +86,53 @@ export const FrameLayout = meta.story({
   },
 })
 
+/** Gives a frame native drags by its layer a layer of its own, with a marker first in it that names its newest origin, until a move puts it down; its document stays. */
+export const LiftedFrame = meta.story({
+  beforeEach: fresh({ capabilities: SCROLLING }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await showFrames(peer)
+    const canvas = within(canvasElement)
+    const iframe = canvasFrames(canvasElement)[1]!
+    const placement = iframe.closest<HTMLElement>('[data-frame-id]')!
+    const page = iframe.contentDocument
+    const lift = async (generation: number, y: number) => {
+      const origin = { x: 1200, y }
+      await peer.client.emit('frames.move', {
+        frameId: 'page-2',
+        origin,
+        generation,
+      })
+      const marker = await canvas.findByTestId('native-canvas-lift')
+      await waitFor(() =>
+        expect(marker.style.transform).toBe(`translateX(${generation}px)`),
+      )
+      expect(placement.firstElementChild).toBe(marker)
+      expect(placement.style.top).toBe(`${y}px`)
+      expect(getComputedStyle(placement).willChange).toBe('transform')
+      await waitFor(() =>
+        expect(peer.last('frames.layout')?.frames[1]?.rect).toMatchObject(
+          origin,
+        ),
+      )
+    }
+    await lift(1, 40)
+    await lift(2, 90)
+    await peer.client.emit('frames.move', {
+      frameId: 'page-2',
+      origin: { x: 1200, y: 90 },
+    })
+    await waitFor(() =>
+      expect(canvas.queryByTestId('native-canvas-lift')).toBeNull(),
+    )
+    expect(getComputedStyle(placement).willChange).toBe('auto')
+    expect(placement.style.top).toBe('90px')
+    expect(canvasFrames(canvasElement)[1]).toBe(iframe)
+    expect(iframe.contentDocument).toBe(page)
+  },
+})
+
 /** Keeps the content of every frame in the accessibility tree, for VoiceOver and UI tests, while pointer events stay with native. */
 export const ReadableFrames = meta.story({
   beforeEach: fresh(),

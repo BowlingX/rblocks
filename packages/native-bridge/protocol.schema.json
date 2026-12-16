@@ -1420,6 +1420,12 @@
         },
         "origin": {
           "$ref": "#/$defs/Point"
+        },
+        "generation": {
+          "description": "Lifts the frame for a native that drags it by its layer: the frame has a layer of its own with a marker first in it, which names this origin once the page's layers have the frame there. A move without one puts the frame down.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
         }
       },
       "required": ["frameId", "origin"],

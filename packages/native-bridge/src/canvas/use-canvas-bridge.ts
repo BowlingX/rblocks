@@ -46,8 +46,7 @@ export function useCameraHandlers() {
         const transform = revealView(frame, rects)
         return { camera: transform && cameraOf(transform) }
       },
-      'frames.move': ({ frameId, origin }) =>
-        moveFrame(canvas.store, frameId, origin),
+      'frames.move': (move) => moveFrame(canvas.store, move),
     }),
     [canvas, insets],
   )

@@ -20,6 +20,7 @@ import { useStore } from 'zustand'
 
 import { useNativeCapability } from '#bridge'
 
+import { markerStyle } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
 import { createCanvasStore } from './canvas-store.js'
 import { useCanvasViewport } from './canvas-viewport.js'
@@ -86,6 +87,20 @@ function useFrameRegistry() {
   return { iframes, register }
 }
 
+function LiftMarker({ generation }: { generation: number }) {
+  const style = useMemo<CSSProperties>(
+    () => ({ transform: markerStyle(generation) }),
+    [generation],
+  )
+  return (
+    <div
+      className={styles['lift']}
+      style={style}
+      data-testid="native-canvas-lift"
+    />
+  )
+}
+
 interface PlacedFrameProps {
   frame: EditorFrame
   docKey: string
@@ -101,6 +116,9 @@ const PlacedFrame = memo(function PlacedFrame({
 }: PlacedFrameProps) {
   const { store, register, place } = useCanvas()
   const origin = useStore(store, (state) => state.origins[frame.id])
+  const generation = useStore(store, ({ lifted }) =>
+    lifted?.frameId === frame.id ? lifted.generation : null,
+  )
   const placementStyle = useMemo<CSSProperties>(
     () => ({ left: origin?.x, top: origin?.y }),
     [origin],
@@ -119,7 +137,9 @@ const PlacedFrame = memo(function PlacedFrame({
       className={styles['placement']}
       style={placementStyle}
       data-frame-id={frame.id}
+      data-lifted={generation !== null || undefined}
     >
+      {generation !== null && <LiftMarker generation={generation} />}
       <CanvasFrame
         id={frame.id}
         docKey={docKey}

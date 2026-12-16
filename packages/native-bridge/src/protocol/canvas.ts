@@ -5,6 +5,7 @@ import {
   cameraSchema,
   idSchema,
   nodeRefSchema,
+  nonNegativeIntSchema,
   pointSchema,
   rectSchema,
   sizeSchema,
@@ -73,13 +74,24 @@ export const canvasPageMessages = defineMessages({
   ),
 })
 
+const generationSchema = nonNegativeIntSchema.max(1_000_000)
+
+const framesMoveSchema = z.strictObject({
+  frameId: idSchema,
+  origin: pointSchema,
+  generation: described(
+    generationSchema.optional(),
+    "Lifts the frame for a native that drags it by its layer: the frame has a layer of its own with a marker first in it, which names this origin once the page's layers have the frame there. A move without one puts the frame down.",
+  ),
+})
+
 export const canvasNativeMessages = defineMessages({
   'camera.show': event(
     'Shows the canvas with camera, for a native that announced camera: the page transforms the world to it and marks its layers with generation.',
     z.strictObject({
       camera: cameraSchema,
       generation: described(
-        z.number().int().nonnegative().max(1_000_000),
+        generationSchema,
         "Names this camera in the marker's layer once the page's layers show it. A CSS length carries it there, exact for whole numbers of this size, so native starts over before 1,000,000.",
       ),
       sharp: described(
@@ -108,7 +120,7 @@ export const canvasNativeMessages = defineMessages({
   ),
   'frames.move': event(
     'Moves a frame to an origin in world coordinates, e.g. while native drags it.',
-    z.strictObject({ frameId: idSchema, origin: pointSchema }),
+    framesMoveSchema,
   ),
   'pointer.hover': event(
     'Pauses pointer hover, e.g. while native drags a frame, or resumes it, and tells whether the pointer is over the canvas.',
@@ -124,3 +136,4 @@ export const canvasNativeMessages = defineMessages({
 
 export type ViewportPreset = z.infer<typeof viewportPresetSchema>
 export type FrameLayout = z.infer<typeof frameLayoutSchema>
+export type FramesMove = z.infer<typeof framesMoveSchema>

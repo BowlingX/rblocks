@@ -26,14 +26,23 @@
     touch-action: none;
   }
 
-  .marker {
-    position: fixed;
+  .marker,
+  .lift {
     top: 0;
     left: 0;
-    width: 7px;
     height: 3px;
     pointer-events: none;
     will-change: transform;
+  }
+
+  .marker {
+    position: fixed;
+    width: 7px;
+  }
+
+  .lift {
+    position: absolute;
+    width: 5px;
   }
 
   .camera,
@@ -52,5 +61,9 @@
 
   .placement {
     position: absolute;
+  }
+
+  .placement[data-lifted] {
+    will-change: transform;
   }
 }
