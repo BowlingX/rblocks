@@ -85,7 +85,7 @@ const overlaySchema = z.strictObject({
 
 export const overlayPageMessages = defineMessages({
   overlay: event(
-    'Everything native draws over the canvas, in world coordinates, measured once per frame and sent when it changed; scrolling and zooming change none of it.',
+    'Everything native draws over the canvas, in world coordinates, measured once per frame and sent when it changed, after the frames.layout it was measured in; scrolling and zooming change none of it.',
     overlaySchema,
   ),
 })

@@ -12,14 +12,14 @@ import { clampedToWorld } from './world.js'
 export interface CanvasState {
   /** Where each frame starts, in world coordinates. */
   origins: Readonly<Record<string, Point>>
-  /** The frame native drags by its layer and the generation of its origin. */
-  lifted: Readonly<{ frameId: string; generation: number }> | null
+  /** The frames native drags by their layers, each with the generation of its origin. */
+  lifted: Readonly<Record<string, number>>
 }
 
 export function createCanvasStore(frames: readonly EditorFrame[]) {
   return createStore<CanvasState>()(() => ({
     origins: initialOrigins(frames),
-    lifted: null,
+    lifted: {},
   }))
 }
 
@@ -30,12 +30,14 @@ export function moveFrame(
   store: CanvasStore,
   { frameId, origin, generation }: FramesMove,
 ) {
-  const { origins } = store.getState()
+  const { origins, lifted } = store.getState()
   if (!Object.hasOwn(origins, frameId)) {
     throw new BridgeError({ code: 'not_found', message: `No frame ${frameId}` })
   }
+  const { [frameId]: _, ...others } = lifted
   store.setState({
     origins: { ...origins, [frameId]: clampedToWorld(origin) },
-    lifted: generation === undefined ? null : { frameId, generation },
+    lifted:
+      generation === undefined ? others : { ...others, [frameId]: generation },
   })
 }
