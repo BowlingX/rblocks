@@ -1,6 +1,6 @@
 FROM ghcr.io/pnpm/pnpm:12.24.0-alpine@sha256:be6ceded242afcd0bfc9343fc26791ba159b869053a1ec58bd360d0590908671 AS pnpm
 
-FROM node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 ENV CI=TRUE
 COPY --from=pnpm /opt/pnpm /opt/pnpm
 RUN ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm && apk add --no-cache libc6-compat
@@ -29,8 +29,8 @@ RUN --mount=type=bind,from=installer,source=/app,target=/app \
 
 FROM anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a AS syft
 
-FROM node:26.12.1-alpine@sha256:40cd011b55415bc894e45b02fdd5a5dfde056921b7d23a64c74f80497af48797 AS runner-base
-RUN apk add --no-cache perl tini
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner-base
+RUN apk add --no-cache perl tini && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 FROM runner-base AS compliance
 COPY --from=syft /syft /usr/local/bin/syft
