@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.20.3] - 2026-12-18
+
+### 🐛 Bug Fixes
+
+- Run containers on Node 26.15.1 without npm and scan images with Trivy, bump dependencies, migrate to fumadocs 17
+
+### 💼 Other
+
+- Super-release 1.20.0 plans the release preview of a stacked pull request
 ## [0.20.2] - 2026-12-10
 
 ### 🐛 Bug Fixes

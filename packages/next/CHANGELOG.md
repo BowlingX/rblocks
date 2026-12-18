@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.27.7] - 2026-12-18
+
+### 🐛 Bug Fixes
+
+- Run containers on Node 26.15.1 without npm and scan images with Trivy, bump dependencies, migrate to fumadocs 17
 ## [0.27.6] - 2026-12-16
 
 Released because its dependency `@rblocks/native-bridge` was updated.
