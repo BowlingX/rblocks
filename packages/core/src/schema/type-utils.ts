@@ -84,9 +84,8 @@ type AddStableIdToArrayItem<TItem, TInferred> =
 
 type UnionWithStableItemIds<TOptions extends readonly unknown[]> =
   TOptions extends readonly [infer Head, ...infer Tail]
-    ?
-        | WithStableItemIds<Head, z.output<Head & z.ZodType>>
-        | UnionWithStableItemIds<Tail>
+    ? | WithStableItemIds<Head, z.output<Head & z.ZodType>>
+      | UnionWithStableItemIds<Tail>
     : never
 
 /** `TOut`, the output of `TSchema`, with the optional {@link StableItemId} on the items of its object arrays at every depth. */
@@ -154,9 +153,8 @@ type CollectDiscriminatedUnionOverloads<
   T extends readonly unknown[],
   Prefix extends string,
 > = T extends readonly [infer Head, ...infer Tail]
-  ?
-      | CollectExternalOverloads<Head, Prefix>
-      | CollectDiscriminatedUnionOverloads<Tail, Prefix>
+  ? | CollectExternalOverloads<Head, Prefix>
+    | CollectDiscriminatedUnionOverloads<Tail, Prefix>
   : never
 
 type CollectUnionOverloads<

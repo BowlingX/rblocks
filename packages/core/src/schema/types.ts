@@ -205,18 +205,16 @@ export type RichTextToolbarAtomFor<S extends SingleBlockConfig | undefined> =
     : S extends { tag: 'paragraph' }
       ? RichTextMarkItem | RichTextAlignItem | RichTextSeparator
       : S extends { tag: 'heading' }
-        ?
-            | RichTextMarkItem
-            | RichTextAlignItem
-            | RichTextStructuralItem
-            | RichTextSeparator
-        :
-            | RichTextMarkItem
-            | RichTextAlignItem
-            | RichTextListItem
-            | RichTextBlockItem
-            | RichTextStructuralItem
-            | RichTextSeparator
+        ? | RichTextMarkItem
+          | RichTextAlignItem
+          | RichTextStructuralItem
+          | RichTextSeparator
+        : | RichTextMarkItem
+          | RichTextAlignItem
+          | RichTextListItem
+          | RichTextBlockItem
+          | RichTextStructuralItem
+          | RichTextSeparator
 
 export type RichTextToolbarItem = RichTextToolbarAtomFor<
   SingleBlockConfig | undefined
