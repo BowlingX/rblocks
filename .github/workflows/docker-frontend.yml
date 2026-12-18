@@ -131,20 +131,37 @@ jobs:
           name: image-frontend
           path: ${{ runner.temp }}/image
 
-      - uses: aquasecurity/trivy-action@v0.36.0
+      - name: Scan dependencies and secrets
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           version: v0.77.0
           input: ${{ runner.temp }}/image/rblocks-frontend.tar
           scanners: vuln,secret
+          vuln-type: library
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
-          output: trivy.txt
+          output: trivy-library.txt
+
+      # Fixed Alpine packages reach the Node image with a delay, so only critical ones block.
+      - name: Scan system packages
+        if: ${{ !cancelled() }}
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          skip-setup-trivy: true
+          cache: false
+          input: ${{ runner.temp }}/image/rblocks-frontend.tar
+          scanners: vuln
+          vuln-type: os
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          output: trivy-os.txt
 
       - name: Report
-        if: ${{ !cancelled() && hashFiles('trivy.txt') != '' }}
+        if: ${{ !cancelled() && hashFiles('trivy-*.txt') != '' }}
         run: |
-          { echo '```'; cat trivy.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo '```'; cat trivy-*.txt; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
 
   bundle-size:
     name: Bundle size
