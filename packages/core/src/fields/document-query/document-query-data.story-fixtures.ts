@@ -208,6 +208,10 @@ export const documentFieldHandlers = (onBatch?: () => void) => [
     })
   }),
   mockFetchSubtreeQueryBlocks(() =>
-    HttpResponse.json({ data: { subtree: { nodes: treeRows } } }),
+    HttpResponse.json({
+      data: {
+        subtree: { __typename: 'DocumentTreeConnection', nodes: treeRows },
+      },
+    }),
   ),
 ]

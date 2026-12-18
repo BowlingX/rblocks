@@ -207,11 +207,10 @@ type HopsOf<
   D extends unknown[],
 > = F extends unknown
   ? TargetAt<C, F> extends infer T extends CollectionSchema
-    ?
-        | ExpandHop<Join<P, F>, T>
-        | (D['length'] extends 2
-            ? never
-            : HopsOf<T, ReferenceFieldKey<T>, Join<P, F>, [...D, 0]>)
+    ? | ExpandHop<Join<P, F>, T>
+      | (D['length'] extends 2
+          ? never
+          : HopsOf<T, ReferenceFieldKey<T>, Join<P, F>, [...D, 0]>)
     : never
   : never
 

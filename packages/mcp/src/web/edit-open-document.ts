@@ -20,8 +20,6 @@ import {
 } from '#tools/edit-core.js'
 import { errorResult, jsonResult } from '#tools/result.js'
 
-import { invalidArguments } from './tool-call.js'
-
 const AGENT_VIA = 'WebMCP'
 
 export const EDIT_OPEN_DOCUMENT_DESCRIPTION = editDescription(
@@ -69,14 +67,11 @@ function asOneUndoStep<T>(doc: PageDocument<SchemaRegistry>, apply: () => T) {
 
 export async function runOpenDocumentEdit(
   deps: OpenDocumentEditDeps,
-  input: unknown,
+  { ops }: z.infer<typeof EditOpenDocumentInput>,
 ) {
-  const parsed = EditOpenDocumentInput.safeParse(input)
-  if (!parsed.success) return invalidArguments(parsed.error)
   if (!deps.isReady()) {
     return errorResult('The open document is still syncing; retry in a moment.')
   }
-  const { ops } = parsed.data
   const staticProblems = staticOpProblems(ops, deps.components)
   if (staticProblems.length > 0) return problemReport(staticProblems)
 

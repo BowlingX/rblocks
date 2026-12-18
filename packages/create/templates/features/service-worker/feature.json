@@ -6,8 +6,8 @@
       "build": "next build && serwist build serwist.config.mts"
     },
     "devDependencies": {
-      "@serwist/cli": "^9.5.12",
-      "@serwist/next": "^9.5.12",
+      "@serwist/cli": "^9.6.0",
+      "@serwist/next": "^9.6.0",
       "esbuild": ">=0.25.0 <1.0.0",
       "serwist": "^9.5.12"
     }

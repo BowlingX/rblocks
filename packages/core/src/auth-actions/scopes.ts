@@ -1,6 +1,6 @@
 import { uniq } from 'es-toolkit'
 
-import type { Permission } from '#gql/graphql.js'
+import type { Permission } from '#gql/types.js'
 
 // Wire spelling of a permission; kept explicit since the reverse mapping is
 // ambiguous (`content_read_published` could be `content:read:published`).

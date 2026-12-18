@@ -134,7 +134,13 @@ describe('onPublish', () => {
       const variantId = '00000000-0000-7000-8000-00000000aaaa'
       const payload = hydratePublishPayload('pub-99', {
         slugPaths: ['home'],
+        subtreeSlugPaths: null,
         variantIds: [variantId],
+        symbolIds: null,
+        symbolSlugPaths: null,
+        collectionNames: null,
+        collectionItemIds: null,
+        bulkCollectionNames: null,
         documentsChanged: true,
       })
       const { handle, seen, ws, fetchFn } = createHarness({

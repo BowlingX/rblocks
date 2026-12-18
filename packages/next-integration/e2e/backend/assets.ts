@@ -17,8 +17,9 @@ export function assetsHandler(fixture: BackendContext) {
     (_, authorization) => authorization !== `Bearer ${serviceToken}`,
     (variables, draft) => ({
       assetDelivery: asArray(variables.requests).map(({ id, transform }) => ({
+        __typename: 'AssetDeliveryRow',
         id,
-        transform,
+        transform: transform ?? null,
         kind: 'image',
         mimeType: 'image/svg+xml',
         width: 1600,

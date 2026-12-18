@@ -9,7 +9,7 @@ export {
   type PublishOpStatus,
   type PublishSummary,
 } from './use-publish-flow.js'
-export type { Permission } from '#gql/graphql.js'
+export type { Permission } from '#gql/types.js'
 export {
   hydratePublish,
   type HydratedPublish,

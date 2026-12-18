@@ -35,7 +35,7 @@ await generate({
       preset: 'client',
       config: {
         useTypeImports: true,
-        emitLegacyCommonJSImports: false,
+        importExtension: '.js',
         enumsAsTypes: true,
         scalars,
       },

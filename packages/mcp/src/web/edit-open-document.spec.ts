@@ -51,7 +51,7 @@ const addHero = {
   parent: 'root',
   type: 'hero',
   props: { title: 'Hi' },
-}
+} as const
 
 describe('runOpenDocumentEdit', () => {
   it('writes into the editor document as one undo step with agent markers', async () => {
@@ -92,12 +92,5 @@ describe('runOpenDocumentEdit', () => {
     )
     expect(result).toMatchObject({ isError: true })
     expect([...doc.getAllNodeIds()]).toEqual(['root'])
-  })
-
-  it('refuses malformed arguments before touching the document', async () => {
-    const { deps, claims } = makeDeps()
-    const result = await runOpenDocumentEdit(deps, { ops: [] })
-    expect(result).toMatchObject({ isError: true })
-    expect(claims).toHaveLength(0)
   })
 })

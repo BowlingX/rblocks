@@ -112,7 +112,14 @@ it('render_document: tells a folder row apart from a missing one', async () => {
   client.respondWith(
     answer(ResolvePageQuery, {
       documentTrees: {
-        nodes: [{ rowId: 'f1', name: 'Landing pages', ...STAMPS }],
+        nodes: [
+          {
+            __typename: 'DocumentFolder',
+            rowId: 'f1',
+            name: 'Landing pages',
+            ...STAMPS,
+          },
+        ],
       },
     }),
   )
@@ -201,7 +208,7 @@ it('read_render_snapshot: reads a document snapshot and keeps the text short', a
   const root = [{ id: 'n1', type: 'hero', props: {}, children: [] }]
   client.respondWith(
     answer(RenderSnapshotQuery, {
-      document: { rowId: 'd1', resolvedDocument: { root } },
+      document: { rowId: 'd1', deletedAt: null, resolvedDocument: { root } },
     }),
   )
   const result = await callTool(

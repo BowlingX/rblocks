@@ -9,7 +9,7 @@ import { ViewportSchema } from '#tools/render/target.js'
 import { imageResult, ToolError } from '#tools/result.js'
 
 import { frameBody, nodeClip, viewportIframe } from './frame-capture.js'
-import { guarded, invalidArguments, READ_ONLY } from './tool-call.js'
+import { guarded, READ_ONLY } from './tool-call.js'
 
 const DESCRIPTION = [
   'Screenshot the document open in the editor as its canvas shows it, to check',
@@ -58,11 +58,9 @@ export function ScreenshotTool() {
     inputSchema: ScreenshotInput,
     annotations: { title: 'Screenshot open document', ...READ_ONLY },
     execute: guarded('screenshot_open_document', async (input) => {
-      const parsed = ScreenshotInput.safeParse(input)
-      if (!parsed.success) return invalidArguments(parsed.error)
       const { selectedNodeId, iframes } = storeApi.getState()
-      const nodeId = nodeToCapture(parsed.data, selectedNodeId)
-      const viewport = parsed.data.viewport ?? 'desktop'
+      const nodeId = nodeToCapture(input, selectedNodeId)
+      const viewport = input.viewport ?? 'desktop'
       const body = frameBody(
         viewportIframe(frames, iframes, viewport),
         viewport,

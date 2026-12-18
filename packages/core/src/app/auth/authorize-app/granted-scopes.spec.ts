@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Permission } from '#gql/graphql.js'
+import type { Permission } from '#gql/types.js'
 
 import { permissionsForScopeString } from '#auth-actions'
 

@@ -12,6 +12,7 @@ export function aboutPageRow(name = 'About') {
     documentTrees: {
       nodes: [
         {
+          __typename: 'PageNode',
           rowId: 'r1',
           name,
           ...STAMPS,
@@ -19,6 +20,7 @@ export function aboutPageRow(name = 'About') {
           type: 'page',
           documentId: 'd1',
           defaultVariant: { rowId: 'v1' },
+          document: null,
         },
       ],
     },

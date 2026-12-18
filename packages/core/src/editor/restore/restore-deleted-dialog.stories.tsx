@@ -30,6 +30,7 @@ const orphan = (
   __typename: 'OrphanedDocument',
   documentId: crypto.randomUUID(),
   nodeId: crypto.randomUUID(),
+  parentNodeId: null,
   baselineVariantId: crypto.randomUUID(),
   deletedAt: new Date('2026-06-01T10:00:00Z').toISOString(),
   lastKnownName: 'Old Page',
@@ -40,6 +41,7 @@ const orphan = (
   sourceOpId: crypto.randomUUID(),
   nodeType: 'document',
   isLive: false,
+  deletedByUser: null,
   ...overrides,
 })
 
@@ -401,12 +403,21 @@ const trashHandlers = [
   mockPurgeDeletedAssetNodeMutationBlocks(({ variables }) => {
     trashed = trashed.filter((row) => row.nodeId !== variables.nodeId)
     return HttpResponse.json({
-      data: { purgeDeletedAssetNode: { result: 1 } },
+      data: {
+        purgeDeletedAssetNode: {
+          __typename: 'PurgeDeletedAssetNodePayload',
+          result: 1,
+        },
+      },
     })
   }),
   mockEmptyAssetTrashMutationBlocks(() => {
     trashed = []
-    return HttpResponse.json({ data: { emptyAssetTrash: { result: 1 } } })
+    return HttpResponse.json({
+      data: {
+        emptyAssetTrash: { __typename: 'EmptyAssetTrashPayload', result: 1 },
+      },
+    })
   }),
 ]
 

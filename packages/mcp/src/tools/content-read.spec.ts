@@ -130,11 +130,14 @@ it('content read tools: resolves a symbol row against the symbol tree, not the p
       symbolTrees: {
         nodes: [
           {
+            __typename: 'Symbol',
             rowId: 'sym-row',
             name: 'Site Header',
             ...STAMPS,
             slugPath: 'site-header',
             documentId: 'sym-doc',
+            defaultVariant: null,
+            document: null,
           },
         ],
       },
@@ -161,12 +164,14 @@ it('content read tools: assembles a symbol from the symbol tree, since it resolv
       symbolTrees: {
         nodes: [
           {
+            __typename: 'Symbol',
             rowId: 'sym-row',
             name: 'Site Header',
             ...STAMPS,
             slugPath: 'site-header',
             documentId: 'sym-doc',
             defaultVariant: { rowId: 'v1' },
+            document: null,
           },
         ],
       },

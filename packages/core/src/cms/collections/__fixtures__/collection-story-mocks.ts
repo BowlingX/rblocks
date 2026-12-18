@@ -300,11 +300,15 @@ const draftRow = (item: StoryItem, treePath: TreePath) => ({
   slugPath: null,
 })
 
-function written(item: StoryItem, treePath: TreePath) {
+function written<Payload extends string>(
+  item: StoryItem,
+  treePath: TreePath,
+  payload: Payload,
+) {
   item.revision += 1
   item.updatedAt = new Date().toISOString()
   if (item.status === 'published') item.status = 'changed'
-  return { item: { result: draftRow(item, treePath) } }
+  return { item: { __typename: payload, result: draftRow(item, treePath) } }
 }
 
 const UNIQUE_FIELDS: Record<string, readonly string[]> = { posts: ['slug'] }
@@ -546,7 +550,11 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
   return [
     mockContentCollectionItemsQueryBlocks(({ variables }) =>
       HttpResponse.json({
-        data: { collectionItemsList: store.page(variables).map(row) },
+        data: {
+          collectionItemsList: store
+            .page(variables)
+            .map((item) => draftRow(item, store.treePath)),
+        },
       }),
     ),
     mockContentCollectionItemsBatchQueryBlocks(({ variables }) =>
@@ -554,12 +562,9 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
         data: {
           collectionItemsBatch: [variables.queries].flat().map((query) => ({
             __typename: 'CollectionItemsBatchEntry' as const,
-            items: store.read(query).map((item) =>
-              Object.assign(row(item), {
-                treePath: store.treePath(item),
-                slugPath: null,
-              }),
-            ),
+            items: store
+              .read(query)
+              .map((item) => draftRow(item, store.treePath)),
           })),
         },
       }),
@@ -627,6 +632,7 @@ function readHandlers(store: StoryStore, holdNextPages: boolean) {
       HttpResponse.json({
         data: {
           collections: {
+            __typename: 'CollectionConnection' as const,
             nodes: Object.keys(store.registry).map((name) =>
               store.collectionCount(name),
             ),
@@ -708,7 +714,12 @@ function writeHandlers(
       item.status = 'draft'
       store.items.push(item)
       return HttpResponse.json({
-        data: { item: { result: draftRow(item, store.treePath) } },
+        data: {
+          item: {
+            __typename: 'CreateCollectionItemPayload' as const,
+            result: draftRow(item, store.treePath),
+          },
+        },
       })
     }),
     mockContentUpdateCollectionItemMutationBlocks(({ variables }) => {
@@ -719,20 +730,32 @@ function writeHandlers(
           : STALE_REVISION
       return rejected
         ? HttpResponse.json(rejected)
-        : HttpResponse.json({ data: written(item, store.treePath) })
+        : HttpResponse.json({
+            data: written(item, store.treePath, 'UpdateCollectionItemPayload'),
+          })
     }),
     mockContentRestoreCollectionItemMutationBlocks(({ variables }) => {
       const item = change('restore', variables)
       const rejected = store.restore(item, variables)
       return HttpResponse.json(
-        rejected ?? { data: written(item, store.treePath) },
+        rejected ?? {
+          data: written(item, store.treePath, 'RestoreCollectionItemPayload'),
+        },
       )
     }),
     mockPurgeCollectionItemMutationBlocks(({ variables }) => {
       const item = change('purge', variables)
       store.items.splice(store.items.indexOf(item), 1)
       return HttpResponse.json({
-        data: { purgeCollectionItem: { result: { rowId: item.rowId } } },
+        data: {
+          purgeCollectionItem: {
+            __typename: 'PurgeCollectionItemPayload' as const,
+            result: {
+              __typename: 'CollectionItem' as const,
+              rowId: item.rowId,
+            },
+          },
+        },
       })
     }),
     mockEmptyCollectionTrashMutationBlocks(({ variables }) => {
@@ -744,7 +767,12 @@ function writeHandlers(
         store.items.splice(store.items.indexOf(item), 1)
       }
       return HttpResponse.json({
-        data: { emptyCollectionTrash: { result: purged.length } },
+        data: {
+          emptyCollectionTrash: {
+            __typename: 'EmptyCollectionTrashPayload' as const,
+            result: purged.length,
+          },
+        },
       })
     }),
     mockContentDeleteCollectionItemMutationBlocks(({ variables }) => {
@@ -753,18 +781,28 @@ function writeHandlers(
       for (const member of store.subtree(item, null)) {
         member.deletedAt = deletedAt
       }
-      return HttpResponse.json({ data: written(item, store.treePath) })
+      return HttpResponse.json({
+        data: written(item, store.treePath, 'DeleteCollectionItemPayload'),
+      })
     }),
     mockContentMoveCollectionItemMutationBlocks(({ variables }) => {
       const item = change('move', variables)
       item.orderIndex = variables.orderIndex
-      return HttpResponse.json({ data: written(item, store.treePath) })
+      return HttpResponse.json({
+        data: written(item, store.treePath, 'MoveCollectionItemPayload'),
+      })
     }),
     mockContentPublishCollectionItemMutationBlocks(({ variables }) => {
       onWrite?.('publish', variables)
       return HttpResponse.json({
         data: {
-          queueCollectionItemPublish: { result: { rowId: variables.id } },
+          queueCollectionItemPublish: {
+            __typename: 'QueueCollectionItemPublishPayload' as const,
+            result: {
+              __typename: 'PublishOperationPublishContent' as const,
+              rowId: variables.id,
+            },
+          },
         },
       })
     }),
@@ -772,7 +810,13 @@ function writeHandlers(
       onWrite?.('unpublish', variables)
       return HttpResponse.json({
         data: {
-          queueCollectionItemUnpublish: { result: { rowId: variables.id } },
+          queueCollectionItemUnpublish: {
+            __typename: 'QueueCollectionItemUnpublishPayload' as const,
+            result: {
+              __typename: 'PublishOperationUnpublish' as const,
+              rowId: variables.id,
+            },
+          },
         },
       })
     }),

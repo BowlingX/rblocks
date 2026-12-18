@@ -1,4 +1,4 @@
-import type { PublishStatus, Scalars } from '#gql/graphql.js'
+import type { PublishStatus, Scalars } from '#gql/types.js'
 
 import {
   type ExecuteGraphQLOptions,

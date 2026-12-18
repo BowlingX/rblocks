@@ -9,7 +9,7 @@ import {
 } from 'better-auth/client/plugins'
 import { createAuthClient, useStore } from 'better-auth/react'
 
-import type { Permission } from '#gql/graphql.js'
+import type { Permission } from '#gql/types.js'
 
 import { useSettledOnce } from '#ui/shared/use-settled-once.js'
 

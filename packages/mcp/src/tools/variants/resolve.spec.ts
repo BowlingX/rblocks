@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import type { ResolvedTreeRow } from '#tools/resolve-row.js'
+
 import { STAMPS } from '#tools/__fixtures__/stamps.js'
 import { ToolError } from '#tools/result.js'
 
@@ -25,10 +27,25 @@ function row(
   }
 }
 
-const folder = { rowId: 'r1', name: 'Home', ...STAMPS }
+const folder = {
+  __typename: 'DocumentFolder',
+  rowId: 'r1',
+  name: 'Home',
+  ...STAMPS,
+} satisfies ResolvedTreeRow
 
 function node(nodes: (VariantRow | null)[]) {
-  return { ...folder, document: { documentVariants: { nodes } } }
+  return {
+    __typename: 'PageNode',
+    rowId: 'r1',
+    name: 'Home',
+    ...STAMPS,
+    slugPath: 'home',
+    type: 'page',
+    documentId: 'd1',
+    defaultVariant: { rowId: 'v1' },
+    document: { documentVariants: { nodes } },
+  } satisfies ResolvedTreeRow
 }
 
 function variant(overrides: Partial<VariantSummary>): VariantSummary {

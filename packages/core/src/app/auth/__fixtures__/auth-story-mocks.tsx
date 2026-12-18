@@ -6,7 +6,7 @@ import type { RequestHandler } from 'msw'
 import { HttpResponse, http } from 'msw/http'
 import { userEvent, within } from 'storybook/test'
 
-import type { Permission } from '#gql/graphql.js'
+import type { Permission } from '#gql/types.js'
 
 import { AuthClientProvider } from '#app/auth/client.jsx'
 import { ReauthDialog } from '#app/auth/reauth/index.js'
@@ -205,6 +205,7 @@ export function avatarUploadConfigHandler(wait?: () => Promise<unknown>) {
     return HttpResponse.json({
       data: {
         avatarUploadConfig: {
+          __typename: 'AvatarUploadConfig',
           enabled: true,
           maxBytes: '5242880',
           acceptedTypes: ['image/png', 'image/jpeg'],

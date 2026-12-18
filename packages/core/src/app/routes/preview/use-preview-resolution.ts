@@ -13,7 +13,7 @@ import { usePreviewTarget } from './use-preview-target.js'
 
 const variantIdAt = (
   variants: Parameters<typeof resolveVariantAt>[0],
-  at: Date,
+  at: Date | undefined,
   drafts: boolean,
 ) => resolveVariantAt(variants, { at, drafts })?.rowId ?? null
 
@@ -29,7 +29,7 @@ export function usePreviewResolution(): PreviewResolution {
   const { variants } = useDocumentVariants(documentId, null)
 
   const resolved = useMemo(() => {
-    const moment = at ? new Date(at) : new Date()
+    const moment = at ? new Date(at) : undefined
     return {
       activeAtDateId: variantIdAt(variants, moment, false),
       draftAtDateId: variantIdAt(variants, moment, true),

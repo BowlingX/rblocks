@@ -10,6 +10,7 @@ export function collectionBatchHandler(fixture: BackendContext) {
     ({ published }) => !published,
     (variables, draft) => ({
       collectionItemsBatch: asArray(variables.queries).map((query) => ({
+        __typename: 'CollectionItemsBatchEntry',
         items: Array.from(
           { length: query.after ? 1 : (query.first ?? 0) },
           (_, i) => {

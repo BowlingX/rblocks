@@ -11,7 +11,10 @@ import { selectVariant, variantDocument } from './variants'
 function symbolData(
   variables: FetchDraftSymbolBySlugQueryVariables,
   draft: boolean,
-): NonNullable<FetchPublishedSymbolBySlugQuery['resolvePublishedSymbol']> {
+): Omit<
+  NonNullable<FetchPublishedSymbolBySlugQuery['resolvePublishedSymbol']>,
+  '__typename'
+> {
   const mode = previewMode(draft, variables.context)
   return {
     resolvedDocument: {

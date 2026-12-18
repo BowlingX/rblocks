@@ -10,14 +10,7 @@ it('probes a symbol once however many ops reference it', async () => {
   client.queue(
     answer(SymbolDocumentQuery, {
       symbolTrees: {
-        nodes: [
-          {
-            __typename: 'Symbol',
-            rowId: 's1',
-            name: 'Footer',
-            documentId: 'd1',
-          },
-        ],
+        nodes: [{ rowId: 's1', name: 'Footer', documentId: 'd1' }],
       },
     }),
     answer(VariantStampQuery, {

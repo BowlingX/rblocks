@@ -66,7 +66,7 @@ const written = answer(UpdateAssetMetadataMutation, {
   },
 })
 
-const renamed = answer(RenameAssetNodeMutation, {})
+const renamed = answer(RenameAssetNodeMutation, { renamed: null })
 
 const entryOf = (assetId: string) =>
   answer(AssetEntryQuery, {

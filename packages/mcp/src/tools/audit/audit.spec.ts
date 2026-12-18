@@ -31,6 +31,8 @@ const PUBLISHED_PAGE = {
   auditId: 'audit-1',
   summary: { draftedAt: '2026-09-01T09:00:00.000Z' },
   actor: { rowId: 'u-grace', name: 'Grace Editor', kind: 'user' as const },
+  viaClientId: null,
+  viaClient: null,
 }
 
 beforeEach(() => {

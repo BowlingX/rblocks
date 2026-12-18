@@ -62,6 +62,7 @@ function orphan(overrides: Partial<OrphanedDocumentRow>): OrphanedDocumentRow {
     __typename: 'OrphanedDocument',
     documentId: crypto.randomUUID(),
     nodeId: crypto.randomUUID(),
+    parentNodeId: null,
     baselineVariantId: crypto.randomUUID(),
     deletedAt: new Date('2026-06-01T10:00:00Z').toISOString(),
     lastKnownName: 'Winter Campaign',
@@ -72,6 +73,7 @@ function orphan(overrides: Partial<OrphanedDocumentRow>): OrphanedDocumentRow {
     sourceKind: 'delete',
     sourceOpId: crypto.randomUUID(),
     isLive: false,
+    deletedByUser: null,
     ...overrides,
   }
 }

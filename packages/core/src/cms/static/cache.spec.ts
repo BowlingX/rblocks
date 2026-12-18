@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { fetchedDocumentCacheTags, slugCacheTags } from './cache.js'
 
 const variant = {
+  __typename: 'DocumentVariant' as const,
   rowId: 'variant-1',
   documentId: 'doc-1',
   displayName: 'Baseline',

@@ -18,10 +18,7 @@
       calc(16px + var(--inset-left, 0px));
     color-scheme: light dark;
     color: var(--text);
-    font-family:
-      system-ui,
-      -apple-system,
-      sans-serif;
+    font-family: system-ui, -apple-system, sans-serif;
     font-size: var(--body-size);
     line-height: var(--body-leading);
   }

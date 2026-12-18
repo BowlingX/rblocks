@@ -81,8 +81,6 @@ jobs:
       contents: read
       packages: write
     uses: ./.github/workflows/docker-backend.yml
-    with:
-      image_artifact: ${{ needs.changes.outputs.conformance == 'true' }}
 
   backend-smoke:
     name: Backend smoke test (amd64)
@@ -140,7 +138,6 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/docker-frontend.yml
     with:
-      image_artifact: ${{ needs.changes.outputs.conformance == 'true' }}
       skip_bundle_stats: ${{ needs.changes.outputs.frontend != 'true' }}
 
   conformance:

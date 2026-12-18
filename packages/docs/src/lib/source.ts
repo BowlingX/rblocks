@@ -1,10 +1,16 @@
 import { type InferPageType, loader } from 'fumadocs-core/source'
-import { lucideIconsPlugin } from 'fumadocs-core/source/lucide-icons'
-import { docs } from 'fumadocs-mdx:collections/server'
+import { lucideIconsPlugin } from 'fumadocs-core/source/plugins/lucide-icons'
+import { metaSchema, pageSchema } from 'fumadocs-core/source/schema'
+import { defineDocs } from 'fumadocs-mdx/macro'
 
 import { basePath, siteUrl } from './site'
 
-// See https://fumadocs.dev/docs/headless/source-api for more info
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: { schema: pageSchema },
+  meta: { schema: metaSchema },
+})
+
 export const source = loader({
   baseUrl: '/docs',
   source: docs.toFumadocsSource(),
