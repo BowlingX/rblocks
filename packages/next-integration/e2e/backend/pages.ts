@@ -44,7 +44,10 @@ function pageData(
     inlinedSymbolIds: [],
     document: {
       ...variantDocument(selected, mode),
-      documentVariants: { nodes: variants },
+      documentVariants: {
+        __typename: 'DocumentVariantConnection',
+        nodes: variants,
+      },
     },
   }
 }

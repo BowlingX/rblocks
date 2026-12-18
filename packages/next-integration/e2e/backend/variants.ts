@@ -29,6 +29,7 @@ function variantsFor(id = documentId): Variant[] {
           [summerVariantId, 'Summer'],
         ]
   return items.map(([rowId, displayName], i) => ({
+    __typename: 'DocumentVariant',
     rowId,
     documentId: id,
     displayName,
@@ -45,7 +46,10 @@ export function variantsHandler(fixture: BackendContext) {
     'FetchDocumentVariants',
     true,
     ({ documentId: id }) => ({
-      documentVariants: { nodes: variantsFor(id) },
+      documentVariants: {
+        __typename: 'DocumentVariantConnection',
+        nodes: variantsFor(id),
+      },
     }),
   )
 }
@@ -71,7 +75,9 @@ export function variantDocument(
   NonNullable<FetchPublishedPageBySlugQuery['resolvePublishedPage']>['document']
 > {
   return {
+    __typename: 'Document',
     resolvedVariant: {
+      __typename: 'DocumentVariant',
       rowId: selected.rowId,
       documentId: selected.documentId,
       displayName: selected.displayName,

@@ -11,9 +11,11 @@ export function documentsHandler(fixture: BackendContext) {
     ({ published }) => !published,
     (variables, draft) => ({
       documentItemsBatch: asArray(variables.queries).map((query) => ({
+        __typename: 'DocumentItemsBatchEntry',
         items: query.fields?.includes('description')
           ? [
               {
+                __typename: 'DocumentItem',
                 rowId: documentId,
                 type: 'page',
                 name: draft ? 'Next draft page' : 'Next live page',
@@ -22,6 +24,7 @@ export function documentsHandler(fixture: BackendContext) {
                 status: draft ? 'draft' : 'published',
                 data: { description: '' },
                 variant: {
+                  __typename: 'DocumentItemVariant',
                   rowId: variantId,
                   displayName: previewMode(draft, query.context),
                   startAt: null,
