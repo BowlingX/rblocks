@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.33.1] - 2026-12-18
+
+### 🐛 Bug Fixes
+
+- Upgrade Alpine packages in runtime images, fail scans on critical system findings only
+- Run containers on Node 26.15.1 without npm and scan images with Trivy, bump dependencies, migrate to fumadocs 17
 ## [0.33.0] - 2026-12-15
 
 ### 🚀 Features
