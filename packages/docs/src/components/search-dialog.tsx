@@ -1,7 +1,6 @@
 'use client'
 
-import { useDocsSearch } from 'fumadocs-core/search/client'
-import { staticClient } from 'fumadocs-core/search/client/orama-static'
+import { useStaticSearch } from 'fumadocs-core/search/client/orama-static'
 import {
   SearchDialog,
   SearchDialogClose,
@@ -16,18 +15,13 @@ import {
 
 import { basePath } from '@/lib/site'
 
-const client = staticClient({ from: `${basePath}/api/search` })
+const from = `${basePath}/api/search`
 
 export function StaticSearchDialog(props: SharedProps) {
-  const { search, setSearch, query } = useDocsSearch({ client })
+  const search = useStaticSearch({ from })
 
   return (
-    <SearchDialog
-      search={search}
-      onSearchChange={setSearch}
-      isLoading={query.isLoading}
-      {...props}
-    >
+    <SearchDialog {...search} {...props}>
       <SearchDialogOverlay />
       <SearchDialogContent>
         <SearchDialogHeader>
@@ -35,7 +29,7 @@ export function StaticSearchDialog(props: SharedProps) {
           <SearchDialogInput />
           <SearchDialogClose />
         </SearchDialogHeader>
-        <SearchDialogList items={query.data === 'empty' ? null : query.data} />
+        <SearchDialogList />
       </SearchDialogContent>
     </SearchDialog>
   )

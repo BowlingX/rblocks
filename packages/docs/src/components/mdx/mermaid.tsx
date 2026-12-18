@@ -31,25 +31,25 @@ function cachePromise<T>(key: string, setPromise: () => Promise<T>) {
   return promise
 }
 
-function loadMermaid() {
-  // FIXME: `block` does not work without a workaround
-  // see https://github.com/mermaid-js/mermaid/issues/5530
-  ;(HTMLElement.prototype as unknown as { toJSON: () => string }).toJSON = () =>
-    ''
-  return import('mermaid')
+async function loadMermaid() {
+  const [{ default: mermaid }, { htmlLabels }] = await Promise.all([
+    import('mermaid'),
+    import('@mermaid-js/plugin-html-labels'),
+  ])
+  await mermaid.registerPlugins([htmlLabels])
+  return mermaid
 }
 
 function MermaidContent({ chart }: { chart: string }) {
   use(browser())
   const id = useId()
   const { resolvedTheme } = useTheme()
-  const { default: mermaid } = use(cachePromise('mermaid', loadMermaid))
+  const mermaid = use(cachePromise('mermaid', loadMermaid))
 
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'loose',
     fontFamily: 'inherit',
-    themeCSS: 'margin: 1.5rem auto 0;',
     theme: resolvedTheme === 'dark' ? 'dark' : 'default',
   })
 
@@ -67,5 +67,11 @@ function MermaidContent({ chart }: { chart: string }) {
   )
   const svgHtml = useMemo(() => ({ __html: svg }), [svg])
 
-  return <div ref={containerRef} dangerouslySetInnerHTML={svgHtml} />
+  return (
+    <div
+      ref={containerRef}
+      className="[&>svg]:mx-auto [&>svg]:mt-6"
+      dangerouslySetInnerHTML={svgHtml}
+    />
+  )
 }
