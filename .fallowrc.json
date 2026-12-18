@@ -66,11 +66,6 @@
   "ignoreDependencies": [
     "@react-email/ui",
     "clsx",
-    "@shikijs/core",
-    "@shikijs/engine-javascript",
-    "@shikijs/engine-oniguruma",
-    "@shikijs/langs",
-    "@shikijs/themes",
     "eslint-plugin-formatjs",
     "oxlint-plugin-react-doctor",
     "oxlint-tailwindcss",
