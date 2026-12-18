@@ -67,7 +67,7 @@ import {
 } from './edit-open-document.js'
 import { editorSnapshotOf, routeOf } from './editor-snapshot.js'
 import { ScreenshotTool } from './screenshot-tool.js'
-import { guarded, invalidArguments, READ_ONLY } from './tool-call.js'
+import { guarded, READ_ONLY } from './tool-call.js'
 
 const CONTEXT_DESCRIPTION = [
   'Describe what the editor shows right now: the open document (id, variant,',
@@ -143,18 +143,15 @@ function SearchLookupTool({
     description: SEARCH_LOOKUP_DESCRIPTION,
     inputSchema,
     annotations: { title: 'Search lookup', ...READ_ONLY },
-    execute: guarded('search_lookup', async (input) => {
-      const parsed = inputSchema.safeParse(input)
-      return parsed.success
-        ? jsonResult(
-            await searchLookup(
-              transport,
-              parsed.data,
-              AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
-            ),
-          )
-        : invalidArguments(parsed.error)
-    }),
+    execute: guarded('search_lookup', async (input) =>
+      jsonResult(
+        await searchLookup(
+          transport,
+          input,
+          AbortSignal.timeout(LOOKUP_TIMEOUT_MS),
+        ),
+      ),
+    ),
   })
   return null
 }
@@ -182,12 +179,9 @@ function ComponentTools({ components }: { components: ComponentDescriptor[] }) {
     description: DESCRIBE_DESCRIPTION,
     inputSchema: DescribeInputSchema,
     annotations: { title: 'Describe components', ...READ_ONLY },
-    execute: guarded('describe_component', (input) => {
-      const parsed = DescribeInputSchema.safeParse(input)
-      return parsed.success
-        ? describeComponents(components, parsed.data)
-        : invalidArguments(parsed.error)
-    }),
+    execute: guarded('describe_component', (input) =>
+      describeComponents(components, input),
+    ),
   })
 
   return null
@@ -211,15 +205,12 @@ function OpenDocumentTool(open: OpenDocument) {
     description: OPEN_DOCUMENT_NODES_DESCRIPTION,
     inputSchema: OpenDocumentNodesInput,
     annotations: { title: 'Open document nodes', ...READ_ONLY },
-    execute: guarded('get_open_document_nodes', (input) => {
-      const parsed = OpenDocumentNodesInput.safeParse(input)
-      return parsed.success
-        ? jsonResult({
-            ...openDocumentIdentity(open),
-            ...readLiveNodes(open.nav.currentDoc, parsed.data.nodes),
-          })
-        : invalidArguments(parsed.error)
-    }),
+    execute: guarded('get_open_document_nodes', ({ nodes }) =>
+      jsonResult({
+        ...openDocumentIdentity(open),
+        ...readLiveNodes(open.nav.currentDoc, nodes),
+      }),
+    ),
   })
   return null
 }

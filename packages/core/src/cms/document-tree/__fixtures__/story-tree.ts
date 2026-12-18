@@ -58,6 +58,10 @@ export const storyTreeRows: MockTreeRow[] = [
 
 export const storyTreeHandlers = [
   mockFetchSubtreeQueryBlocks(() =>
-    HttpResponse.json({ data: { subtree: { nodes: storyTreeRows } } }),
+    HttpResponse.json({
+      data: {
+        subtree: { __typename: 'DocumentTreeConnection', nodes: storyTreeRows },
+      },
+    }),
   ),
 ]

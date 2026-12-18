@@ -10,7 +10,6 @@ export function hydratePublishPayload(
 ): { data: HydratePublishQuery } {
   return {
     data: {
-      __typename: 'Query',
       publish: {
         __typename: 'Publish',
         rowId: publishId,
@@ -24,5 +23,5 @@ export function hydratePublishPayload(
 }
 
 export function nullPublishPayload(): { data: HydratePublishQuery } {
-  return { data: { __typename: 'Query', publish: null } }
+  return { data: { publish: null } }
 }

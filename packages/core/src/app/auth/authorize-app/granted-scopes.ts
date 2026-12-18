@@ -1,4 +1,4 @@
-import type { Permission } from '#gql/graphql.js'
+import type { Permission } from '#gql/types.js'
 
 import {
   ALL_OAUTH_SCOPES,

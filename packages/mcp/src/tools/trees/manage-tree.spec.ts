@@ -73,12 +73,14 @@ const assetSubtree = answer(AssetSubtreeQuery, {
   subtree: { nodes: [], pageInfo: LAST_PAGE },
 })
 
-const moved = answer(MoveDocumentNodeMutation, {})
+const moved = answer(MoveDocumentNodeMutation, { moveTreeNodeRelative: null })
 const renamed = answer(RenameDocumentNodeMutation, {
   renamed: { result: { rowId: 'target', name: 'Renamed' } },
 })
-const reslugged = answer(ReslugDocumentNodeMutation, {})
-const removed = answer(DeleteDocumentNodeMutation, {})
+const reslugged = answer(ReslugDocumentNodeMutation, {
+  renameTreeNodeSlug: null,
+})
+const removed = answer(DeleteDocumentNodeMutation, { deleteTreeNode: null })
 
 beforeEach(() => {
   client = recordingClient()
@@ -427,7 +429,7 @@ it('manage_tree homepage: refuses an empty slug outside the page tree', async ()
 it('manage_tree homepage: addresses the homepage as /', async () => {
   client.queue(
     subtree([node('home', { slugPath: '' })]),
-    answer(UpdateDocumentNodeMutation, {}),
+    answer(UpdateDocumentNodeMutation, { updateTreeNode: null }),
   )
 
   await manageTree({

@@ -42,6 +42,7 @@ function storySession(image: string | null) {
       HttpResponse.json({
         data: {
           createAvatarUpload: {
+            __typename: 'CreateAvatarUploadPayload',
             userAssetId: 'avatar-1',
             method: 'PUT',
             url: `${window.location.origin}/story-uploads/avatar-1.png`,
@@ -59,13 +60,22 @@ function storySession(image: string | null) {
       finalizedUploads(variables.userAssetId)
       session.user.image = STORY_PICTURE
       return HttpResponse.json({
-        data: { finalizeAvatarUpload: { image: STORY_PICTURE } },
+        data: {
+          finalizeAvatarUpload: {
+            __typename: 'FinalizeAvatarUploadPayload',
+            image: STORY_PICTURE,
+          },
+        },
       })
     }),
     mockRemoveAvatarMutationBlocks(() => {
       removals()
       session.user.image = null
-      return HttpResponse.json({ data: { removeAvatar: { result: true } } })
+      return HttpResponse.json({
+        data: {
+          removeAvatar: { __typename: 'RemoveAvatarPayload', result: true },
+        },
+      })
     }),
     updateUserHandler(async ({ request }) => {
       renames(await request.json())

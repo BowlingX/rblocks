@@ -88,7 +88,7 @@ function locationOf(document: McpUsageLocationFragment | null | undefined) {
   }
 }
 
-type UsageOf<Typename> = Extract<McpUsageFragment, { __typename?: Typename }>
+type UsageOf<Typename> = Extract<McpUsageFragment, { __typename: Typename }>
 
 const NO_TARGET = { assetId: null, location: null, item: null, name: null }
 

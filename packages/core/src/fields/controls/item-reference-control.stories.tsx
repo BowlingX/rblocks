@@ -255,14 +255,19 @@ async function expand(body: ReturnType<typeof within>, name: string) {
   await userEvent.click(within(row).getByRole('button', { name: 'Expand' }))
 }
 
+async function openTopicA(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  const body = within(canvasElement.ownerDocument.body)
+  await openTree(canvas)
+  await expand(body, 'Topic A')
+  return { canvas, body }
+}
+
 /** A reference into a tree collection picks from the tree. */
 export const PicksFromTree = meta.story({
   render: () => <Harness collection="topics" />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    await openTree(canvas)
-    await expand(body, 'Topic A')
+    const { canvas, body } = await openTopicA(canvasElement)
     const row = await topicRow(body, 'Topic A2')
     await expect(within(row).getByText('Draft')).toBeInTheDocument()
     await userEvent.click(row)
@@ -286,10 +291,7 @@ export const StoredTreeItem = meta.story({
 export const HidesOwnSubtree = meta.story({
   render: () => <Harness collection="topics" editing="topics-002" />,
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(canvasElement.ownerDocument.body)
-    await openTree(canvas)
-    await expand(body, 'Topic A')
+    const { canvas, body } = await openTopicA(canvasElement)
     await expand(body, 'Topic A2')
     const own = await topicRow(body, 'Topic A2x')
     await expect(own).toHaveAttribute('aria-disabled', 'true')
@@ -341,6 +343,7 @@ export const LargeTreeSearch = meta.story({
         HttpResponse.json({
           data: {
             collectionByName: {
+              __typename: 'Collection',
               rowId: variables.name,
               itemCount: TREE_PICKER_MAX + 1,
             },

@@ -27,10 +27,20 @@ describe('providerFormData', () => {
   it('falls back to the defaults for missing values', () => {
     expect(
       providerFormData({
+        __typename: 'IdentityProvider',
         id: 'node:bare',
         rowId: 'bare',
-        callbackUrl: '',
+        providerId: null,
+        displayName: null,
+        issuer: null,
+        enabled: null,
+        allowedDomains: null,
+        roleMapping: null,
+        clientId: null,
+        hasClientSecret: null,
         scopes: [null, 'openid'],
+        pkce: null,
+        callbackUrl: '',
       }),
     ).toEqual({
       ...EMPTY_PROVIDER,

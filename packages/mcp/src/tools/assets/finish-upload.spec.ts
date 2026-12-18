@@ -25,11 +25,11 @@ function videoState(row: {
     assets: {
       nodes: [
         {
-          __typename: 'VideoAsset',
           rowId: 'a1',
           contentType: 'video/mp4',
           sizeBytes: null,
           errorReason: null,
+          replacesAssetId: null,
           assetTrees: { nodes: [] },
           width: null,
           height: null,
@@ -37,6 +37,7 @@ function videoState(row: {
         },
       ],
     },
+    assetVersion: null,
   })
 }
 
@@ -89,12 +90,12 @@ it('finish_asset_upload: answers with the replaced asset for an upload that alre
       assets: { nodes: [] },
       assetVersion: {
         asset: {
-          __typename: 'FileAsset',
           rowId: 'live',
           state: 'ready',
           contentType: 'application/pdf',
           sizeBytes: '9',
           errorReason: null,
+          replacesAssetId: null,
           assetTrees: { nodes: [{ rowId: 'n1' }] },
         },
       },

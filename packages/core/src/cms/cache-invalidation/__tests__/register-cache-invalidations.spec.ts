@@ -100,15 +100,30 @@ describe('publishTags', () => {
 
 describe('collectionChangedTags', () => {
   test('tags the listings with the changed items, or every item-tagged read when they are unknown', () => {
-    const collection = { rowId: 'c', name: 'notes' }
+    const collection = {
+      __typename: 'Collection' as const,
+      rowId: 'c',
+      name: 'notes',
+    }
     expect(
-      collectionChangedTags({ event: 'changed', collection, itemIds: [ITEM] }),
+      collectionChangedTags({
+        __typename: 'CollectionChangedPayload',
+        event: 'changed',
+        collection,
+        itemIds: [ITEM],
+      }),
     ).toEqual([collectionCacheTag('notes'), collectionItemCacheTag(ITEM)])
     expect(
-      collectionChangedTags({ event: 'reindex', collection, itemIds: null }),
+      collectionChangedTags({
+        __typename: 'CollectionChangedPayload',
+        event: 'reindex',
+        collection,
+        itemIds: null,
+      }),
     ).toEqual([collectionCacheTag('notes'), collectionItemsCacheTag('notes')])
     expect(
       collectionChangedTags({
+        __typename: 'CollectionChangedPayload',
         event: 'changed',
         collection: null,
         itemIds: null,
@@ -119,8 +134,9 @@ describe('collectionChangedTags', () => {
   test('leaves the live reads alone after draft writes of a publishable collection', () => {
     expect(
       collectionChangedTags({
+        __typename: 'CollectionChangedPayload',
         event: 'draft',
-        collection: { rowId: 'c', name: 'notes' },
+        collection: { __typename: 'Collection', rowId: 'c', name: 'notes' },
         itemIds: [ITEM],
       }),
     ).toEqual([])
@@ -131,9 +147,11 @@ describe('variantChangedTags', () => {
   test('tags variant, page and listings when a page variant window flips', () => {
     expect(
       variantChangedTags({
+        __typename: 'DocumentVariantChangedPayload',
         event: 'window',
         id: VARIANT,
         variant: {
+          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: [SLUG],
           affectedSymbolId: null,
@@ -149,9 +167,11 @@ describe('variantChangedTags', () => {
   test('tags variant + symbol for a symbol-variant settings event', () => {
     expect(
       variantChangedTags({
+        __typename: 'DocumentVariantChangedPayload',
         event: 'update',
         id: VARIANT,
         variant: {
+          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: null,
           affectedSymbolId: SYMBOL,
@@ -162,16 +182,23 @@ describe('variantChangedTags', () => {
 
   test('falls back to the payload id and the listings when the row is hidden or deleted', () => {
     expect(
-      variantChangedTags({ event: 'delete', id: VARIANT, variant: null }),
+      variantChangedTags({
+        __typename: 'DocumentVariantChangedPayload',
+        event: 'delete',
+        id: VARIANT,
+        variant: null,
+      }),
     ).toEqual([variantCacheTag(VARIANT), documentsCacheTag()])
   })
 
   test('filters null slug entries and keeps the empty homepage slug', () => {
     expect(
       variantChangedTags({
+        __typename: 'DocumentVariantChangedPayload',
         event: 'update',
         id: VARIANT,
         variant: {
+          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: [null, '', SLUG],
           affectedSymbolId: null,

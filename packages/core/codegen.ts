@@ -42,10 +42,16 @@ const config: CodegenConfig = {
       preset: 'client',
       config: {
         useTypeImports: true,
-        emitLegacyCommonJSImports: false,
+        importExtension: '.js',
+        nonOptionalTypename: true,
+        skipTypeNameForRoot: true,
         enumsAsTypes: true,
         scalars,
       },
+    },
+    './src/gql/types.ts': {
+      plugins: ['typescript'],
+      config: { useTypeImports: true, enumsAsTypes: true, scalars },
     },
     './src/cms/static/__mocks__/msw.ts': {
       plugins: ['./codegen-msw-plugin.ts'],

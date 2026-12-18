@@ -30,6 +30,7 @@ export const baseAsset = {
   watermark: false,
   watermarkPosition: null,
   exif: {
+    __typename: 'AssetExif' as const,
     camera: 'FUJIFILM X-T5',
     lens: 'XF23mmF1.4 R',
     aperture: 'f/1.4',

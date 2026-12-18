@@ -91,7 +91,7 @@ export async function renewPreview(
   const response = accepted(await postPreviewForm(action, data, fetcher), [401])
   const { expiresIn } = (await response.json()) as { expiresIn?: unknown }
   if (typeof expiresIn !== 'number')
-    throw new Error('The preview route answered no expiry.')
+    throw new TypeError('The preview route answered no expiry.')
   return expiresIn
 }
 

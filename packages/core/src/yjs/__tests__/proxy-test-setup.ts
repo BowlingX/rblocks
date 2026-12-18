@@ -66,7 +66,7 @@ export function fragmentText(fragment: Y.XmlFragment) {
 export function expectFragmentText(value: unknown, text: string, ctx: string) {
   const fragment = isRichText(value) ? value.fragment : value
   if (!(fragment instanceof Y.XmlFragment)) {
-    throw new Error(
+    throw new TypeError(
       `${ctx}: expected XmlFragment/RichText, got ${typeof value}`,
     )
   }

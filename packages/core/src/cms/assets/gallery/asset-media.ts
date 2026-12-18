@@ -1,4 +1,4 @@
-import type { FileAsset, ImageAsset, VideoAsset } from '#gql/graphql.js'
+import type { FileAsset, ImageAsset, VideoAsset } from '#gql/types.js'
 
 type SizedAsset =
   | Pick<ImageAsset, '__typename' | 'width' | 'height' | 'thumbhash'>

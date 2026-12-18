@@ -192,11 +192,14 @@ it('create_document: seeds a page from a template', async () => {
       templateTrees: {
         nodes: [
           {
+            __typename: 'Template',
             rowId: 'tpl-row',
             name: 'Tpl',
             slugPath: 'tpl',
             documentId: 'tpl-doc',
             ...STAMPS,
+            defaultVariant: null,
+            document: null,
           },
         ],
       },

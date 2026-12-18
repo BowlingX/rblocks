@@ -48,4 +48,4 @@ export {
   serializeNode,
 } from './serialize.js'
 export type { StaticDocument, StaticNode } from './types.js'
-export type { Permission } from '#gql/graphql.js'
+export type { Permission } from '#gql/types.js'

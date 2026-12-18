@@ -8,6 +8,7 @@ function variant(
   overrides: Partial<DocumentVariantFragment> & { rowId: string },
 ): DocumentVariantFragment {
   return {
+    __typename: 'DocumentVariant',
     documentId: 'doc',
     displayName: overrides.rowId,
     startAt: null,

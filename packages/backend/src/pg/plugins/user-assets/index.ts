@@ -113,7 +113,7 @@ function finalizeAvatarUploadPlan(executor: PgExecutor) {
         if (!upload) throw uploadStateError()
         if (upload.state === 'ready') return { image: avatarUrl(userAssetId) }
         const stat = await getStorage().head(upload.storage_key)
-        if (!stat || stat.size <= 0) throw uploadStateError()
+        if (!stat || stat.size === 0) throw uploadStateError()
         if (stat.size > config.AVATAR_MAX_BYTES) {
           throw tooLargeError(config.AVATAR_MAX_BYTES)
         }

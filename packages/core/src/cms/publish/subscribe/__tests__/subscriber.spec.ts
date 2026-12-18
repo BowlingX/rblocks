@@ -106,7 +106,7 @@ describe('createSubscriber url callback', () => {
     })
 
     const url = stub.capturedOptions().url
-    if (typeof url !== 'function') throw new Error('expected async url')
+    if (typeof url !== 'function') throw new TypeError('expected async url')
     const resolved = await url()
     expect(resolved).toBe(WS_ENDPOINT)
 
@@ -147,7 +147,7 @@ describe('createSubscriber url callback', () => {
     })
 
     const url = stub.capturedOptions().url
-    if (typeof url !== 'function') throw new Error('expected async url')
+    if (typeof url !== 'function') throw new TypeError('expected async url')
 
     // Must resolve, never reject — rejection is what surfaces as Node's unhandled-rejection log.
     await expect(url()).resolves.toBe(WS_ENDPOINT)
@@ -168,7 +168,7 @@ describe('createSubscriber url callback', () => {
     })
 
     const url = stub.capturedOptions().url
-    if (typeof url !== 'function') throw new Error('expected async url')
+    if (typeof url !== 'function') throw new TypeError('expected async url')
     await url()
     await url()
     await url()
@@ -208,7 +208,7 @@ describe('createSubscriber close handling', () => {
     })
     const options = stub.capturedOptions()
     const url = options.url
-    if (typeof url !== 'function') throw new Error('expected async url')
+    if (typeof url !== 'function') throw new TypeError('expected async url')
     const on = options.on as {
       closed: CloseHandler
       connected: ConnectedHandler

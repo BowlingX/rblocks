@@ -146,7 +146,7 @@ if (serverDumps.length === 0)
   throw new Error('Next.js did not produce server coverage')
 await Promise.all([
   convertServer(serverDumps),
-  convertBrowser(await jsonFiles(path.join(directory, 'browser'))),
+  jsonFiles(path.join(directory, 'browser')).then(convertBrowser),
 ])
 
 coverage.filter((file) => existsSync(file))

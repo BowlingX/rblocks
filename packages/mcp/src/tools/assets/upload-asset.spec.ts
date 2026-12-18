@@ -99,8 +99,8 @@ function imageRow(
   upload?: { rowId: string; replacesAssetId: string },
 ) {
   return {
-    __typename: 'ImageAsset' as const,
     rowId: 'a1',
+    replacesAssetId: null,
     ...upload,
     state,
     contentType: 'image/png',
@@ -115,7 +115,10 @@ function imageRow(
 }
 
 function imageState(...row: Parameters<typeof imageRow>) {
-  return answer(AssetStateQuery, { assets: { nodes: [imageRow(...row)] } })
+  return answer(AssetStateQuery, {
+    assets: { nodes: [imageRow(...row)] },
+    assetVersion: null,
+  })
 }
 
 const promoted = answer(AssetStateQuery, {
@@ -127,21 +130,25 @@ const videoState = answer(AssetStateQuery, {
   assets: {
     nodes: [
       {
-        __typename: 'VideoAsset',
         rowId: 'a1',
         state: 'ready',
         contentType: 'video/mp4',
         sizeBytes: '3',
         errorReason: null,
+        replacesAssetId: null,
         assetTrees: { nodes: [] },
         width: 640,
         height: 360,
       },
     ],
   },
+  assetVersion: null,
 })
 
-const noAsset = answer(AssetStateQuery, { assets: { nodes: [] } })
+const noAsset = answer(AssetStateQuery, {
+  assets: { nodes: [] },
+  assetVersion: null,
+})
 
 function graphqlError(code: string) {
   return new GraphQLRequestError('refused', 200, [{ message: code, code }])

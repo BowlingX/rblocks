@@ -260,6 +260,7 @@
     "@github-ui/storybook-addon-performance-panel": "catalog:",
     "@graphql-codegen/cli": "catalog:",
     "@graphql-codegen/client-preset": "catalog:",
+    "@graphql-codegen/typescript": "catalog:",
     "@graphql-codegen/visitor-plugin-common": "catalog:",
     "@opentelemetry/context-async-hooks": "catalog:",
     "@opentelemetry/sdk-trace-base": "catalog:",

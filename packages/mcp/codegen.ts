@@ -12,7 +12,7 @@ const config: CodegenConfig = {
       presetConfig: { fragmentMasking: false },
       config: {
         useTypeImports: true,
-        emitLegacyCommonJSImports: false,
+        importExtension: '.js',
         enumsAsTypes: true,
         scalars: {
           UUID: 'string',

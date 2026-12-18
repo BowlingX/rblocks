@@ -53,7 +53,14 @@ function serveApps(initial: AuthorizedApp[]) {
     mockRevokeAppAccessMutationBlocks(({ variables }) => {
       revokedApps(variables.clientId)
       apps = apps.filter((app) => app.clientId !== variables.clientId)
-      return HttpResponse.json({ data: { revokeAppAccess: { result: true } } })
+      return HttpResponse.json({
+        data: {
+          revokeAppAccess: {
+            __typename: 'RevokeAppAccessPayload',
+            result: true,
+          },
+        },
+      })
     }),
   ]
 }

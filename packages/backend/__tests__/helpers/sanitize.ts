@@ -7,9 +7,9 @@ const LTREE_ID_SEGMENT_RE =
 
 function sanitizeString(key: string, value: string) {
   if (UUID_RE.test(value)) return '[uuid]'
-  if (key === 'path') return value.replace(LTREE_ID_SEGMENT_RE, '[uuid]')
+  if (key === 'path') return value.replaceAll(LTREE_ID_SEGMENT_RE, '[uuid]')
   if (key === 'id' || key === 'slotName') {
-    return value.replace(EMBEDDED_UUID_RE, '[uuid]')
+    return value.replaceAll(EMBEDDED_UUID_RE, '[uuid]')
   }
   return value
 }

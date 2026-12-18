@@ -74,6 +74,7 @@ export const ResolvePageQuery = graphql(`
   query McpResolvePage($rowId: UUID!) {
     documentTrees(condition: { rowId: $rowId }, first: 1) {
       nodes {
+        __typename
         rowId
         name
         createdAt
@@ -408,6 +409,7 @@ export const ResolveSymbolQuery = graphql(`
   query McpResolveSymbol($rowId: UUID!) {
     symbolTrees(condition: { rowId: $rowId }, first: 1) {
       nodes {
+        __typename
         rowId
         name
         createdAt
@@ -440,6 +442,7 @@ export const ResolveTemplateQuery = graphql(`
   query McpResolveTemplate($rowId: UUID!) {
     templateTrees(condition: { rowId: $rowId }, first: 1) {
       nodes {
+        __typename
         rowId
         name
         createdAt
@@ -816,6 +819,7 @@ export const UsageLocationFragment = graphql(`
 
 export const UsageFragment = graphql(`
   fragment McpUsage on ContentRef {
+    __typename
     kind
     inDraft
     inPublished

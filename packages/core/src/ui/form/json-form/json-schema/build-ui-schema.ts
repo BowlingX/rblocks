@@ -161,7 +161,7 @@ function applyExternalWidget(
 
   const carrier = fieldMetaCarrier(zodField)
   if (!(carrier instanceof z.ZodLazy)) {
-    throw new Error('An external field keeps its resolver input in z.lazy.')
+    throw new TypeError('An external field keeps its resolver input in z.lazy.')
   }
   const innerField = carrier.unwrap() as z.ZodType
 

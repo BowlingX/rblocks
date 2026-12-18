@@ -1,12 +1,8 @@
 import { GraphQLRequestError } from '@rblocks/core/cms'
 import { beforeEach, expect, it } from 'vitest'
 
-import {
-  CreateDocumentVariantMutation,
-  ResolvePageQuery,
-} from '#graphql/operations.js'
-import { noPageRow } from '#tools/__fixtures__/rows.js'
-import { STAMPS } from '#tools/__fixtures__/stamps.js'
+import { CreateDocumentVariantMutation } from '#graphql/operations.js'
+import { aboutPageRow, noPageRow } from '#tools/__fixtures__/rows.js'
 import {
   answer,
   callTool,
@@ -27,11 +23,7 @@ function createVariant(args: CreateVariantInput) {
   )
 }
 
-const PAGE = answer(ResolvePageQuery, {
-  documentTrees: {
-    nodes: [{ rowId: 'r1', name: 'About', documentId: 'd1', ...STAMPS }],
-  },
-})
+const PAGE = aboutPageRow()
 
 beforeEach(() => {
   client = recordingClient()

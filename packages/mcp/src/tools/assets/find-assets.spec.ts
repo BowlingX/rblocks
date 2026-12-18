@@ -18,14 +18,14 @@ function findAssets(args: Partial<FindAssetsInput>) {
   return callTool((server) => registerAssetTools(server, client.gql), args)
 }
 
-function assetNode(rowId: string, slugPath: string, parentId?: string) {
+function assetNode(rowId: string, slugPath: string, parentId: string) {
   return {
     __typename: 'AssetNode' as const,
     rowId,
     name: 'Hero shot',
     slugPath,
+    parentId,
     ...STAMPS,
-    ...(parentId ? { parentId } : {}),
     asset: {
       __typename: 'ImageAsset' as const,
       rowId: `asset-${rowId}`,
@@ -33,9 +33,12 @@ function assetNode(rowId: string, slugPath: string, parentId?: string) {
       state: 'ready' as const,
       contentType: 'image/png',
       originalFilename: 'hero-shot.png',
+      altText: null,
+      caption: null,
       tags: [],
       customMetadata: {},
       watermark: false,
+      watermarkPosition: null,
       width: 1600,
       height: 900,
       thumbhash: 'abc123',
@@ -107,10 +110,10 @@ it('lists assets from every folder and names the folders holding them', async ()
         state: 'ready',
         contentType: 'image/png',
         originalFilename: 'hero-shot.png',
-        altText: undefined,
-        caption: undefined,
+        altText: null,
+        caption: null,
         watermark: false,
-        watermarkPosition: undefined,
+        watermarkPosition: null,
         tags: [],
         customMetadata: {},
         width: 1600,

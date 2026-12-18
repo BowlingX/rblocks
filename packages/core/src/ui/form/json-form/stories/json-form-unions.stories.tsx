@@ -570,7 +570,7 @@ async function clickUnionError(
   const textInput = await waitFor(() => {
     const el = ownerDoc.querySelector(`#${textFieldId}`)
     if (!(el instanceof HTMLInputElement)) {
-      throw new Error('text input not yet mounted')
+      throw new TypeError('text input not yet mounted')
     }
     return el
   })

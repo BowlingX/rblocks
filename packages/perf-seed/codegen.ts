@@ -8,7 +8,7 @@ const config: CodegenConfig = {
       preset: 'client',
       config: {
         useTypeImports: true,
-        emitLegacyCommonJSImports: false,
+        importExtension: '.js',
         enumsAsTypes: true,
         scalars: {
           UUID: 'string',
