@@ -9,7 +9,18 @@ pipeline that lives inside your application (e.g. Next.js).
 The **Backend** further requires PostgreSQL, an [S3-compatible store](/docs/self-hosting/storage), [imgproxy](https://imgproxy.net/)
 and any SMTP Provider (for example [resend](https://resend.com/) or [mailjet](https://www.mailjet.com/) etc.).
 
-The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development. For production, `--with vps` scaffolds a complete setup for [your own server](/docs/self-hosting/vps), `--with railway` one for [Railway](/docs/self-hosting/railway), and `--with docker` a `Dockerfile` and a Compose file for [any Docker host](/docs/self-hosting/docker).
+The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development. For production, pick one of these:
+
+| Where                                                                     | Feature                 | What runs where                                                                              |
+| ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| [Hetzner Cloud](/docs/self-hosting/hetzner)                               | `--with vps`            | Everything on one server, deployed by GitHub Actions                                         |
+| [DigitalOcean Droplet](/docs/self-hosting/digitalocean)                   | `--with vps`            | Everything on one Droplet, deployed by GitHub Actions                                        |
+| [DigitalOcean App Platform](/docs/self-hosting/digitalocean-app-platform) | `--with github-actions` | Managed containers, a managed PostgreSQL cluster and a Space; the app spec is yours to write |
+| [Railway](/docs/self-hosting/railway)                                     | `--with railway`        | Managed services, described as code in the repository                                        |
+| [Any Docker host](/docs/self-hosting/docker)                              | `--with docker`         | A `Dockerfile` and a Compose file; the host and the deployment are yours                     |
+| [Your own server](/docs/self-hosting/vps), at any other provider          | `--with vps`            | Like Hetzner and DigitalOcean, with the server created by hand                               |
+
+[Cloudflare CDN](/docs/self-hosting/cdn) (`--with cloudflare`) adds edge caching with exact purges to any of them.
 
 ## Hosting
 
