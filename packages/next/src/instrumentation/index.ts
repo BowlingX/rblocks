@@ -27,6 +27,14 @@ async function subscribeInvalidations(env: Env, revalidateUrl: string) {
   })
 }
 
+async function purgeCdnAfterStart() {
+  const { cloudflareZone } = await import('#cdn/env.js')
+  const zone = cloudflareZone()
+  if (!zone) return
+  const { purgeAfterStart } = await import('#cdn/purge.js')
+  await purgeAfterStart(zone)
+}
+
 async function loadApp(app: RegisterOptions['app']) {
   if (!app || process.env.NODE_ENV === 'development') return
   try {
@@ -43,10 +51,11 @@ async function loadApp(app: RegisterOptions['app']) {
 /** Starts rblocks in the Node.js runtime: telemetry, cache invalidation subscriptions and, outside development, the app. Import and call it from `register()` in `instrumentation.ts` inside `if (process.env.NEXT_RUNTIME === 'nodejs')`, so the Edge Runtime build leaves rblocks and the app out. */
 export async function registerRblocks(options: RegisterOptions = {}) {
   if (process.env['NEXT_RUNTIME'] !== 'nodejs') return
-  const [{ registerTelemetry }, { instanceUrl, parseEnv }] = await Promise.all([
-    import('#instrumentation/telemetry.js'),
-    import('#env.js'),
-  ])
+  const [{ registerTelemetry }, { instanceUrl, isProductionBuild, parseEnv }] =
+    await Promise.all([
+      import('#instrumentation/telemetry.js'),
+      import('#env.js'),
+    ])
   const env = parseEnv()
   await registerTelemetry(env, options.tracing)
   if (env.BLOCKS_CACHE_INVALIDATION === 'on') {
@@ -56,5 +65,6 @@ export async function registerRblocks(options: RegisterOptions = {}) {
       new URL(revalidate, instanceUrl(env)).href,
     )
   }
+  if (!isProductionBuild()) await purgeCdnAfterStart()
   void loadApp(options.app)
 }

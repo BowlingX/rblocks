@@ -509,6 +509,9 @@ catalogs:
     bowser:
       specifier: ^2.14.1
       version: 2.14.1
+    cloudflare:
+      specifier: ^7.5.0
+      version: 7.5.0
     clsx:
       specifier: ^2.1.1
       version: 2.1.1
@@ -1485,6 +1488,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
+      cloudflare:
+        specifier: 'catalog:'
+        version: 7.5.0
       esbuild:
         specifier: 'catalog:'
         version: 0.28.2
@@ -1951,6 +1957,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: 'catalog:'
         version: 5.1.0(@vitest/browser@5.1.0)(vitest@5.1.0)
+      cloudflare:
+        specifier: 'catalog:'
+        version: 7.5.0
       concurrently:
         specifier: 'catalog:'
         version: 10.1.0
@@ -8346,6 +8355,10 @@ packages:
   cliui@9.0.1:
     resolution: {integrity: sha512-k7ndgKhwoQveBL+/1tqGJYNz097I7WOvwbmmU2AR5+magtbjPWQTS1C5vzGkBC8Ym8UWRzfKUzUUqFLypY4Q+w==}
     engines: {node: '>=20'}
+
+  cloudflare@7.5.0:
+    resolution: {integrity: sha512-7r26p4k+FFZn766K/ItIV/XLZ40AUHcsgdMGfUeNvP81sVbIH69CNQE3q6Nwpt/+GBDomWANaYy0ctjnu+eKRg==}
+    hasBin: true
 
   clsx@1.2.1:
     resolution: {integrity: sha512-EcR6r5a8bj6pu3ycsa/E/cKVGuTgZJZdsyUYHOksG/UHIiKfjxzRxYJpyVBwYaQeOvghal9fcc4PidlgzugAQg==}
@@ -18296,6 +18309,8 @@ snapshots:
       string-width: 7.2.0
       strip-ansi: 7.2.0
       wrap-ansi: 9.0.2
+
+  cloudflare@7.5.0: {}
 
   clsx@1.2.1: {}
 

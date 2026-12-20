@@ -1,0 +1,113 @@
+import type {
+  CacheHandler,
+  CacheHandlerValue,
+} from 'next/dist/server/lib/incremental-cache'
+
+import { areTagsExpired } from 'next/dist/server/lib/incremental-cache/tags-manifest.external.js'
+import { nodeFs } from 'next/dist/server/lib/node-fs-methods'
+import { tmpdir } from 'node:os'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { withCdnTags } from './cache-handler.js'
+import { CDN_MARKER } from './markers.js'
+import { fileSystemCache } from './next-internals.js'
+import { cdnPurger } from './purge.js'
+
+vi.mock('@rblocks/core/logger', () => ({
+  logger: { warn: vi.fn(), error: vi.fn() },
+}))
+
+type Value = Parameters<CacheHandler['set']>[1]
+type GetContext = Parameters<CacheHandler['get']>[1]
+type SetContext = Parameters<CacheHandler['set']>[2]
+
+const zone = { zoneId: 'zone', apiToken: 'token' }
+const FileSystemCache = fileSystemCache()
+const getContext = {
+  kind: 'APP_PAGE',
+  isFallback: false,
+} as unknown as GetContext
+const setContext = {
+  cacheControl: { revalidate: 2_592_000, expire: 31_536_000 },
+} as SetContext
+const context = {
+  fs: nodeFs,
+  serverDistDir: tmpdir(),
+  flushToDisk: false,
+  maxMemoryCacheSize: 50 * 1024 * 1024,
+  revalidatedTags: [],
+  _requestHeaders: {},
+}
+
+let keys = 0
+
+async function stored(tags: string) {
+  keys += 1
+  const key = `/route-cache/APP_PAGE/spec/$/page-${keys}`
+  const value = {
+    kind: 'APP_PAGE',
+    html: '<p>page</p>',
+    headers: { 'x-next-cache-tags': tags, 'x-other': 'kept' },
+    status: 200,
+  }
+  const handler = new (withCdnTags(FileSystemCache, zone))(context)
+  await handler.set(key, value as unknown as Value, setContext)
+  return { handler, key, sent: value.headers }
+}
+
+const headersOf = (entry: CacheHandlerValue | null) =>
+  entry?.value && 'headers' in entry.value ? entry.value.headers : undefined
+
+describe('withCdnTags', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('tags a freshly rendered response and its cached copy with every Next.js tag, percent-encoded, but stores the entry without them', async () => {
+    const { handler, key, sent } = await stored(
+      '_N_T_/layout,symbol-slug:layout/header,page:/a b',
+    )
+    const expected = {
+      'cache-tag':
+        '_N_T_%2Flayout,symbol-slug%3Alayout%2Fheader,page%3A%2Fa%20b',
+      [CDN_MARKER]: 'tagged',
+      'x-other': 'kept',
+    }
+    expect(sent).toMatchObject(expected)
+    expect(headersOf(await handler.get(key, getContext))).toMatchObject(
+      expected,
+    )
+    const storedCopy = await new FileSystemCache(context).get(key, getContext)
+    expect(headersOf(storedCopy)).toEqual({
+      'x-next-cache-tags': '_N_T_/layout,symbol-slug:layout/header,page:/a b',
+      'x-other': 'kept',
+    })
+  })
+
+  it('purges a tag only after the wrapped handler expired it', async () => {
+    const before = performance.timeOrigin + performance.now() - 1
+    const expiredWhenPurged: boolean[] = []
+    vi.spyOn(cdnPurger(zone), 'purge').mockImplementation((tags) => {
+      expiredWhenPurged.push(areTagsExpired([...tags], before))
+    })
+    const { handler, key } = await stored('page:/hard')
+    const now = performance.now()
+    vi.spyOn(performance, 'now').mockReturnValue(now + 5)
+    await handler.revalidateTag(['page:/hard'], { expire: 0 })
+    expect(expiredWhenPurged).toEqual([true])
+    expect(await handler.get(key, getContext)).toBeNull()
+  })
+
+  it('leaves the marker off a response whose tags Cloudflare would not all keep', async () => {
+    const tags = Array.from({ length: 1001 }, (_, index) => `tag-${index}`)
+    const { handler, key, sent } = await stored(tags.join(','))
+    expect(sent).not.toHaveProperty(CDN_MARKER)
+    expect(headersOf(await handler.get(key, getContext))).not.toHaveProperty(
+      'cache-tag',
+    )
+  })
+
+  it('returns the handler itself when no CDN is configured', () => {
+    expect(withCdnTags(FileSystemCache)).toBe(FileSystemCache)
+  })
+})

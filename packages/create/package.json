@@ -48,6 +48,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "cloudflare": "catalog:",
     "esbuild": "catalog:",
     "next": "catalog:next16",
     "pino-pretty": "catalog:",

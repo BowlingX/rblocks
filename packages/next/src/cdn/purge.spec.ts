@@ -1,0 +1,174 @@
+import { logger } from '@rblocks/core/logger'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { CloudflarePurger, purgeAfterStart, SITE_TAG } from './purge.js'
+
+vi.mock('@rblocks/core/logger', () => ({
+  logger: { warn: vi.fn(), error: vi.fn() },
+}))
+
+const zone = { zoneId: 'zone-1', apiToken: 'purge-token' }
+const SITE = [encodeURIComponent(SITE_TAG)]
+
+const json = (body: object, init?: ResponseInit) =>
+  new Response(JSON.stringify(body), {
+    ...init,
+    headers: { 'content-type': 'application/json', ...init?.headers },
+  })
+const ok = () => json({ success: true, errors: [], result: { id: 'purge' } })
+
+function stubFetch(...responses: (() => Response)[]) {
+  const send = vi.fn<typeof fetch>(async () => (responses.shift() ?? ok)())
+  vi.stubGlobal('fetch', send)
+  return send
+}
+
+async function setup(...responses: (() => Response)[]) {
+  const send = stubFetch(...responses)
+  const queue = new CloudflarePurger(zone)
+  await queue.connect()
+  return { queue, send }
+}
+
+const sentTags = (send: ReturnType<typeof stubFetch>) =>
+  send.mock.calls.map(
+    ([, init]) => (JSON.parse(String(init?.body)) as { tags: string[] }).tags,
+  )
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+})
+
+describe('CloudflarePurger', () => {
+  it('collects tags for a moment and purges them in one request, encoded like Cache-Tag', async () => {
+    const { queue, send } = await setup()
+    queue.purge(['page:/', 'symbol-slug:layout/header'])
+    queue.purge(['page:/'])
+    await vi.advanceTimersByTimeAsync(249)
+    expect(send).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(send).toHaveBeenCalledOnce()
+    const [url, init] = send.mock.calls[0] ?? []
+    expect(String(url)).toBe(
+      'https://api.cloudflare.com/client/v4/zones/zone-1/purge_cache',
+    )
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('authorization')).toBe(
+      'Bearer purge-token',
+    )
+    expect(sentTags(send)).toEqual([
+      ['page%3A%2F', 'symbol-slug%3Alayout%2Fheader'],
+    ])
+  })
+
+  it('sends at most 100 tags per request and skips tags Cloudflare would reject', async () => {
+    const { queue, send } = await setup()
+    queue.purge([
+      ...Array.from({ length: 250 }, (_, index) => `tag-${index}`),
+      'x'.repeat(1025),
+    ])
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send).map((tags) => tags.length)).toEqual([100, 100, 50])
+  })
+
+  it('purges the whole site instead when the queue needs more requests than the rate limit allows', async () => {
+    const { queue, send } = await setup()
+    queue.purge(Array.from({ length: 2600 }, (_, index) => `tag-${index}`))
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send)).toEqual([SITE])
+  })
+
+  it('waits for the rate limit once its burst is spent', async () => {
+    const { queue, send } = await setup()
+    queue.purge(Array.from({ length: 2500 }, (_, index) => `tag-${index}`))
+    await vi.advanceTimersByTimeAsync(250)
+    queue.purge(['late'])
+    await vi.advanceTimersByTimeAsync(250)
+    expect(send).toHaveBeenCalledTimes(25)
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(sentTags(send).at(-1)).toEqual(['late'])
+  })
+
+  it('retries failed purges with backoff, honoring Retry-After', async () => {
+    const { queue, send } = await setup(
+      () => json({ success: false }, { status: 503 }),
+      () => {
+        throw new TypeError('fetch failed')
+      },
+      () =>
+        json(
+          { success: false },
+          { status: 429, headers: { 'retry-after': '30' } },
+        ),
+    )
+    queue.purge(['page:/'])
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(send).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(29_999)
+    expect(send).toHaveBeenCalledTimes(3)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(sentTags(send)).toEqual(
+      Array.from({ length: 4 }, () => ['page%3A%2F']),
+    )
+    expect(logger.warn).toHaveBeenCalledTimes(3)
+  })
+
+  it('logs and drops a purge Cloudflare refuses', async () => {
+    const { queue, send } = await setup(() =>
+      json(
+        {
+          success: false,
+          errors: [{ code: 10_000, message: 'Authentication error' }],
+        },
+        { status: 403 },
+      ),
+    )
+    queue.purge(['page:/'])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(send).toHaveBeenCalledOnce()
+    expect(logger.error).toHaveBeenCalledWith(
+      { err: expect.objectContaining({ status: 403 }) },
+      expect.stringContaining('BLOCKS_CLOUDFLARE_ZONE_ID'),
+    )
+  })
+})
+
+describe('purgeAfterStart', () => {
+  it('purges the site at start and again after the previous release drained', async () => {
+    const send = stubFetch()
+    await purgeAfterStart({ zoneId: 'start-zone', apiToken: 'token' })
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(120_000)
+    expect(sentTags(send)).toEqual([SITE, SITE])
+  })
+
+  it('refuses to start when Cloudflare refuses the token', async () => {
+    stubFetch(() =>
+      json(
+        {
+          success: false,
+          errors: [{ code: 10_000, message: 'Authentication error' }],
+        },
+        { status: 403 },
+      ),
+    )
+    await expect(
+      purgeAfterStart({ zoneId: 'refused-zone', apiToken: 'token' }),
+    ).rejects.toThrow('Cloudflare refused the cache purge')
+  })
+
+  it('starts while Cloudflare is unavailable and purges once it answers', async () => {
+    const send = stubFetch(() => json({ success: false }, { status: 503 }))
+    await purgeAfterStart({ zoneId: 'unavailable-zone', apiToken: 'token' })
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send)).toEqual([SITE, SITE])
+  })
+})

@@ -1,7 +1,18 @@
-import { expect, test } from 'vitest'
+import { existsSync } from 'node:fs'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import { CACHE_LIFE } from '../cache-life.js'
+import { hasCacheInternals } from '../cdn/next-internals.js'
 import { createNextConfig } from './index.js'
+
+vi.mock('../cdn/next-internals.js', () => ({
+  hasCacheInternals: vi.fn(() => true),
+}))
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
 
 async function rules(config: ReturnType<typeof createNextConfig>) {
   return {
@@ -16,7 +27,7 @@ test('createNextConfig enables cache components, partial prefetching, the profil
   expect(config.cacheComponents).toBe(true)
   expect(config.partialPrefetching).toBe(true)
   expect(config.cacheLife).toEqual(CACHE_LIFE)
-  expect(config.serverExternalPackages).toEqual(['ioredis'])
+  expect(config.serverExternalPackages).toEqual(['ioredis', 'cloudflare'])
   const { redirects, rewrites } = await rules(config)
   expect(redirects).toBeUndefined()
   expect(rewrites).toEqual({
@@ -48,7 +59,11 @@ test('createNextConfig keeps the app rules and lets the app override profiles', 
     },
     { paths: { api: '/api/cms' } },
   )
-  expect(config.serverExternalPackages).toEqual(['sharp', 'ioredis'])
+  expect(config.serverExternalPackages).toEqual([
+    'sharp',
+    'ioredis',
+    'cloudflare',
+  ])
   expect(config.cacheLife).toMatchObject({
     'cms-absent': { revalidate: 10 },
     'cms-degraded': { revalidate: 30 },
@@ -93,4 +108,35 @@ test('createNextConfig prepends to grouped app rewrites', async () => {
     ],
     fallback: [{ source: '/f' }],
   })
+})
+
+test('createNextConfig sets the CDN cache handler unless the app brings its own', () => {
+  const handler = createNextConfig().cacheHandler
+  expect(handler).toMatch(/\/cdn\/cache-handler\.[jt]s$/u)
+  expect(existsSync(handler ?? '')).toBe(true)
+  expect(createNextConfig({ cacheHandler: '/app/cache.js' }).cacheHandler).toBe(
+    '/app/cache.js',
+  )
+})
+
+test('createNextConfig leaves the cache handler out, with a warning, when Next.js moved its internals', () => {
+  vi.mocked(hasCacheInternals).mockReturnValueOnce(false)
+  const warn = vi.spyOn(console, 'warn').mockReturnValue()
+  expect(createNextConfig().cacheHandler).toBeUndefined()
+  expect(warn).toHaveBeenCalledOnce()
+})
+
+test('createNextConfig keeps the build quiet when the site lacks the optional Cloudflare SDK', () => {
+  const ignore = { path: '**/legacy/**', title: 'Old' }
+  const { turbopack } = createNextConfig({
+    turbopack: { ignoreIssue: [ignore] },
+  })
+  const [own, sdk] = turbopack?.ignoreIssue ?? []
+  expect(own).toBe(ignore)
+  const { path, title } = sdk as { path: RegExp; title: RegExp }
+  expect(path.test('../next/dist/cdn/cloudflare.js')).toBe(true)
+  expect(title.test("Module not found: Can't resolve 'cloudflare'")).toBe(true)
+  expect(title.test("Module not found: Can't resolve 'cloudflare-x'")).toBe(
+    false,
+  )
 })
