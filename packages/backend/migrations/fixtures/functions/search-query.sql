@@ -14,13 +14,15 @@ grant execute on function app_private.search_normalize(text) to ":DB_ROLE_USER";
 
 -- `nullif` rather than a CASE so search_normalize is evaluated once: this runs on
 -- every write of every indexed field, including generated-column recomputation.
-create or replace function app_private.search_vector(p_text text) returns tsvector as $$
+create or replace function app_private.search_vector(p_text text) returns tsvector
+immutable parallel safe
+begin atomic
   select to_tsvector('simple', coalesce(p_text, ''))
       || coalesce(
            to_tsvector('simple', nullif(app_private.search_normalize(p_text), coalesce(p_text, ''))),
            ''::tsvector
-         )
-$$ language sql immutable parallel safe;
+         );
+end;
 
 comment on function app_private.search_vector(text) is 'The indexed search vector for one text field: the raw tokenization, plus the tokenization of its `search_normalize` form when separators make that differ, so both `hero-4-elounda-crete.jpg` and each of its parts are matchable. Text without separators indexes once. Immutable, so generated columns can call it.';
 
