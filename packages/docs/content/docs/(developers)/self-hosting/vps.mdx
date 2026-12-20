@@ -13,13 +13,25 @@ description: Deploy a scaffolded site to a server at Hetzner, DigitalOcean or an
 | `.github/workflows/`              | Builds the image and deploys it                                                         |
 | `.env.docker`                     | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
 
+Step-by-step guides with the provider's CLI: [Hetzner Cloud](/docs/self-hosting/hetzner) and [DigitalOcean Droplet](/docs/self-hosting/digitalocean). This page covers any provider, and what all of them share.
+
+## Tools
+
+| Tool                                            | Install on macOS                    | Other systems                                            |
+| ----------------------------------------------- | ----------------------------------- | -------------------------------------------------------- |
+| Node.js 22.18 or newer                          | `brew install node`                 | [nodejs.org/en/download](https://nodejs.org/en/download) |
+| pnpm                                            | `brew install pnpm`                 | [pnpm.io/installation](https://pnpm.io/installation)     |
+| GitHub CLI, signed in with `gh auth login`      | `brew install gh`                   | [cli.github.com](https://cli.github.com)                 |
+| OpenSSH 9.0 or newer                            | included                            | included in Linux and Windows 10 or newer                |
+| [Tailscale](https://tailscale.com), if you want | `brew install --cask tailscale-app` | [tailscale.com/download](https://tailscale.com/download) |
+
 ## Requirements
 
 - A server with Ubuntu 24.04 or newer, 4 GB of memory and an x86 processor, for example at [Hetzner](https://www.hetzner.com/cloud) or [DigitalOcean](https://www.digitalocean.com/products/droplets). Use it for nothing else.
 - A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
 - A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, for example Hetzner Object Storage or DigitalOcean Spaces.
 - An SMTP provider for invitations and password resets. Hetzner and DigitalOcean [block the usual mail ports](/docs/self-hosting/docker#mail).
-- Node.js 22.18 or newer, and the [GitHub CLI](https://cli.github.com), signed in with `gh auth login` as an admin of the repository.
+- Admin rights on the GitHub repository, for `gh`.
 - While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
 
 ## Deploy

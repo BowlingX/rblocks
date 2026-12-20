@@ -15,9 +15,18 @@ To have a server set up and deployed to for you, see [your own server](/docs/sel
 
 The site's image reads all its settings at startup, so one image runs on a single server, Kubernetes or any other container platform. To build only the image and run the [backend](/docs/self-hosting/deployment#backend-image) your own way, use `--with dockerfile`.
 
+## Tools
+
+| Tool                           | Install on macOS                                                          | Other systems                                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Node.js 22.18 or newer         | `brew install node`                                                       | [nodejs.org/en/download](https://nodejs.org/en/download)                                                                          |
+| pnpm                           | `brew install pnpm`                                                       | [pnpm.io/installation](https://pnpm.io/installation)                                                                              |
+| Docker with the Compose plugin | `brew install --cask docker-desktop`, or [OrbStack](https://orbstack.dev) | [Docker Engine](https://docs.docker.com/engine/install/) and the [Compose plugin](https://docs.docker.com/compose/install/linux/) |
+
+On the server itself, only Docker with the Compose plugin is needed.
+
 ## Requirements
 
-- Docker with the Compose plugin.
 - A domain with DNS records for `www`, `cms` and `media`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
 - An [S3-compatible bucket](/docs/self-hosting/storage) for uploads. `provision` sets its CORS rules; if the access key may not do that, allow `PUT` from the site's origin yourself and set `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
 - An SMTP provider for invitations and password resets.
@@ -106,7 +115,7 @@ The image is built for x86 servers. For an ARM server, set `runs-on: ubuntu-24.0
 
 ## Mail
 
-Some hosts block outgoing SMTP: DigitalOcean Droplets block ports 25, 465 and 587, and new Hetzner Cloud accounts ports 25 and 465. Resend also answers on 2587, which `.env.docker` suggests.
+Some hosts block outgoing SMTP: DigitalOcean Droplets block ports 25, 465 and 587, and Hetzner Cloud servers ports 25 and 465. Resend also answers on 2587, which `.env.docker` suggests.
 
 ## Traces
 

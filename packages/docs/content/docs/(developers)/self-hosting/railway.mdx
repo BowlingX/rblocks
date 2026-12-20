@@ -17,9 +17,17 @@ description: Deploy a scaffolded site with its backend, database, storage and im
 
 The app reaches the backend, and the backend reaches imgproxy and the mail gateway, over Railway's private network (`*.railway.internal`). Browsers use the public domains.
 
+## Tools
+
+| Tool                                                        | Install on macOS       | Other systems                                            |
+| ----------------------------------------------------------- | ---------------------- | -------------------------------------------------------- |
+| Node.js 22.18 or newer                                      | `brew install node`    | [nodejs.org/en/download](https://nodejs.org/en/download) |
+| pnpm                                                        | `brew install pnpm`    | [pnpm.io/installation](https://pnpm.io/installation)     |
+| GitHub CLI, signed in with `gh auth login`                  | `brew install gh`      | [cli.github.com](https://cli.github.com)                 |
+| Railway CLI 5.63.0 or newer, signed in with `railway login` | `brew install railway` | [Railway CLI](https://docs.railway.com/cli)              |
+
 ## Requirements
 
-- The [Railway CLI](https://docs.railway.com/cli) 5.63.0 or newer, signed in with `railway login`.
 - A paid Railway plan, for the bucket.
 - The Railway GitHub app with access to your repository. Railway builds the app and the mail gateway from it.
 - Three domains on one registrable domain, for example `www.example.com`, `cms.example.com` and `media.example.com`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must be the same site; two `*.up.railway.app` domains are not, because `up.railway.app` is a public suffix.

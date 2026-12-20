@@ -1,0 +1,115 @@
+---
+title: DigitalOcean Droplet
+description: Run a scaffolded site on one DigitalOcean Droplet that GitHub Actions deploys to with every push.
+---
+
+The site, the rblocks backend, PostgreSQL, imgproxy and [Caddy](https://caddyserver.com) run on one Droplet in Docker Compose. GitHub Actions builds the site's image and deploys it with every push to `main`. This page covers what is specific to DigitalOcean; [your own server](/docs/self-hosting/vps) explains what a deployment does, backups, and the server itself. For managed containers instead of a server, see [App Platform](/docs/self-hosting/digitalocean-app-platform).
+
+## Tools
+
+| Tool                                            | Install on macOS                    | Other systems                                                                         |
+| ----------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------- |
+| Node.js 22.18 or newer                          | `brew install node`                 | [nodejs.org/en/download](https://nodejs.org/en/download)                              |
+| pnpm                                            | `brew install pnpm`                 | [pnpm.io/installation](https://pnpm.io/installation)                                  |
+| GitHub CLI, signed in with `gh auth login`      | `brew install gh`                   | [cli.github.com](https://cli.github.com)                                              |
+| DigitalOcean CLI `doctl`                        | `brew install doctl`                | [How to install doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/) |
+| OpenSSH 9.0 or newer                            | included                            | included in Linux and Windows 10 or newer                                             |
+| [Tailscale](https://tailscale.com), if you want | `brew install --cask tailscale-app` | [tailscale.com/download](https://tailscale.com/download)                              |
+
+## Accounts
+
+- A [DigitalOcean](https://cloud.digitalocean.com) team, and a personal access token for `doctl`.
+- A GitHub account. For a private repository, GitHub Pro or higher keeps deployments to `main`; see [who controls the server](/docs/self-hosting/vps#what-a-deployment-does).
+- A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
+- A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, see [Storage](#storage).
+- An SMTP provider for invitations and password resets, see [Mail](#mail).
+- While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Create the site and push it to a new private repository:
+
+```sh
+pnpm create @rblocks my-site --with vps
+cd my-site
+gh repo create --private --source . --push
+```
+
+Add `--with cloudflare` to put [Cloudflare's CDN](/docs/self-hosting/cdn) in front of it.
+
+</Step>
+
+<Step>
+
+Sign `doctl` in with the access token:
+
+```sh
+doctl auth init
+```
+
+</Step>
+
+<Step>
+
+Upload your SSH key and create the Droplet. `cloud-config.yaml` locks it down from the first start:
+
+```sh
+doctl compute ssh-key import my-site --public-key-file ~/.ssh/id_ed25519.pub
+doctl compute ssh-key list
+doctl compute droplet create my-site --image ubuntu-24-04-x64 --size s-2vcpu-4gb --region fra1 \
+  --ssh-keys <fingerprint> --user-data-file deploy/server/cloud-config.yaml --wait
+```
+
+Use the fingerprint `ssh-key list` shows. `s-2vcpu-4gb` has 4 GB of memory; `doctl compute size list` and `doctl compute region list` show the others. Without a key, create one with `ssh-keygen -t ed25519` and use it for nothing else.
+
+</Step>
+
+<Step>
+
+Set `DOMAIN` in `.env.docker`, check `PROVISION_ADMIN_EMAIL`, and fill in the `S3_*` and `SMTP_*` settings. Then prepare the server with the public address that `droplet create` printed:
+
+```sh
+pnpm server:setup root@203.0.113.10
+```
+
+</Step>
+
+<Step>
+
+Point `www`, `cms`, `media` and the domain itself at the address. With Cloudflare, `cdn:setup` does that instead.
+
+</Step>
+
+<Step>
+
+Deploy, and from now on with every push to `main`:
+
+```sh
+gh workflow run deploy.yml
+```
+
+Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` with `PROVISION_ADMIN_PASSWORD` from `.env.docker`.
+
+</Step>
+
+</Steps>
+
+## Storage
+
+[Spaces](https://docs.digitalocean.com/products/spaces/) keeps the bucket next to the Droplet. Create a Space without versioning and an access key under Spaces Object Storage, Access Keys, and set the endpoint of its region, such as `https://fra1.digitaloceanspaces.com`, as `S3_ENDPOINT`.
+
+## Mail
+
+DigitalOcean blocks outgoing connections to ports 25, 465 and 587 on every Droplet. Use a provider that also listens on another port, like Resend on 2587.
+
+## Remove the Droplet
+
+```sh
+doctl compute droplet delete my-site
+```
+
+The bucket keeps the uploads and the backups. To move to a new server, follow [your own server](/docs/self-hosting/vps#backups).

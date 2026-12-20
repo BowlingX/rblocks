@@ -1,0 +1,180 @@
+---
+title: DigitalOcean App Platform
+description: Run a scaffolded site and its backend as containers on DigitalOcean App Platform.
+---
+
+On [App Platform](https://www.digitalocean.com/products/app-platform), DigitalOcean runs the containers and you keep no server. GitHub Actions builds the site's image; the app pulls it, together with the rblocks backend and imgproxy, and uses a managed PostgreSQL cluster and a Space.
+
+<Callout type="warn">
+  `@rblocks/create` does not scaffold App Platform yet. You write the app spec
+  yourself; the one below follows DigitalOcean's [app spec
+  reference](https://docs.digitalocean.com/products/app-platform/reference/app-spec/),
+  which has the full list of fields.
+</Callout>
+
+## Tools
+
+| Tool                                       | Install on macOS     | Other systems                                                                         |
+| ------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------- |
+| Node.js 22.18 or newer                     | `brew install node`  | [nodejs.org/en/download](https://nodejs.org/en/download)                              |
+| pnpm                                       | `brew install pnpm`  | [pnpm.io/installation](https://pnpm.io/installation)                                  |
+| GitHub CLI, signed in with `gh auth login` | `brew install gh`    | [cli.github.com](https://cli.github.com)                                              |
+| DigitalOcean CLI `doctl`                   | `brew install doctl` | [How to install doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/) |
+
+## Accounts
+
+- A [DigitalOcean](https://cloud.digitalocean.com) team, and a personal access token for `doctl`.
+- A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain; `*.ondigitalocean.app` domains are not one.
+- An SMTP provider for invitations and password resets, see [Mail](#mail).
+- A GitHub token with `read:packages`, for App Platform to pull the images, and while the rblocks packages are private, the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions) for the image build.
+
+## Components
+
+| Component   | Kind                        | Source                             | Domain         |
+| ----------- | --------------------------- | ---------------------------------- | -------------- |
+| `site`      | Service, port 3000          | `ghcr.io/<owner>/<repository>`     | `SITE_DOMAIN`  |
+| `backend`   | Service, port 9005          | `ghcr.io/bowlingx/rblocks-backend` | `CMS_DOMAIN`   |
+| `imgproxy`  | Service, port 8080          | `darthsim/imgproxy` on Docker Hub  | `MEDIA_DOMAIN` |
+| `provision` | Job before every deployment | `ghcr.io/bowlingx/rblocks-backend` |                |
+| `db`        | Managed PostgreSQL cluster  |                                    |                |
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Create the site with GitHub Actions, which builds its image and publishes it as `ghcr.io/<owner>/<repository>:latest` with every push to `main`:
+
+```sh
+pnpm create @rblocks my-site --with github-actions
+cd my-site
+gh repo create --private --source . --push
+```
+
+</Step>
+
+<Step>
+
+Create a PostgreSQL cluster and a Space without versioning in the same region, and an access key for the Space under Spaces Object Storage, Access Keys. App Platform's development databases are not enough: `provision` creates roles and a database, which takes the cluster's `doadmin` user.
+
+</Step>
+
+<Step>
+
+Write `.do/app.yaml`. Settings that hold passwords or keys get `type: SECRET`; App Platform encrypts them when you first send the spec:
+
+```yaml title=".do/app.yaml"
+name: my-site
+region: fra
+disable_edge_cache: true
+disable_email_obfuscation: true
+domains:
+  - domain: www.example.com
+    type: PRIMARY
+  - domain: cms.example.com
+    type: ALIAS
+  - domain: media.example.com
+    type: ALIAS
+ingress:
+  rules:
+    - match: { authority: { exact: cms.example.com } }
+      component: { name: backend }
+    - match: { authority: { exact: media.example.com } }
+      component: { name: imgproxy }
+    - match: { path: { prefix: / } }
+      component: { name: site }
+services:
+  - name: site
+    image:
+      registry_type: GHCR
+      registry: my-org
+      repository: my-site
+      tag: latest
+      registry_credentials: my-github-user:ghp_...
+    http_port: 3000
+    health_check: { http_path: /healthz }
+    envs:
+      - { key: BLOCKS_GRAPHQL_URL, value: '${backend.PRIVATE_URL}/api/graphql' }
+  - name: backend
+    image:
+      registry_type: GHCR
+      registry: bowlingx
+      repository: rblocks-backend
+      tag: 0.1.0
+      registry_credentials: my-github-user:ghp_...
+    http_port: 9005
+    health_check: { http_path: /healthz }
+    envs:
+      - {
+          key: DATABASE_URL,
+          value: 'postgres://rblocks_client:...@<host>:25060/rblocks?sslmode=no-verify',
+          type: SECRET,
+        }
+  - name: imgproxy
+    image:
+      registry_type: DOCKER_HUB
+      registry: darthsim
+      repository: imgproxy
+      tag: v4.0.22
+    http_port: 8080
+jobs:
+  - name: provision
+    kind: PRE_DEPLOY
+    image:
+      registry_type: GHCR
+      registry: bowlingx
+      repository: rblocks-backend
+      tag: 0.1.0
+      registry_credentials: my-github-user:ghp_...
+    run_command: rblocks provision
+    envs:
+      - {
+          key: PROVISION_SUPERUSER_DATABASE_URL,
+          value: 'postgres://doadmin:...@<host>:25060/defaultdb?sslmode=no-verify',
+          type: SECRET,
+        }
+```
+
+Give each component the variables its service has in `compose.production.yaml` of a site created `--with docker`, and the job those of `backend` and `provision`, with these changes:
+
+- `postgres:5432` becomes the cluster's private host and port 25060, with `?sslmode=no-verify`: the cluster accepts only TLS, signed by DigitalOcean's own certificate authority.
+- `http://backend:9005` and `ws://backend:9005` become the backend's private URL, and `http://imgproxy:8080` the one of imgproxy.
+- `S3_ENDPOINT` and `IMGPROXY_S3_ENDPOINT` are the Space's region endpoint, such as `https://fra1.digitaloceanspaces.com`.
+
+</Step>
+
+<Step>
+
+Create the app, point the three domains at the targets it shows, and deploy:
+
+```sh
+doctl auth init
+doctl apps create --spec .do/app.yaml
+doctl apps create-deployment <app-id>
+```
+
+App Platform does not deploy new images from GitHub's registry by itself. After the image workflow, run `doctl apps create-deployment <app-id>`, which always pulls the image again, or add it as a step to the workflow with a `DIGITALOCEAN_ACCESS_TOKEN` secret.
+
+</Step>
+
+</Steps>
+
+## Edge cache
+
+App Platform puts Cloudflare in front of every app, and nobody can configure it. It may serve a stored live page to an editor in preview. `disable_edge_cache: true` turns it off; it needs a custom domain. To cache pages at the edge, put [your own Cloudflare zone](/docs/self-hosting/cdn) in front, as in [Use an External CDN](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/).
+
+`disable_email_obfuscation: true` keeps App Platform from rewriting email addresses in pages, which breaks hydration.
+
+## Mail
+
+DigitalOcean blocks outgoing SMTP. Use a provider that also listens on another port, like Resend on 2587.
+
+## Upgrading
+
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `tag` of both backend images in `.do/app.yaml` to the same release, run `pnpm install` to update the lockfile, push, and then:
+
+```sh
+doctl apps update <app-id> --spec .do/app.yaml
+doctl apps create-deployment <app-id>
+```

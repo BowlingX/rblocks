@@ -1,0 +1,118 @@
+---
+title: Hetzner Cloud
+description: Run a scaffolded site on one Hetzner Cloud server that GitHub Actions deploys to with every push.
+---
+
+The site, the rblocks backend, PostgreSQL, imgproxy and [Caddy](https://caddyserver.com) run on one server in Docker Compose. GitHub Actions builds the site's image and deploys it with every push to `main`. This page covers what is specific to Hetzner; [your own server](/docs/self-hosting/vps) explains what a deployment does, backups, and the server itself.
+
+## Tools
+
+| Tool                                            | Install on macOS                    | Other systems                                                                                              |
+| ----------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Node.js 22.18 or newer                          | `brew install node`                 | [nodejs.org/en/download](https://nodejs.org/en/download)                                                   |
+| pnpm                                            | `brew install pnpm`                 | [pnpm.io/installation](https://pnpm.io/installation)                                                       |
+| GitHub CLI, signed in with `gh auth login`      | `brew install gh`                   | [cli.github.com](https://cli.github.com)                                                                   |
+| Hetzner CLI `hcloud`                            | `brew install hcloud`               | [Install the hcloud CLI](https://github.com/hetznercloud/cli/blob/main/docs/tutorials/setup-hcloud-cli.md) |
+| OpenSSH 9.0 or newer                            | included                            | included in Linux and Windows 10 or newer                                                                  |
+| [Tailscale](https://tailscale.com), if you want | `brew install --cask tailscale-app` | [tailscale.com/download](https://tailscale.com/download)                                                   |
+
+## Accounts
+
+- A [Hetzner Cloud](https://console.hetzner.com) project, and an [API token](https://docs.hetzner.com/cloud/api/getting-started/generating-api-token/) for it with Read & Write.
+- A GitHub account. For a private repository, GitHub Pro or higher keeps deployments to `main`; see [who controls the server](/docs/self-hosting/vps#what-a-deployment-does).
+- A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
+- A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, see [Storage](#storage).
+- An SMTP provider for invitations and password resets, see [Mail](#mail).
+- While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Create the site and push it to a new private repository:
+
+```sh
+pnpm create @rblocks my-site --with vps
+cd my-site
+gh repo create --private --source . --push
+```
+
+Add `--with cloudflare` to put [Cloudflare's CDN](#cloudflare) in front of it.
+
+</Step>
+
+<Step>
+
+Connect `hcloud` to the project. It asks for the API token and keeps it in `~/.config/hcloud/cli.toml`:
+
+```sh
+hcloud context create my-site
+```
+
+</Step>
+
+<Step>
+
+Upload your SSH key and create the server. `cloud-config.yaml` locks it down from the first start:
+
+```sh
+hcloud ssh-key create --name my-site --public-key-from-file ~/.ssh/id_ed25519.pub
+hcloud server create --name my-site --type cx23 --image ubuntu-24.04 --location fsn1 \
+  --ssh-key my-site --user-data-from-file deploy/server/cloud-config.yaml
+```
+
+`cx23` has an x86 processor and 4 GB of memory; `hcloud server-type list` shows the others, and `hcloud location list` the locations. Without a key, create one with `ssh-keygen -t ed25519` and use it for nothing else.
+
+</Step>
+
+<Step>
+
+Set `DOMAIN` in `.env.docker`, check `PROVISION_ADMIN_EMAIL`, and fill in the `S3_*` and `SMTP_*` settings. Then prepare the server with its address, which `hcloud server ip my-site` prints:
+
+```sh
+pnpm server:setup root@203.0.113.10
+```
+
+</Step>
+
+<Step>
+
+Point `www`, `cms`, `media` and the domain itself at the address. With Cloudflare, `cdn:setup` does that instead.
+
+</Step>
+
+<Step>
+
+Deploy, and from now on with every push to `main`:
+
+```sh
+gh workflow run deploy.yml
+```
+
+Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` with `PROVISION_ADMIN_PASSWORD` from `.env.docker`.
+
+</Step>
+
+</Steps>
+
+## Storage
+
+[Hetzner Object Storage](https://docs.hetzner.com/storage/object-storage) keeps the bucket next to the server. Create a bucket and S3 credentials in the console, and set the endpoint of the bucket's location, such as `https://fsn1.your-objectstorage.com`, as `S3_ENDPOINT`. [Cloudflare R2](/docs/self-hosting/storage) works as well, and its free tier covers a small site.
+
+## Mail
+
+Hetzner blocks outgoing connections to ports 25 and 465 on cloud servers; 587 stays open. A month after your first paid invoice, you can [ask Hetzner](https://docs.hetzner.com/cloud/servers/faq/) to lift the block.
+
+## Cloudflare
+
+With `--with cloudflare`, run `cdn:setup` with the server's address instead of creating the DNS records yourself, as in [Cloudflare CDN](/docs/self-hosting/cdn). It points the site's domains at the server through Cloudflare and keeps `cms` direct, so uploads and the editor's live connection skip Cloudflare.
+
+## Remove the server
+
+```sh
+hcloud server delete my-site
+```
+
+The bucket keeps the uploads and the backups. To move to a new server, follow [your own server](/docs/self-hosting/vps#backups).
