@@ -1,0 +1,9 @@
+{
+  "name": "github-actions",
+  "label": "GitHub Actions (builds every pull request, publishes the site's image to ghcr.io, weekly updates)",
+  "requires": ["dockerfile"],
+  "nextSteps": [
+    "Follow \"GitHub Actions\" in README.md: add the NPM_TOKEN secret to the GitHub repository before the first push"
+  ],
+  "readme": "README.md"
+}

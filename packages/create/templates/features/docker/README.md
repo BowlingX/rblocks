@@ -35,6 +35,13 @@ Then:
 
 4. Sign in at `https://www.<DOMAIN>/rblocks/editor` with `PROVISION_ADMIN_EMAIL` and `PROVISION_ADMIN_PASSWORD` from `.env.docker`.
 
+To run an image built elsewhere, for example by GitHub Actions, set `SITE_IMAGE` in `.env.docker` to its reference. Then start and update the site without `--build`:
+
+```sh
+docker compose --env-file .env.docker pull site
+docker compose --env-file .env.docker up -d
+```
+
 The `provision` service runs before the backend starts: it creates the database roles, applies the migrations, creates the admin and the app's OAuth clients, and allows uploads from the site to the bucket.
 
 ### Upgrading
@@ -47,6 +54,12 @@ The `provision` service runs before the backend starts: it creates the database 
    docker compose --env-file .env.docker run --rm provision
    ```
 
-4. Only if that succeeds, start the new version with the command above. Starting it directly stops the running backend first, and it stays down when `provision` fails.
+4. Only if that succeeds, start the new version. Skipping step 3 stops the running backend first, and it stays down when `provision` fails.
+
+   ```sh
+   docker compose --env-file .env.docker up -d --build
+   ```
+
+   With an image built elsewhere, publish the new one first and run `pull site` and `up -d` instead, as shown above.
 
 Until rblocks ships committed migrations, a release that changes the current migration fails in step 3 with "The current migration changed since it was applied". Set `BACKEND_IMAGE` back to stay on the running version. Adding `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all content, users and OAuth clients.
