@@ -21,6 +21,7 @@ updates:
     directories:
       - /packages/backend
       - /packages/next-integration
+      - /packages/create/templates/features/dockerfile/files
     schedule:
       interval: weekly
     cooldown:
@@ -30,6 +31,7 @@ updates:
     directories:
       - /
       - /packages/create/templates/next
+      - /packages/create/templates/features/docker/files
     schedule:
       interval: weekly
     cooldown:

@@ -267,6 +267,33 @@ test('every variable of the production Compose file is declared in .env.docker',
   expect(missing).toEqual([])
 })
 
+test('scaffold adds the GitHub workflow with the image it builds', () => {
+  const dir = scaffoldInto(feature('github-actions'))
+  expect(existsSync(path.join(dir, 'Dockerfile'))).toBe(true)
+  expect(existsSync(path.join(dir, '.github/dependabot.yml'))).toBe(true)
+  expect(read(dir, '.github/workflows/site-image.yml')).toContain(
+    'NPM_TOKEN=${{ secrets.NPM_TOKEN }}',
+  )
+  expect(read(dir, 'README.md')).toContain('## GitHub Actions')
+})
+
+test('actions.lock covers exactly the actions of the GitHub workflow', () => {
+  const workflows = path.join(
+    manifestOf('github-actions').dir,
+    'files/.github/workflows',
+  )
+  const matchesIn = (file: string, pattern: RegExp) =>
+    [...read(workflows, file).matchAll(pattern)].map(([, match]) => match)
+  const used = matchesIn('site-image.yml', /uses: (\S+)/gu)
+  expect(used.length).toBeGreaterThan(0)
+  expect(matchesIn('actions.lock', /^ +- '(.+)'$/gmu).toSorted()).toEqual(
+    used.toSorted(),
+  )
+  expect(matchesIn('actions.lock', /^ {4}'(.+@.+)':$/gmu)).toEqual(
+    expect.arrayContaining(used),
+  )
+})
+
 test('scaffold carries feature settings into the production env file', () => {
   const dir = scaffoldInto(
     resolveFeatures(['docker', 'service-worker'], allFeatures()),
