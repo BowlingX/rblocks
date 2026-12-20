@@ -1,4 +1,4 @@
-import { NetworkRequestError } from './network-request-error.js'
+import { NetworkRequestError } from '#utils/network-request-error.js'
 
 const RATE_LIMIT_FALLBACK_MS = 5000
 
@@ -24,7 +24,10 @@ function parseRetryAfter(value: string, now: number) {
 }
 
 /** The wait a failed `response` names in `Retry-After`, or in `X-Retry-After` as better-auth sends it. */
-export function retryAfterMsOf(response: Response, now = Date.now()) {
+export function retryAfterMsOf(
+  response: Pick<Response, 'headers'>,
+  now = Date.now(),
+) {
   const value =
     response.headers.get('retry-after') ?? response.headers.get('x-retry-after')
   return value ? parseRetryAfter(value, now) : null

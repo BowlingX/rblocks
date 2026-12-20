@@ -1,4 +1,4 @@
-import { failureMessage } from './failure-message.js'
+import { failureMessage } from '#utils/failure-message.js'
 
 /** `fetch` rejected without an answer, such as on a refused connection or a failed DNS lookup. */
 export class NetworkRequestError extends Error {
