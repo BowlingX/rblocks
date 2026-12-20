@@ -86,6 +86,13 @@ test('missingInputs does not require admin credentials when docker is skipped', 
   expect(missingInputs(parseInput(['dir', '--skip-docker'], {}))).toEqual([])
 })
 
+test('missingInputs asks for the email alone when only production needs it', () => {
+  const input = parseInput(['dir', '--skip-docker'], {})
+  expect(missingInputs(input, true)).toEqual([
+    '--admin-email (or RBLOCKS_ADMIN_EMAIL)',
+  ])
+})
+
 test('requireAdmin enforces an email shape and password bounds', () => {
   expect(() =>
     requireAdmin({ adminEmail: 'nope', adminPassword: 'longenough' }),

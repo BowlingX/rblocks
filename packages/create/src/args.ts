@@ -238,12 +238,14 @@ export function parseAddInput(
 
 export const ADMIN_EMAIL_FLAG = `--admin-email (or ${envName('admin-email')})`
 
-export function missingInputs(input: CliInput) {
+export function missingInputs(
+  input: CliInput,
+  needsAdminEmail = !input.skipDocker,
+) {
   const missing: string[] = []
   if (!input.dir) missing.push('<dir> (first argument)')
-  if (input.skipDocker) return missing
-  if (!input.adminEmail) missing.push(ADMIN_EMAIL_FLAG)
-  if (!input.adminPassword) {
+  if (needsAdminEmail && !input.adminEmail) missing.push(ADMIN_EMAIL_FLAG)
+  if (!input.skipDocker && !input.adminPassword) {
     missing.push(`--admin-password (or ${envName('admin-password')})`)
   }
   return missing
@@ -251,9 +253,13 @@ export function missingInputs(input: CliInput) {
 
 export function assertComplete(
   input: CliInput,
+  needsAdminEmail?: boolean,
   missingElsewhere: string[] = [],
 ) {
-  const missing = [...missingInputs(input), ...missingElsewhere]
+  const missing = [
+    ...missingInputs(input, needsAdminEmail),
+    ...missingElsewhere,
+  ]
   if (missing.length > 0) throw missingFlagsError(missing)
 }
 

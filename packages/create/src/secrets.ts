@@ -46,3 +46,6 @@ export function generateSecrets(): Record<string, string> {
     IMGPROXY_SALT: hexKey(),
   }
 }
+
+export const namesAdmin = ({ template }: { template: string }) =>
+  template.includes('{{ADMIN_EMAIL}}')
