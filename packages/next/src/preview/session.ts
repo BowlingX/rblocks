@@ -13,6 +13,7 @@ import { connection } from 'next/server'
 import type { App } from '#define.js'
 
 import { authKeys } from '#auth-keys.js'
+import { PREVIEW_COOKIE_PREFIX } from '#preview/cookie.js'
 
 export type PreviewApp = App & { preview: { secret: string } }
 
@@ -23,7 +24,7 @@ const services = new WeakMap<App, ReturnType<typeof createServices>>()
 
 function createServices({ id, env, preview }: PreviewApp) {
   return {
-    cookieName: `rblocks.preview.${encodeURIComponent(id)}`,
+    cookieName: `${PREVIEW_COOKIE_PREFIX}.${encodeURIComponent(id)}`,
     codec: createPreviewSessionCodec(
       preview.secret,
       `${env.BLOCKS_SELF_URL}:${id}`,

@@ -1,10 +1,13 @@
 import { registerCacheInvalidations } from '@rblocks/core/cms/cache-invalidation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { purgeAfterStart } from '#cdn/purge.js'
 import { registerRblocks } from '#instrumentation/index.js'
 import { registerTelemetry } from '#instrumentation/telemetry.js'
 
 vi.mock('#instrumentation/telemetry.js', () => ({ registerTelemetry: vi.fn() }))
+
+vi.mock('#cdn/purge.js', () => ({ purgeAfterStart: vi.fn() }))
 
 vi.mock('@rblocks/core/cms/cache-invalidation', () => ({
   registerCacheInvalidations: vi.fn(),
@@ -90,5 +93,40 @@ describe('registerRblocks', () => {
     await registerRblocks()
     expect(registerTelemetry).toHaveBeenCalledOnce()
     expect(registerCacheInvalidations).not.toHaveBeenCalled()
+  })
+
+  it('purges the CDN when the server starts behind Cloudflare, but not while building', async () => {
+    await registerRblocks()
+    expect(purgeAfterStart).not.toHaveBeenCalled()
+    vi.stubEnv('BLOCKS_CDN', 'cloudflare')
+    vi.stubEnv('BLOCKS_CLOUDFLARE_ZONE_ID', 'zone')
+    vi.stubEnv('BLOCKS_CLOUDFLARE_API_TOKEN', 'token')
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
+    await registerRblocks()
+    expect(purgeAfterStart).not.toHaveBeenCalled()
+    vi.stubEnv('NEXT_PHASE', '')
+    await registerRblocks()
+    expect(purgeAfterStart).toHaveBeenCalledExactlyOnceWith({
+      zoneId: 'zone',
+      apiToken: 'token',
+    })
+  })
+
+  it('refuses to start behind Cloudflare when the site cannot purge', async () => {
+    vi.stubEnv('BLOCKS_CDN', 'cloudflare')
+    vi.stubEnv('BLOCKS_CLOUDFLARE_ZONE_ID', 'zone')
+    vi.stubEnv('BLOCKS_CLOUDFLARE_API_TOKEN', 'token')
+    vi.mocked(purgeAfterStart).mockRejectedValueOnce(
+      new Error('BLOCKS_CDN=cloudflare needs the cloudflare package'),
+    )
+    await expect(registerRblocks()).rejects.toThrow('cloudflare package')
+  })
+
+  it('refuses to start behind Cloudflare without the purge token', async () => {
+    vi.stubEnv('BLOCKS_CDN', 'cloudflare')
+    vi.stubEnv('BLOCKS_CLOUDFLARE_ZONE_ID', 'zone')
+    await expect(registerRblocks()).rejects.toThrow(
+      'BLOCKS_CLOUDFLARE_API_TOKEN',
+    )
   })
 })

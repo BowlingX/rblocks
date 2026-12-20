@@ -78,6 +78,18 @@
       "import": "./dist/routing.js",
       "default": "./dist/routing.js"
     },
+    "./cache-handler": {
+      "development": "./src/cdn/cache-handler.ts",
+      "types": "./dist/cdn/cache-handler.d.ts",
+      "import": "./dist/cdn/cache-handler.js",
+      "default": "./dist/cdn/cache-handler.js"
+    },
+    "./cdn": {
+      "development": "./src/cdn/markers.ts",
+      "types": "./dist/cdn/markers.d.ts",
+      "import": "./dist/cdn/markers.js",
+      "default": "./dist/cdn/markers.js"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -101,6 +113,16 @@
         "types": "./dist/route/index.d.ts",
         "import": "./dist/route/index.js",
         "default": "./dist/route/index.js"
+      },
+      "./cache-handler": {
+        "types": "./dist/cdn/cache-handler.d.ts",
+        "import": "./dist/cdn/cache-handler.js",
+        "default": "./dist/cdn/cache-handler.js"
+      },
+      "./cdn": {
+        "types": "./dist/cdn/markers.d.ts",
+        "import": "./dist/cdn/markers.js",
+        "default": "./dist/cdn/markers.js"
       },
       "./client": {
         "types": "./dist/client/index.d.ts",
@@ -170,6 +192,7 @@
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react-swc": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "cloudflare": "catalog:",
     "concurrently": "catalog:",
     "next": "catalog:next16",
     "react": "catalog:",
@@ -180,12 +203,16 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "cloudflare": "^7",
     "next": "^16",
     "react": "^19.3",
     "react-dom": "^19.3",
     "serwist": "^9"
   },
   "peerDependenciesMeta": {
+    "cloudflare": {
+      "optional": true
+    },
     "serwist": {
       "optional": true
     }

@@ -119,6 +119,7 @@ catalog:
   badge-maker: ^6.0.0
   better-auth: ^1.7.26
   bowser: ^2.14.1
+  cloudflare: ^7.5.0
   clsx: ^2.1.1
   concurrently: ^10.1.0
   css.escape: 1.5.1

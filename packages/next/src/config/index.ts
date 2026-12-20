@@ -1,8 +1,11 @@
 import type { NextConfig } from 'next'
 
+import { fileURLToPath } from 'node:url'
+
 import type { Paths, PathsInput } from '../paths.js'
 
 import { CACHE_LIFE } from '../cache-life.js'
+import { hasCacheInternals } from '../cdn/next-internals.js'
 import { WELL_KNOWN_REWRITES, resolvePaths } from '../paths.js'
 
 export interface NextConfigOptions {
@@ -38,6 +41,23 @@ function wellKnownRewrites(paths: Paths): Rewrite[] {
   )
 }
 
+const OPTIONAL_CLOUDFLARE_SDK = {
+  path: /[/\\]cdn[/\\]cloudflare\.[jt]s$/u,
+  title: /Can't resolve 'cloudflare'/u,
+}
+
+function cdnCacheHandler() {
+  const available = hasCacheInternals()
+  if (!available) {
+    console.warn(
+      'rblocks: this Next.js version moved the cache handler the CDN support wraps; pages carry no CDN cache tags, so a CDN in front stores none of them',
+    )
+  }
+  return available
+    ? fileURLToPath(import.meta.resolve('#cdn/cache-handler.js'))
+    : undefined
+}
+
 export function createNextConfig(
   config: NextConfig = {},
   options: NextConfigOptions = {},
@@ -47,10 +67,19 @@ export function createNextConfig(
     partialPrefetching: true,
     ...config,
     cacheComponents: true,
+    cacheHandler: config.cacheHandler ?? cdnCacheHandler(),
     serverExternalPackages: [
       ...(config.serverExternalPackages ?? []),
       'ioredis',
+      'cloudflare',
     ],
+    turbopack: {
+      ...config.turbopack,
+      ignoreIssue: [
+        ...(config.turbopack?.ignoreIssue ?? []),
+        OPTIONAL_CLOUDFLARE_SDK,
+      ],
+    },
     cacheLife: { ...CACHE_LIFE, ...config.cacheLife },
     rewrites: async () => {
       const user = await userRewrites(config)
