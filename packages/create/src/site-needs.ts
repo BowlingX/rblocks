@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import type { Feature, SiteNeed } from './features.ts'
 
-import { listFiles } from './files.ts'
+import { relativeFiles } from './files.ts'
 import { readTemplate } from './scaffold.ts'
 
 interface Gap {
@@ -15,7 +15,7 @@ const APP_DIRS = ['app', 'src/app']
 const NEXT_CONFIGS = ['ts', 'mts', 'mjs', 'js'].map(
   (extension) => `next.config.${extension}`,
 )
-const HEALTH_ROUTE = /[\\/]healthz[\\/]route\.[jt]s$/u
+const HEALTH_ROUTE = /^(?:\([^/]+\)\/)*healthz\/route\.[jt]s$/u
 const WATERMARK = 'watermarks/ai-white.svg'
 
 const existingOf = (dir: string, names: string[]) =>
@@ -24,7 +24,7 @@ const existingOf = (dir: string, names: string[]) =>
 function healthRoute(dir: string): Gap {
   const appDir = existingOf(dir, APP_DIRS)
   if (appDir === undefined) return { manual: 'Answer /healthz with status 200' }
-  const routes = listFiles(path.join(dir, appDir))
+  const routes = relativeFiles(path.join(dir, appDir))
   return routes.some((file) => HEALTH_ROUTE.test(file))
     ? {}
     : { file: `${appDir}/healthz/route.ts` }

@@ -1,0 +1,20 @@
+(upstream) {
+	reverse_proxy 127.0.0.1:{args[0]} {
+		lb_try_duration 30s
+	}
+}
+
+{$SITE_DOMAIN}, {$DOMAIN} {
+	@other not host {$SITE_DOMAIN}
+	redir @other https://{$SITE_DOMAIN}{uri} permanent
+	import upstream {$SITE_PORT}
+}
+
+{$CMS_DOMAIN} {
+	encode
+	import upstream {$CMS_PORT}
+}
+
+{$MEDIA_DOMAIN} {
+	import upstream {$MEDIA_PORT}
+}

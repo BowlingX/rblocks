@@ -96,7 +96,7 @@ It creates the feature's files, extends `package.json`, `pnpm-workspace.yaml`, `
 Your own changes stay:
 
 - If a file of the feature already exists with other content, the command lists it and changes nothing. Move the file away, run the command again and merge your changes back in.
-- A `Dockerfile` you changed is kept when another feature only needs it to be there.
+- A `Dockerfile` or `compose.production.yaml` you changed is kept when another feature only needs it to be there.
 - Existing secrets and installed dependency versions stay as they are.
 - A script in `package.json` or a setting in an env file that you changed stays. The command prints what the feature needs instead.
 
@@ -111,6 +111,8 @@ The app name, the OAuth client id and the backend image come from `.env` and `.e
 `--with docker` adds a `Dockerfile`, a production Compose file and generated secrets to [host the site on any Docker host](/docs/self-hosting/docker). `--with dockerfile` adds only the `Dockerfile`.
 
 `--with github-actions` adds a workflow that [builds and publishes the site's image](/docs/self-hosting/docker#publish-the-image-with-github-actions), and weekly dependency updates through Dependabot.
+
+`--with vps` adds what you need to [run the site on your own server](/docs/self-hosting/vps) at Hetzner, DigitalOcean or any other provider, and to deploy it with every push.
 
 `--with railway` adds the configuration to [deploy on Railway](/docs/self-hosting/railway). It asks for these inputs:
 

@@ -53,6 +53,8 @@ Run it in the directory of an existing site. It creates the feature's files and 
 
 `--with github-actions` adds a `Dockerfile`, a workflow that builds every pull request and publishes the site's image to `ghcr.io`, and a Dependabot configuration. It combines with `--with docker`.
 
+`--with vps` adds everything to run the site on your own Ubuntu server, at Hetzner, DigitalOcean or any other provider: a cloud-init configuration, Caddy for HTTPS, nightly backups and a workflow that deploys every push. See the [server guide](https://bowlingx.github.io/rblocks/docs/self-hosting/vps).
+
 `--with railway` adds `.railway/railway.ts`, a `deploy/site/Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
 
 ```sh

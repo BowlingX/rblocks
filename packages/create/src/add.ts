@@ -7,6 +7,7 @@ import type { Feature } from './features.ts'
 import type { Tokens } from './files.ts'
 import type { Project } from './project.ts'
 
+import { ACTIONS_LOCK, withActionsLocks } from './actions-lock.ts'
 import { renderEnv } from './env-file.ts'
 import {
   relativeFiles,
@@ -64,10 +65,12 @@ const UNKNOWN_TOKENS = {
 function renderedFiles(feature: Feature, tokens: Tokens) {
   const dir = path.join(feature.dir, 'files')
   if (!existsSync(dir)) return []
-  return relativeFiles(dir).map((file) => ({
-    file,
-    contents: renderFile(path.join(dir, file), tokens),
-  }))
+  return relativeFiles(dir)
+    .filter((file) => file !== ACTIONS_LOCK)
+    .map((file) => ({
+      file,
+      contents: renderFile(path.join(dir, file), tokens),
+    }))
 }
 
 function planFiles(
@@ -164,6 +167,9 @@ function planTexts({ project, features }: AddOptions, tokens: Tokens) {
           mergePnpmWorkspace(source, features),
         )
       : []),
+    ...edited(dir, ACTIONS_LOCK, (source) =>
+      withActionsLocks(source, features),
+    ),
     ...edited(dir, '.gitignore', (source) =>
       withLines(source, gitignoreOf(features)),
     ),

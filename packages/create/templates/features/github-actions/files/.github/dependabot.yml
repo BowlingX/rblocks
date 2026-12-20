@@ -40,6 +40,7 @@ updates:
       - dependency-name: postgres
         update-types: ['version-update:semver-major']
       - dependency-name: jaegertracing/jaeger
+      - dependency-name: bowlingx/rblocks-backend
     groups:
       images:
         patterns: ['*']

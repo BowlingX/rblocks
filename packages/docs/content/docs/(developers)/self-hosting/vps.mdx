@@ -1,0 +1,176 @@
+---
+title: Your own server
+description: Deploy a scaffolded site to a server at Hetzner, DigitalOcean or any other provider with every push.
+---
+
+`pnpm create @rblocks my-site --with vps` adds everything to run the site on one Ubuntu server: GitHub Actions builds the site's image and deploys it with every push to `main`. In an existing site, run [`pnpm create @rblocks add vps`](/docs/quick-start/cli#add-features-later) instead.
+
+| File                              | Purpose                                                                                 |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| `deploy/server/cloud-config.yaml` | Describes the server: Docker, firewall, automatic updates and nightly backups           |
+| `compose.production.yaml`         | Runs the site, the backend, PostgreSQL and imgproxy                                     |
+| `compose.vps.yaml`                | Adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates                |
+| `.github/workflows/`              | Builds the image and deploys it                                                         |
+| `.env.docker`                     | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
+
+## Requirements
+
+- A server with Ubuntu 24.04 or newer, 4 GB of memory and an x86 processor, for example at [Hetzner](https://www.hetzner.com/cloud) or [DigitalOcean](https://www.digitalocean.com/products/droplets). Use it for nothing else.
+- A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
+- A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, for example Hetzner Object Storage or DigitalOcean Spaces.
+- An SMTP provider for invitations and password resets. Hetzner and DigitalOcean [block the usual mail ports](/docs/self-hosting/docker#mail).
+- Node.js 22.18 or newer, and the [GitHub CLI](https://cli.github.com), signed in with `gh auth login` as an admin of the repository.
+- While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Push the repository to GitHub:
+
+```sh
+gh repo create --private --source . --push
+```
+
+</Step>
+
+<Step>
+
+Create the server with your SSH key. If you paste `deploy/server/cloud-config.yaml` as its cloud config (Hetzner) or user data (DigitalOcean), it is locked down from the first start. Otherwise the setup below applies the same file.
+
+</Step>
+
+<Step>
+
+Set `DOMAIN` in `.env.docker`, check `PROVISION_ADMIN_EMAIL`, and fill in the `S3_*` and `SMTP_*` settings. Then prepare the server:
+
+```sh
+pnpm server:setup root@203.0.113.10
+```
+
+It applies `cloud-config.yaml`, copies `.env.docker` to the server and gives GitHub Actions a new key that can only deploy.
+
+</Step>
+
+<Step>
+
+Create the DNS records it prints: `www`, `cms`, `media` and the domain itself, which redirects to `www`.
+
+</Step>
+
+<Step>
+
+Deploy, and from now on with every push to `main`:
+
+```sh
+gh workflow run deploy.yml
+```
+
+Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` with `PROVISION_ADMIN_PASSWORD` from `.env.docker`.
+
+</Step>
+
+</Steps>
+
+After changing `.env.docker` or `cloud-config.yaml`, run `server:setup` and deploy again. Keep secrets out of `cloud-config.yaml`: the provider stores it, and every program on the server can read it.
+
+## What a deployment does
+
+1. It pulls the images. When the backend's version changes, it backs up the database first.
+2. It runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) while the running version keeps serving. If that fails, nothing else happens.
+3. It starts the new release and waits until it is healthy. If it does not get there, the previous release starts again and the workflow fails.
+
+Going back does not undo migrations. To return to an older release, run the "Deploy" workflow of that push again. A deployment keeps running on the server when the connection to GitHub drops; `/srv/site/deploy.log` has its output.
+
+Whoever can push to `main` controls the server. `server:setup` stores the deploy key in the `production` environment of the GitHub repository, which only workflows on `main` can use. For a private repository, that needs GitHub Pro, Team or Enterprise; on the free plan, everyone who can push to any branch can deploy, and the command says so. Anyone with write access to the repository can still publish a site image, so give it only to people you trust. To approve deployments first, add required reviewers to that environment; for a private repository, only GitHub Enterprise has them.
+
+## Backups
+
+Every night the database is saved to `/srv/site/backups` on the server and to `backups/` in the bucket, where every server has a folder of its own. Seven daily and twelve monthly backups are kept. Before every backend upgrade there is another one, which stays on the server for 90 days and in the bucket until you delete it. Uploads are only in the bucket.
+
+```sh
+site backup before-cleanup
+site restore
+site restore daily-1
+```
+
+Without a name, `site restore` lists the backups on the server and in the bucket. With one, it replaces the whole database. It saves the current state as `before-restore` first, and goes back to it when the site does not start with the restored one.
+
+To move to a new server, set it up with the same `.env.docker`, deploy, and restore a backup from the folder of the old one, like `site restore web-1a2b3c4d/daily-1`.
+
+## On the server
+
+`site` runs Docker Compose for the live release, for example `site ps` or `site logs --follow backend`.
+
+Ubuntu, Docker and Tailscale update themselves, and the server restarts at 04:30 when an update needs it. Container images change with your repository: Dependabot opens pull requests for them.
+
+SSH takes no passwords, and only connections with a post-quantum key exchange, which OpenSSH 9.0 and newer have. Nobody can decrypt recorded traffic later with a quantum computer. The deploy key itself is Ed25519, because Ubuntu's OpenSSH has no post-quantum keys yet.
+
+## Close SSH with Tailscale
+
+With [Tailscale](https://tailscale.com), only your own devices and the deploy workflow reach the server's SSH port. Its free plan is for non-commercial use.
+
+<Steps>
+
+<Step>
+
+Install Tailscale on your computer. Then define both tags in the tailnet policy, and let the workflow reach nothing but SSH:
+
+```json
+{
+  "tagOwners": {
+    "tag:server": ["autogroup:admin"],
+    "tag:ci": ["autogroup:admin"]
+  },
+  "grants": [
+    { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+    { "src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"] }
+  ]
+}
+```
+
+</Step>
+
+<Step>
+
+Open [Trust credentials](https://console.tailscale.com/admin/settings/trust-credentials) and create an OpenID Connect credential with the issuer `https://token.actions.githubusercontent.com`, the scope "Auth Keys: Write" with the tag `tag:ci`, and the subject this prints:
+
+```sh
+gh api 'repos/{owner}/{repo}' --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):environment:production"'
+```
+
+For a repository created before July 15, 2026, leave out both `@` numbers. Then store the client ID and the audience Tailscale shows:
+
+```sh
+gh variable set TS_CLIENT_ID
+gh variable set TS_AUDIENCE
+```
+
+</Step>
+
+<Step>
+
+Run the setup again and open the link it prints:
+
+```sh
+pnpm server:setup root@203.0.113.10 tailscale
+```
+
+It closes the public SSH port once your computer reaches the server through Tailscale. From then on, use the server's Tailscale address. If you lose access, your provider's web console still works.
+
+</Step>
+
+</Steps>
+
+## Upgrading
+
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `rblocks-backend` image at the top of `compose.production.yaml` to the same release, run `pnpm install` to update the lockfile, and push.
+
+<Callout type="warn">
+  Until rblocks ships committed migrations, a release that changes the current
+  migration stops the deployment with "The current migration changed since it
+  was applied", and the running version keeps serving. Set the image back to
+  stay on it.
+</Callout>

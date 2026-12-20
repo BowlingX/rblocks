@@ -3,6 +3,7 @@
   "pages": [
     "deployment",
     "docker",
+    "vps",
     "railway",
     "configuration",
     "observability",

@@ -1,0 +1,21 @@
+services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    network_mode: host
+    environment:
+      DOMAIN: ${DOMAIN}
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      CMS_DOMAIN: ${CMS_DOMAIN}
+      MEDIA_DOMAIN: ${MEDIA_DOMAIN}
+      SITE_PORT: ${SITE_PORT:-3000}
+      CMS_PORT: ${CMS_PORT:-9005}
+      MEDIA_PORT: ${MEDIA_PORT:-8080}
+    volumes:
+      - ./deploy/caddy:/etc/caddy:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

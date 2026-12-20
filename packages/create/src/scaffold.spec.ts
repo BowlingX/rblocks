@@ -181,15 +181,14 @@ test('scaffold applies the Railway overlay with its inputs and secrets', () => {
 test('scaffold applies the Docker overlay with its settings and secrets', () => {
   const dir = scaffoldInto(featuresOf('docker'))
   expect(existsSync(path.join(dir, 'Dockerfile'))).toBe(true)
-  expect(readFile(dir, 'compose.production.yaml')).toContain(
-    "name: 'my-site-production'",
-  )
+  const compose = readFile(dir, 'compose.production.yaml')
+  expect(compose).toContain("name: 'my-site-production'")
+  expect(compose).toContain(`&backend-image '${backendImage}'`)
   const env = parseEnv(readFile(dir, '.env.docker'))
   expect(env).toMatchObject({
     COMPOSE_FILE: 'compose.production.yaml',
     DOMAIN: '',
     SITE_IMAGE: 'my-site-site:local',
-    BACKEND_IMAGE: backendImage,
     BLOCKS_EDITOR_SW: 'off',
     PROVISION_ADMIN_EMAIL: 'me@example.com',
     POSTGRES_PASSWORD: expect.stringMatching(/^[A-Za-z0-9]{24}$/u),
@@ -205,16 +204,15 @@ test('scaffold applies the Docker overlay with its settings and secrets', () => 
   expect(leftovers).toEqual([])
 })
 
-test('every variable of the production Compose file is declared in .env.docker', () => {
-  const docker = manifestOf('docker')
-  const compose = readFileSync(
-    path.join(docker.dir, 'files/compose.production.yaml'),
-    'utf8',
-  )
+test.each([
+  ['compose', 'compose.production.yaml'],
+  ['vps', 'compose.vps.yaml'],
+])('every variable of %s/%s is declared in .env.docker', (feature, file) => {
+  const source = readFile(manifestOf(feature).dir, `files/${file}`)
   const required = [
-    ...compose.matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::\?[^}]*)?\}/gu),
+    ...source.matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::\?[^}]*)?\}/gu),
   ]
-  const declared = parseEnv(docker.secrets!.template)
+  const declared = parseEnv(manifestOf('compose').secrets!.template)
   const missing = required.flatMap(([, name = '']) =>
     name in declared ? [] : [name],
   )
@@ -248,14 +246,14 @@ test('the Railway Dockerfile differs from the general one only in how it gets th
   )
 })
 
-test('actions.lock covers exactly the actions of the GitHub workflow', () => {
-  const workflows = path.join(
-    manifestOf('github-actions').dir,
-    'files/.github/workflows',
-  )
-  const matchesIn = (file: string, pattern: RegExp) =>
-    [...readFile(workflows, file).matchAll(pattern)].map(([, match]) => match)
-  const used = matchesIn('site-image.yml', /uses: (\S+)/gu)
+test.each([
+  ['github-actions', 'site-image.yml'],
+  ['vps', 'deploy.yml'],
+])('the actions.lock of %s covers exactly the actions of %s', (name, file) => {
+  const workflows = path.join(manifestOf(name).dir, 'files/.github/workflows')
+  const matchesIn = (source: string, pattern: RegExp) =>
+    [...readFile(workflows, source).matchAll(pattern)].map(([, match]) => match)
+  const used = matchesIn(file, /uses: (\S+)/gu)
   expect(used.length).toBeGreaterThan(0)
   expect(matchesIn('actions.lock', /^ +- '(.+)'$/gmu).toSorted()).toEqual(
     used.toSorted(),

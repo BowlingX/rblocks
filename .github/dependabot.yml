@@ -35,7 +35,8 @@ updates:
     directories:
       - /
       - /packages/create/templates/next
-      - /packages/create/templates/features/docker/files
+      - /packages/create/templates/features/compose/files
+      - /packages/create/templates/features/vps/files
     schedule:
       interval: weekly
     cooldown:

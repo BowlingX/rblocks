@@ -1,4 +1,4 @@
-import type { Document, YAMLSeq } from 'yaml'
+import type { Document, ToStringOptions, YAMLSeq } from 'yaml'
 
 import { messageOf, UsageError } from '@rblocks/cli-kit'
 import { isSeq, parseDocument } from 'yaml'
@@ -87,7 +87,7 @@ export function mergeManifest(
   }
 }
 
-type Leaf = [path: string[], value: unknown]
+export type Leaf = [path: string[], value: unknown]
 
 function leavesOf(value: unknown, path: string[] = []): Leaf[] {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
@@ -119,19 +119,28 @@ function setLeaf(document: Document, [path, value]: Leaf) {
   return true
 }
 
-export function mergePnpmWorkspace(source: string, features: Feature[]) {
+export function extendYaml(
+  file: string,
+  source: string,
+  style: ToStringOptions,
+  leavesFor: (document: Document) => Leaf[],
+) {
   const document = parseDocument(source)
-  const leaves = features.flatMap(({ pnpmWorkspace }) =>
-    leavesOf(pnpmWorkspace),
-  )
   try {
     const [error] = document.errors
     if (error) throw error
-    const changes = leaves.map((leaf) => setLeaf(document, leaf))
-    return changes.includes(true) ? document.toString({ lineWidth: 0 }) : source
+    const changes = leavesFor(document).map((leaf) => setLeaf(document, leaf))
+    return changes.includes(true)
+      ? document.toString({ lineWidth: 0, ...style })
+      : source
   } catch (error) {
     throw new UsageError(
-      `Nothing was changed, because pnpm-workspace.yaml cannot be extended: ${messageOf(error)}`,
+      `Nothing was changed, because ${file} cannot be extended: ${messageOf(error)}`,
     )
   }
 }
+
+export const mergePnpmWorkspace = (source: string, features: Feature[]) =>
+  extendYaml('pnpm-workspace.yaml', source, {}, () =>
+    features.flatMap(({ pnpmWorkspace }) => leavesOf(pnpmWorkspace)),
+  )
