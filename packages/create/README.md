@@ -37,6 +37,14 @@ Unless the directory is already inside a git repository, the scaffold becomes th
 
 **Note**: In case bootstrapping fails (for whatever reason), you can rerun the command (with the same project-name); It will then try to continue where it left off.
 
+## Add features later
+
+```sh
+pnpm create @rblocks add docker github-actions
+```
+
+Run it in the directory of an existing site. It creates the feature's files and extends `package.json`, `.gitignore`, the env files and `README.md`. A file you changed is never overwritten: if one is in the way, the command lists it and changes nothing. `add --help` lists the features and flags.
+
 ## Optional features
 
 `--with service-worker` adds an installable editor shell that stays available offline.
@@ -45,7 +53,7 @@ Unless the directory is already inside a git repository, the scaffold becomes th
 
 `--with github-actions` adds a `Dockerfile`, a workflow that builds every pull request and publishes the site's image to `ghcr.io`, and a Dependabot configuration. It combines with `--with docker`.
 
-`--with railway` adds `.railway/railway.ts`, a `Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
+`--with railway` adds `.railway/railway.ts`, a `deploy/site/Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
 
 ```sh
 pnpm create @rblocks my-site --with railway \

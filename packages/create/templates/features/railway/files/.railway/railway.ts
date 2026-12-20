@@ -375,7 +375,7 @@ export default defineRailway(async (ctx, project) => {
     source: repository,
     build: {
       builder: 'DOCKERFILE',
-      dockerfilePath: 'Dockerfile',
+      dockerfilePath: 'deploy/site/Dockerfile',
     },
     regions: { [REGION]: APP_REPLICAS },
     healthcheck: '/healthz',

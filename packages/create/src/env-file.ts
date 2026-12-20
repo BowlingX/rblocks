@@ -1,21 +1,30 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const ENV_LINE = /^(?:#\s*)?([A-Z][A-Z0-9_]*)=/u
+const ENV_LINE = /^(#\s*)?([A-Z][A-Z0-9_]*)=/u
+
+function keyOf(line: string) {
+  const [, comment, key = ''] = ENV_LINE.exec(line) ?? []
+  return { key, active: key !== '' && comment === undefined }
+}
 
 export function renderEnv(template: string, values: Record<string, string>) {
-  const pending = new Map(Object.entries(values))
-  const lines = template
-    .trimEnd()
-    .split('\n')
-    .map((line) => {
-      const key = ENV_LINE.exec(line)?.[1]
-      if (key === undefined || !pending.has(key)) return line
-      const value = pending.get(key)
-      pending.delete(key)
-      return `${key}=${value}`
-    })
-  for (const [key, value] of pending) lines.push(`${key}=${value}`)
-  return `${lines.join('\n')}\n`
+  const lines = template.trimEnd().split('\n')
+  const assigned = new Set(
+    lines
+      .map((line) => keyOf(line))
+      .filter(({ active }) => active)
+      .map(({ key }) => key),
+  )
+  const rendered = lines.map((line) => {
+    const { key, active } = keyOf(line)
+    if (!(key in values) || (!active && assigned.has(key))) return line
+    assigned.add(key)
+    return `${key}=${values[key]}`
+  })
+  const missing = Object.entries(values)
+    .filter(([key]) => !assigned.has(key))
+    .map(([key, value]) => `${key}=${value}`)
+  return `${[...rendered, ...missing].join('\n')}\n`
 }
 
 export function upsertEnv(file: string, values: Record<string, string>) {

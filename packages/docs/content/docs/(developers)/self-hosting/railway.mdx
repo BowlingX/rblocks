@@ -3,17 +3,17 @@ title: Railway
 description: Deploy a scaffolded site with its backend, database, storage and imgproxy to Railway.
 ---
 
-`pnpm create @rblocks my-site --with railway` adds the configuration to run the whole stack on [Railway](https://railway.com). The stack is described as code in `.railway/railway.ts` ([Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)), which lives in your repository: add your own services there.
+`pnpm create @rblocks my-site --with railway` adds the configuration to run the whole stack on [Railway](https://railway.com). The stack is described as code in `.railway/railway.ts` ([Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)), which lives in your repository: add your own services there. In an existing site, run [`pnpm create @rblocks add railway`](/docs/quick-start/cli#add-features-later) instead.
 
-| Service    | Source                                          | Public domain  | Purpose                                                       |
-| ---------- | ----------------------------------------------- | -------------- | ------------------------------------------------------------- |
-| `postgres` | Railway PostgreSQL 18                           |                | Database                                                      |
-| `media`    | Railway bucket                                  |                | Uploaded assets                                               |
-| `imgproxy` | `darthsim/imgproxy`                             | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                     |
-| `mail`     | `deploy/mail/Dockerfile`                        |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`      |
-| `valkey`   | `valkey/valkey`                                 |                | State the replicas share; only with more than one replica     |
-| `backend`  | `ghcr.io/bowlingx/rblocks-backend`              | `CMS_DOMAIN`   | rblocks backend; runs `rblocks provision` before every deploy |
-| `app`      | `Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                             |
+| Service    | Source                                                      | Public domain  | Purpose                                                       |
+| ---------- | ----------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
+| `postgres` | Railway PostgreSQL 18                                       |                | Database                                                      |
+| `media`    | Railway bucket                                              |                | Uploaded assets                                               |
+| `imgproxy` | `darthsim/imgproxy`                                         | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                     |
+| `mail`     | `deploy/mail/Dockerfile`                                    |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`      |
+| `valkey`   | `valkey/valkey`                                             |                | State the replicas share; only with more than one replica     |
+| `backend`  | `ghcr.io/bowlingx/rblocks-backend`                          | `CMS_DOMAIN`   | rblocks backend; runs `rblocks provision` before every deploy |
+| `app`      | `deploy/site/Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                             |
 
 The app reaches the backend, and the backend reaches imgproxy and the mail gateway, over Railway's private network (`*.railway.internal`). Browsers use the public domains.
 

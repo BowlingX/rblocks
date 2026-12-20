@@ -1,6 +1,6 @@
 ## Deploy on Railway
 
-`.railway/railway.ts` describes the production stack on [Railway](https://railway.com) as code: PostgreSQL, a storage bucket, imgproxy on `{{MEDIA_DOMAIN}}`, the rblocks backend on `{{CMS_DOMAIN}}` and this app on `{{SITE_DOMAIN}}`, built from the `Dockerfile`. With `MAIL_PROVIDER = 'resend'` it adds a `mail` service that relays the backend's mail through [Resend](https://resend.com). The app reaches the backend, and the backend reaches imgproxy, over Railway's private network; browsers use the public domains.
+`.railway/railway.ts` describes the production stack on [Railway](https://railway.com) as code: PostgreSQL, a storage bucket, imgproxy on `{{MEDIA_DOMAIN}}`, the rblocks backend on `{{CMS_DOMAIN}}` and this app on `{{SITE_DOMAIN}}`, built from `deploy/site/Dockerfile`. With `MAIL_PROVIDER = 'resend'` it adds a `mail` service that relays the backend's mail through [Resend](https://resend.com). The app reaches the backend, and the backend reaches imgproxy, over Railway's private network; browsers use the public domains.
 
 You need:
 

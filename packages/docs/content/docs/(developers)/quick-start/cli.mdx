@@ -63,6 +63,47 @@ RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
   --admin-email admin@example.com --with service-worker --no-interaction
 ```
 
+## Add features later
+
+Run `add` in the directory of an existing site to add one or more [optional features](#optional-features):
+
+<Tabs items={['pnpm', 'npm', 'yarn']}>
+  <Tab value="pnpm">
+
+    ```sh
+    pnpm create @rblocks add docker github-actions
+    ```
+
+  </Tab>
+  <Tab value="npm">
+
+    ```sh
+    npm create @rblocks@latest add docker github-actions
+    ```
+
+  </Tab>
+  <Tab value="yarn">
+
+    ```sh
+    yarn create @rblocks add docker github-actions
+    ```
+
+  </Tab>
+</Tabs>
+
+It creates the feature's files, extends `package.json`, `pnpm-workspace.yaml`, `.gitignore`, the env files and `README.md`, and installs new dependencies. Nothing is committed, so you can review the changes with `git diff`.
+
+Your own changes stay:
+
+- If a file of the feature already exists with other content, the command lists it and changes nothing. Move the file away, run the command again and merge your changes back in.
+- A `Dockerfile` you changed is kept when another feature only needs it to be there.
+- Existing secrets and installed dependency versions stay as they are.
+- A script in `package.json` or a setting in an env file that you changed stays. The command prints what the feature needs instead.
+
+A `Dockerfile` needs a few things that a site from an older version may not have. The command adds the `/healthz` route, the `watermarks` directory and the `packageManager` field if they are missing, and tells you if `next.config.ts` doesn't set `output: 'standalone'`.
+
+The app name, the OAuth client id and the backend image come from `.env` and `.env.example`, the package manager from `package.json` or the lockfile. `--oauth-client-id`, `--backend-image`, `--package-manager`, `--admin-email`, `--input`, `--skip-install` and `--no-interaction` work as above. Without a terminal, `--admin-email` is required for a feature that creates production secrets. `pnpm create @rblocks add --help` lists the features.
+
 ## Optional features
 
 `--with service-worker` adds an installable editor shell that stays available offline.

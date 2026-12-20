@@ -13,6 +13,17 @@ describe('renderEnv', () => {
     )
   })
 
+  test('sets the active line, not a commented-out copy above it', () => {
+    expect(renderEnv('# A=1\nA=2\n# A=3\n', { A: 'x' })).toBe(
+      '# A=1\nA=x\n# A=3\n',
+    )
+    expect(renderEnv('# A=1\n# A=2\n', { A: 'x' })).toBe('A=x\n# A=2\n')
+  })
+
+  test('sets every active line, because the last one wins', () => {
+    expect(renderEnv('A=1\nA=2\n', { A: 'x' })).toBe('A=x\nA=x\n')
+  })
+
   test('upsertEnv rewrites the file in place', () => {
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'env-')), '.env')
     writeFileSync(file, 'A=1\n')

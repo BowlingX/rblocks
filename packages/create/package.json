@@ -33,6 +33,7 @@
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

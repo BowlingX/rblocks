@@ -1,0 +1,17 @@
+.agents
+.claude
+.git
+.github
+.next
+.railway
+node_modules
+npm-debug.log*
+.env*
+*.md
+Dockerfile
+.dockerignore
+deploy
+docker-compose.yaml
+compose.production.yaml
+postgres
+watermarks

@@ -758,6 +758,9 @@ catalogs:
     ws:
       specifier: ^8.21.0
       version: 8.23.3
+    yaml:
+      specifier: ^2.9.1
+      version: 2.9.1
     yjs:
       specifier: ^13.6.33
       version: 13.6.33
@@ -1442,6 +1445,9 @@ importers:
 
   packages/create:
     dependencies:
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7

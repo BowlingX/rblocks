@@ -2,8 +2,11 @@ import { UsageError } from '@rblocks/cli-kit'
 import { expect, test } from 'vitest'
 
 import {
+  addHelp,
   assertComplete,
+  emailProblem,
   missingInputs,
+  parseAddInput,
   parseInput,
   passwordProblem,
   requireAdmin,
@@ -129,4 +132,34 @@ test('parseInput rejects values that cannot be written into the templates', () =
       {},
     ).backendImage,
   ).toBe('ghcr.io/bowlingx/rblocks-backend:0.3.2@sha256:abc')
+})
+
+test('parseAddInput takes the features as arguments', () => {
+  const input = parseAddInput(
+    ['docker', 'github-actions', '--input', 'A=b', '--skip-install'],
+    { RBLOCKS_ADMIN_EMAIL: 'env@example.com' },
+  )
+  expect(input).toMatchObject({
+    features: ['docker', 'github-actions'],
+    input: { A: 'b' },
+    skipInstall: true,
+    adminEmail: 'env@example.com',
+  })
+  expect(parseAddInput([], {}).features).toEqual([])
+})
+
+test('parseAddInput refuses the flags that only create a site', () => {
+  expect(() => parseAddInput(['docker', '--skip-git'], {})).toThrow(UsageError)
+})
+
+test('addHelp lists the features and only its own flags', () => {
+  const help = addHelp([['docker', 'Any Docker host']])
+  expect(help).toContain('docker  Any Docker host')
+  expect(help).toContain('--backend-image')
+  expect(help).not.toContain('--skip-docker')
+})
+
+test('emailProblem explains an address that is none', () => {
+  expect(emailProblem('me@example.com')).toBeNull()
+  expect(emailProblem('admin')).toContain('Invalid admin email')
 })

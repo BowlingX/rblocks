@@ -125,8 +125,7 @@ services:
     image: ${SITE_IMAGE}
     build:
       context: .
-      args:
-        NPM_TOKEN:
+      secrets: [NPM_TOKEN]
     depends_on:
       backend:
         condition: service_healthy
@@ -162,6 +161,10 @@ services:
       OTEL_SERVICE_NAME: '{{APP_NAME}}-next'
       RBLOCKS_TRACE_INPUTS: 'false'
     restart: unless-stopped
+
+secrets:
+  NPM_TOKEN:
+    environment: NPM_TOKEN
 
 volumes:
   postgres-data:

@@ -8,7 +8,7 @@ import type { Versions } from './versions.ts'
 import { requireAdmin } from './args.ts'
 import { resolveFeatures, resolveInputs } from './features.ts'
 import { resolvePackageManager } from './package-manager.ts'
-import { appNameFrom } from './scaffold.ts'
+import { appNameFrom, defaultClientId } from './scaffold.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 import { backendImageFor, readVersions } from './versions.ts'
 
@@ -57,7 +57,7 @@ export function resolveOptions(
     appName,
     admin: adminOf(input),
     adminEmail: input.adminEmail,
-    oauthClientId: input.oauthClientId ?? `${appName}-web`,
+    oauthClientId: input.oauthClientId ?? defaultClientId(appName),
     features,
     inputs: resolveInputs(features, input.input, defaults.env),
     versions,

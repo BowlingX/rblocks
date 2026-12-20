@@ -3,12 +3,10 @@ import path from 'node:path'
 import { expect, test } from 'vitest'
 
 import { parseInput } from './args.ts'
-import { listFeatures } from './features.ts'
 import { resolveOptions } from './options.ts'
-import { templatesDir } from './scaffold.ts'
+import { available } from './site-fixture.ts'
 
 const versions = { core: '0.3.0', next: '0.3.3', backend: '0.3.2' }
-const available = listFeatures(path.join(templatesDir, 'features'))
 const defaults = { versions, packageManager: 'npm' as const }
 
 test('resolveOptions derives the app name, client id, image and package manager', () => {
