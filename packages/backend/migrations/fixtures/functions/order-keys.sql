@@ -10,15 +10,16 @@ comment on function app_private.order_key_integer_length(text) is 'Length of a f
 
 
 create or replace function app_private.is_order_key(p_key text) returns boolean
-language sql immutable parallel safe as $$
+immutable parallel safe
+begin atomic
   select p_key is null or (
     p_key ~ '^[0-9A-Za-z]+$'
     and app_private.order_key_integer_length(p_key) is not null
     and app_private.order_key_integer_length(p_key) <= length(p_key)
     and p_key <> ('A' || repeat('0', 26))
     and (length(p_key) = app_private.order_key_integer_length(p_key) or right(p_key, 1) <> '0')
-  )
-$$;
+  );
+end;
 
 comment on function app_private.is_order_key(text) is 'Whether `p_key` is a valid fractional-indexing order key. True for null.';
 
