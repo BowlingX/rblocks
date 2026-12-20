@@ -1,0 +1,17 @@
+{
+  "name": "cloudflare",
+  "label": "Cloudflare CDN in front of the site (stores pages and images, purges them when content changes)",
+  "requires": ["compose"],
+  "packageJson": {
+    "scripts": {
+      "cdn:setup": "node deploy/cloudflare/setup.ts"
+    },
+    "dependencies": {
+      "cloudflare": "^7.5.0"
+    }
+  },
+  "nextSteps": [
+    "Follow \"Cloudflare CDN\" in README.md: cdn:setup configures the zone of DOMAIN, and .env.docker needs a token that may purge it"
+  ],
+  "readme": "README.md"
+}
