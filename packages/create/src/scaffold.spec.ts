@@ -8,6 +8,7 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 import { expect, test } from 'vitest'
 
 import type { ScaffoldOptions } from './scaffold.ts'
@@ -22,6 +23,8 @@ const backendImage = 'ghcr.io/bowlingx/rblocks-backend:0.3.2'
 const ports = { ...DEFAULT_PORTS, backend: 9006 }
 const allFeatures = () => listFeatures(path.join(templatesDir, 'features'))
 const feature = (name: string) => resolveFeatures([name], allFeatures())
+const manifestOf = (name: string) =>
+  allFeatures().find((each) => each.name === name)!
 const railwayInputs = {
   SITE_DOMAIN: 'www.example.com',
   CMS_DOMAIN: 'cms.example.com',
@@ -222,6 +225,57 @@ test('scaffold applies the Railway overlay with its inputs and secrets', () => {
   expect(leftovers).toEqual([])
 })
 
+test('scaffold applies the Docker overlay with its settings and secrets', () => {
+  const dir = scaffoldInto(feature('docker'))
+  expect(existsSync(path.join(dir, 'Dockerfile'))).toBe(true)
+  expect(read(dir, 'compose.production.yaml')).toContain(
+    "name: 'my-site-production'",
+  )
+  const env = parseEnv(read(dir, '.env.docker'))
+  expect(env).toMatchObject({
+    COMPOSE_FILE: 'compose.production.yaml',
+    DOMAIN: '',
+    SITE_IMAGE: 'my-site-site:local',
+    BACKEND_IMAGE: backendImage,
+    BLOCKS_EDITOR_SW: 'off',
+    PROVISION_ADMIN_EMAIL: 'me@example.com',
+    POSTGRES_PASSWORD: expect.stringMatching(/^[A-Za-z0-9]{24}$/u),
+    IMGPROXY_KEY: expect.stringMatching(/^[0-9a-f]{64}$/u),
+  })
+  expect(read(dir, '.gitignore')).toMatch(/^\.env\.docker$/mu)
+  expect(read(dir, 'README.md')).toContain('## Run in production with Docker')
+  const leftovers = files(dir).filter((file) =>
+    leftoverToken.test(read(dir, file)),
+  )
+  expect(leftovers).toEqual([])
+})
+
+test('every variable of the production Compose file is declared in .env.docker', () => {
+  const docker = manifestOf('docker')
+  const compose = readFileSync(
+    path.join(docker.dir, 'files/compose.production.yaml'),
+    'utf8',
+  )
+  const required = [
+    ...compose.matchAll(/\$\{([A-Z][A-Z0-9_]*)(?::\?[^}]*)?\}/gu),
+  ]
+  const declared = parseEnv(docker.secrets!.template)
+  const missing = required.flatMap(([, name = '']) =>
+    name in declared ? [] : [name],
+  )
+  expect(required.length).toBeGreaterThan(0)
+  expect(missing).toEqual([])
+})
+
+test('scaffold carries feature settings into the production env file', () => {
+  const dir = scaffoldInto(
+    resolveFeatures(['docker', 'service-worker'], allFeatures()),
+  )
+  expect(parseEnv(read(dir, '.env.docker'))).toMatchObject({
+    BLOCKS_EDITOR_SW: 'production',
+  })
+})
+
 test('scaffold pins the package manager that writes the lockfile', () => {
   const dir = scaffoldInto(feature('railway'), 'my-site', {
     inputs: railwayInputs,
@@ -255,11 +309,11 @@ test('scaffold leaves pnpm settings to older pnpm and to an enclosing workspace'
 })
 
 test('every Railway choice is handled by the stack', () => {
-  const [railway] = feature('railway')
+  const railway = manifestOf('railway')
   const stack = readFileSync(
-    path.join(railway!.dir, 'files/.railway/railway.ts'),
+    path.join(railway.dir, 'files/.railway/railway.ts'),
     'utf8',
   )
-  const choices = railway!.inputs.flatMap((input) => input.choices ?? [])
+  const choices = railway.inputs.flatMap((input) => input.choices ?? [])
   expect(choices.filter((choice) => !stack.includes(`'${choice}'`))).toEqual([])
 })

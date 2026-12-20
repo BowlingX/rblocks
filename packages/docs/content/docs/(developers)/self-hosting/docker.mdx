@@ -1,0 +1,133 @@
+---
+title: Docker
+description: Run a scaffolded site with its backend, database and imgproxy on any Docker host.
+---
+
+`pnpm create @rblocks my-site --with docker` adds what you need to host the site yourself, without tying it to a provider:
+
+| File                      | Purpose                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| `Dockerfile`              | Builds the site's image                                                                 |
+| `compose.production.yaml` | Runs the site, the backend, PostgreSQL and imgproxy                                     |
+| `.env.docker`             | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
+
+The site's image reads all its settings at startup, so one image runs on a single server, Kubernetes or any other container platform. To build only the image and run the [backend](/docs/self-hosting/deployment#backend-image) your own way, use `--with dockerfile`.
+
+## Requirements
+
+- Docker with the Compose plugin.
+- A domain with DNS records for `www`, `cms` and `media`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
+- An [S3-compatible bucket](/docs/self-hosting/storage) for uploads. `provision` sets its CORS rules; if the access key may not do that, allow `PUT` from the site's origin yourself and set `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
+- An SMTP provider for invitations and password resets.
+- A reverse proxy that terminates HTTPS.
+- While the rblocks packages and the backend image are private: `NPM_TOKEN` in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
+
+Plan for a server with 4 GB of memory. The services themselves need less than 2 GB for a small site, but building the site's image takes more; on a small server, build it on another machine.
+
+## Deploy
+
+<Steps>
+
+<Step>
+
+Set `DOMAIN` in `.env.docker`, check `PROVISION_ADMIN_EMAIL`, and fill in the `S3_*` and `SMTP_*` settings. `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN` follow from `DOMAIN` unless you change them.
+
+</Step>
+
+<Step>
+
+Start the stack:
+
+```sh
+docker compose --env-file .env.docker up -d --build
+```
+
+The `provision` service runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) before the backend starts: it creates the database roles, applies the migrations, creates the admin and the app's OAuth clients, and allows uploads from the site to the bucket.
+
+</Step>
+
+<Step>
+
+Point your reverse proxy at the local ports, for example with [Caddy](https://caddyserver.com), which also obtains the certificates:
+
+```
+www.example.com {
+  reverse_proxy 127.0.0.1:3000
+}
+cms.example.com {
+  reverse_proxy 127.0.0.1:9005
+}
+media.example.com {
+  reverse_proxy 127.0.0.1:8080
+}
+```
+
+Another proxy must forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto` itself. The stack listens on `127.0.0.1` only; change the ports with `SITE_PORT`, `CMS_PORT` and `MEDIA_PORT`.
+
+</Step>
+
+<Step>
+
+Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` with `PROVISION_ADMIN_PASSWORD` from `.env.docker`.
+
+</Step>
+
+</Steps>
+
+To run an image you built elsewhere, set `SITE_IMAGE` to its reference and leave out `--build`.
+
+## Mail
+
+Some hosts block outgoing SMTP: DigitalOcean Droplets block ports 25, 465 and 587, and new Hetzner Cloud accounts ports 25 and 465. Resend also answers on 2587, which `.env.docker` suggests.
+
+## Traces
+
+Set `OTEL_SDK_DISABLED=false` and `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env.docker` to send [traces](/docs/self-hosting/observability) to your collector. `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG` are passed on too.
+
+## Upgrading
+
+<Steps>
+
+<Step>
+
+Back up the database.
+
+</Step>
+
+<Step>
+
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.env.docker` to the same release, and run `pnpm install` to update the lockfile.
+
+</Step>
+
+<Step>
+
+Apply the migrations while the running version keeps serving:
+
+```sh
+docker compose --env-file .env.docker run --rm provision
+```
+
+</Step>
+
+<Step>
+
+Only if that succeeds, start the new version:
+
+```sh
+docker compose --env-file .env.docker up -d --build
+```
+
+Starting it directly stops the running backend first, and it stays down when `provision` fails.
+
+</Step>
+
+</Steps>
+
+<Callout type="warn">
+  Until rblocks ships committed migrations, a release that changes the current
+  migration fails at `provision` with "The current migration changed since it
+  was applied". Set `BACKEND_IMAGE` back to stay on the running version. Adding
+  `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes
+  all content, users and OAuth clients.
+</Callout>

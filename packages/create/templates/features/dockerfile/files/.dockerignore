@@ -11,5 +11,6 @@ Dockerfile
 .dockerignore
 deploy
 docker-compose.yaml
+compose.production.yaml
 postgres
 watermarks

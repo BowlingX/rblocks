@@ -41,6 +41,8 @@ Unless the directory is already inside a git repository, the scaffold becomes th
 
 `--with service-worker` adds an installable editor shell that stays available offline.
 
+`--with docker` adds a `Dockerfile`, a `compose.production.yaml` and a gitignored `.env.docker` with generated production secrets, to run the whole stack on any Docker host. `--with dockerfile` adds only the `Dockerfile`. See the [Docker guide](https://bowlingx.github.io/rblocks/docs/self-hosting/docker).
+
 `--with railway` adds `.railway/railway.ts`, a `Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
 
 ```sh

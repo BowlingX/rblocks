@@ -67,6 +67,8 @@ RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
 
 `--with service-worker` adds an installable editor shell that stays available offline.
 
+`--with docker` adds a `Dockerfile`, a production Compose file and generated secrets to [host the site on any Docker host](/docs/self-hosting/docker). `--with dockerfile` adds only the `Dockerfile`.
+
 `--with railway` adds the configuration to [deploy on Railway](/docs/self-hosting/railway). It asks for these inputs:
 
 | Input            | Meaning                                                                                      |

@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 
 import {
   givenInputs,
+  hostingInput,
   listFeatures,
   resolveFeatures,
   missingFeatureInputs,
@@ -31,6 +32,35 @@ describe('features', () => {
     expect(resolveFeatures([], available)).toEqual([])
     expect(() => resolveFeatures(['nope'], available)).toThrow(UsageError)
     expect(() => resolveFeatures(['nope'], available)).toThrow('service-worker')
+  })
+
+  test('puts required features first and lists each once', () => {
+    const names = (chosen: string[]) =>
+      resolveFeatures(chosen, listFeatures(featuresDir)).map(({ name }) => name)
+    expect(names(['railway'])).toEqual(['dockerfile', 'railway'])
+    expect(names(['railway', 'docker', 'dockerfile'])).toEqual([
+      'dockerfile',
+      'docker',
+      'railway',
+    ])
+  })
+
+  test('every required feature exists', () => {
+    const available = listFeatures(featuresDir)
+    const names = available.map(({ name }) => name)
+    expect(names).toEqual(
+      expect.arrayContaining(available.flatMap(({ requires }) => requires)),
+    )
+  })
+
+  test('offers the hosting features and deciding later', () => {
+    const hosting = listFeatures(featuresDir).filter(
+      ({ kind }) => kind === 'hosting',
+    )
+    expect(hostingInput(hosting)).toMatchObject({
+      choices: ['docker', 'railway', 'later'],
+      default: 'later',
+    })
   })
 
   test('returns nothing for a missing features directory', () => {

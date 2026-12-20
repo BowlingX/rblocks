@@ -29,6 +29,7 @@ import {
 } from './docker.ts'
 import {
   givenInputs,
+  hostingInput,
   inputProblem,
   inputsOf,
   listFeatures,
@@ -47,14 +48,14 @@ import { ownVersion } from './versions.ts'
 
 const log = (line: string) => console.log(line)
 
-async function promptFeatures(
-  available: Feature[],
+async function promptAddons(
+  addons: Feature[],
   chosen: string[] = [],
 ): Promise<string[]> {
-  const [feature, ...rest] = available
+  const [feature, ...rest] = addons
   if (!feature) return chosen
   const wanted = await promptYesNo(`Add ${feature.label}?`)
-  return promptFeatures(rest, wanted ? [...chosen, feature.name] : chosen)
+  return promptAddons(rest, wanted ? [...chosen, feature.name] : chosen)
 }
 
 function inputLabel(input: FeatureInput) {
@@ -68,6 +69,19 @@ async function promptInput(input: FeatureInput): Promise<string> {
   if (!problem) return value
   log(problem)
   return promptInput(input)
+}
+
+async function promptHosting(hosting: Feature[]) {
+  for (const { name, label } of hosting) log(`  ${name}: ${label}`)
+  const choice = await promptInput(hostingInput(hosting))
+  return hosting.filter(({ name }) => name === choice).map(({ name }) => name)
+}
+
+async function promptFeatures(available: Feature[]) {
+  const ofKind = (kind: Feature['kind']) =>
+    available.filter((feature) => feature.kind === kind)
+  const addons = await promptAddons(ofKind('addon'))
+  return [...addons, ...(await promptHosting(ofKind('hosting')))]
 }
 
 async function promptInputs(

@@ -38,6 +38,6 @@ Once `{{MEDIA_DOMAIN}}` is registered, Railway's CDN caches imgproxy's responses
 
 ### Upgrading
 
-Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release, run `{{PM_RUN}} railway:apply` and push.
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release. Run `{{PM}} install` to update the lockfile, then `{{PM_RUN}} railway:apply`, and push.
 
 Until rblocks ships committed migrations, a release that changes the current migration stops at the pre-deploy with "The current migration changed since it was applied", and the running version keeps serving. Running it anyway deletes all content, users and OAuth clients: back up the database, set `PROVISION_ALLOW_SCHEMA_RESET=true` on the backend for one deploy, and remove it afterwards.

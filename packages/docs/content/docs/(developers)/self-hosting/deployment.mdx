@@ -9,7 +9,7 @@ pipeline that lives inside your application (e.g. Next.js).
 The **Backend** further requires PostgreSQL, an [S3-compatible store](/docs/self-hosting/storage), [imgproxy](https://imgproxy.net/)
 and any SMTP Provider (for example [resend](https://resend.com/) or [mailjet](https://www.mailjet.com/) etc.).
 
-The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development, and you can take it as reference for production. `--with railway` scaffolds a complete production setup for [Railway](/docs/self-hosting/railway).
+The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development. For production, `--with docker` scaffolds a `Dockerfile` and a Compose file for [any Docker host](/docs/self-hosting/docker), and `--with railway` a complete setup for [Railway](/docs/self-hosting/railway).
 
 ## Hosting
 
@@ -36,7 +36,7 @@ however they recently shipped [experimental websocket support](https://vercel.co
 There are some good options for docker based deployments, like [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform).
 Further, you can containerize your app and run it on any docker compatible orchestrator like [Kubernetes](https://kubernetes.io/), [Cloud Foundry](https://www.cloudfoundry.org/), [Docker Compose](https://docs.docker.com/compose/) etc.
 
-Check out our `next-integration` package for an example `Dockerfile`. Also, checkout the [official next.js documentation](https://nextjs.org/docs/app/getting-started/deploying#docker).
+`--with dockerfile` scaffolds a `Dockerfile` for your app. Also, checkout the [official next.js documentation](https://nextjs.org/docs/app/getting-started/deploying#docker).
 
 ## Backend image
 
