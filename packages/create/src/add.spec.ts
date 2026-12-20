@@ -87,10 +87,10 @@ describe('adding a feature gives what scaffolding with it gives', () => {
 
 test('a changed file of the feature stops it before anything is written', () => {
   const dir = siteWith()
-  writeFileSync(path.join(dir, 'compose.production.yaml'), 'services: {}\n')
+  writeFileSync(path.join(dir, 'compose.vps.yaml'), 'services: {}\n')
   const before = contentOf(dir)
-  expect(() => add(dir, 'docker')).toThrow(ConflictError)
-  expect(() => add(dir, 'docker')).toThrow('  compose.production.yaml')
+  expect(() => add(dir, 'vps')).toThrow(ConflictError)
+  expect(() => add(dir, 'vps')).toThrow('  compose.vps.yaml')
   expect(contentOf(dir)).toEqual(before)
 })
 
@@ -201,6 +201,15 @@ describe('a site from an older template', () => {
     writeFileSync(path.join(own, 'route.ts'), '')
     add(dir, 'dockerfile')
     expect(existsSync(path.join(dir, 'src/app/healthz'))).toBe(false)
+  })
+
+  test('adds a health route when only another path ends in healthz', () => {
+    const dir = olderSite()
+    const other = path.join(dir, 'src/app/api/healthz')
+    mkdirSync(other, { recursive: true })
+    writeFileSync(path.join(other, 'route.ts'), '')
+    add(dir, 'dockerfile')
+    expect(existsSync(path.join(dir, 'src/app/healthz/route.ts'))).toBe(true)
   })
 
   test('puts the health route where the site has its pages', () => {

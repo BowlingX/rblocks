@@ -1,5 +1,7 @@
 name: '{{APP_NAME}}-production'
 
+x-backend-image: &backend-image '{{BACKEND_IMAGE}}'
+
 x-backend-env: &backend-env
   PORT: '9005'
   APP_NAME: '{{APP_NAME}}'
@@ -91,7 +93,7 @@ services:
     restart: unless-stopped
 
   provision:
-    image: ${BACKEND_IMAGE}
+    image: *backend-image
     command: provision ${PROVISION_FLAGS:-}
     depends_on:
       postgres:
@@ -109,7 +111,7 @@ services:
     restart: 'no'
 
   backend:
-    image: ${BACKEND_IMAGE}
+    image: *backend-image
     depends_on:
       provision:
         condition: service_completed_successfully

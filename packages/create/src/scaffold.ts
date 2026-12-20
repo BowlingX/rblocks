@@ -17,6 +17,7 @@ import type { Tokens } from './files.ts'
 import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
+import { ACTIONS_LOCK, withActionsLocks } from './actions-lock.ts'
 import { renderEnv, upsertEnv } from './env-file.ts'
 import { copyFeatureFiles } from './features.ts'
 import { listFiles, replaceInFiles, withLines, withSections } from './files.ts'
@@ -225,6 +226,8 @@ export function scaffold(options: ScaffoldOptions) {
       mergePnpmWorkspace(PNPM_WORKSPACE, features),
     )
   }
+  const lock = withActionsLocks('', features)
+  if (lock) writeFileSync(path.join(dir, ACTIONS_LOCK), lock)
   editFile(path.join(dir, '.gitignore'), (source) =>
     withLines(source, gitignoreOf(features)),
   )

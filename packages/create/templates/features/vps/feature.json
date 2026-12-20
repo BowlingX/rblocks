@@ -1,0 +1,16 @@
+{
+  "name": "vps",
+  "label": "Your own server (Ubuntu at Hetzner, DigitalOcean or any other provider)",
+  "kind": "hosting",
+  "requires": ["compose", "github-actions"],
+  "packageJson": {
+    "scripts": {
+      "server:setup": "node deploy/server/setup.ts"
+    }
+  },
+  "nextSteps": [
+    "gh repo create --private --source . --push (or push to any GitHub repository)",
+    "Follow \"Run on your own server\" in README.md: fill in .env.docker, which also holds the production admin password, then run server:setup root@<server>"
+  ],
+  "readme": "README.md"
+}

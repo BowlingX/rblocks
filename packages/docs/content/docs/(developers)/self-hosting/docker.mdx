@@ -11,6 +11,8 @@ description: Run a scaffolded site with its backend, database and imgproxy on an
 | `compose.production.yaml` | Runs the site, the backend, PostgreSQL and imgproxy                                     |
 | `.env.docker`             | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
 
+To have a server set up and deployed to for you, see [your own server](/docs/self-hosting/vps).
+
 The site's image reads all its settings at startup, so one image runs on a single server, Kubernetes or any other container platform. To build only the image and run the [backend](/docs/self-hosting/deployment#backend-image) your own way, use `--with dockerfile`.
 
 ## Requirements
@@ -122,7 +124,7 @@ Back up the database.
 
 <Step>
 
-Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.env.docker` to the same release, and run `pnpm install` to update the lockfile.
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `rblocks-backend` image at the top of `compose.production.yaml` to the same release, and run `pnpm install` to update the lockfile.
 
 </Step>
 
@@ -155,7 +157,7 @@ Starting the new version without the previous step stops the running backend fir
 <Callout type="warn">
   Until rblocks ships committed migrations, a release that changes the current
   migration fails at `provision` with "The current migration changed since it
-  was applied". Set `BACKEND_IMAGE` back to stay on the running version. Adding
-  `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes
-  all content, users and OAuth clients.
+  was applied". Set the image back to stay on the running version. Adding `-e
+  PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all
+  content, users and OAuth clients.
 </Callout>

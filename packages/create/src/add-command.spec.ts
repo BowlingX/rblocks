@@ -55,7 +55,9 @@ test('says so when there is nothing to add', async () => {
 
 test('names the features it knows and the inputs it misses', async () => {
   const { add, output } = site()
-  await expect(add()).rejects.toThrow('Name at least one feature: docker,')
+  await expect(add()).rejects.toThrow(
+    'Name at least one feature: compose, docker,',
+  )
   await expect(add('railway')).rejects.toThrow('SITE_DOMAIN')
   await expect(add('docker')).rejects.toThrow('--admin-email')
   await add('--help')

@@ -37,9 +37,10 @@ describe('features', () => {
   test('puts required features first and lists each once', () => {
     const names = (chosen: string[]) =>
       resolveFeatures(chosen, listFeatures(featuresDir)).map(({ name }) => name)
-    expect(names(['docker'])).toEqual(['dockerfile', 'docker'])
+    expect(names(['docker'])).toEqual(['dockerfile', 'compose', 'docker'])
     expect(names(['railway', 'docker', 'dockerfile'])).toEqual([
       'dockerfile',
+      'compose',
       'docker',
       'railway',
     ])
@@ -58,7 +59,7 @@ describe('features', () => {
       ({ kind }) => kind === 'hosting',
     )
     expect(hostingInput(hosting)).toMatchObject({
-      choices: ['docker', 'railway', 'later'],
+      choices: ['docker', 'railway', 'vps', 'later'],
       default: 'later',
     })
   })

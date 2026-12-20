@@ -1,0 +1,109 @@
+#cloud-config
+# Describes the server. Paste it as cloud config (Hetzner) or user data
+# (DigitalOcean) when you create one; server:setup applies it to any Ubuntu
+# server. Never add secrets: everything on the server can read them.
+
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - containerd.io
+  - curl
+  - docker-ce
+  - docker-ce-cli
+  - docker-compose-plugin
+  - jq
+  - rsync
+  - ufw
+  - unattended-upgrades
+
+apt:
+  preserve_sources_list: true
+  sources:
+    docker.list:
+      source: deb [signed-by=$KEY_FILE] https://download.docker.com/linux/ubuntu $RELEASE stable
+      keyid: 9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+      append: false
+  conf: |
+    DPkg::Lock::Timeout "300";
+    APT::Periodic::Update-Package-Lists "1";
+    APT::Periodic::Unattended-Upgrade "1";
+    Unattended-Upgrade::Origins-Pattern {
+      "origin=Docker,label=Docker CE";
+      "origin=Tailscale";
+    };
+    Unattended-Upgrade::Automatic-Reboot "true";
+    Unattended-Upgrade::Automatic-Reboot-Time "04:30";
+
+users:
+  - default
+  - name: deploy
+    groups: docker
+    shell: /bin/bash
+
+write_files:
+  - path: /etc/docker/daemon.json
+    content: |
+      { "live-restore": true, "log-driver": "local" }
+
+  - path: /etc/ssh/sshd_config.d/10-site.conf
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+
+  - path: /usr/local/bin/site
+    permissions: '0755'
+    content: |
+      #!/bin/bash
+      # Runs "site backup [name]", "site restore [name]", "site start", or docker
+      # compose for the live release, like "site logs --follow backend"
+      cd /srv/site/live || exit 1
+      case ${1:-} in
+        backup | restore | start)
+          exec runuser --user deploy -- \
+            flock /srv/site/.lock bash "deploy/server/$1.sh" "${@:2}"
+          ;;
+        *) exec bash deploy/server/compose.sh "$@" ;;
+      esac
+
+  - path: /etc/systemd/system/site-backup.service
+    content: |
+      [Unit]
+      Description=Back up the site's database
+      ConditionPathExists=/srv/site/live/release.env
+      After=docker.service
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/bin/site backup
+
+  - path: /etc/systemd/system/site-backup.timer
+    content: |
+      [Unit]
+      Description=Back up the site's database every night
+
+      [Timer]
+      OnCalendar=03:15
+      RandomizedDelaySec=15min
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - set -eu
+  # Only key exchanges that stay secret when quantum computers arrive
+  - echo "KexAlgorithms $(ssh -Q kex | grep -E '^(mlkem|sntrup)' | sort | paste -sd , -)" > /etc/ssh/sshd_config.d/10-site-kex.conf
+  - systemctl try-reload-or-restart ssh
+  - usermod --append --groups docker deploy
+  - install -d -m 750 -o deploy -g deploy /srv/site
+  - install -d -m 700 -o deploy -g deploy /srv/site/backups /home/deploy/.ssh
+  - test -e /srv/site/backups/.last || install -m 600 -o deploy -g deploy /dev/null /srv/site/backups/.last
+  - systemctl daemon-reload
+  - systemctl enable --now site-backup.timer
+  # Once the firewall is on, SSH stays open or closed as it is
+  - ufw status | grep -q 'Status. active' || ufw allow 22/tcp
+  - ufw allow in on tailscale0 to any port 22 proto tcp
+  - ufw allow 80/tcp
+  - ufw allow 443
+  - ufw --force enable

@@ -9,7 +9,7 @@ pipeline that lives inside your application (e.g. Next.js).
 The **Backend** further requires PostgreSQL, an [S3-compatible store](/docs/self-hosting/storage), [imgproxy](https://imgproxy.net/)
 and any SMTP Provider (for example [resend](https://resend.com/) or [mailjet](https://www.mailjet.com/) etc.).
 
-The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development. For production, `--with docker` scaffolds a `Dockerfile` and a Compose file for [any Docker host](/docs/self-hosting/docker), and `--with railway` a complete setup for [Railway](/docs/self-hosting/railway).
+The `docker-compose.yaml` that `@rblocks/create` scaffolds wires them for local development. For production, `--with vps` scaffolds a complete setup for [your own server](/docs/self-hosting/vps), `--with railway` one for [Railway](/docs/self-hosting/railway), and `--with docker` a `Dockerfile` and a Compose file for [any Docker host](/docs/self-hosting/docker).
 
 ## Hosting
 

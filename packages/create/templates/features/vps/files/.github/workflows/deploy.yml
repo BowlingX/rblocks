@@ -1,0 +1,58 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [Site image]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: >-
+      vars.DEPLOY_HOST != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event != 'pull_request'))
+    concurrency:
+      group: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+
+      - uses: tailscale/github-action@v4.4.0
+        if: vars.DEPLOY_NETWORK == 'tailscale'
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: ${{ vars.DEPLOY_HOST }}
+
+      - name: Deploy
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUSHED_COMMIT: ${{ github.event.workflow_run.event == 'push' && github.event.workflow_run.head_sha || '' }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          echo "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          echo "$DEPLOY_HOST $DEPLOY_HOST_KEY" >> ~/.ssh/known_hosts
+          tag=${PUSHED_COMMIT:+sha-${PUSHED_COMMIT::7}}
+          {
+            echo "$GITHUB_TOKEN"
+            git archive --format tar.gz HEAD compose.*.yaml deploy watermarks
+          } | ssh -i ~/.ssh/deploy -o ServerAliveInterval=15 "deploy@$DEPLOY_HOST" \
+            "ghcr.io/${GITHUB_REPOSITORY,,}:${tag:-latest} $GITHUB_ACTOR"

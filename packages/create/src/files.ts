@@ -10,7 +10,9 @@ export function listFiles(dir: string) {
 }
 
 export const relativeFiles = (dir: string) =>
-  listFiles(dir).map((file) => path.relative(dir, file))
+  listFiles(dir).map((file) =>
+    path.relative(dir, file).replaceAll(path.sep, '/'),
+  )
 
 export function replaceTokens(source: string, tokens: Tokens) {
   return Object.entries(tokens).reduce(

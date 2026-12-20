@@ -47,7 +47,7 @@ The `provision` service runs before the backend starts: it creates the database 
 ### Upgrading
 
 1. Back up the database.
-2. Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.env.docker` to the same release, and run `{{PM}} install` to update the lockfile.
+2. Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `rblocks-backend` image at the top of `compose.production.yaml` to the same release, and run `{{PM}} install` to update the lockfile.
 3. Apply the migrations while the running version keeps serving:
 
    ```sh
@@ -62,4 +62,4 @@ The `provision` service runs before the backend starts: it creates the database 
 
    With an image built elsewhere, publish the new one first and run `pull site` and `up -d` instead, as shown above.
 
-Until rblocks ships committed migrations, a release that changes the current migration fails in step 3 with "The current migration changed since it was applied". Set `BACKEND_IMAGE` back to stay on the running version. Adding `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all content, users and OAuth clients.
+Until rblocks ships committed migrations, a release that changes the current migration fails in step 3 with "The current migration changed since it was applied". Set the image back to stay on the running version. Adding `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all content, users and OAuth clients.
