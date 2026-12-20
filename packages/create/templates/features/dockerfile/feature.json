@@ -1,0 +1,5 @@
+{
+  "name": "dockerfile",
+  "label": "Dockerfile for the site",
+  "kind": "layer"
+}

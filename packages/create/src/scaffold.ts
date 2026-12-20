@@ -10,6 +10,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import path from 'node:path'
+import { parseEnv } from 'node:util'
 import * as z from 'zod'
 
 import type { Admin, PackageManager } from './args.ts'
@@ -198,18 +199,24 @@ function appendSections(file: string, sections: string[]) {
   }
 }
 
+const envOf = (features: Feature[]) =>
+  features.flatMap((feature) => Object.entries(feature.env))
+
 function writeFeatureSecrets(dir: string, features: Feature[]) {
   for (const { secrets } of features) {
     if (!secrets) continue
-    const values = Object.fromEntries(
-      Object.entries(secrets.values).map(([name, kind]) => [
-        name,
-        generateSecret(kind),
-      ]),
-    )
+    const declared = parseEnv(secrets.template)
+    const settings = envOf(features).filter(([name]) => name in declared)
+    const generated = Object.entries(secrets.values).map(([name, kind]) => [
+      name,
+      generateSecret(kind),
+    ])
     writeFileSync(
       path.join(dir, secrets.file),
-      renderEnv(secrets.template, values),
+      renderEnv(
+        secrets.template,
+        Object.fromEntries([...settings, ...generated]),
+      ),
     )
   }
 }
@@ -270,9 +277,7 @@ export function scaffold(options: ScaffoldOptions) {
     example,
     renderEnv(
       readFileSync(example, 'utf8'),
-      Object.fromEntries(
-        features.flatMap((feature) => Object.entries(feature.env)),
-      ),
+      Object.fromEntries(envOf(features)),
     ),
   )
   appendSections(

@@ -3,7 +3,12 @@ import { readdirSync, readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
-import { inputsOf, listFeatures, resolveInputs } from '../src/features.ts'
+import {
+  inputsOf,
+  listFeatures,
+  resolveFeatures,
+  resolveInputs,
+} from '../src/features.ts'
 import { scaffold, templatesDir } from '../src/scaffold.ts'
 import { generateSecrets } from '../src/secrets.ts'
 import { DEFAULT_PORTS } from '../src/stack.ts'
@@ -16,7 +21,10 @@ const versions = { core: '0.0.0', next: '0.0.0', backend: '0.0.0' }
 const features = listFeatures(path.join(templatesDir, 'features'))
 const variants = [
   { name: 'base', features: [] },
-  ...features.map((feature) => ({ name: feature.name, features: [feature] })),
+  ...features.map(({ name }) => ({
+    name,
+    features: resolveFeatures([name], features),
+  })),
 ]
 const sharedWithDemo = ['src/app/healthz/route.ts']
 const featureFilesSharedWithDemo: Record<string, string[]> = {

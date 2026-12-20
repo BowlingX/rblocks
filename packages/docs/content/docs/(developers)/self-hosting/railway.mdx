@@ -122,7 +122,7 @@ The backend and the app have no CDN: the backend serves images behind the sessio
 
 ## Upgrading
 
-Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release, run `pnpm railway:apply` and push.
+Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release. Run `pnpm install` to update the lockfile, then `pnpm railway:apply`, and push.
 
 <Callout type="warn">
   Until rblocks ships committed migrations, a release that changes the current

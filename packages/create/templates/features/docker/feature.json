@@ -1,0 +1,28 @@
+{
+  "name": "docker",
+  "label": "Any Docker host (compose.production.yaml, Dockerfile)",
+  "kind": "hosting",
+  "requires": ["dockerfile"],
+  "secrets": {
+    "file": ".env.docker",
+    "template": "env.docker",
+    "values": {
+      "PROVISION_ADMIN_PASSWORD": "alphanumeric",
+      "BETTER_AUTH_SECRET": "token",
+      "POSTGRES_PASSWORD": "alphanumeric",
+      "DB_OWNER_PASSWORD": "alphanumeric",
+      "DB_ROLE_CLIENT_PASSWORD": "alphanumeric",
+      "IMGPROXY_KEY": "hex",
+      "IMGPROXY_SALT": "hex",
+      "BLOCKS_OAUTH_CLIENT_SECRET": "token",
+      "BLOCKS_MCP_CLIENT_SECRET": "token",
+      "BLOCKS_MCP_APP_SECRET": "token",
+      "BLOCKS_REVALIDATE_SECRET": "token",
+      "BLOCKS_PREVIEW_SECRET": "token"
+    }
+  },
+  "nextSteps": [
+    "Follow \"Run in production with Docker\" in README.md: set DOMAIN in .env.docker, which also holds the production admin password, and point a reverse proxy at the stack"
+  ],
+  "readme": "README.md"
+}

@@ -25,6 +25,8 @@ export type FeatureInput = z.infer<typeof FeatureInput>
 const FeatureManifest = z.object({
   name: z.string().min(1),
   label: z.string().min(1),
+  kind: z.enum(['addon', 'hosting', 'layer']).default('addon'),
+  requires: z.array(z.string().min(1)).default([]),
   packageJson: z.record(z.string(), z.unknown()).default({}),
   pnpmWorkspace: z.record(z.string(), z.unknown()).default({}),
   gitignore: z.array(z.string()).default([]),
@@ -72,6 +74,13 @@ export function listFeatures(featuresDir: string): Feature[] {
     .toSorted((a, b) => a.name.localeCompare(b.name))
 }
 
+function withRequired(feature: Feature, available: Feature[]): Feature[] {
+  const required = available.filter(({ name }) =>
+    feature.requires.includes(name),
+  )
+  return [...required.flatMap((each) => withRequired(each, available)), feature]
+}
+
 export function resolveFeatures(names: string[], available: Feature[]) {
   const availableNames = new Set(available.map((feature) => feature.name))
   const requested = new Set(names)
@@ -81,8 +90,20 @@ export function resolveFeatures(names: string[], available: Feature[]) {
       `Unknown feature(s): ${[...unknown].join(', ')}. Available: ${available.map((feature) => feature.name).join(', ') || 'none'}`,
     )
   }
-  return available.filter((feature) => requested.has(feature.name))
+  const chosen = available.filter((feature) => requested.has(feature.name))
+  return [
+    ...new Set(chosen.flatMap((feature) => withRequired(feature, available))),
+  ]
 }
+
+const HOST_LATER = 'later'
+
+export const hostingInput = (hosting: Feature[]): FeatureInput => ({
+  name: 'HOSTING',
+  label: 'Where will you host it?',
+  choices: [...hosting.map((feature) => feature.name), HOST_LATER],
+  default: HOST_LATER,
+})
 
 export function copyFeatureFiles(feature: Feature, dir: string) {
   const files = path.join(feature.dir, 'files')
