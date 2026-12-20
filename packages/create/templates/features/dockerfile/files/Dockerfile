@@ -6,10 +6,10 @@ RUN npm install --global corepack@0.36.0 && corepack enable
 
 FROM base AS builder
 WORKDIR /app
-ARG NPM_TOKEN
 COPY package.json {{PM_LOCKFILE}} pnpm-workspace.yaml* .npmrc* .yarnrc.yml* ./
-RUN if printenv NPM_TOKEN > /dev/null; then \
-      echo '//registry.npmjs.org/:_authToken=${NPM_TOKEN}' > "$HOME/.npmrc"; \
+RUN --mount=type=secret,id=NPM_TOKEN \
+    if [ -s /run/secrets/NPM_TOKEN ]; then \
+      echo "//registry.npmjs.org/:_authToken=$(cat /run/secrets/NPM_TOKEN)" > "$HOME/.npmrc"; \
     fi && \
     {{PM_FROZEN_INSTALL}} && \
     rm -f "$HOME/.npmrc"

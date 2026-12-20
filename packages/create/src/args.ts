@@ -122,6 +122,21 @@ const Input = z.object({
 
 export type CliInput = z.infer<typeof Input>
 
+const AddInput = Input.pick({
+  adminEmail: true,
+  oauthClientId: true,
+  input: true,
+  packageManager: true,
+  backendImage: true,
+  skipInstall: true,
+  noInteraction: true,
+  help: true,
+}).extend({ features: z.array(z.string().min(1)) })
+
+export type AddInput = z.infer<typeof AddInput>
+
+const ADD_FLAGS = FLAGS.filter((name) => camelCase(name) in AddInput.shape)
+
 export function envName(name: string) {
   return `RBLOCKS_${name.toUpperCase().replaceAll('-', '_')}`
 }
@@ -137,54 +152,97 @@ function helpRow(name: Flag): [string, string] {
   return [usage, `${option.help}${env}`]
 }
 
+const optionRows = (flags: readonly Flag[]) =>
+  formatRows(flags.map((name) => helpRow(name))).join('\n')
+
 export const help = `Usage: ${PROG} [dir] [options]
+       ${PROG} add <feature>... [options]
 
 Scaffold a rblocks site into <dir>, install its dependencies, commit it to a
 new git repository, start the Docker stack, migrate the database, and create
 the admin account and OAuth client. Every prompt has a flag and an environment
-variable for unattended runs.
+variable for unattended runs. "add" adds features to an existing site; see
+${PROG} add --help.
 
 Options:
-${formatRows(FLAGS.map((name) => helpRow(name))).join('\n')}
+${optionRows(FLAGS)}
+`
+
+export const addHelp = (features: [name: string, label: string][]) =>
+  `Usage: ${PROG} add <feature>... [options]
+
+Add features to the rblocks site in the current directory. It creates new
+files and extends package.json, .gitignore and README.md. A file you changed is
+never overwritten.
+
+Features:
+${formatRows(features).join('\n')}
+
+Options:
+${optionRows(ADD_FLAGS)}
 `
 
 function usageErrorOf(error: z.ZodError) {
   return new UsageError(z.prettifyError(error))
 }
 
+function readFlags(
+  flags: readonly Flag[],
+  args: string[],
+  env: NodeJS.ProcessEnv,
+) {
+  const options: Partial<typeof OPTIONS> = Object.fromEntries(
+    flags.map((name) => [name, OPTIONS[name]]),
+  )
+  const { values, positionals } = parseCliArgs({
+    args,
+    allowPositionals: true,
+    options: options as typeof OPTIONS,
+  })
+  const fromEnv = (name: Flag) =>
+    (OPTIONS[name] as Option).env === false ? undefined : env[envName(name)]
+  return {
+    positionals,
+    values: Object.fromEntries(
+      flags.map((name) => [camelCase(name), values[name] ?? fromEnv(name)]),
+    ),
+  }
+}
+
+function validated<T extends z.ZodType>(schema: T, value: unknown) {
+  const result = schema.safeParse(value)
+  if (!result.success) throw usageErrorOf(result.error)
+  return result.data
+}
+
 export function parseInput(
   argv: string[],
   env: NodeJS.ProcessEnv = process.env,
 ): CliInput {
-  const { values, positionals } = parseCliArgs({
-    args: argv,
-    allowPositionals: true,
-    options: OPTIONS,
-  })
+  const { values, positionals } = readFlags(FLAGS, argv, env)
   if (positionals.length > 1) {
     throw new UsageError(
       `Unexpected arguments: ${positionals.slice(1).join(' ')}`,
     )
   }
-  const fromEnv = (name: Flag) =>
-    (OPTIONS[name] as Option).env === false ? undefined : env[envName(name)]
-  const result = Input.safeParse({
-    dir: positionals[0],
-    ...Object.fromEntries(
-      FLAGS.map((name) => [camelCase(name), values[name] ?? fromEnv(name)]),
-    ),
-  })
-  if (!result.success) throw usageErrorOf(result.error)
-  return result.data
+  return validated(Input, { ...values, dir: positionals[0] })
 }
+
+export function parseAddInput(
+  argv: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): AddInput {
+  const { values, positionals } = readFlags(ADD_FLAGS, argv, env)
+  return validated(AddInput, { ...values, features: positionals })
+}
+
+export const ADMIN_EMAIL_FLAG = `--admin-email (or ${envName('admin-email')})`
 
 export function missingInputs(input: CliInput) {
   const missing: string[] = []
   if (!input.dir) missing.push('<dir> (first argument)')
   if (input.skipDocker) return missing
-  if (!input.adminEmail) {
-    missing.push(`--admin-email (or ${envName('admin-email')})`)
-  }
+  if (!input.adminEmail) missing.push(ADMIN_EMAIL_FLAG)
   if (!input.adminPassword) {
     missing.push(`--admin-password (or ${envName('admin-password')})`)
   }
@@ -199,15 +257,18 @@ export function assertComplete(
   if (missing.length > 0) throw missingFlagsError(missing)
 }
 
-export function passwordProblem(password: string) {
-  const result = AdminPassword.safeParse(password)
+const problemOf = (schema: z.ZodType) => (value: string) => {
+  const result = schema.safeParse(value)
   return result.success ? null : z.prettifyError(result.error)
 }
+
+export const passwordProblem = problemOf(AdminPassword)
+
+export const emailProblem = problemOf(AdminEmail)
 
 export function requireAdmin(
   input: Pick<CliInput, 'adminEmail' | 'adminPassword'>,
 ) {
-  const result = AdminInput.safeParse(input)
-  if (!result.success) throw usageErrorOf(result.error)
-  return { email: result.data.adminEmail, password: result.data.adminPassword }
+  const { adminEmail, adminPassword } = validated(AdminInput, input)
+  return { email: adminEmail, password: adminPassword }
 }

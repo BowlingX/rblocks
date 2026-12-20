@@ -30,7 +30,7 @@ function installLine({ packageManager, git }: SummaryOptions) {
   return git ? `${install}, then commit ${LOCKFILES[packageManager]}` : install
 }
 
-function featureSteps(features: SummaryOptions['features']) {
+export function featureSteps(features: SummaryOptions['features']) {
   return features.flatMap((feature) =>
     feature.nextSteps.length > 0
       ? [

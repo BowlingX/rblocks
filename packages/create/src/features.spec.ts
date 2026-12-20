@@ -37,7 +37,7 @@ describe('features', () => {
   test('puts required features first and lists each once', () => {
     const names = (chosen: string[]) =>
       resolveFeatures(chosen, listFeatures(featuresDir)).map(({ name }) => name)
-    expect(names(['railway'])).toEqual(['dockerfile', 'railway'])
+    expect(names(['docker'])).toEqual(['dockerfile', 'docker'])
     expect(names(['railway', 'docker', 'dockerfile'])).toEqual([
       'dockerfile',
       'docker',

@@ -3,15 +3,15 @@ import {
   messageOf,
   promptSecretTwice,
   promptText,
-  promptYesNo,
   reportError,
 } from '@rblocks/cli-kit'
 import path from 'node:path'
 
 import type { CliInput } from './args.ts'
-import type { Feature, FeatureInput } from './features.ts'
+import type { Feature } from './features.ts'
 import type { ResolvedOptions } from './options.ts'
 
+import { addFeatures } from './add-command.ts'
 import {
   assertComplete,
   help,
@@ -28,19 +28,26 @@ import {
   stopLeftoverStack,
 } from './docker.ts'
 import {
-  givenInputs,
-  hostingInput,
-  inputProblem,
-  inputsOf,
   listFeatures,
   missingFeatureInputs,
   resolveFeatures,
 } from './features.ts'
 import { initRepository } from './git.ts'
 import { resolveOptions } from './options.ts'
+import { installDependencies } from './package-manager.ts'
 import { pickPorts } from './ports.ts'
-import { runChecked, runCommand } from './run.ts'
-import { appNameFrom, scaffold, templatesDir } from './scaffold.ts'
+import {
+  promptAdminEmail,
+  promptFeatureInputs,
+  promptFeatures,
+} from './prompts.ts'
+import { runCommand } from './run.ts'
+import {
+  appNameFrom,
+  defaultClientId,
+  scaffold,
+  templatesDir,
+} from './scaffold.ts'
 import { generateSecrets } from './secrets.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 import { summaryLines } from './summary.ts'
@@ -48,65 +55,9 @@ import { ownVersion } from './versions.ts'
 
 const log = (line: string) => console.log(line)
 
-async function promptAddons(
-  addons: Feature[],
-  chosen: string[] = [],
-): Promise<string[]> {
-  const [feature, ...rest] = addons
-  if (!feature) return chosen
-  const wanted = await promptYesNo(`Add ${feature.label}?`)
-  return promptAddons(rest, wanted ? [...chosen, feature.name] : chosen)
-}
-
-function inputLabel(input: FeatureInput) {
-  if (input.choices) return `${input.label} (${input.choices.join(', ')})`
-  return input.example ? `${input.label}, e.g. ${input.example}` : input.label
-}
-
-async function promptInput(input: FeatureInput): Promise<string> {
-  const value = await promptText(inputLabel(input), input.default)
-  const problem = inputProblem(input, value)
-  if (!problem) return value
-  log(problem)
-  return promptInput(input)
-}
-
-async function promptHosting(hosting: Feature[]) {
-  for (const { name, label } of hosting) log(`  ${name}: ${label}`)
-  const choice = await promptInput(hostingInput(hosting))
-  return hosting.filter(({ name }) => name === choice).map(({ name }) => name)
-}
-
-async function promptFeatures(available: Feature[]) {
-  const ofKind = (kind: Feature['kind']) =>
-    available.filter((feature) => feature.kind === kind)
-  const addons = await promptAddons(ofKind('addon'))
-  return [...addons, ...(await promptHosting(ofKind('hosting')))]
-}
-
-async function promptInputs(
-  pending: FeatureInput[],
-  values: Record<string, string>,
-): Promise<Record<string, string>> {
-  const [input, ...rest] = pending
-  if (!input) return values
-  return promptInputs(rest, {
-    ...values,
-    [input.name]: await promptInput(input),
-  })
-}
-
-function promptFeatureInputs(features: Feature[], inputs: CliInput['input']) {
-  const given = givenInputs(features, inputs)
-  const pending = inputsOf(features).filter((each) => !(each.name in given))
-  return promptInputs(pending, given)
-}
-
 async function promptAdmin(input: CliInput) {
   return {
-    adminEmail:
-      input.adminEmail ??
-      (await promptText('Admin email', 'admin@example.com')),
+    adminEmail: input.adminEmail ?? (await promptAdminEmail('Admin email')),
     adminPassword:
       input.adminPassword ??
       (await promptSecretTwice('Admin password', passwordProblem)),
@@ -117,7 +68,7 @@ async function promptTarget(input: CliInput) {
   const dir = input.dir ?? (await promptText('Project directory', 'my-site'))
   const oauthClientId =
     input.oauthClientId ??
-    (await promptText('OAuth client id', `${appNameFrom(dir)}-web`))
+    (await promptText('OAuth client id', defaultClientId(appNameFrom(dir))))
   return { dir, oauthClientId }
 }
 
@@ -166,13 +117,6 @@ function preflight(options: ResolvedOptions) {
   }
 }
 
-function install(options: ResolvedOptions) {
-  log(`Installing dependencies with ${options.packageManager}`)
-  runChecked(runCommand, options.packageManager, ['install'], {
-    cwd: options.dir,
-  })
-}
-
 async function choosePorts() {
   const ports = await pickPorts()
   for (const service of Object.keys(ports) as (keyof typeof ports)[]) {
@@ -203,7 +147,9 @@ async function provision(options: ResolvedOptions) {
 async function create(options: ResolvedOptions) {
   log(`Creating ${options.appName} in ${options.dir}`)
   scaffold({ ...options, secrets: generateSecrets() })
-  if (!options.skipInstall) install(options)
+  if (!options.skipInstall) {
+    installDependencies(options, { run: runCommand, log })
+  }
   const git = options.skipGit
     ? undefined
     : initRepository(runCommand, options.dir, log)
@@ -211,7 +157,7 @@ async function create(options: ResolvedOptions) {
   log(summaryLines({ ...options, backendVersion, git }).join('\n'))
 }
 
-async function main(argv: string[]) {
+async function main(argv: string[], available: Feature[]) {
   const parsed = parseInput(argv)
   if (parsed.help) {
     console.log(help)
@@ -221,15 +167,23 @@ async function main(argv: string[]) {
     console.log(ownVersion())
     return
   }
-  const available = listFeatures(path.join(templatesDir, 'features'))
   const input = await complete(parsed, available)
   const options = resolveOptions(input, available)
   if (!options.skipDocker) preflight(options)
   await create({ ...options, ports: await choosePorts() })
 }
 
+const argv = process.argv.slice(2)
+const adds = argv[0] === 'add'
+
 try {
-  await main(process.argv.slice(2))
+  const available = listFeatures(path.join(templatesDir, 'features'))
+  if (adds) {
+    const context = { cwd: process.cwd(), available, run: runCommand, log }
+    await addFeatures(argv.slice(1), context)
+  } else {
+    await main(argv, available)
+  }
 } catch (error) {
-  process.exit(reportError(error, `${PROG} --help`))
+  process.exit(reportError(error, `${adds ? `${PROG} add` : PROG} --help`))
 }

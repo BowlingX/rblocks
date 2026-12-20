@@ -1,8 +1,10 @@
 import { spawnSync } from 'node:child_process'
 
 import type { PackageManager } from './args.ts'
+import type { Runner } from './run.ts'
 
 import { PACKAGE_MANAGERS } from './args.ts'
+import { runChecked } from './run.ts'
 
 const VERSION = /^\d+\.\d+\.\d+\S*$/u
 
@@ -62,4 +64,24 @@ export function frozenInstall(pm: PackageManager, version?: string) {
   return version?.startsWith('1.')
     ? 'yarn install --frozen-lockfile'
     : 'yarn install --immutable'
+}
+
+interface PackageManagerChoice {
+  packageManager: PackageManager
+  packageManagerVersion?: string | undefined
+}
+
+export function packageManagerPin({
+  packageManager,
+  packageManagerVersion,
+}: PackageManagerChoice) {
+  return packageManagerVersion && `${packageManager}@${packageManagerVersion}`
+}
+
+export function installDependencies(
+  { dir, packageManager }: { dir: string; packageManager: PackageManager },
+  { run, log }: { run: Runner; log: (line: string) => void },
+) {
+  log(`Installing dependencies with ${packageManager}`)
+  runChecked(run, packageManager, ['install'], { cwd: dir })
 }

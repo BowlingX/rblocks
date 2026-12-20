@@ -1,5 +1,6 @@
 {
   "name": "dockerfile",
   "label": "Dockerfile for the site",
-  "kind": "layer"
+  "kind": "layer",
+  "needs": ["health-route", "standalone-output"]
 }

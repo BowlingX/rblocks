@@ -3,6 +3,7 @@
   "label": "Any Docker host (compose.production.yaml, Dockerfile)",
   "kind": "hosting",
   "requires": ["dockerfile"],
+  "needs": ["watermarks"],
   "secrets": {
     "file": ".env.docker",
     "template": "env.docker",

@@ -1,6 +1,5 @@
 import { UsageError } from '@rblocks/cli-kit'
 import {
-  appendFileSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -11,19 +10,21 @@ import {
 } from 'node:fs'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
-import * as z from 'zod'
 
 import type { Admin, PackageManager } from './args.ts'
 import type { Feature } from './features.ts'
+import type { Tokens } from './files.ts'
 import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
-import { renderEnv } from './env-file.ts'
+import { renderEnv, upsertEnv } from './env-file.ts'
 import { copyFeatureFiles } from './features.ts'
-import { Strings } from './manifest.ts'
+import { listFiles, replaceInFiles, withLines, withSections } from './files.ts'
+import { mergeManifest, mergePnpmWorkspace } from './manifest-merge.ts'
 import {
   frozenInstall,
   LOCKFILES,
+  packageManagerPin,
   runPrefix,
   supportsReleaseAge,
 } from './package-manager.ts'
@@ -31,23 +32,24 @@ import { generateSecret } from './secrets.ts'
 
 export const templatesDir = path.join(import.meta.dirname, '..', 'templates')
 
+export const readTemplate = (file: string) =>
+  readFileSync(path.join(templatesDir, 'next', file), 'utf8')
+
 const RENAMES: Record<string, string> = {
   _gitignore: '.gitignore',
   'env.example': '.env.example',
 }
 
-const PNPM_WORKSPACE = {
-  minimumReleaseAgeExclude: ['@rblocks/*'],
-  permissions: { '@rblocks/core': { skills: true } },
-  skills: { dirs: ['.agents/skills', '.claude/skills'] },
-}
-
-const PLAIN_YAML_KEY = /^[A-Za-z][\w-]*$/u
-
-const Manifest = z.looseObject({
-  name: z.string(),
-  devDependencies: Strings.default({}),
-})
+const PNPM_WORKSPACE = `minimumReleaseAgeExclude:
+  - "@rblocks/*"
+permissions:
+  "@rblocks/core":
+    skills: true
+skills:
+  dirs:
+    - ".agents/skills"
+    - ".claude/skills"
+`
 
 export interface ScaffoldOptions {
   dir: string
@@ -62,7 +64,7 @@ export interface ScaffoldOptions {
   features: Feature[]
   inputs: Record<string, string>
   packageManager: PackageManager
-  packageManagerVersion?: string
+  packageManagerVersion?: string | undefined
 }
 
 export function appNameFrom(dir: string) {
@@ -74,92 +76,13 @@ export function appNameFrom(dir: string) {
   return name || 'rblocks-app'
 }
 
-function listFiles(dir: string) {
-  return readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name))
-}
+export const defaultClientId = (appName: string) => `${appName}-web`
 
 function renameTemplateFiles(dir: string) {
   for (const file of listFiles(dir)) {
     const target = RENAMES[path.basename(file)]
     if (target) renameSync(file, path.join(path.dirname(file), target))
   }
-}
-
-function replaceInFiles(dir: string, replacements: Record<string, string>) {
-  for (const file of listFiles(dir)) {
-    const source = readFileSync(file, 'utf8')
-    const replaced = Object.entries(replacements).reduce(
-      (text, [from, to]) => text.replaceAll(from, () => to),
-      source,
-    )
-    if (replaced !== source) writeFileSync(file, replaced)
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function deepMerge(base: unknown, extra: unknown): unknown {
-  if (isRecord(base) && isRecord(extra)) {
-    const merged = { ...base }
-    for (const [key, value] of Object.entries(extra)) {
-      merged[key] = deepMerge(merged[key], value)
-    }
-    return merged
-  }
-  if (Array.isArray(base) && Array.isArray(extra)) return [...base, ...extra]
-  return extra
-}
-
-function withFeatures(
-  base: unknown,
-  features: Feature[],
-  part: 'packageJson' | 'pnpmWorkspace',
-) {
-  return features.reduce(
-    (merged, feature) => deepMerge(merged, feature[part]),
-    base,
-  )
-}
-
-function toYaml(value: unknown, indent = ''): string {
-  if (Array.isArray(value)) {
-    return value.map((item) => `\n${indent}- ${JSON.stringify(item)}`).join('')
-  }
-  if (!isRecord(value)) return ` ${JSON.stringify(value)}`
-  return Object.entries(value)
-    .map(([key, item]) => {
-      const name = PLAIN_YAML_KEY.test(key) ? key : JSON.stringify(key)
-      return `\n${indent}${name}:${toYaml(item, `${indent}  `)}`
-    })
-    .join('')
-}
-
-function sorted(record: Record<string, string>) {
-  return Object.fromEntries(
-    Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b)),
-  )
-}
-
-function writeManifest(dir: string, options: ScaffoldOptions) {
-  const file = path.join(dir, 'package.json')
-  const manifest = Manifest.parse(
-    withFeatures(
-      JSON.parse(readFileSync(file, 'utf8')),
-      options.features,
-      'packageJson',
-    ),
-  )
-  manifest.name = options.appName
-  manifest.devDependencies = sorted(manifest.devDependencies)
-  if (options.packageManagerVersion) {
-    manifest['packageManager'] =
-      `${options.packageManager}@${options.packageManagerVersion}`
-  }
-  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
 function insidePnpmWorkspace(dir: string): boolean {
@@ -171,73 +94,78 @@ function insidePnpmWorkspace(dir: string): boolean {
   )
 }
 
-function writePnpmWorkspace(dir: string, options: ScaffoldOptions) {
-  if (
-    options.packageManager === 'pnpm' &&
-    supportsReleaseAge(options.packageManagerVersion) &&
+export function ownsPnpmWorkspace(
+  dir: string,
+  {
+    packageManager,
+    packageManagerVersion,
+  }: Pick<ScaffoldOptions, 'packageManager' | 'packageManagerVersion'>,
+) {
+  return (
+    packageManager === 'pnpm' &&
+    supportsReleaseAge(packageManagerVersion) &&
     !insidePnpmWorkspace(path.resolve(dir))
-  ) {
-    const settings = withFeatures(
-      PNPM_WORKSPACE,
-      options.features,
-      'pnpmWorkspace',
-    )
-    writeFileSync(
-      path.join(dir, 'pnpm-workspace.yaml'),
-      `${toYaml(settings).trimStart()}\n`,
-    )
-  }
+  )
 }
 
-function appendLines(file: string, lines: string[]) {
-  if (lines.length > 0) appendFileSync(file, `${lines.join('\n')}\n`)
-}
+export const gitignoreOf = (features: Feature[]) =>
+  features.flatMap(({ gitignore, secrets }) => [
+    ...gitignore,
+    ...(secrets ? [secrets.file] : []),
+  ])
 
-function appendSections(file: string, sections: string[]) {
-  for (const section of sections) {
-    appendFileSync(file, `\n${section.trimEnd()}\n`)
-  }
-}
+export const readmesOf = (features: Feature[]) =>
+  features.map(({ readme }) => readme).filter(Boolean)
 
-const envOf = (features: Feature[]) =>
+export const envOf = (features: Feature[]) =>
   features.flatMap((feature) => Object.entries(feature.env))
 
+export function renderSecrets(
+  { template, values }: NonNullable<Feature['secrets']>,
+  settings: Record<string, string>,
+) {
+  const declared = parseEnv(template)
+  return renderEnv(
+    template,
+    Object.fromEntries([
+      ...Object.entries(settings).filter(([name]) => name in declared),
+      ...Object.entries(values).map(([name, kind]) => [
+        name,
+        generateSecret(kind),
+      ]),
+    ]),
+  )
+}
+
 function writeFeatureSecrets(dir: string, features: Feature[]) {
+  const settings = Object.fromEntries(envOf(features))
   for (const { secrets } of features) {
     if (!secrets) continue
-    const declared = parseEnv(secrets.template)
-    const settings = envOf(features).filter(([name]) => name in declared)
-    const generated = Object.entries(secrets.values).map(([name, kind]) => [
-      name,
-      generateSecret(kind),
-    ])
     writeFileSync(
       path.join(dir, secrets.file),
-      renderEnv(
-        secrets.template,
-        Object.fromEntries([...settings, ...generated]),
-      ),
+      renderSecrets(secrets, settings),
     )
   }
 }
 
-function tokensOf(options: ScaffoldOptions): Record<string, string> {
+type FeatureTokenOptions = Pick<
+  ScaffoldOptions,
+  | 'appName'
+  | 'adminEmail'
+  | 'oauthClientId'
+  | 'inputs'
+  | 'packageManager'
+  | 'packageManagerVersion'
+> & { backendImage?: string | undefined }
+
+/** The tokens that feature files use; an unknown admin email or backend image stays in place. */
+export function featureTokens(options: FeatureTokenOptions): Tokens {
+  const { adminEmail, backendImage } = options
   return {
     '{{APP_NAME}}': options.appName,
-    '{{TARGET_DIR}}': options.dir
-      .replaceAll("'", "''")
-      .replaceAll('$', () => '$$'),
-    '{{ADMIN_EMAIL}}': options.adminEmail ?? 'admin@example.com',
     '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
-    '{{CORE_VERSION}}': options.versions.core,
-    '{{RBLOCKS_NEXT_VERSION}}': options.versions.next,
-    '{{BACKEND_IMAGE}}': options.backendImage,
-    ...Object.fromEntries(
-      Object.entries(options.ports).map(([service, port]) => [
-        `{{${service.toUpperCase()}_PORT}}`,
-        String(port),
-      ]),
-    ),
+    ...(adminEmail && { '{{ADMIN_EMAIL}}': adminEmail }),
+    ...(backendImage && { '{{BACKEND_IMAGE}}': backendImage }),
     ...Object.fromEntries(
       Object.entries(options.inputs).map(([name, value]) => [
         `{{${name}}}`,
@@ -254,6 +182,28 @@ function tokensOf(options: ScaffoldOptions): Record<string, string> {
   }
 }
 
+function tokensOf(options: ScaffoldOptions): Tokens {
+  return {
+    '{{TARGET_DIR}}': options.dir
+      .replaceAll("'", "''")
+      .replaceAll('$', () => '$$'),
+    '{{CORE_VERSION}}': options.versions.core,
+    '{{RBLOCKS_NEXT_VERSION}}': options.versions.next,
+    ...Object.fromEntries(
+      Object.entries(options.ports).map(([service, port]) => [
+        `{{${service.toUpperCase()}_PORT}}`,
+        String(port),
+      ]),
+    ),
+    '{{ADMIN_EMAIL}}': 'admin@example.com',
+    ...featureTokens(options),
+  }
+}
+
+function editFile(file: string, change: (source: string) => string) {
+  writeFileSync(file, change(readFileSync(file, 'utf8')))
+}
+
 export function scaffold(options: ScaffoldOptions) {
   const { dir, features } = options
   if (existsSync(dir) && readdirSync(dir).length > 0) {
@@ -263,26 +213,25 @@ export function scaffold(options: ScaffoldOptions) {
   cpSync(path.join(templatesDir, 'next'), dir, { recursive: true })
   for (const feature of features) copyFeatureFiles(feature, dir)
   renameTemplateFiles(dir)
-  writeManifest(dir, options)
-  writePnpmWorkspace(dir, options)
-  appendLines(
-    path.join(dir, '.gitignore'),
-    features.flatMap((feature) => [
-      ...feature.gitignore,
-      ...(feature.secrets ? [feature.secrets.file] : []),
-    ]),
+  editFile(
+    path.join(dir, 'package.json'),
+    (source) =>
+      mergeManifest(source, source, features, packageManagerPin(options))
+        .contents,
+  )
+  if (ownsPnpmWorkspace(dir, options)) {
+    writeFileSync(
+      path.join(dir, 'pnpm-workspace.yaml'),
+      mergePnpmWorkspace(PNPM_WORKSPACE, features),
+    )
+  }
+  editFile(path.join(dir, '.gitignore'), (source) =>
+    withLines(source, gitignoreOf(features)),
   )
   const example = path.join(dir, '.env.example')
-  writeFileSync(
-    example,
-    renderEnv(
-      readFileSync(example, 'utf8'),
-      Object.fromEntries(envOf(features)),
-    ),
-  )
-  appendSections(
-    path.join(dir, 'README.md'),
-    features.map((feature) => feature.readme).filter(Boolean),
+  upsertEnv(example, Object.fromEntries(envOf(features)))
+  editFile(path.join(dir, 'README.md'), (source) =>
+    withSections(source, readmesOf(features)),
   )
   writeFeatureSecrets(dir, features)
   replaceInFiles(dir, tokensOf(options))

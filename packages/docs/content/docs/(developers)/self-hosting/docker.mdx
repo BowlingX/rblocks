@@ -3,7 +3,7 @@ title: Docker
 description: Run a scaffolded site with its backend, database and imgproxy on any Docker host.
 ---
 
-`pnpm create @rblocks my-site --with docker` adds what you need to host the site yourself, without tying it to a provider:
+`pnpm create @rblocks my-site --with docker` adds what you need to host the site yourself, without tying it to a provider. In an existing site, run [`pnpm create @rblocks add docker`](/docs/quick-start/cli#add-features-later) instead.
 
 | File                      | Purpose                                                                                 |
 | ------------------------- | --------------------------------------------------------------------------------------- |
@@ -92,8 +92,6 @@ While the rblocks packages are private, add a token that reads `@rblocks/*` befo
 gh secret set NPM_TOKEN
 gh secret set NPM_TOKEN --app dependabot
 ```
-
-The workflow publishes no provenance, build summary or build record, because they would contain the token.
 
 On the server, set `SITE_IMAGE` in `.env.docker` to the published image, then start and update the site without `--build`:
 

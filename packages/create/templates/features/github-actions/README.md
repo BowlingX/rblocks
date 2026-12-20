@@ -17,6 +17,4 @@ gh secret set NPM_TOKEN
 gh secret set NPM_TOKEN --app dependabot
 ```
 
-The workflow publishes no provenance, build summary or build record, because they would contain the token.
-
 The image is built for x86 servers. For an ARM server, set `runs-on: ubuntu-24.04-arm` in the workflow.

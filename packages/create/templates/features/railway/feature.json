@@ -1,8 +1,8 @@
 {
   "name": "railway",
-  "label": "Railway (.railway/railway.ts, Dockerfile)",
+  "label": "Railway (.railway/railway.ts, deploy/site/Dockerfile)",
   "kind": "hosting",
-  "requires": ["dockerfile"],
+  "needs": ["health-route", "standalone-output", "watermarks"],
   "packageJson": {
     "scripts": {
       "railway:plan": "railway config plan",

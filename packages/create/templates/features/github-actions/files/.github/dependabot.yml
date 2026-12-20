@@ -21,11 +21,14 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker
-    directory: /
+    directories: ['/', '/deploy/*']
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      node:
+        patterns: ['node']
 
   - package-ecosystem: docker-compose
     directory: /

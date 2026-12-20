@@ -22,12 +22,17 @@ const FeatureInput = z
 
 export type FeatureInput = z.infer<typeof FeatureInput>
 
+const SITE_NEEDS = ['health-route', 'standalone-output', 'watermarks'] as const
+
+export type SiteNeed = (typeof SITE_NEEDS)[number]
+
 const FeatureManifest = z.object({
   name: z.string().min(1),
   label: z.string().min(1),
   kind: z.enum(['addon', 'hosting', 'layer']).default('addon'),
   requires: z.array(z.string().min(1)).default([]),
-  packageJson: z.record(z.string(), z.unknown()).default({}),
+  needs: z.array(z.enum(SITE_NEEDS)).default([]),
+  packageJson: z.record(z.string(), Strings).default({}),
   pnpmWorkspace: z.record(z.string(), z.unknown()).default({}),
   gitignore: z.array(z.string()).default([]),
   env: Strings.default({}),
