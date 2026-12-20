@@ -33,7 +33,7 @@ import {
   resolveFeatures,
 } from './features.ts'
 import { initRepository } from './git.ts'
-import { resolveOptions } from './options.ts'
+import { needsAdminEmail, resolveOptions } from './options.ts'
 import { installDependencies } from './package-manager.ts'
 import { pickPorts } from './ports.ts'
 import {
@@ -55,13 +55,18 @@ import { ownVersion } from './versions.ts'
 
 const log = (line: string) => console.log(line)
 
-async function promptAdmin(input: CliInput) {
-  return {
-    adminEmail: input.adminEmail ?? (await promptAdminEmail('Admin email')),
-    adminPassword:
-      input.adminPassword ??
-      (await promptSecretTwice('Admin password', passwordProblem)),
-  }
+async function promptEmail(input: CliInput, features: Feature[]) {
+  const label = input.skipDocker ? 'Production admin email' : 'Admin email'
+  return input.adminEmail || !needsAdminEmail(input, features)
+    ? input.adminEmail
+    : await promptAdminEmail(label)
+}
+
+async function promptPassword({ adminPassword, skipDocker }: CliInput) {
+  return skipDocker
+    ? adminPassword
+    : (adminPassword ??
+        (await promptSecretTwice('Admin password', passwordProblem)))
 }
 
 async function promptTarget(input: CliInput) {
@@ -77,21 +82,29 @@ async function promptMissing(
   available: Feature[],
 ): Promise<CliInput> {
   const target = await promptTarget(input)
-  const admin = input.skipDocker ? {} : await promptAdmin(input)
   const chosen =
     input.with.length > 0 ? input.with : await promptFeatures(available)
-  const inputs = await promptFeatureInputs(
-    resolveFeatures(chosen, available),
-    input.input,
-  )
-  return { ...input, ...target, ...admin, with: chosen, input: inputs }
+  const features = resolveFeatures(chosen, available)
+  const adminEmail = await promptEmail(input, features)
+  const adminPassword = await promptPassword(input)
+  const inputs = await promptFeatureInputs(features, input.input)
+  return {
+    ...input,
+    ...target,
+    adminEmail,
+    adminPassword,
+    with: chosen,
+    input: inputs,
+  }
 }
 
 function complete(input: CliInput, available: Feature[]) {
   if (input.noInteraction || !isInteractive()) {
+    const features = resolveFeatures(input.with, available)
     assertComplete(
       input,
-      missingFeatureInputs(resolveFeatures(input.with, available), input.input),
+      needsAdminEmail(input, features),
+      missingFeatureInputs(features, input.input),
     )
     return Promise.resolve(input)
   }

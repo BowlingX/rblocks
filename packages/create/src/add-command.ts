@@ -20,6 +20,7 @@ import {
 import { installDependencies } from './package-manager.ts'
 import { readProject } from './project.ts'
 import { promptAdminEmail, promptFeatureInputs } from './prompts.ts'
+import { namesAdmin } from './secrets.ts'
 import { featureSteps } from './summary.ts'
 
 interface AddContext {
@@ -30,9 +31,7 @@ interface AddContext {
 }
 
 const needsAdmin = ({ dir }: Project, features: Feature[]) =>
-  missingSecrets(dir, features).some(({ template }) =>
-    template.includes('{{ADMIN_EMAIL}}'),
-  )
+  missingSecrets(dir, features).some((secrets) => namesAdmin(secrets))
 
 async function completed(
   input: AddInput,

@@ -9,6 +9,7 @@ import { requireAdmin } from './args.ts'
 import { resolveFeatures, resolveInputs } from './features.ts'
 import { resolvePackageManager } from './package-manager.ts'
 import { appNameFrom, defaultClientId } from './scaffold.ts'
+import { namesAdmin } from './secrets.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 import { backendImageFor, readVersions } from './versions.ts'
 
@@ -39,6 +40,13 @@ interface OptionDefaults {
 function adminOf(input: CliInput) {
   return input.skipDocker ? undefined : requireAdmin(input)
 }
+
+export const needsAdminEmail = (
+  { skipDocker }: Pick<CliInput, 'skipDocker'>,
+  features: Feature[],
+) =>
+  !skipDocker ||
+  features.some(({ secrets }) => secrets !== undefined && namesAdmin(secrets))
 
 export function resolveOptions(
   input: CliInput,

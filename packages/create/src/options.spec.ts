@@ -3,8 +3,8 @@ import path from 'node:path'
 import { expect, test } from 'vitest'
 
 import { parseInput } from './args.ts'
-import { resolveOptions } from './options.ts'
-import { available } from './site-fixture.ts'
+import { needsAdminEmail, resolveOptions } from './options.ts'
+import { available, featuresOf } from './site-fixture.ts'
 
 const versions = { core: '0.3.0', next: '0.3.3', backend: '0.3.2' }
 const defaults = { versions, packageManager: 'npm' as const }
@@ -99,4 +99,13 @@ test('resolveOptions keeps the admin email for the deployment without Docker', (
   )
   expect(options.admin).toBeUndefined()
   expect(options.adminEmail).toBe('me@corp.com')
+})
+
+test('the admin email is needed for the local stack and for production secrets', () => {
+  expect(needsAdminEmail({ skipDocker: false }, [])).toBe(true)
+  const skipped = { skipDocker: true }
+  expect(needsAdminEmail(skipped, [])).toBe(false)
+  expect(needsAdminEmail(skipped, featuresOf('github-actions'))).toBe(false)
+  expect(needsAdminEmail(skipped, featuresOf('docker'))).toBe(true)
+  expect(needsAdminEmail(skipped, featuresOf('railway'))).toBe(true)
 })
