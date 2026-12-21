@@ -10,7 +10,7 @@ import {
   missingFeatureInputs,
   resolveInputs,
 } from './features.ts'
-import { templatesDir } from './scaffold.ts'
+import { templatesDir } from './templates.ts'
 
 const featuresDir = path.join(templatesDir, 'features')
 

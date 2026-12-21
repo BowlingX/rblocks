@@ -9,7 +9,6 @@ import type { AddInput, PackageManager } from './args.ts'
 import { PACKAGE_MANAGERS } from './args.ts'
 import { readJson, Strings } from './manifest.ts'
 import { LOCKFILES, resolvePackageManager } from './package-manager.ts'
-import { appNameFrom, defaultClientId } from './scaffold.ts'
 
 const SiteManifest = z.looseObject({
   name: z.string().default(''),
@@ -18,6 +17,17 @@ const SiteManifest = z.looseObject({
 })
 
 export const ENV_FILES = ['.env.example', '.env']
+
+export function appNameFrom(dir: string) {
+  const name = path
+    .basename(path.resolve(dir))
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9-]+/gu, '-')
+    .replaceAll(/^-+|-+$/gu, '')
+  return name || 'rblocks-app'
+}
+
+export const defaultClientId = (appName: string) => `${appName}-web`
 
 export interface Project {
   dir: string

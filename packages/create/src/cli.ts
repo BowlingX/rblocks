@@ -36,21 +36,18 @@ import { initRepository } from './git.ts'
 import { needsAdminEmail, resolveOptions } from './options.ts'
 import { installDependencies } from './package-manager.ts'
 import { pickPorts } from './ports.ts'
+import { appNameFrom, defaultClientId } from './project.ts'
 import {
   promptAdminEmail,
   promptFeatureInputs,
   promptFeatures,
 } from './prompts.ts'
 import { runCommand } from './run.ts'
-import {
-  appNameFrom,
-  defaultClientId,
-  scaffold,
-  templatesDir,
-} from './scaffold.ts'
+import { scaffold } from './scaffold.ts'
 import { generateSecrets } from './secrets.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 import { summaryLines } from './summary.ts'
+import { templatesDir } from './templates.ts'
 import { ownVersion } from './versions.ts'
 
 const log = (line: string) => console.log(line)

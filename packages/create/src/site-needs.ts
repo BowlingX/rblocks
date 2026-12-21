@@ -4,7 +4,7 @@ import path from 'node:path'
 import type { Feature, SiteNeed } from './features.ts'
 
 import { relativeFiles } from './files.ts'
-import { readTemplate } from './scaffold.ts'
+import { readTemplate } from './templates.ts'
 
 interface Gap {
   file?: string

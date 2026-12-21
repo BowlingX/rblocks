@@ -17,24 +17,17 @@ import type { Tokens } from './files.ts'
 import type { StackPorts } from './stack.ts'
 import type { Versions } from './versions.ts'
 
-import { ACTIONS_LOCK, withActionsLocks } from './actions-lock.ts'
-import { renderEnv, upsertEnv } from './env-file.ts'
-import { copyFeatureFiles } from './features.ts'
-import { listFiles, replaceInFiles, withLines, withSections } from './files.ts'
-import { mergeManifest, mergePnpmWorkspace } from './manifest-merge.ts'
 import {
-  frozenInstall,
-  LOCKFILES,
-  packageManagerPin,
-  runPrefix,
-  supportsReleaseAge,
-} from './package-manager.ts'
-import { generateSecret } from './secrets.ts'
-
-export const templatesDir = path.join(import.meta.dirname, '..', 'templates')
-
-export const readTemplate = (file: string) =>
-  readFileSync(path.join(templatesDir, 'next', file), 'utf8')
+  applyPlan,
+  featureTokens,
+  ownsPnpmWorkspace,
+  planFeatures,
+} from './add.ts'
+import { renderEnv } from './env-file.ts'
+import { listFiles, replaceInFiles } from './files.ts'
+import { mergeManifest } from './manifest-merge.ts'
+import { packageManagerPin } from './package-manager.ts'
+import { templatesDir } from './templates.ts'
 
 const RENAMES: Record<string, string> = {
   _gitignore: '.gitignore',
@@ -68,17 +61,6 @@ export interface ScaffoldOptions {
   packageManagerVersion?: string | undefined
 }
 
-export function appNameFrom(dir: string) {
-  const name = path
-    .basename(path.resolve(dir))
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9-]+/gu, '-')
-    .replaceAll(/^-+|-+$/gu, '')
-  return name || 'rblocks-app'
-}
-
-export const defaultClientId = (appName: string) => `${appName}-web`
-
 function renameTemplateFiles(dir: string) {
   for (const file of listFiles(dir)) {
     const target = RENAMES[path.basename(file)]
@@ -86,102 +68,7 @@ function renameTemplateFiles(dir: string) {
   }
 }
 
-function insidePnpmWorkspace(dir: string): boolean {
-  const parent = path.dirname(dir)
-  return (
-    parent !== dir &&
-    (existsSync(path.join(parent, 'pnpm-workspace.yaml')) ||
-      insidePnpmWorkspace(parent))
-  )
-}
-
-export function ownsPnpmWorkspace(
-  dir: string,
-  {
-    packageManager,
-    packageManagerVersion,
-  }: Pick<ScaffoldOptions, 'packageManager' | 'packageManagerVersion'>,
-) {
-  return (
-    packageManager === 'pnpm' &&
-    supportsReleaseAge(packageManagerVersion) &&
-    !insidePnpmWorkspace(path.resolve(dir))
-  )
-}
-
-export const gitignoreOf = (features: Feature[]) =>
-  features.flatMap(({ gitignore, secrets }) => [
-    ...gitignore,
-    ...(secrets ? [secrets.file] : []),
-  ])
-
-export const readmesOf = (features: Feature[]) =>
-  features.map(({ readme }) => readme).filter(Boolean)
-
-export const envOf = (features: Feature[]) =>
-  features.flatMap((feature) => Object.entries(feature.env))
-
-export function renderSecrets(
-  { template, values }: NonNullable<Feature['secrets']>,
-  settings: Record<string, string>,
-) {
-  const declared = parseEnv(template)
-  return renderEnv(
-    template,
-    Object.fromEntries([
-      ...Object.entries(settings).filter(([name]) => name in declared),
-      ...Object.entries(values).map(([name, kind]) => [
-        name,
-        generateSecret(kind),
-      ]),
-    ]),
-  )
-}
-
-function writeFeatureSecrets(dir: string, features: Feature[]) {
-  const settings = Object.fromEntries(envOf(features))
-  for (const { secrets } of features) {
-    if (!secrets) continue
-    writeFileSync(
-      path.join(dir, secrets.file),
-      renderSecrets(secrets, settings),
-    )
-  }
-}
-
-type FeatureTokenOptions = Pick<
-  ScaffoldOptions,
-  | 'appName'
-  | 'adminEmail'
-  | 'oauthClientId'
-  | 'inputs'
-  | 'packageManager'
-  | 'packageManagerVersion'
-> & { backendImage?: string | undefined }
-
-/** The tokens that feature files use; an unknown admin email or backend image stays in place. */
-export function featureTokens(options: FeatureTokenOptions): Tokens {
-  const { adminEmail, backendImage } = options
-  return {
-    '{{APP_NAME}}': options.appName,
-    '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
-    ...(adminEmail && { '{{ADMIN_EMAIL}}': adminEmail }),
-    ...(backendImage && { '{{BACKEND_IMAGE}}': backendImage }),
-    ...Object.fromEntries(
-      Object.entries(options.inputs).map(([name, value]) => [
-        `{{${name}}}`,
-        value,
-      ]),
-    ),
-    '{{PM_RUN}}': runPrefix(options.packageManager),
-    '{{PM_FROZEN_INSTALL}}': frozenInstall(
-      options.packageManager,
-      options.packageManagerVersion,
-    ),
-    '{{PM_LOCKFILE}}': LOCKFILES[options.packageManager],
-    '{{PM}}': options.packageManager,
-  }
-}
+const DEFAULT_ADMIN_EMAIL = 'admin@example.com'
 
 function tokensOf(options: ScaffoldOptions): Tokens {
   return {
@@ -196,7 +83,6 @@ function tokensOf(options: ScaffoldOptions): Tokens {
         String(port),
       ]),
     ),
-    '{{ADMIN_EMAIL}}': 'admin@example.com',
     ...featureTokens(options),
   }
 }
@@ -212,34 +98,33 @@ export function scaffold(options: ScaffoldOptions) {
   }
   mkdirSync(dir, { recursive: true })
   cpSync(path.join(templatesDir, 'next'), dir, { recursive: true })
-  for (const feature of features) copyFeatureFiles(feature, dir)
   renameTemplateFiles(dir)
   editFile(
     path.join(dir, 'package.json'),
     (source) =>
-      mergeManifest(source, source, features, packageManagerPin(options))
-        .contents,
+      mergeManifest(source, source, [], packageManagerPin(options)).contents,
   )
   if (ownsPnpmWorkspace(dir, options)) {
-    writeFileSync(
-      path.join(dir, 'pnpm-workspace.yaml'),
-      mergePnpmWorkspace(PNPM_WORKSPACE, features),
-    )
+    writeFileSync(path.join(dir, 'pnpm-workspace.yaml'), PNPM_WORKSPACE)
   }
-  const lock = withActionsLocks('', features)
-  if (lock) writeFileSync(path.join(dir, ACTIONS_LOCK), lock)
-  editFile(path.join(dir, '.gitignore'), (source) =>
-    withLines(source, gitignoreOf(features)),
+  const adminEmail = options.adminEmail ?? DEFAULT_ADMIN_EMAIL
+  replaceInFiles(dir, tokensOf({ ...options, adminEmail }))
+  const env = renderEnv(
+    readFileSync(path.join(dir, '.env.example'), 'utf8'),
+    options.secrets,
   )
-  const example = path.join(dir, '.env.example')
-  upsertEnv(example, Object.fromEntries(envOf(features)))
-  editFile(path.join(dir, 'README.md'), (source) =>
-    withSections(source, readmesOf(features)),
-  )
-  writeFeatureSecrets(dir, features)
-  replaceInFiles(dir, tokensOf(options))
-  writeFileSync(
-    path.join(dir, '.env'),
-    renderEnv(readFileSync(example, 'utf8'), options.secrets),
-  )
+  writeFileSync(path.join(dir, '.env'), env)
+  const plan = planFeatures({
+    project: {
+      ...options,
+      packageManagerVersion: options.packageManagerVersion,
+      env: parseEnv(env),
+    },
+    requested: [],
+    features,
+    available: features,
+    inputs: options.inputs,
+    adminEmail,
+  })
+  applyPlan(dir, plan)
 }
