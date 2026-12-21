@@ -21,7 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('the cache rules store the site and its images as long as they allow, but never what an editor previews or a router address without the router', () => {
+test('the cache rules store the site as long as it allows and images for a day, but never what an editor previews or a router address without the router', () => {
   const respectOrigin = {
     cache: true,
     edge_ttl: { mode: 'respect_origin' },
@@ -29,30 +29,33 @@ test('the cache rules store the site and its images as long as they allow, but n
   }
   expect(cacheRules(settings)).toMatchObject([
     {
-      ref: 'rblocks_site',
+      ref: 'rblocks_www.example.com_site',
       expression: '(http.host eq "www.example.com")',
       action: 'set_cache_settings',
       action_parameters: respectOrigin,
     },
     {
-      ref: 'rblocks_preview',
+      ref: 'rblocks_www.example.com_preview',
       expression:
         '(http.host eq "www.example.com" and (http.cookie contains "__prerender_bypass" or http.cookie contains "rblocks.preview"))',
       action: 'set_cache_settings',
       action_parameters: { cache: false },
     },
     {
-      ref: 'rblocks_router',
+      ref: 'rblocks_www.example.com_router',
       expression:
         '(http.host eq "www.example.com" and any(http.request.uri.args.names[*] eq "_rsc") and not any(http.request.headers["rsc"][*] eq "1"))',
       action: 'set_cache_settings',
       action_parameters: { cache: false },
     },
     {
-      ref: 'rblocks_media',
+      ref: 'rblocks_www.example.com_media',
       expression: '(http.host eq "media.example.com")',
       action: 'set_cache_settings',
-      action_parameters: respectOrigin,
+      action_parameters: {
+        ...respectOrigin,
+        edge_ttl: { mode: 'override_origin', default: 86_400 },
+      },
     },
   ])
 })
@@ -60,7 +63,7 @@ test('the cache rules store the site and its images as long as they allow, but n
 test('the response rule keeps every site response but build files out of the cache unless the site tagged it and Next.js served it fresh', () => {
   expect(responseRules(settings)).toMatchObject([
     {
-      ref: 'rblocks_untagged',
+      ref: 'rblocks_www.example.com_untagged',
       expression:
         '(http.host eq "www.example.com" and not starts_with(http.request.uri.path, "/_next/static/") and not ((any(http.response.headers["x-rblocks-cdn"][*] eq "tagged")) and (any(http.response.headers["x-nextjs-cache"][*] eq "HIT") or any(http.response.headers["x-nextjs-cache"][*] eq "MISS") or any(http.response.headers["x-nextjs-cache"][*] eq "REVALIDATED"))))',
       action: 'set_cache_control',
@@ -74,11 +77,26 @@ test('the response rule keeps every site response but build files out of the cac
 test('the configuration rule checks the server certificate on the proxied hosts only', () => {
   expect(configRules(settings)).toMatchObject([
     {
-      ref: 'rblocks_origin',
+      ref: 'rblocks_www.example.com_origin',
       expression:
         '(http.host in {"example.com" "www.example.com" "media.example.com"})',
       action: 'set_config',
       action_parameters: { ssl: 'strict', email_obfuscation: false },
+    },
+  ])
+})
+
+test('a site on a subdomain leaves the domain itself alone', () => {
+  const shop = {
+    ...settings,
+    SITE_DOMAIN: 'shop.example.com',
+    MEDIA_DOMAIN: 'shop-media.example.com',
+  }
+  expect(configRules(shop)).toMatchObject([
+    {
+      ref: 'rblocks_shop.example.com_origin',
+      expression:
+        '(http.host in {"shop.example.com" "shop-media.example.com"})',
     },
   ])
 })

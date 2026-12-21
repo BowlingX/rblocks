@@ -14,16 +14,15 @@ const USAGE = `Usage: CLOUDFLARE_API_TOKEN=<token> cdn:setup [<address of the se
 Puts the site behind Cloudflare, in the zone of DOMAIN from .env.docker: cache
 rules that store pages and images but never what editors preview, a rule that
 stores nothing the site did not tag, and a configuration rule that checks the
-server's certificate on the site's hosts. With the server's address, the site,
-the domain and the media host point to it through Cloudflare, replacing their
-other A, AAAA and CNAME records, and the backend points to it directly. Run it
-again after changing the domains.
+server's certificate on the site's hosts. With the server's address, the site
+and the media host point to it through Cloudflare, replacing their other A,
+AAAA and CNAME records, and the backend points to it directly. So does DOMAIN
+when the site is DOMAIN or www.DOMAIN. Run it again after changing the domains.
 
 The token needs Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for
 the zone. It is not stored.`
 
 const ENV_FILE = path.resolve(import.meta.dirname, '../../.env.docker')
-const REF_PREFIX = 'rblocks_'
 const PURGE_TOKEN_URL =
   'https://dash.cloudflare.com/profile/api-tokens (Create Token, Custom token, permission Zone / Cache Purge / Purge, for this zone only)'
 const RESPECT_ORIGIN = {
@@ -31,6 +30,7 @@ const RESPECT_ORIGIN = {
   edge_ttl: { mode: 'respect_origin' },
   browser_ttl: { mode: 'respect_origin' },
 } as const
+const MEDIA_EDGE_TTL = 86_400
 const FRESH_IN_NEXT = ['HIT', 'MISS', 'REVALIDATED']
 
 type Phase =
@@ -82,29 +82,32 @@ function writeSettings(values: Record<string, string>) {
 const headerIn = (name: string, values: string[]) =>
   `(${values.map((value) => `any(http.response.headers["${name}"][*] eq "${value}")`).join(' or ')})`
 
-/** Rules that make pages and images eligible for Cloudflare's cache for as long as their Cache-Control allows, except while an editor previews drafts. */
-export function cacheRules({ SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
+const refPrefix = ({ SITE_DOMAIN }: Settings) => `rblocks_${SITE_DOMAIN}_`
+
+export function cacheRules(settings: Settings) {
+  const { SITE_DOMAIN, MEDIA_DOMAIN } = settings
+  const ref = refPrefix(settings)
   const site = `http.host eq "${SITE_DOMAIN}"`
   const previewing = PREVIEW_COOKIES.map(
     (cookie) => `http.cookie contains "${cookie}"`,
   ).join(' or ')
   return [
     {
-      ref: `${REF_PREFIX}site`,
+      ref: `${ref}site`,
       description: 'rblocks: store site responses as long as they allow',
       expression: `(${site})`,
       action: 'set_cache_settings',
       action_parameters: RESPECT_ORIGIN,
     },
     {
-      ref: `${REF_PREFIX}preview`,
+      ref: `${ref}preview`,
       description: 'rblocks: editors who preview drafts always reach the site',
       expression: `(${site} and (${previewing}))`,
       action: 'set_cache_settings',
       action_parameters: { cache: false },
     },
     {
-      ref: `${REF_PREFIX}router`,
+      ref: `${ref}router`,
       description:
         'rblocks: only the Next.js router reads responses stored for its requests',
       expression: `(${site} and any(http.request.uri.args.names[*] eq "_rsc") and not any(http.request.headers["rsc"][*] eq "1"))`,
@@ -112,23 +115,26 @@ export function cacheRules({ SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
       action_parameters: { cache: false },
     },
     {
-      ref: `${REF_PREFIX}media`,
-      description: 'rblocks: store images; their addresses change with them',
+      ref: `${ref}media`,
+      description:
+        'rblocks: store images for a day, so deleted ones do not stay',
       expression: `(http.host eq "${MEDIA_DOMAIN}")`,
       action: 'set_cache_settings',
-      action_parameters: RESPECT_ORIGIN,
+      action_parameters: {
+        ...RESPECT_ORIGIN,
+        edge_ttl: { mode: 'override_origin', default: MEDIA_EDGE_TTL },
+      },
     },
   ] satisfies Rules
 }
 
-/** A rule that keeps Cloudflare from storing any site response that lacks the site's cache tags, since no purge could reach it, or that Next.js served stale. Build files never change, so they stay. */
-export function responseRules({ SITE_DOMAIN }: Settings) {
+export function responseRules(settings: Settings) {
   const purgeable = `${headerIn(CDN_MARKER, [CDN_MARKER_VALUE])} and ${headerIn('x-nextjs-cache', FRESH_IN_NEXT)}`
   return [
     {
-      ref: `${REF_PREFIX}untagged`,
+      ref: `${refPrefix(settings)}untagged`,
       description: 'rblocks: store nothing the site did not tag',
-      expression: `(http.host eq "${SITE_DOMAIN}" and not starts_with(http.request.uri.path, "/_next/static/") and not (${purgeable}))`,
+      expression: `(http.host eq "${settings.SITE_DOMAIN}" and not starts_with(http.request.uri.path, "/_next/static/") and not (${purgeable}))`,
       action: 'set_cache_control',
       action_parameters: {
         'no-store': { operation: 'set', cloudflare_only: true },
@@ -137,20 +143,18 @@ export function responseRules({ SITE_DOMAIN }: Settings) {
   ] satisfies Rules
 }
 
-const proxiedHosts = ({
-  DOMAIN,
-  SITE_DOMAIN,
-  MEDIA_DOMAIN,
-}: Pick<Settings, 'DOMAIN' | 'SITE_DOMAIN' | 'MEDIA_DOMAIN'>) => [
-  ...new Set([DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN]),
-]
+function proxiedHosts({ DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
+  const ownsDomain = [DOMAIN, `www.${DOMAIN}`].includes(SITE_DOMAIN)
+  return [
+    ...new Set([...(ownsDomain ? [DOMAIN] : []), SITE_DOMAIN, MEDIA_DOMAIN]),
+  ]
+}
 
-/** A rule that makes Cloudflare check the server's certificate and leave email addresses in pages alone, on the hosts it proxies to the server only. */
-export function configRules({ DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
-  const hosts = proxiedHosts({ DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN })
+export function configRules(settings: Settings) {
+  const hosts = proxiedHosts(settings)
   return [
     {
-      ref: `${REF_PREFIX}origin`,
+      ref: `${refPrefix(settings)}origin`,
       description:
         'rblocks: check the server certificate, keep email addresses in pages',
       expression: `(http.host in {${hosts.map((host) => `"${host}"`).join(' ')}})`,
@@ -196,11 +200,12 @@ async function currentRules(
 async function withOurRules(
   client: Cloudflare,
   zone: string,
-  phase: Phase,
-  rules: Rules,
+  settings: Settings,
+  [phase, rules]: [Phase, Rules],
 ) {
+  const ours = refPrefix(settings)
   const kept = (await currentRules(client, zone, phase))
-    .filter(({ ref }) => !ref?.startsWith(REF_PREFIX))
+    .filter(({ ref }) => !ref?.startsWith(ours))
     .map(
       ({ version: _version, last_updated: _updated, ...rule }) => rule,
     ) as Rules
@@ -271,20 +276,13 @@ async function main([address = '']: string[]) {
   const settings = readSettings()
   const client = new Cloudflare({ apiToken })
   const zone = await zoneOf(client, settings.DOMAIN)
+  const phases: [Phase, Rules][] = [
+    ['http_request_cache_settings', cacheRules(settings)],
+    ['http_response_cache_settings', responseRules(settings)],
+    ['http_config_settings', configRules(settings)],
+  ]
   const changes = await Promise.all([
-    withOurRules(
-      client,
-      zone,
-      'http_request_cache_settings',
-      cacheRules(settings),
-    ),
-    withOurRules(
-      client,
-      zone,
-      'http_response_cache_settings',
-      responseRules(settings),
-    ),
-    withOurRules(client, zone, 'http_config_settings', configRules(settings)),
+    ...phases.map((rules) => withOurRules(client, zone, settings, rules)),
     ...(address ? pointDomains(client, zone, settings, address) : []),
   ])
   await Promise.all(changes.map((change) => change()))
@@ -296,7 +294,7 @@ async function main([address = '']: string[]) {
   console.log(`Cloudflare stores the pages of ${settings.SITE_DOMAIN} now.`)
   if (!address) {
     console.log(
-      `\nPoint ${settings.SITE_DOMAIN}, ${settings.DOMAIN} and ${settings.MEDIA_DOMAIN} at the site through Cloudflare (proxied), and ${settings.CMS_DOMAIN} directly (DNS only).`,
+      `\nPoint ${proxiedHosts(settings).join(', ')} at the site through Cloudflare (proxied), and ${settings.CMS_DOMAIN} directly (DNS only).`,
     )
   }
   console.log(
