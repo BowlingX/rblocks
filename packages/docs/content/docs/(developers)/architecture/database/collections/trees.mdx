@@ -1,0 +1,43 @@
+---
+title: Collection trees
+description: How tree collections store their paths, sort paths and slug paths, keep them current through writes, deletes and publishes, and turn tree conditions into page queries.
+---
+
+`parent_field` (from `parentField`) names the reference holding each item's parent, and `slug_field` the text field of its slug path segment. Every tree item stores its place, with live twins computed from live parents:
+
+- **`path`**: the ids from the root down, as `ltree` labels; null outside trees and for deleted or offline items.
+- **`sort_path`**: the depth-first order key; per level the order key and a fixed-length, order-preserving base64 of the id, joined by `/`. Under `collate "C"` an item sorts right before the items below it, and prefixing keys (`a0`, `a0V`) still keep subtrees apart. A btree on `(collection_id, sort_path, id)` serves tree order and subtrees.
+- **`slug_path`** (with a `slugField`): the slugs from the root down, null when an item on the way has no valid slug. Deferrable `unique (collection_id, slug_path)` constraints keep it unique among drafts and among live items, and let one statement swap two paths.
+
+`refresh_collection_paths` recomputes the paths of the given items and everything below them (found through the parent field's value index) in two statements, a recursive walk and the slug claims. It writes only changed rows and bumps no revisions, so editors of items below a moved one get no conflicts.
+
+- Creates, imports, saves that change parent or slug, moves, deletes and restores refresh draft paths in the same transaction.
+- A strict refresh rejects taken slug paths (`BL015`, with the holder for the editor) and draft items deeper than 64 levels (`BL017`). Live paths cut off there, since only unpublished moves make the live tree deeper than the draft.
+- Writes that change paths, and appends to sortable collections, take a transaction-level advisory lock on the collection before the item lock, so crossing moves see each other's result and concurrent appends get distinct keys.
+- The end of a reindex makes orphaned items roots and rebuilds draft and live paths; it runs without a session, so those repairs queue no publish operations.
+
+Deleting an item soft-deletes its subtree in one statement with a shared `deleted_at`, unless the parent field has `onDelete: 'remove'`; more than 10,000 items raise `BL019`. A restore brings back the items deleted with it, parents first, and needs a target parent or the top level when its parent is gone (`BL020`). `collection_delete_ids` decides what a delete takes along, for the delete and for `collection_item_usages`, which lists the references into all of it for the delete dialog.
+
+Publishing refreshes the live paths of the items it flips and of their live children, so publish order does not matter. An item whose live parent is offline, or that a partial publish leaves in a live cycle, is a live root without a live slug path, as are the items below it.
+
+Reads compile tree conditions into the page query:
+
+- `$tree` orders by the sort path.
+- `$within` becomes the anchor's range `[sort_path, sort_path || '0')`, looked up once (`false` when missing or offline); a reference's `within` becomes an `in` over that range.
+- `$slugPath` looks up the unique constraint.
+- `ancestorsList` reads the stored path's ids through an `offset 0` subquery, like `referencedItemsList`, so row level security still uses the primary key.
+
+Measured at 100k items in one tree (10×10×10×100 plus a 64-deep chain):
+
+| Case                                                    | Time                                    |
+| ------------------------------------------------------- | --------------------------------------- |
+| Leaf create                                             | 3.6 ms (flat: 1.7 ms)                   |
+| Rename, move or reorder with 10k items below            | 0.3 s                                   |
+| Full rebuild                                            | 2 s                                     |
+| Publish pass of 10k items                               | 0.95 s (flat: 0.8 s)                    |
+| Publish a rename or unpublish with 10k live items below | 0.3 s                                   |
+| Tree-ordered page, also deep or in a 100 / 10k subtree  | 0.3 to 0.5 ms                           |
+| Capped count of a 10k subtree                           | 2.8 ms                                  |
+| Slug path lookup                                        | 0.3 ms                                  |
+| Date-sorted posts within a 100 / 10k subtree (100k)     | 1.5 ms / 17 ms                          |
+| Ancestors of 500 items four levels deep                 | 3.3 ms (`parent.parent.parent`: 6.8 ms) |
