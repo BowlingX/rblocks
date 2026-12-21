@@ -4,9 +4,7 @@ create table app_public.cache_change (
   event      text not null,
   subject_id uuid,
   items      uuid[],
-  -- Not now(): a long transaction would date its changes to its start and
-  -- fall before the replay window, although they went live at commit.
-  created_at timestamptz not null default clock_timestamp()
+  created_at timestamptz not null default now()
 );
 
 create index cache_change_created_at_idx on app_public.cache_change (created_at);
@@ -17,7 +15,7 @@ comment on column app_public.cache_change.topic is 'The subscription topic that 
 comment on column app_public.cache_change.event is 'The announced event, such as `update`, `delete`, `window` or `reindex`.';
 comment on column app_public.cache_change.subject_id is 'The changed variant, asset or collection. Null for a document reindex.';
 comment on column app_public.cache_change.items is E'@behavior -attribute:select -attribute:filterBy -attribute:orderBy\nThe changed items of a collection; read through `itemIds`.';
-comment on column app_public.cache_change.created_at is 'When the change happened.';
+comment on column app_public.cache_change.created_at is 'When the change went live, at the end of its transaction.';
 
 alter table app_public.cache_change enable row level security;
 
@@ -27,6 +25,11 @@ create policy cache_change_select on app_public.cache_change
 grant select on table app_public.cache_change to ":DB_ROLE_USER";
 
 --!include functions/cache-changes.sql
+
+create constraint trigger _900_date_at_commit
+  after insert on app_public.cache_change
+  deferrable initially deferred
+  for each row execute function app_private.tg__date_at_commit('created_at');
 
 -- Settings columns only, as for `document_variant:doc:*`. Global channel: no
 -- `status` (publishChanged covers publish apply) and only rows the

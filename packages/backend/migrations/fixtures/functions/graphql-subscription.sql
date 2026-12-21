@@ -108,3 +108,14 @@ $$;
 
 comment on function app_private.tg__graphql_tree_insert() is 'Announces an inserted tree row as `create`, unless the transaction deferred tree events to announce a whole branch at once.';
 
+
+create or replace function app_private.tg__date_at_commit() returns trigger
+language plpgsql security definer set search_path = pg_catalog, public as $$
+begin
+  execute format('update %I.%I set %I = clock_timestamp() where id = $1', tg_table_schema, tg_table_name, tg_argv[0])
+    using new.id;
+  return null;
+end;
+$$;
+
+comment on function app_private.tg__date_at_commit() is 'For a deferred constraint trigger: sets the row''s column `TG_ARGV[0]` to the end of its transaction, when the change goes live. A replay by time would miss a change dated earlier in a long transaction.';

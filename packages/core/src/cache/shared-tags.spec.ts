@@ -135,6 +135,26 @@ describe.skipIf(!url)('SharedTags', () => {
     })
   })
 
+  it('expires a tag that another instance expired and then marked stale before this one synced', async () => {
+    const { pair } = await instances()
+    const [first, second] = pair
+    const held = Promise.withResolvers<void>()
+    second.expire.mockImplementationOnce(() => held.promise)
+    await first.tags.publish(['held'])
+    await vi.waitFor(() => {
+      expect(second.expire).toHaveBeenCalledOnce()
+    })
+    await first.tags.publish(['page:/'])
+    await first.tags.publish(['page:/'], {})
+    held.resolve()
+    await vi.waitFor(() => {
+      expect(second.expire.mock.calls.slice(1)).toEqual([
+        [['page:/'], {}],
+        [['page:/'], undefined],
+      ])
+    })
+  })
+
   it('expires everything when revalidations it missed are gone from Redis', async () => {
     const { site, pair } = await instances()
     const [first, second] = pair

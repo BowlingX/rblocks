@@ -196,6 +196,12 @@ create trigger _900_graphql_update
   after update of status on app_public.publish
   for each row execute function app_private.tg__graphql_subscription('update', 'publish:all');
 
+create constraint trigger _900_date_at_commit
+  after update of status on app_public.publish
+  deferrable initially deferred
+  for each row when (new.status in ('applied', 'failed') and old.status is distinct from new.status)
+  execute function app_private.tg__date_at_commit('applied_at');
+
 create trigger _900_graphql_notify
   after insert or update of status, payload or delete on app_public.publish_operation
   for each row execute function app_private.tg__graphql_publish_operation();

@@ -73,15 +73,19 @@ export function registerCacheInvalidations(
   })
   const { tagQueue, assetQueue, publishQueue, replayQueue, changeReplayQueue } =
     queues
+  const replay = (missed: string[]) => {
+    replayQueue.add(missed)
+    changeReplayQueue.add(missed)
+  }
   const subscriber = createSubscriber({
     wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
     tokenClient,
     name: 'cache-invalidation',
-    onReconnect: (disconnectedAt) => {
-      const since = disconnectedAt.getTime() - CLOCK_SKEW_MS
+    onReconnect: (missedSince) => {
+      const since = missedSince.getTime() - CLOCK_SKEW_MS
       const missed = [new Date(since).toISOString()]
-      replayQueue.add(missed)
-      changeReplayQueue.add(missed)
+      replay(missed)
+      setTimeout(replay, REPLAY_AGAIN_MS, missed).unref()
     },
   })
 
@@ -308,6 +312,8 @@ const RETRIES = 3
 const BATCH_SIZE = 500
 const PUBLISH_BATCH_SIZE = 8
 const CLOCK_SKEW_MS = 60_000
+/** After a restart, the backend can take half a minute to listen for changes again; a second replay finds those the first came too early for. */
+const REPLAY_AGAIN_MS = 60_000
 const RECENT_PUBLISHES = 500
 
 export class RevalidateError extends Error {

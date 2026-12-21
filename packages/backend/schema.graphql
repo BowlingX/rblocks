@@ -3445,7 +3445,7 @@ type CacheChange implements Node {
   """The changed variant, asset or collection. Null for a document reindex."""
   subjectId: UUID
 
-  """When the change happened."""
+  """When the change went live, at the end of its transaction."""
   createdAt: Datetime!
 }
 

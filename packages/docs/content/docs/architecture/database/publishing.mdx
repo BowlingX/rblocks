@@ -23,7 +23,7 @@ The partial unique index `publish_only_one_draft` allows at most one shared draf
 | ----------------------------- | --------------------------------------------------------------------------- |
 | `status`                      | `publish_status`: `draft → pending → applying`, then `applied` or `failed`. |
 | `comment`                     | Optional human description ("Q3 release", "Fix typo on /about").            |
-| `submitted_at` / `applied_at` | Stamped on submit and on finish.                                            |
+| `submitted_at` / `applied_at` | Stamped on submit and when the finished publish commits.                    |
 | `error_reason`                | Set by `finish_publish` on failure, e.g. `2 op(s) failed`.                  |
 | `created_by`                  | Informational only: the first author who touched the draft.                 |
 | `submitted_by`                | Who called `submit_publish`.                                                |

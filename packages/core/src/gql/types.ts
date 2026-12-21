@@ -2509,7 +2509,7 @@ export type CacheChange = Node & {
   __typename?: 'CacheChange';
   /** The changed collection. Null when the reader may not see it, and for other topics. */
   collection?: Maybe<Collection>;
-  /** When the change happened. */
+  /** When the change went live, at the end of its transaction. */
   createdAt: Scalars['Datetime']['output'];
   /** The announced event, such as `update`, `delete`, `window` or `reindex`. */
   event: Scalars['String']['output'];

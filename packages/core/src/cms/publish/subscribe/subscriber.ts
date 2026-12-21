@@ -21,8 +21,8 @@ export interface SubscriberOptions {
   name?: string
   /** Override for tests. */
   createWsClient?: CreateWsClient
-  /** Called when the socket connects again, with the time the connection was first lost; events in between were not delivered. */
-  onReconnect?: (disconnectedAt: Date) => void
+  /** Called once a lost connection or a failed subscription starts again, with the time since when events may be missing. */
+  onReconnect?: (missedSince: Date) => void
 }
 
 /** The WebSocket URL of a GraphQL endpoint: `ws:` for `http:`, `wss:` for `https:`. */
@@ -45,6 +45,9 @@ export interface Subscriber extends AsyncDisposable {
   ): () => void
   dispose(): Promise<void>
 }
+
+const PING_MS = 10_000
+const PONG_WAIT_MS = 5_000
 
 const backoffMs = (retries: number) =>
   Math.min(30_000, 1000 * 2 ** Math.min(retries, 5))
@@ -82,7 +85,10 @@ function socketError(event: unknown) {
     : new Error('WebSocket connection failed')
 }
 
-function connectionLifecycle(options: SubscriberOptions) {
+function connectionLifecycle(
+  options: SubscriberOptions,
+  terminate: () => void,
+) {
   const { name, wsEndpoint, tokenClient } = options
   const log = logger.child({
     component: 'subscriber',
@@ -93,7 +99,9 @@ function connectionLifecycle(options: SubscriberOptions) {
   let wasConnected = false
   let handshakeOk = false
   let renewingToken = false
-  let disconnectedAt: number | null = null
+  let heardAt = Date.now()
+  let missedSince: number | null = null
+  let silence: ReturnType<typeof setTimeout> | undefined
 
   return {
     on: {
@@ -105,13 +113,26 @@ function connectionLifecycle(options: SubscriberOptions) {
         wasConnected = true
         handshakeOk = true
         renewingToken = false
-        if (disconnectedAt !== null) {
-          options.onReconnect?.(new Date(disconnectedAt))
-          disconnectedAt = null
+        if (missedSince !== null) {
+          options.onReconnect?.(new Date(missedSince))
+          missedSince = null
         }
       },
+      message: () => {
+        heardAt = Date.now()
+        clearTimeout(silence)
+      },
+      ping: (received) => {
+        if (received) return
+        clearTimeout(silence)
+        silence = setTimeout(() => {
+          log.error('Subscription connection stopped answering')
+          terminate()
+        }, PONG_WAIT_MS)
+      },
       closed: (event) => {
-        if (wasConnected) disconnectedAt ??= Date.now()
+        clearTimeout(silence)
+        missedSince ??= heardAt
         const code = (event as { code?: number }).code
         // A non-normal close before the handshake (e.g. 1006 from an
         // Authorization rejection at the HTTP upgrade, which can't surface as
@@ -140,19 +161,19 @@ function connectionLifecycle(options: SubscriberOptions) {
       }
       return wsEndpoint
     },
-    renewToken: (client: Client) => {
+    renewToken: () => {
       if (renewingToken) return
       renewingToken = true
       tokenClient.invalidate()
-      client.terminate()
+      terminate()
     },
   }
 }
 
 export function createSubscriber(options: SubscriberOptions): Subscriber {
   const factory = options.createWsClient ?? createClient
-  const connection = connectionLifecycle(options)
-  const client = factory({
+  const connection = connectionLifecycle(options, () => client.terminate())
+  const client: Client = factory({
     url: connection.url,
     webSocketImpl: bearerWebSocket(options.tokenClient),
     retryAttempts: Infinity,
@@ -160,7 +181,7 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
       await sleep(backoffMs(retries))
     },
     shouldRetry: () => true,
-    keepAlive: 10_000,
+    keepAlive: PING_MS,
     connectionAckWaitTimeout: 10_000,
     on: connection.on,
   })
@@ -188,8 +209,12 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
           error: (error) => {
             sink.error(error)
             if (stopped) return
-            if (isUnauthenticated(error)) connection.renewToken(client)
-            retry = setTimeout(start, backoffMs(failures++))
+            if (isUnauthenticated(error)) connection.renewToken()
+            const failedAt = new Date()
+            retry = setTimeout(() => {
+              start()
+              options.onReconnect?.(failedAt)
+            }, backoffMs(failures++))
           },
           complete: sink.complete ?? noop,
         })
