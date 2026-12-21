@@ -40,6 +40,7 @@ interface PurgeExpiredSessionsPayload {}
 interface PurgeExpiredVerificationsPayload {}
 interface PurgeExpiredOauthTokensPayload {}
 interface PruneAuditLogPayload {}
+interface PruneCacheChangesPayload {}
 
 interface ReindexSearchPayload {
   /** Reindexes this collection's items; without it, documents. */
@@ -71,6 +72,7 @@ declare namespace GraphileWorker {
     purgeExpiredVerifications: PurgeExpiredVerificationsPayload
     purgeExpiredOauthTokens: PurgeExpiredOauthTokensPayload
     pruneAuditLog: PruneAuditLogPayload
+    pruneCacheChanges: PruneCacheChangesPayload
     reindexSearch: ReindexSearchPayload
   }
 }

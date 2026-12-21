@@ -518,6 +518,11 @@ type CollectionItem implements Node {
   pendingOperation: PublishOpKind
 
   """
+  Ids from the root down to the item, in the draft tree (needs `content_read`) or with `pPublished` the live one, where an item with an offline live parent is a root. Null outside trees, for deleted items and while not live.
+  """
+  treePath(pPublished: Boolean): [UUID]
+
+  """
   The draft data, with `pFields` only those top-level fields. Needs `content_read`.
   """
   draftData(pFields: [String]): JSON
@@ -536,11 +541,6 @@ type CollectionItem implements Node {
   Slugs from the root down to the item joined by `/`, unique per tree; in the draft tree (needs `content_read`) or with `pPublished` the live one. Null without a slug field, like `treePath`, when the item or an ancestor has no valid slug or another item holds the path, and below an item with an offline live parent.
   """
   slugPath(pPublished: Boolean): String
-
-  """
-  Ids from the root down to the item, in the draft tree (needs `content_read`) or with `pPublished` the live one, where an item with an offline live parent is a root. Null outside trees, for deleted items and while not live.
-  """
-  treePath(pPublished: Boolean): [UUID]
 
   """
   Who created the item; a machine client acting as itself appears with its own profile. Null once the user is gone.
@@ -3403,6 +3403,50 @@ input OrphanedDocumentInput {
   `folder`, or the tree's leaf kind (`document`, `symbol`, `template`, `asset`). Restoring a folder re-creates its whole deleted subtree.
   """
   nodeType: String
+}
+
+"""
+A change to published content that the site's caches depend on, other than a publish. Kept for a day, so an app that lost its subscription replays what it missed through `cacheChangesSinceList`.
+"""
+type CacheChange implements Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """
+  The changed items of the collection. Null after a reindex, when more than 100 items changed, and when the reader may not see the collection.
+  """
+  itemIds: [UUID]
+
+  """
+  The changed collection. Null when the reader may not see it, and for other topics.
+  """
+  collection: Collection
+
+  """
+  The changed variant. Null once it was deleted, when the reader may not see it, and for other topics.
+  """
+  variant: DocumentVariant
+
+  """Orders the changes as they happened."""
+  rowId: BigInt!
+
+  """
+  The subscription topic that announced the change: `document_variant:all`, `asset:published`, `document_index:changed` or `collection:changed`.
+  """
+  topic: String!
+
+  """
+  The announced event, such as `update`, `delete`, `window` or `reindex`.
+  """
+  event: String!
+
+  """The changed variant, asset or collection. Null for a document reindex."""
+  subjectId: UUID
+
+  """When the change happened."""
+  createdAt: Datetime!
 }
 
 """Site-wide login settings."""
@@ -8335,6 +8379,19 @@ type Query implements Node {
   """
   orphanedDocumentIsLive(o: OrphanedDocumentInput): Boolean
 
+  """
+  Changes to published content after `since` other than publishes, oldest first: what a cache subscriber missed while it was disconnected. Covers the last day.
+  """
+  cacheChangesSinceList(
+    pSince: Datetime
+
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Skip the first `n` values."""
+    offset: Int
+  ): [CacheChange]
+
   """The user who deleted this document."""
   orphanedDocumentDeletedByUser(d: OrphanedDocumentInput): UserProfile
 
@@ -9231,6 +9288,14 @@ type Query implements Node {
     """
     id: ID!
   ): AuditContentNodeDetail
+
+  """Reads a single `CacheChange` using its globally unique `ID`."""
+  cacheChangeById(
+    """
+    The globally unique `ID` to be used in selecting a single `CacheChange`.
+    """
+    id: ID!
+  ): CacheChange
 
   """Reads a single `ManagedSession` using its globally unique `ID`."""
   managedSessionById(
@@ -13041,174 +13106,6 @@ type PublishOperationUnpublish implements PublishOperation & Node {
 }
 
 """
-A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
-"""
-type AssetFolder implements AssetTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """Unique identifier for the asset tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """Slug path for asset resolution (URL-form, `/`-separated)."""
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `asset`."""
-  nodeType: AssetTreeNodeType!
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `AssetTree` that is related to this `AssetTree`."""
-  parent: AssetTree
-
-  """Reads and enables pagination through a set of `AssetTree`."""
-  childAssetTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: AssetTreeCondition
-
-    """The method to use when ordering `AssetTree`."""
-    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): AssetTreeConnection!
-}
-
-"""
-A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
-"""
-type AssetNode implements AssetTree & Node {
-  """
-  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
-  """
-  id: ID!
-
-  """Unique identifier for the asset tree node."""
-  rowId: UUID!
-
-  """Reference to the parent node. Null for root-level nodes."""
-  parentId: UUID
-
-  """Reference to the asset. Required for asset nodes, null for folders."""
-  assetId: UUID
-
-  """Hierarchical path identifier for tree traversal."""
-  path: LTree!
-
-  """
-  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
-  """
-  slug: String!
-
-  """Slug path for asset resolution (URL-form, `/`-separated)."""
-  slugPath: String!
-
-  """Fractional index string for sibling ordering, computed client-side."""
-  orderIndex: String!
-
-  """Sort key for stable tree ordering."""
-  sortPath: String!
-
-  """
-  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
-  """
-  name: String!
-
-  """Node type discriminator: `folder` or `asset`."""
-  nodeType: AssetTreeNodeType!
-
-  """User who created this node."""
-  createdBy: String
-
-  """User who last modified this node."""
-  updatedBy: String
-  createdAt: Datetime!
-  updatedAt: Datetime!
-
-  """Reads a single `Asset` that is related to this `AssetTree`."""
-  asset: Asset
-
-  """Reads a single `AssetTree` that is related to this `AssetTree`."""
-  parent: AssetTree
-
-  """Reads and enables pagination through a set of `AssetTree`."""
-  childAssetTrees(
-    """Only read the first `n` values of the set."""
-    first: Int
-
-    """Only read the last `n` values of the set."""
-    last: Int
-
-    """
-    Skip the first `n` values from our `after` cursor, an alternative to cursor
-    based pagination. May not be used with `last`.
-    """
-    offset: Int
-
-    """Read all values in the set before (above) this cursor."""
-    before: Cursor
-
-    """Read all values in the set after (below) this cursor."""
-    after: Cursor
-
-    """
-    A condition to be used in determining which values should be returned by the collection.
-    """
-    condition: AssetTreeCondition
-
-    """The method to use when ordering `AssetTree`."""
-    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
-  ): AssetTreeConnection!
-}
-
-"""
 A media asset (image, video or other file) in object storage. Only `ready` assets have verified bytes and complete metadata.
 """
 type ImageAsset implements Asset & Node {
@@ -13858,6 +13755,174 @@ type FileAsset implements Asset & Node {
   previewUrl: String
   downloadUrl: String
   exif: AssetExif
+}
+
+"""
+A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
+"""
+type AssetFolder implements AssetTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier for the asset tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for asset resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `asset`."""
+  nodeType: AssetTreeNodeType!
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `AssetTree` that is related to this `AssetTree`."""
+  parent: AssetTree
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  childAssetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
+}
+
+"""
+A hierarchical tree for organizing media assets. Tree position is independent of the storage key.
+"""
+type AssetNode implements AssetTree & Node {
+  """
+  A globally unique identifier. Can be used in various places throughout the system to identify this single value.
+  """
+  id: ID!
+
+  """Unique identifier for the asset tree node."""
+  rowId: UUID!
+
+  """Reference to the parent node. Null for root-level nodes."""
+  parentId: UUID
+
+  """Reference to the asset. Required for asset nodes, null for folders."""
+  assetId: UUID
+
+  """Hierarchical path identifier for tree traversal."""
+  path: LTree!
+
+  """
+  URL-friendly identifier, unique among siblings. Allowed chars: `[a-z0-9._~-]`, must start and end alphanumeric (or be a single alphanumeric).
+  """
+  slug: String!
+
+  """Slug path for asset resolution (URL-form, `/`-separated)."""
+  slugPath: String!
+
+  """Fractional index string for sibling ordering, computed client-side."""
+  orderIndex: String!
+
+  """Sort key for stable tree ordering."""
+  sortPath: String!
+
+  """
+  Display name of the asset or folder. Empty string when unset; UI falls back to the slug.
+  """
+  name: String!
+
+  """Node type discriminator: `folder` or `asset`."""
+  nodeType: AssetTreeNodeType!
+
+  """User who created this node."""
+  createdBy: String
+
+  """User who last modified this node."""
+  updatedBy: String
+  createdAt: Datetime!
+  updatedAt: Datetime!
+
+  """Reads a single `Asset` that is related to this `AssetTree`."""
+  asset: Asset
+
+  """Reads a single `AssetTree` that is related to this `AssetTree`."""
+  parent: AssetTree
+
+  """Reads and enables pagination through a set of `AssetTree`."""
+  childAssetTrees(
+    """Only read the first `n` values of the set."""
+    first: Int
+
+    """Only read the last `n` values of the set."""
+    last: Int
+
+    """
+    Skip the first `n` values from our `after` cursor, an alternative to cursor
+    based pagination. May not be used with `last`.
+    """
+    offset: Int
+
+    """Read all values in the set before (above) this cursor."""
+    before: Cursor
+
+    """Read all values in the set after (below) this cursor."""
+    after: Cursor
+
+    """
+    A condition to be used in determining which values should be returned by the collection.
+    """
+    condition: AssetTreeCondition
+
+    """The method to use when ordering `AssetTree`."""
+    orderBy: [AssetTreeOrderBy!] = [PRIMARY_KEY_ASC]
+  ): AssetTreeConnection!
 }
 
 """

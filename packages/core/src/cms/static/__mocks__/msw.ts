@@ -540,6 +540,14 @@ export const mockAssetChangedSubscriptionBlocks = (
   options?: GraphQLSubscriptionHandlerOptions,
 ) => blocks.subscription<AssetChangedSubscription, AssetChangedSubscriptionVariables>(Gql.AssetChangedDocument, resolver, options)
 
+export type CacheChangesSinceQuery = Unmasked<Gql.CacheChangesSinceQuery>
+export type CacheChangesSinceQueryVariables = Gql.CacheChangesSinceQueryVariables
+
+export const mockCacheChangesSinceQueryBlocks = (
+  resolver: GraphQLResponseResolver<CacheChangesSinceQuery, CacheChangesSinceQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<CacheChangesSinceQuery, CacheChangesSinceQueryVariables>(Gql.CacheChangesSinceDocument, resolver, options)
+
 export type CollectionItemQuery = Unmasked<Gql.CollectionItemQuery>
 export type CollectionItemQueryVariables = Gql.CollectionItemQueryVariables
 

@@ -6,13 +6,10 @@ begin
     select 1 from app_public.content_ref r
     where r.asset_id = new.id and r.in_published
   ) then
-    perform pg_notify('asset:published', json_build_object(
-      'event', 'update',
-      'id', new.id
-    )::text);
+    perform app_private.announce_cache_change('asset:published', 'update', new.id);
   end if;
   return new;
 end;
 $$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
-comment on function app_private.tg__asset_published_notify() is 'Announces an asset change on `asset:published` only while published content places the asset, so subscribers without `asset_read` never learn the ids of unpublished assets.';
+comment on function app_private.tg__asset_published_notify() is 'Announces an asset change on `asset:published` only while published content places the asset, so subscribers without `asset_read` never learn the ids of unpublished assets. Records it for `cache_changes_since`.';

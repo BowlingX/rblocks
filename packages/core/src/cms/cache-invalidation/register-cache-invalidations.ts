@@ -3,7 +3,7 @@ import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 import { chunk } from 'es-toolkit'
 
 import type {
-  ContentCollectionChangedSubscription as CollectionChangedSubscription,
+  CacheChangesSinceQuery,
   DocumentVariantChangedSubscription,
 } from '#gql/graphql.js'
 
@@ -11,6 +11,7 @@ import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/
 import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#content/documents/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
 import { logger } from '#logger'
+import { withSpan } from '#observability'
 import { LRUMap } from '#utils/lru-map.js'
 import { isTransientRequestError } from '#utils/request-errors.js'
 
@@ -43,6 +44,7 @@ import {
   symbolSlugCacheTag,
   variantCacheTag,
 } from '../static/cache.js'
+import { CacheChangesSinceQuery as CacheChangesDoc } from './operations.js'
 import { MAX_REVALIDATE_TAGS } from './revalidate-route.js'
 
 export interface CacheInvalidationOptions {
@@ -69,14 +71,17 @@ export function registerCacheInvalidations(
       options.revalidateSecret,
     ),
   })
-  const { tagQueue, assetQueue, publishQueue, replayQueue } = queues
+  const { tagQueue, assetQueue, publishQueue, replayQueue, changeReplayQueue } =
+    queues
   const subscriber = createSubscriber({
     wsEndpoint: deriveWsEndpoint(options.graphqlUrl),
     tokenClient,
     name: 'cache-invalidation',
     onReconnect: (disconnectedAt) => {
       const since = disconnectedAt.getTime() - CLOCK_SKEW_MS
-      replayQueue.add([new Date(since).toISOString()])
+      const missed = [new Date(since).toISOString()]
+      replayQueue.add(missed)
+      changeReplayQueue.add(missed)
     },
   })
 
@@ -131,9 +136,30 @@ interface InvalidationContext {
   hydrate?: typeof hydratePublish
   publishingContent?: typeof fetchPublishingContent
   finishedSince?: typeof publishesFinishedSince
+  changesSince?: typeof cacheChangesSince
 }
 
-/** Publishes and asset changes turn into tags in their own queues; only the tag queue POSTs them. */
+function traceReplay(
+  missed: 'publishes' | 'changes',
+  sinces: string[],
+  replay: (since: Date) => Promise<number>,
+) {
+  const since = new Date(sinces.toSorted()[0]!)
+  const attributes = {
+    'rblocks.cache.replay.missed': missed,
+    'rblocks.cache.replay.since': since.toISOString(),
+  }
+  return withSpan(
+    'rblocks.cache.replay',
+    attributes,
+    async (span) => {
+      span.setAttribute('rblocks.cache.replay.count', await replay(since))
+    },
+    { root: true },
+  )
+}
+
+/** Publishes, asset changes and missed changes turn into tags in their own queues; only the tag queue POSTs them. */
 export function createInvalidationQueues(ctx: InvalidationContext) {
   const tagQueue = createRetryQueue(ctx.invalidateTags, 'revalidate tags', {
     groupSize: MAX_REVALIDATE_TAGS,
@@ -150,35 +176,97 @@ export function createInvalidationQueues(ctx: InvalidationContext) {
     'hydrate publishes',
     { batchSize: PUBLISH_BATCH_SIZE, groupSize: 1 },
   )
+  const assetQueue = createRetryQueue(async (assetIds) => {
+    tagQueue.add(await assetsChangedTags(assetIds, ctx))
+  }, 'look up changed assets')
   return {
     tagQueue,
-    assetQueue: createRetryQueue(async (assetIds) => {
-      tagQueue.add(await assetsChangedTags(assetIds, ctx))
-    }, 'look up changed assets'),
+    assetQueue,
     publishQueue,
-    replayQueue: createRetryQueue(async (sinces) => {
-      const since = new Date(sinces.toSorted()[0]!)
-      const finished = ctx.finishedSince ?? publishesFinishedSince
-      const missed = await finished(since, lookupOptions(ctx))
-      publishQueue.add(missed.filter((id) => !hydrated.has(id)))
-    }, 'replay missed publishes'),
+    replayQueue: createRetryQueue(
+      (sinces) =>
+        traceReplay('publishes', sinces, async (since) => {
+          const finished = ctx.finishedSince ?? publishesFinishedSince
+          const missed = await finished(since, lookupOptions(ctx))
+          publishQueue.add(missed.filter((id) => !hydrated.has(id)))
+          return missed.length
+        }),
+      'replay missed publishes',
+    ),
+    changeReplayQueue: createRetryQueue(
+      (sinces) =>
+        traceReplay('changes', sinces, async (since) => {
+          const changesSince = ctx.changesSince ?? cacheChangesSince
+          const changes = await changesSince(since, lookupOptions(ctx))
+          for (const change of changes) {
+            if (change.topic === 'asset:published') {
+              assetQueue.add(
+                changedAssetIds({ event: change.event, id: change.subjectId }),
+              )
+            } else {
+              tagQueue.add(cacheChangeTags(change))
+            }
+          }
+          return changes.length
+        }),
+      'replay missed changes',
+    ),
+  }
+}
+
+export type CacheChange = NonNullable<
+  NonNullable<CacheChangesSinceQuery['cacheChangesSinceList']>[number]
+>
+
+async function cacheChangesSince(since: Date, options: HydratePublishOptions) {
+  const { cacheChangesSinceList } = await executeGraphQL(
+    CacheChangesDoc,
+    { since: since.toISOString() },
+    options,
+  )
+  return (cacheChangesSinceList ?? []).filter((change) => change !== null)
+}
+
+function cacheChangeTags(change: CacheChange) {
+  switch (change.topic) {
+    case 'document_variant:all': {
+      return variantChangedTags({
+        id: change.subjectId,
+        variant: change.variant,
+      })
+    }
+    case 'document_index:changed': {
+      return [documentsCacheTag()]
+    }
+    case 'collection:changed': {
+      return collectionChangedTags(change)
+    }
+    default: {
+      return []
+    }
   }
 }
 
 function collectionTags(
   name: string,
-  itemIds: readonly string[] | null | undefined,
+  itemIds: readonly (string | null)[] | null | undefined,
 ) {
   return [
     collectionCacheTag(name),
     ...(itemIds
-      ? itemIds.map((id) => collectionItemCacheTag(id))
+      ? itemIds.flatMap((id) => (id ? [collectionItemCacheTag(id)] : []))
       : [collectionItemsCacheTag(name)]),
   ]
 }
 
+interface CollectionChange {
+  event: string
+  collection: { name: string } | null
+  itemIds: readonly (string | null)[] | null
+}
+
 export function collectionChangedTags(
-  payload: CollectionChangedSubscription['collectionChanged'],
+  payload: CollectionChange | null | undefined,
 ) {
   const name = payload?.collection?.name
   return name && payload?.event !== 'draft'
@@ -186,13 +274,19 @@ export function collectionChangedTags(
     : []
 }
 
-type VariantChange =
-  DocumentVariantChangedSubscription['documentVariantChanged']
-
 type TaggedVariant = Pick<
-  NonNullable<NonNullable<VariantChange>['variant']>,
+  NonNullable<
+    NonNullable<
+      DocumentVariantChangedSubscription['documentVariantChanged']
+    >['variant']
+  >,
   'rowId' | 'affectedSlugPaths' | 'affectedSymbolId'
 >
+
+interface VariantChange {
+  id: string | null
+  variant: TaggedVariant | null
+}
 
 function variantTags(variant: TaggedVariant) {
   const pages = (variant.affectedSlugPaths ?? []).flatMap((slug) =>
@@ -208,7 +302,7 @@ function variantTags(variant: TaggedVariant) {
   ]
 }
 
-export function variantChangedTags(payload: VariantChange) {
+export function variantChangedTags(payload: VariantChange | null | undefined) {
   if (payload?.variant) return variantTags(payload.variant)
   return payload?.id ? [variantCacheTag(payload.id), documentsCacheTag()] : []
 }
