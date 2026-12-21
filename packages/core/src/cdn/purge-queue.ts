@@ -1,5 +1,3 @@
-import { SITE_TAG } from '#cache/site-tag.js'
-
 import type { CloudflareZone } from './env.js'
 
 import { encodeCacheTag } from './tags.js'
@@ -18,7 +16,7 @@ export const TRAIL_MS = 10_000
 
 /** The tag that purges every page of the zone's site, and the pace the zone's plan allows. */
 export const purgeLimits = (zone: CloudflareZone) => ({
-  siteTag: encodeCacheTag(zone.site, SITE_TAG),
+  siteTag: encodeCacheTag(zone.site, zone.siteTag),
   rate: PURGE_RATES[zone.plan ?? 'free'],
 })
 

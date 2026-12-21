@@ -1,13 +1,17 @@
+import { purgeAfterStart } from '@rblocks/core/cdn'
 import { registerCacheInvalidations } from '@rblocks/core/cms/cache-invalidation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { purgeAfterStart } from '#cdn/purge.js'
+import { SITE_TAG } from '#cache/site-tag.js'
 import { registerRblocks } from '#instrumentation/index.js'
 import { registerTelemetry } from '#instrumentation/telemetry.js'
 
 vi.mock('#instrumentation/telemetry.js', () => ({ registerTelemetry: vi.fn() }))
 
-vi.mock('#cdn/purge.js', () => ({ purgeAfterStart: vi.fn() }))
+vi.mock('@rblocks/core/cdn', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@rblocks/core/cdn')>()),
+  purgeAfterStart: vi.fn(),
+}))
 
 vi.mock('@rblocks/core/cms/cache-invalidation', () => ({
   registerCacheInvalidations: vi.fn(),
@@ -106,12 +110,16 @@ describe('registerRblocks', () => {
     expect(purgeAfterStart).not.toHaveBeenCalled()
     vi.stubEnv('NEXT_PHASE', '')
     await registerRblocks()
-    expect(purgeAfterStart).toHaveBeenCalledExactlyOnceWith({
-      zoneId: 'zone',
-      apiToken: 'token',
-      site: 'localhost',
-      plan: 'free',
-    })
+    expect(purgeAfterStart).toHaveBeenCalledExactlyOnceWith(
+      {
+        zoneId: 'zone',
+        apiToken: 'token',
+        site: 'localhost',
+        siteTag: SITE_TAG,
+        plan: 'free',
+      },
+      expect.any(Promise),
+    )
   })
 
   it('refuses to start behind Cloudflare when the site cannot purge', async () => {

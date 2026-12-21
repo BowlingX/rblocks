@@ -1,9 +1,8 @@
 import type { Redis } from 'ioredis'
 
-import { logger } from '@rblocks/core/logger'
-import { withSpan } from '@rblocks/core/observability'
-
 import { luaScript, NOW_MS, sharedRedis } from '#cache/redis.js'
+import { logger } from '#logger'
+import { withSpan } from '#observability'
 
 /** How long after a release took over a site its instances may still be starting as part of the rollout. */
 export const ROLLOUT_MS = 15 * 60_000
@@ -19,9 +18,9 @@ return now - tonumber(redis.call('HGET', KEYS[1], 'since'))
 export async function releaseSettled(
   site: string,
   {
-    release = process.env['NEXT_DEPLOYMENT_ID'],
+    release,
     redis = sharedRedis(),
-  }: { release?: string; redis?: Promise<Redis> } = {},
+  }: { release: string | undefined; redis?: Promise<Redis> },
 ) {
   if (!release || !redis) return false
   try {

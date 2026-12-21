@@ -1,10 +1,10 @@
 import type { Redis } from 'ioredis'
 
-import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
-import { logRedisConnection } from '@rblocks/core/logger'
-import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
 import { createHash } from 'node:crypto'
 import * as z from 'zod'
+
+import { logRedisConnection } from '#logger'
+import { processShared } from '#utils/process-shared.js'
 
 const redisUrl = z.url({ protocol: /^rediss?$/u }).optional()
 
@@ -19,11 +19,10 @@ async function connect(url: string) {
   return client
 }
 
-/** The process's connection to `BLOCKS_REDIS_URL`, through which the site's instances share cache state, or undefined without it and while Next.js builds the site. */
+/** The process's connection to `BLOCKS_REDIS_URL`, through which the site's instances share cache state, or undefined without it. */
 export function sharedRedis(
   env: Record<string, string | undefined> = process.env,
 ) {
-  if (env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD) return
   const url = redisUrl.parse(env['BLOCKS_REDIS_URL'] || undefined)
   return url ? processShared('cache-redis', url, connect) : undefined
 }

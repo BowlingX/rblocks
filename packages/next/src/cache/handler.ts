@@ -4,16 +4,25 @@ import type {
 } from 'next/dist/server/lib/incremental-cache'
 import type { OutgoingHttpHeaders } from 'node:http'
 
+import {
+  type SharedTags,
+  sharedRedis,
+  sharedTags,
+  TRACED_TAGS,
+} from '@rblocks/core/cache'
+import {
+  cacheTagHeader,
+  type CloudflareZone,
+  cdnPurger,
+  cloudflareZone,
+} from '@rblocks/core/cdn'
 import { withSpan } from '@rblocks/core/observability'
+import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
 
-import { type CloudflareZone, cloudflareZone } from '#cdn/env.js'
 import { CDN_MARKER, CDN_MARKER_VALUE } from '#cdn/markers.js'
 import { fileSystemCache, useCacheHandlers } from '#cdn/next-internals.js'
-import { cdnPurger } from '#cdn/purge.js'
-import { cacheTagHeader } from '#cdn/tags.js'
 
-import { type SharedTags, sharedTags } from './shared-tags.js'
-import { TRACED_TAGS } from './trace-links.js'
+import { SITE_TAG } from './site-tag.js'
 
 type WrappedHandler = Omit<CacheHandler, 'resetRequestCache'> &
   Partial<Pick<CacheHandler, 'resetRequestCache'>>
@@ -38,6 +47,11 @@ function tagged(site: string, headers: OutgoingHttpHeaders) {
     : headers
 }
 
+const runtimeRedis = () =>
+  process.env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD
+    ? undefined
+    : sharedRedis()
+
 interface CacheOptions {
   /** The Cloudflare zone in front of the site, from `BLOCKS_CDN`. */
   zone?: CloudflareZone
@@ -45,13 +59,16 @@ interface CacheOptions {
   tags?: SharedTags
 }
 
-/** Shares revalidated tags among the site's instances through Redis, and behind Cloudflare tags cached responses with `Cache-Tag` and purges revalidated tags. Returns `Handler` without either. */
+/** Shares revalidated tags among the site's instances through Redis, and behind Cloudflare tags cached responses with `Cache-Tag` and purges revalidated tags. Returns `Handler` without either. Connects to Redis only once the site runs, not while Next.js builds it. */
 export function withRblocksCache<Context extends CacheHandlerContext>(
   Handler: CacheHandlerClass<Context>,
-  { zone = cloudflareZone(), tags = sharedTags() }: CacheOptions = {},
+  {
+    zone = cloudflareZone(SITE_TAG),
+    tags = sharedTags(runtimeRedis(), SITE_TAG),
+  }: CacheOptions = {},
 ): CacheHandlerClass<Context> {
   if (!zone && !tags) return Handler
-  const purger = zone && cdnPurger(zone)
+  const purger = zone && cdnPurger(zone, runtimeRedis())
   return class RblocksCacheHandler implements CacheHandler {
     readonly #handler: WrappedHandler
 

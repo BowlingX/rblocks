@@ -3,18 +3,12 @@ import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { SharedTags, sharedTags } from './shared-tags.js'
-import { SITE_TAG } from './site-tag.js'
 
 const url = process.env['TEST_REDIS_URL'] ?? ''
+const SITE_TAG = 'site'
 
-it('shares no tags without Redis, nor while Next.js builds the site', () => {
-  expect(sharedTags({})).toBeUndefined()
-  expect(
-    sharedTags({
-      BLOCKS_REDIS_URL: 'redis://127.0.0.1:1',
-      NEXT_PHASE: 'phase-production-build',
-    }),
-  ).toBeUndefined()
+it('shares no tags without Redis', () => {
+  expect(sharedTags(undefined, SITE_TAG, {})).toBeUndefined()
 })
 
 it('subscribes again once Redis answers after the first subscribe failed', async () => {
@@ -32,7 +26,11 @@ it('subscribes again once Redis answers after the first subscribe failed', async
     duplicate: () => subscriber,
     evalsha: vi.fn().mockRejectedValue(new Error('connection lost')),
   }
-  const tags = new SharedTags(Promise.resolve(redis as never), 'example.com')
+  const tags = new SharedTags(
+    Promise.resolve(redis as never),
+    'example.com',
+    SITE_TAG,
+  )
   await tags.follow(vi.fn())
   expect(subscriber.subscribe).toHaveBeenCalledOnce()
   for (const listener of listeners['ready'] ?? []) listener()
@@ -56,7 +54,7 @@ describe.skipIf(!url)('SharedTags', () => {
   async function instances() {
     const site = `${randomUUID()}.example.com`
     const pair = [0, 1].map(() => ({
-      tags: new SharedTags(connect(), site),
+      tags: new SharedTags(connect(), site, SITE_TAG),
       expire: vi.fn(async () => {}),
     }))
     await Promise.all(pair.map(({ tags, expire }) => tags.follow(expire)))

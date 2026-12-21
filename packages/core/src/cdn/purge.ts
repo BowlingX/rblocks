@@ -1,19 +1,15 @@
 import type Cloudflare from 'cloudflare'
 import type { APIError } from 'cloudflare'
+import type { Redis } from 'ioredis'
 
 import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api'
-import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
-import { retryAfterMsOf } from '@rblocks/core/internal/utils/request-errors.js'
-import { logger } from '@rblocks/core/logger'
-import {
-  recordError,
-  withRootSpan,
-  withSpan,
-} from '@rblocks/core/observability'
 
 import { sharedRedis } from '#cache/redis.js'
-import { SITE_TAG } from '#cache/site-tag.js'
 import { PendingLinks, TRACED_TAGS } from '#cache/trace-links.js'
+import { logger } from '#logger'
+import { recordError, withRootSpan, withSpan } from '#observability'
+import { processShared } from '#utils/process-shared.js'
+import { retryAfterMsOf } from '#utils/request-errors.js'
 
 import type { CloudflareZone } from './env.js'
 
@@ -21,7 +17,6 @@ import { cloudflareClient } from './cloudflare.js'
 import { MemoryPurgeQueue } from './memory-purge-queue.js'
 import { COLLECT_MS, purgeLimits, type PurgeQueue } from './purge-queue.js'
 import { RedisPurgeQueue } from './redis-purge-queue.js'
-import { releaseSettled } from './release.js'
 import { encodeCacheTag, fitsCacheTag } from './tags.js'
 
 const FIRST_RETRY_MS = 5000
@@ -178,25 +173,21 @@ export class CloudflarePurger {
   }
 }
 
-function purgeQueue(zone: CloudflareZone) {
-  const redis = sharedRedis()
-  return redis && new RedisPurgeQueue(redis, zone)
-}
-
-/** The process's purger for `zone`, shared by the cache handler and the instrumentation hook. */
-export const cdnPurger = (zone: CloudflareZone) =>
+/** The process's purger for `zone`, shared by the cache handler and the instrumentation hook. Through `redis` it shares its queue and the purge rate with the site's other instances. */
+export const cdnPurger = (zone: CloudflareZone, redis?: Promise<Redis>) =>
   processShared(
     'cdn-purger',
     zone,
-    (config) => new CloudflarePurger(config, purgeQueue(config)),
+    (config) =>
+      new CloudflarePurger(config, redis && new RedisPurgeQueue(redis, config)),
   )
 
-/** Purges the whole site at start and again once the previous release drained, unless this release rolled out earlier and purged then. Rejects when the site could purge nothing. */
+/** Purges the whole site at start and again once the previous release drained, unless `settled` tells that this release rolled out earlier and purged then: see `releaseSettled`. Rejects when the site could purge nothing. */
 export async function purgeAfterStart(
   zone: CloudflareZone,
-  settled: Promise<boolean> = releaseSettled(zone.site),
+  settled: Promise<boolean>,
 ) {
-  const purger = cdnPurger(zone)
+  const purger = cdnPurger(zone, sharedRedis())
   purger.resume()
   if (await settled) {
     logger.info(
@@ -205,5 +196,5 @@ export async function purgeAfterStart(
     return
   }
   await purger.purgeSite()
-  setTimeout(() => purger.purge([SITE_TAG]), DEPLOY_DRAIN_MS).unref()
+  setTimeout(() => purger.purge([zone.siteTag]), DEPLOY_DRAIN_MS).unref()
 }
