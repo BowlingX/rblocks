@@ -1,16 +1,15 @@
 import type { Redis } from 'ioredis'
 
 import { context, ROOT_CONTEXT, type Link } from '@opentelemetry/api'
-import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
-import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
-import { createOutageLog, logRedisConnection } from '@rblocks/core/logger'
-import { withRootSpan, withSpan } from '@rblocks/core/observability'
 import { randomUUID } from 'node:crypto'
 
 import { siteHost } from '#cdn/env.js'
+import { createOutageLog, logRedisConnection } from '#logger'
+import { withRootSpan, withSpan } from '#observability'
+import { getOrCreate } from '#utils/get-or-create.js'
+import { processShared } from '#utils/process-shared.js'
 
-import { luaScript, sharedRedis } from './redis.js'
-import { SITE_TAG } from './site-tag.js'
+import { luaScript } from './redis.js'
 import { activeTraceparent, PendingLinks, TRACED_TAGS } from './trace-links.js'
 
 interface Durations {
@@ -104,6 +103,7 @@ function changesByDuration(changes: string[], own: Set<number>) {
 export class SharedTags {
   readonly #redis: Promise<Redis>
   readonly #keys: ReturnType<typeof keysOf>
+  readonly #siteTag: string
   readonly #own = new Set<number>()
   readonly #instance = randomUUID()
   readonly #links = new PendingLinks()
@@ -118,9 +118,11 @@ export class SharedTags {
   #last: Promise<void> = Promise.resolve()
   #next: Promise<void> | undefined
 
-  constructor(redis: Promise<Redis>, site: string) {
+  /** `siteTag` is the tag every page carries: expiring it expires every page, as a follower does when it lost track of the changes. */
+  constructor(redis: Promise<Redis>, site: string, siteTag: string) {
     this.#redis = redis
     this.#keys = keysOf(site)
+    this.#siteTag = siteTag
   }
 
   /** Starts applying the other instances' revalidations through `expire`, and resolves once it listens for them. Later calls keep the first `expire`. */
@@ -201,7 +203,7 @@ export class SharedTags {
     if (!changes) this.#own.clear()
     const changed = changes
       ? changesByDuration(changes, this.#own)
-      : [{ tags: [SITE_TAG], durations: undefined }]
+      : [{ tags: [this.#siteTag], durations: undefined }]
     if (changed.length === 0) return
     const tags = changed.flatMap((change) => change.tags)
     const attributes = {
@@ -225,16 +227,17 @@ export class SharedTags {
   }
 }
 
-/** The process's shared tags of the site, or undefined without `BLOCKS_REDIS_URL`. */
+/** The process's shared tags of the site, or undefined without `redis`; see `SharedTags` for `siteTag`. */
 export function sharedTags(
+  redis: Promise<Redis> | undefined,
+  siteTag: string,
   env: Record<string, string | undefined> = process.env,
 ) {
-  const redis = sharedRedis(env)
   if (!redis) return
   const site = siteHost(env)
   return processShared(
     'cache-shared-tags',
     { url: env['BLOCKS_REDIS_URL'], site },
-    () => new SharedTags(redis, site),
+    () => new SharedTags(redis, site, siteTag),
   )
 }

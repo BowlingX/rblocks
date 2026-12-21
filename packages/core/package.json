@@ -237,6 +237,7 @@
     "graphql": "catalog:",
     "graphql-ws": "catalog:",
     "intl-messageformat": "catalog:",
+    "ioredis": "catalog:",
     "jose": "catalog:",
     "lucide-react": "catalog:",
     "nanostores": "catalog:",
@@ -284,6 +285,7 @@
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "cloudflare": "catalog:",
     "concurrently": "catalog:",
     "css.escape": "catalog:",
     "jsdom": "catalog:",
@@ -300,11 +302,15 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
+    "cloudflare": "^7",
     "pino-pretty": "^13.2.0",
     "react": "^19.3",
     "react-dom": "^19.3"
   },
   "peerDependenciesMeta": {
+    "cloudflare": {
+      "optional": true
+    },
     "pino-pretty": {
       "optional": true
     }

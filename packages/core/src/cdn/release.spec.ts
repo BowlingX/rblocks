@@ -1,8 +1,8 @@
-import { logger } from '@rblocks/core/logger'
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
 import { sharedRedis } from '#cache/redis.js'
+import { logger } from '#logger'
 
 import { releaseSettled, ROLLOUT_MS } from './release.js'
 

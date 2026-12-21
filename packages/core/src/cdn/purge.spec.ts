@@ -1,17 +1,21 @@
-import { logger } from '@rblocks/core/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { SITE_TAG } from '#cache/site-tag.js'
+import { logger } from '#logger'
 
 import { MemoryPurgeQueue } from './memory-purge-queue.js'
 import { CloudflarePurger, purgeAfterStart } from './purge.js'
 
-vi.mock('@rblocks/core/logger', () => ({
+vi.mock('#logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-const zone = { zoneId: 'zone-1', apiToken: 'purge-token', site: 'example.com' }
-const SITE = [`example.com/${encodeURIComponent(SITE_TAG)}`]
+const zone = {
+  zoneId: 'zone-1',
+  apiToken: 'purge-token',
+  site: 'example.com',
+  siteTag: 'site',
+}
+const SITE = ['example.com/site']
 const startZone = (zoneId: string) => ({ ...zone, zoneId })
 
 const json = (body: object, init?: ResponseInit) =>
@@ -193,7 +197,7 @@ describe('CloudflarePurger', () => {
 describe('purgeAfterStart', () => {
   it('purges the site at start and again after the previous release drained', async () => {
     const send = stubFetch()
-    await purgeAfterStart(startZone('start-zone'))
+    await purgeAfterStart(startZone('start-zone'), Promise.resolve(false))
     await vi.advanceTimersByTimeAsync(250)
     await vi.advanceTimersByTimeAsync(120_000)
     expect(sentTags(send)).toEqual([SITE, SITE])
@@ -216,9 +220,9 @@ describe('purgeAfterStart', () => {
         { status: 403 },
       ),
     )
-    await expect(purgeAfterStart(startZone('refused-zone'))).rejects.toThrow(
-      'Cloudflare refused the cache purge',
-    )
+    await expect(
+      purgeAfterStart(startZone('refused-zone'), Promise.resolve(false)),
+    ).rejects.toThrow('Cloudflare refused the cache purge')
   })
 
   it('refuses to start when the site lacks the Cloudflare SDK', async () => {
@@ -227,9 +231,9 @@ describe('purgeAfterStart', () => {
     })
     vi.resetModules()
     const fresh = await import('./purge.js')
-    await expect(fresh.purgeAfterStart(startZone('sdk-zone'))).rejects.toThrow(
-      'cloudflare package',
-    )
+    await expect(
+      fresh.purgeAfterStart(startZone('sdk-zone'), Promise.resolve(false)),
+    ).rejects.toThrow('cloudflare package')
     vi.doUnmock('cloudflare')
   })
 
@@ -243,7 +247,10 @@ describe('purgeAfterStart', () => {
         }),
     )
     vi.stubGlobal('fetch', send)
-    const starting = purgeAfterStart(startZone('slow-zone'))
+    const starting = purgeAfterStart(
+      startZone('slow-zone'),
+      Promise.resolve(false),
+    )
     await vi.waitFor(() => {
       expect(send).toHaveBeenCalledOnce()
     })
@@ -256,7 +263,7 @@ describe('purgeAfterStart', () => {
 
   it('starts while Cloudflare is unavailable and purges once it answers', async () => {
     const send = stubFetch(() => json({ success: false }, { status: 503 }))
-    await purgeAfterStart(startZone('unavailable-zone'))
+    await purgeAfterStart(startZone('unavailable-zone'), Promise.resolve(false))
     await vi.advanceTimersByTimeAsync(250)
     expect(sentTags(send)).toEqual([SITE, SITE])
   })

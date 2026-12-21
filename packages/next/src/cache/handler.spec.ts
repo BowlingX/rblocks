@@ -3,6 +3,8 @@ import type {
   CacheHandlerValue,
 } from 'next/dist/server/lib/incremental-cache'
 
+import { SharedTags } from '@rblocks/core/cache'
+import { cdnPurger } from '@rblocks/core/cdn'
 import { areTagsExpired } from 'next/dist/server/lib/incremental-cache/tags-manifest.external.js'
 import { nodeFs } from 'next/dist/server/lib/node-fs-methods'
 import { tmpdir } from 'node:os'
@@ -10,10 +12,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { CDN_MARKER } from '#cdn/markers.js'
 import { fileSystemCache } from '#cdn/next-internals.js'
-import { cdnPurger } from '#cdn/purge.js'
 
 import { withRblocksCache } from './handler.js'
-import { SharedTags } from './shared-tags.js'
+import { SITE_TAG } from './site-tag.js'
 
 vi.mock('@rblocks/core/logger', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@rblocks/core/logger')>()),
@@ -24,7 +25,12 @@ type Value = Parameters<CacheHandler['set']>[1]
 type GetContext = Parameters<CacheHandler['get']>[1]
 type SetContext = Parameters<CacheHandler['set']>[2]
 
-const zone = { zoneId: 'zone', apiToken: 'token', site: 'example.com' }
+const zone = {
+  zoneId: 'zone',
+  apiToken: 'token',
+  site: 'example.com',
+  siteTag: SITE_TAG,
+}
 const FileSystemCache = fileSystemCache()
 const getContext = {
   kind: 'APP_PAGE',
@@ -64,6 +70,7 @@ const headersOf = (entry: CacheHandlerValue | null) =>
 describe('withRblocksCache', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllEnvs()
   })
 
   it('tags a freshly rendered response and its cached copy with every Next.js tag of the site, percent-encoded, but stores the entry without them', async () => {
@@ -104,7 +111,7 @@ describe('withRblocksCache', () => {
   })
 
   it('shares a revalidation with the other instances before purging it, and applies theirs to its own caches only', async () => {
-    const tags = new SharedTags(new Promise(() => {}), 'example.com')
+    const tags = new SharedTags(new Promise(() => {}), 'example.com', SITE_TAG)
     const order: string[] = []
     vi.spyOn(tags, 'publish').mockImplementation(async (revalidated) => {
       order.push(`publish ${revalidated.join()}`)
@@ -157,6 +164,12 @@ describe('withRblocksCache', () => {
   })
 
   it('returns the handler itself without a CDN or Redis', () => {
+    expect(withRblocksCache(FileSystemCache)).toBe(FileSystemCache)
+  })
+
+  it('connects to no Redis while Next.js builds the site', () => {
+    vi.stubEnv('BLOCKS_REDIS_URL', 'redis://127.0.0.1:1')
+    vi.stubEnv('NEXT_PHASE', 'phase-production-build')
     expect(withRblocksCache(FileSystemCache)).toBe(FileSystemCache)
   })
 })

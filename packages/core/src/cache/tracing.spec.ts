@@ -1,33 +1,34 @@
-import { context, trace } from '@opentelemetry/api'
-import { suppressTracing } from '@opentelemetry/core'
+import { context, propagation, trace } from '@opentelemetry/api'
+import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import { suppressTracing, W3CTraceContextPropagator } from '@opentelemetry/core'
 import {
+  BasicTracerProvider,
   InMemorySpanExporter,
   type ReadableSpan,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace-base'
-import { withSpan } from '@rblocks/core/observability'
-import { registerOTel } from '@vercel/otel'
 import { Redis } from 'ioredis'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 
 import { CloudflarePurger } from '#cdn/purge.js'
+import { withSpan } from '#observability'
 
 import { SharedTags } from './shared-tags.js'
 
 const url = process.env['TEST_REDIS_URL'] ?? ''
 const exporter = new InMemorySpanExporter()
-const processor = new SimpleSpanProcessor(exporter)
+const provider = new BasicTracerProvider({
+  spanProcessors: [new SimpleSpanProcessor(exporter)],
+})
 
 beforeAll(() => {
-  vi.stubEnv('OTEL_SDK_DISABLED', '')
-  registerOTel({
-    serviceName: 'cache-tracing-test',
-    instrumentations: [],
-    spanProcessors: [processor],
-    autoDetectResources: false,
-  })
+  context.setGlobalContextManager(
+    new AsyncLocalStorageContextManager().enable(),
+  )
+  propagation.setGlobalPropagator(new W3CTraceContextPropagator())
+  trace.setGlobalTracerProvider(provider)
 })
 afterEach(() => {
   exporter.reset()
@@ -35,10 +36,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 afterAll(async () => {
-  await processor.shutdown()
+  await provider.shutdown()
   context.disable()
+  propagation.disable()
   trace.disable()
-  vi.unstubAllEnvs()
 })
 
 const spanNamed = (name: string) =>
@@ -58,7 +59,12 @@ it('purges in a trace of its own that links to the request which revalidated the
     'fetch',
     vi.fn(async () => Response.json(ok)),
   )
-  const zone = { zoneId: 'zone', apiToken: 'token', site: 'example.com' }
+  const zone = {
+    zoneId: 'zone',
+    apiToken: 'token',
+    site: 'example.com',
+    siteTag: 'site',
+  }
   const purger = new CloudflarePurger(zone)
   await purger.connect()
   await withSpan('request', {}, () => {
@@ -84,6 +90,7 @@ it('purges in a trace of its own although the request that queued the purge supp
     zoneId: 'zone',
     apiToken: 'token',
     site: 'example.com',
+    siteTag: 'site',
   })
   await purger.connect()
   context.with(suppressTracing(context.active()), () => {
@@ -100,7 +107,7 @@ it.skipIf(!url)(
     const site = `${randomUUID()}.example.com`
     const clients = [new Redis(url), new Redis(url)]
     const [first, second] = clients.map(
-      (client) => new SharedTags(Promise.resolve(client), site),
+      (client) => new SharedTags(Promise.resolve(client), site, 'site'),
     ) as [SharedTags, SharedTags]
     const expire = vi.fn(async () => {})
     await Promise.all([
@@ -138,7 +145,7 @@ it.skipIf(!url)(
     const site = `${randomUUID()}.example.com`
     const clients = [new Redis(url), new Redis(url)]
     const [first, second] = clients.map(
-      (client) => new SharedTags(Promise.resolve(client), site),
+      (client) => new SharedTags(Promise.resolve(client), site, 'site'),
     ) as [SharedTags, SharedTags]
     const { promise: blocked, resolve: release } = Promise.withResolvers<void>()
     const expire = vi

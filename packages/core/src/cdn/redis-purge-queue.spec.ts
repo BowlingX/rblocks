@@ -1,7 +1,8 @@
-import { logger } from '@rblocks/core/logger'
 import { Redis } from 'ioredis'
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, it, vi } from 'vitest'
+
+import { logger } from '#logger'
 
 import { purgeLimits } from './purge-queue.js'
 import { RedisPurgeQueue } from './redis-purge-queue.js'
@@ -12,6 +13,7 @@ const zoneOf = () => ({
   zoneId: randomUUID(),
   apiToken: 'token',
   site: 'example.com',
+  siteTag: 'site',
 })
 
 it('queues on the instance while Redis cannot answer', async () => {

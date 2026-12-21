@@ -1,9 +1,9 @@
 import type { Redis } from 'ioredis'
 
-import { createOutageLog } from '@rblocks/core/logger'
 import { chunk } from 'es-toolkit'
 
 import { luaScript, NOW_MS } from '#cache/redis.js'
+import { createOutageLog } from '#logger'
 
 import type { CloudflareZone } from './env.js'
 
