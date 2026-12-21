@@ -15,6 +15,15 @@ workflows:
         - 'peaceiris/actions-gh-pages@v4.1.0'
         - 'pnpm/action-setup@v6.1.1'
         - 'raven-actions/actionlint@v2.2.0'
+    '.github/workflows/deployment-e2e.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'actions/setup-node@v7.1.0'
+        - 'actions/upload-artifact@v7.0.2'
+        - 'docker/build-push-action@v7.4.0'
+        - 'docker/setup-buildx-action@v4.4.1'
+        - 'dorny/paths-filter@v4.0.3'
+        - 'dorny/test-reporter@v3.2.0'
+        - 'pnpm/action-setup@v6.1.1'
     '.github/workflows/docker-backend.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/download-artifact@v8.0.2'

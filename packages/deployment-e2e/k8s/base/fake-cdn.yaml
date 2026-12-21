@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fake-cdn
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fake-cdn
+  template:
+    metadata:
+      labels:
+        app: fake-cdn
+    spec:
+      containers:
+        - name: fake-cdn
+          image: node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+          command: ['node', '/srv/fake-cdn.mjs']
+          env:
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: site
+                  key: BLOCKS_CLOUDFLARE_API_TOKEN
+          ports:
+            - containerPort: 8080
+            - containerPort: 8788
+          readinessProbe:
+            httpGet:
+              path: /__fake/purges
+              port: 8788
+            periodSeconds: 2
+          volumeMounts:
+            - name: services
+              mountPath: /srv
+      volumes:
+        - name: services
+          configMap:
+            name: fake-services
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fake-cdn
+spec:
+  selector:
+    app: fake-cdn
+  ports:
+    - name: edge
+      port: 8080
+    - name: api
+      port: 8788

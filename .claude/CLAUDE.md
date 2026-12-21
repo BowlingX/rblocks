@@ -12,6 +12,14 @@ pnpm test-db                # Backend tests against the local database
 pnpm fallow-audit           # Fallow quality gate (dead code, dups, complexity)
 ```
 
+Deployment E2E (several instances, two releases, a fake Cloudflare CDN on a local kind cluster; see `packages/deployment-e2e/README.md`):
+
+```bash
+pnpm --filter @rblocks/deployment-e2e run cluster:up   # Build the images, create the cluster, provision, deploy
+pnpm --filter @rblocks/deployment-e2e run e2e          # Playwright against the running cluster
+pnpm --filter @rblocks/deployment-e2e run cluster:down # Delete the cluster
+```
+
 Fallow audit is a real quality gate: always refactor findings away instead of suppressing them.
 
 ## Comments Policy

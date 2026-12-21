@@ -1,0 +1,30 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: provision
+spec:
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: provision
+          image: rblocks-backend:e2e
+          imagePullPolicy: Never
+          args: ['provision']
+          envFrom:
+            - configMapRef:
+                name: telemetry-env
+            - configMapRef:
+                name: backend-env
+            - secretRef:
+                name: backend
+            - secretRef:
+                name: provision
+          env:
+            - name: PROVISION_ADMIN_EMAIL
+              value: admin@rblocks.test
+            - name: BLOCKS_OAUTH_CLIENT_ID
+              value: next-app
+            - name: BLOCKS_MCP_CLIENT_ID
+              value: mcp

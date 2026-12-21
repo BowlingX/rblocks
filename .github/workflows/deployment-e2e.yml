@@ -1,0 +1,141 @@
+name: Deployment E2E
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.stack == 'true' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        if: github.event_name != 'workflow_dispatch'
+
+      - uses: dorny/paths-filter@v4.0.3
+        id: filter
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          filters: |
+            stack:
+              - .dockerignore
+              - tsconfig.base.json
+              - tsconfig.lib.json
+              - pnpm-lock.yaml
+              - pnpm-workspace.yaml
+              - turbo.json
+              - next-config.blocks.mjs
+              - packages/backend/**
+              - packages/core/**
+              - packages/mcp/**
+              - packages/native-bridge/**
+              - packages/next/**
+              - packages/next-integration/**
+              - packages/deployment-e2e/**
+              - .github/workflows/deployment-e2e.yml
+
+  e2e:
+    name: Two releases on kind
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: docker/setup-buildx-action@v4.4.1
+
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: packages/backend/Dockerfile
+          target: runner
+          tags: rblocks-backend:e2e
+          load: true
+          cache-from: type=gha,scope=deployment-e2e-backend
+          cache-to: type=gha,scope=deployment-e2e-backend
+
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: packages/next-integration/Dockerfile
+          target: runner
+          tags: rblocks-frontend:e2e-a
+          build-args: NEXT_DEPLOYMENT_ID=e2e-a
+          load: true
+          cache-from: type=gha,scope=deployment-e2e-frontend-a
+          cache-to: type=gha,scope=deployment-e2e-frontend-a
+
+      - uses: docker/build-push-action@v7.4.0
+        with:
+          context: .
+          file: packages/next-integration/Dockerfile
+          target: runner
+          tags: rblocks-frontend:e2e-b
+          build-args: NEXT_DEPLOYMENT_ID=e2e-b
+          load: true
+          cache-from: type=gha,scope=deployment-e2e-frontend-b
+          cache-to: type=gha,scope=deployment-e2e-frontend-b
+
+      - uses: pnpm/action-setup@v6.1.1
+
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+
+      - run: pnpm install --frozen-lockfile --filter @rblocks/deployment-e2e
+
+      - run: pnpm --filter @rblocks/deployment-e2e exec playwright install --with-deps chromium --only-shell
+
+      - name: Create the cluster and deploy the stack
+        run: pnpm --filter @rblocks/deployment-e2e run cluster:up
+        env:
+          E2E_SKIP_BUILD: '1'
+
+      - name: Test
+        run: pnpm --filter @rblocks/deployment-e2e run e2e
+
+      - name: Service logs
+        if: failure()
+        run: pnpm --filter @rblocks/deployment-e2e run cluster:logs
+
+      - name: Test report
+        if: >-
+          ${{ !cancelled() &&
+              hashFiles('packages/deployment-e2e/test-results/junit.xml') != '' &&
+              (github.event_name != 'pull_request' ||
+               github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: dorny/test-reporter@v3.2.0
+        with:
+          name: Deployment E2E Results
+          path: packages/deployment-e2e/test-results/junit.xml
+          reporter: java-junit
+          fail-on-error: false
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: deployment-e2e-report
+          path: |
+            packages/deployment-e2e/playwright-report/
+            packages/deployment-e2e/test-results/
+          retention-days: 30
