@@ -73,7 +73,7 @@ media.example.com {
 }
 ```
 
-Another proxy must forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto` itself. The stack listens on `127.0.0.1` only; change the ports with `SITE_PORT`, `CMS_PORT` and `MEDIA_PORT`.
+Another proxy must forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto` itself. The site and the backend send their own security headers; add `Strict-Transport-Security` at the proxy, which knows the hosts serve HTTPS. The stack listens on `127.0.0.1` only; change the ports with `SITE_PORT`, `CMS_PORT` and `MEDIA_PORT`.
 
 </Step>
 

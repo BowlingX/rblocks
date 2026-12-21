@@ -9,7 +9,7 @@ description: Deploy a scaffolded site to a server at Hetzner, DigitalOcean or an
 | --------------------------------- | --------------------------------------------------------------------------------------- |
 | `deploy/server/cloud-config.yaml` | Describes the server: Docker, firewall, automatic updates and nightly backups           |
 | `compose.production.yaml`         | Runs the site, the backend, PostgreSQL and imgproxy                                     |
-| `compose.vps.yaml`                | Adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates                |
+| `compose.vps.yaml`                | Adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates and sends HSTS |
 | `.github/workflows/`              | Builds the image and deploys it                                                         |
 | `.env.docker`                     | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
 

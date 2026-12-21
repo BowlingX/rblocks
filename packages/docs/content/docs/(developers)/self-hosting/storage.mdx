@@ -68,7 +68,7 @@ Most cloud providers have some kind of support of S3 compatible APIs
 
 - [DigitalOcean](https://www.digitalocean.com/products/spaces)
 - [STACKIT](https://stackit.com/en/products/storage/stackit-object-storage)
-- [Cloudflare R2](https://www.cloudflare.com/products/r2/)
+- [Cloudflare R2](https://www.cloudflare.com/products/r2/): an R2 API token with Object Read & Write keeps the S3 credentials to one bucket, while Admin Read & Write also creates, deletes and opens up buckets. Such a token may not change the bucket's CORS rules, so add them in the bucket's settings and set `PROVISION_FLAGS=--skip-cors`, as described for [Docker](/docs/self-hosting/docker)
 - [Google Cloud Storage](https://docs.cloud.google.com/storage/docs/interoperability)
 
 #### Self hosting
