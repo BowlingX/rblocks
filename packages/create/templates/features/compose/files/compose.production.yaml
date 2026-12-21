@@ -2,7 +2,18 @@ name: '{{APP_NAME}}-production'
 
 x-backend-image: &backend-image '{{BACKEND_IMAGE}}'
 
+x-telemetry-env: &telemetry-env
+  LOG_FORMAT: json
+  OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
+  OTEL_EXPORTER_OTLP_ENDPOINT:
+  OTEL_EXPORTER_OTLP_HEADERS:
+  OTEL_EXPORTER_OTLP_PROTOCOL:
+  OTEL_TRACES_SAMPLER:
+  OTEL_TRACES_SAMPLER_ARG:
+  RBLOCKS_TRACE_INPUTS: 'false'
+
 x-backend-env: &backend-env
+  <<: *telemetry-env
   PORT: '9005'
   APP_NAME: '{{APP_NAME}}'
   APP_URL: https://${SITE_DOMAIN}/rblocks/editor
@@ -42,15 +53,7 @@ x-backend-env: &backend-env
   EMAIL_FROM: ${EMAIL_FROM:-{{APP_NAME}} <no-reply@${DOMAIN}>}
   ANTHROPIC_API_KEY:
   BLOCKS_NATIVE_CLIENT_ID:
-  LOG_FORMAT: json
-  OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
-  OTEL_EXPORTER_OTLP_ENDPOINT:
-  OTEL_EXPORTER_OTLP_HEADERS:
-  OTEL_EXPORTER_OTLP_PROTOCOL:
-  OTEL_TRACES_SAMPLER:
-  OTEL_TRACES_SAMPLER_ARG:
   OTEL_SERVICE_NAME: '{{APP_NAME}}-backend'
-  RBLOCKS_TRACE_INPUTS: 'false'
 
 services:
   postgres:
@@ -62,10 +65,11 @@ services:
       - postgres-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres']
-      interval: 2s
+      interval: 10s
       timeout: 3s
-      retries: 30
-      start_period: 10s
+      retries: 3
+      start_period: 60s
+      start_interval: 1s
     restart: unless-stopped
 
   imgproxy:
@@ -134,6 +138,7 @@ services:
     ports:
       - '127.0.0.1:${SITE_PORT:-3000}:3000'
     environment:
+      <<: *telemetry-env
       HOSTNAME: 0.0.0.0
       BLOCKS_BASE_URL: https://${CMS_DOMAIN}
       BLOCKS_AUTH_ISSUER: https://${CMS_DOMAIN}/api/auth
@@ -156,15 +161,7 @@ services:
       BLOCKS_CDN: ${BLOCKS_CDN:-off}
       BLOCKS_CLOUDFLARE_ZONE_ID:
       BLOCKS_CLOUDFLARE_API_TOKEN:
-      LOG_FORMAT: json
-      OTEL_SDK_DISABLED: ${OTEL_SDK_DISABLED:-true}
-      OTEL_EXPORTER_OTLP_ENDPOINT:
-      OTEL_EXPORTER_OTLP_HEADERS:
-      OTEL_EXPORTER_OTLP_PROTOCOL:
-      OTEL_TRACES_SAMPLER:
-      OTEL_TRACES_SAMPLER_ARG:
       OTEL_SERVICE_NAME: '{{APP_NAME}}-next'
-      RBLOCKS_TRACE_INPUTS: 'false'
     restart: unless-stopped
 
 secrets:

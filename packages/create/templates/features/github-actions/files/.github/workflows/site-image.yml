@@ -51,6 +51,6 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           secrets: |
             NPM_TOKEN=${{ secrets.NPM_TOKEN }}
-          no-cache: ${{ github.event_name == 'schedule' }}
+          no-cache-filters: ${{ github.event_name == 'schedule' && 'runner' || '' }}
           cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,mode=max' || '' }}
