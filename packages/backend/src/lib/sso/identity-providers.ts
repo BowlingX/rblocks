@@ -61,7 +61,9 @@ export function toProvider(row: ProviderRow): IdentityProvider {
   }
 }
 
-export async function listIdentityProviders(pool: Pool) {
+export async function listIdentityProviders(
+  pool: Pool,
+): Promise<IdentityProvider[]> {
   const { rows } = await pool.query<ProviderRow>(
     `select ${PROVIDER_COLUMNS} from app_auth."ssoProvider"
      order by "displayName", "providerId"`,

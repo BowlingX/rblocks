@@ -8,7 +8,9 @@ interface OauthClientListing {
   scopes: string[]
 }
 
-export async function listOauthClients(pool: Pool) {
+export async function listOauthClients(
+  pool: Pool,
+): Promise<OauthClientListing[]> {
   const { rows } = await pool.query<OauthClientListing>(
     `select "clientId" as "clientId", name,
             app_private.oauth_client_kind(metadata, "grantTypes")::text as kind,
