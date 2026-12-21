@@ -8,6 +8,7 @@
 !turbo.json
 !tsconfig.base.json
 !tsconfig.lib.json
+!tsconfig.css-modules.json
 !.npmrc
 !next-config.blocks.mjs
 !vite-config.blocks.ts
