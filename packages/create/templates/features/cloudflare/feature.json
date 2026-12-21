@@ -11,7 +11,7 @@
     }
   },
   "nextSteps": [
-    "Follow \"Cloudflare CDN\" in README.md: cdn:setup configures the zone of DOMAIN, and .env.docker needs a token that may purge it"
+    "Follow \"Cloudflare CDN\" in README.md: cdn:setup connects the server to Cloudflare through a tunnel, and .env.docker needs a token that may purge the zone"
   ],
   "readme": "README.md"
 }

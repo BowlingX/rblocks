@@ -5,22 +5,23 @@ import {
 } from '@rblocks/next/cdn'
 import Cloudflare, { NotFoundError } from 'cloudflare'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
-import { isIP } from 'node:net'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
 
-const USAGE = `Usage: CLOUDFLARE_API_TOKEN=<token> cdn:setup [<address of the server>]
+const USAGE = `Usage: CLOUDFLARE_API_TOKEN=<token> cdn:setup
 
-Puts the site behind Cloudflare, in the zone of DOMAIN from .env.docker: cache
-rules that store pages and images but never what editors preview, a rule that
-stores nothing the site did not tag, and a configuration rule that checks the
-server's certificate on the site's hosts. With the server's address, the site
-and the media host point to it through Cloudflare, replacing their other A,
-AAAA and CNAME records, and the backend points to it directly. So does DOMAIN
-when the site is DOMAIN or www.DOMAIN. Run it again after changing the domains.
+Puts the site behind Cloudflare, in the zone of DOMAIN from .env.docker: a
+Cloudflare Tunnel, whose token it writes to .env.docker, cache rules that store
+pages and images but never what editors preview, a rule that stores nothing the
+site did not tag, and configuration rules for the site's hosts.
+
+Once the server is connected to the tunnel, it points the site, the media host,
+the backend and, when the site is DOMAIN or www.DOMAIN, DOMAIN itself at the
+tunnel, replacing their other A, AAAA and CNAME records, and sets
+INGRESS=tunnel. Run it again after changing the domains.
 
 The token needs Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for
-the zone. It is not stored.`
+the zone, and Cloudflare Tunnel Edit for the account. It is not stored.`
 
 const ENV_FILE = path.resolve(import.meta.dirname, '../../.env.docker')
 const PURGE_TOKEN_URL =
@@ -32,6 +33,7 @@ const RESPECT_ORIGIN = {
 } as const
 const MEDIA_EDGE_TTL = 86_400
 const FRESH_IN_NEXT = ['HIT', 'MISS', 'REVALIDATED']
+const CONNECTED = new Set(['healthy', 'degraded'])
 
 type Phase =
   | 'http_request_cache_settings'
@@ -45,6 +47,7 @@ interface Settings {
   SITE_DOMAIN: string
   CMS_DOMAIN: string
   MEDIA_DOMAIN: string
+  TUNNEL_PORT?: string
   BLOCKS_CLOUDFLARE_API_TOKEN?: string
 }
 
@@ -115,6 +118,13 @@ export function cacheRules(settings: Settings) {
       action_parameters: { cache: false },
     },
     {
+      ref: `${ref}cms`,
+      description: 'rblocks: the backend always answers itself',
+      expression: `(http.host eq "${settings.CMS_DOMAIN}")`,
+      action: 'set_cache_settings',
+      action_parameters: { cache: false },
+    },
+    {
       ref: `${ref}media`,
       description:
         'rblocks: store images for a day, so deleted ones do not stay',
@@ -151,20 +161,31 @@ function proxiedHosts({ DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
 }
 
 export function configRules(settings: Settings) {
+  const { SITE_DOMAIN, CMS_DOMAIN, MEDIA_DOMAIN } = settings
+  const ref = refPrefix(settings)
   const hosts = proxiedHosts(settings)
+  const apiPaths = ['/api/', '/.well-known/']
+    .map((prefix) => `starts_with(http.request.uri.path, "${prefix}")`)
+    .join(' or ')
   return [
     {
-      ref: `${refPrefix(settings)}origin`,
-      description:
-        'rblocks: check the server certificate, keep email addresses in pages',
+      ref: `${ref}pages`,
+      description: 'rblocks: keep email addresses in pages',
       expression: `(http.host in {${hosts.map((host) => `"${host}"`).join(' ')}})`,
       action: 'set_config',
-      action_parameters: { ssl: 'strict', email_obfuscation: false },
+      action_parameters: { email_obfuscation: false },
+    },
+    {
+      ref: `${ref}api`,
+      description: 'rblocks: let apps, servers and link previews through',
+      expression: `(http.host in {"${CMS_DOMAIN}" "${MEDIA_DOMAIN}"} or (http.host eq "${SITE_DOMAIN}" and (${apiPaths})))`,
+      action: 'set_config',
+      action_parameters: { bic: false },
     },
   ] satisfies Rules
 }
 
-/** The zone that holds `domain`: the domain itself or the nearest parent that is a zone. */
+/** The zone that holds `domain`, the domain itself or the nearest parent that is a zone, with its account. */
 export async function zoneOf(client: Cloudflare, domain: string) {
   const labels = domain.split('.')
   const candidates = labels
@@ -179,7 +200,7 @@ export async function zoneOf(client: Cloudflare, domain: string) {
       `No zone this token can read holds ${domain}. Add the domain to Cloudflare first, and give the token Zone Read for it.`,
     )
   }
-  return zone.id
+  return { id: zone.id, accountId: zone.account.id ?? '' }
 }
 
 async function currentRules(
@@ -216,27 +237,65 @@ async function withOurRules(
     })
 }
 
+const tunnelHosts = (settings: Settings) => [
+  ...new Set([...proxiedHosts(settings), settings.CMS_DOMAIN]),
+]
+
+/** The site's tunnel, which Cloudflare configures; created on the first run. */
+export async function tunnelOf(
+  client: Cloudflare,
+  accountId: string,
+  { SITE_DOMAIN }: Settings,
+) {
+  const tunnels = client.zeroTrust.tunnels.cloudflared
+  const name = `rblocks-${SITE_DOMAIN}`
+  const { result } = await tunnels.list({
+    account_id: accountId,
+    name,
+    is_deleted: false,
+  })
+  return (
+    result[0] ??
+    (await tunnels.create({
+      account_id: accountId,
+      name,
+      config_src: 'cloudflare',
+    }))
+  )
+}
+
+type Ingress =
+  Cloudflare.ZeroTrust.Tunnels.Cloudflared.ConfigurationUpdateParams.Config.Ingress
+
+/** Sends every host of the site to Caddy's tunnel port on the server. */
+export function ingressOf(settings: Settings): Ingress[] {
+  const service = `http://127.0.0.1:${settings.TUNNEL_PORT || '8081'}`
+  return [
+    ...tunnelHosts(settings).map((hostname) => ({ hostname, service })),
+    { service: 'http_status:404' } as Ingress,
+  ]
+}
+
 const POINTING = new Set(['A', 'AAAA', 'CNAME'])
 
 async function pointRecord(
   client: Cloudflare,
   zone: string,
-  record: {
-    name: string
-    type: 'A' | 'AAAA'
-    content: string
-    proxied: boolean
-  },
+  name: string,
+  target: string,
 ) {
   const { result } = await client.dns.records.list({
     zone_id: zone,
-    name: { exact: record.name },
+    name: { exact: name },
   })
   const pointing = result.filter(({ type }) => POINTING.has(type))
-  const kept = pointing.find(({ type }) => type === record.type)
+  const kept = pointing.find(({ type }) => type === 'CNAME')
   const replaced = pointing.filter((other) => other !== kept)
   const params = {
-    ...record,
+    name,
+    type: 'CNAME',
+    content: target,
+    proxied: true,
     zone_id: zone,
     ttl: 1,
     comment: 'rblocks',
@@ -245,7 +304,7 @@ async function pointRecord(
     await Promise.all(
       replaced.map(async ({ id, type, content }) => {
         await client.dns.records.delete(id, { zone_id: zone })
-        console.log(`Removed ${type} ${record.name} ${content ?? ''}`)
+        console.log(`Removed ${type} ${name} ${content ?? ''}`)
       }),
     )
     await (kept
@@ -258,50 +317,66 @@ export function pointDomains(
   client: Cloudflare,
   zone: string,
   settings: Settings,
-  address: string,
+  tunnelId: string,
 ) {
-  const type = isIP(address) === 6 ? 'AAAA' : 'A'
-  const records = [
-    ...proxiedHosts(settings).map((name) => ({ name, proxied: true })),
-    { name: settings.CMS_DOMAIN, proxied: false },
-  ]
-  return records.map(({ name, proxied }) =>
-    pointRecord(client, zone, { name, type, content: address, proxied }),
+  const target = `${tunnelId}.cfargotunnel.com`
+  return tunnelHosts(settings).map((name) =>
+    pointRecord(client, zone, name, target),
   )
 }
 
-async function main([address = '']: string[]) {
+function nextSteps(settings: Settings, connected: boolean) {
+  const purging = Boolean(settings.BLOCKS_CLOUDFLARE_API_TOKEN)
+  return [
+    connected
+      ? `${tunnelHosts(settings).join(', ')} point at the tunnel now. Run server:setup and deploy again, which closes the server's web ports.`
+      : 'The server is not connected to the tunnel yet, so DNS stays as it is. Run server:setup and deploy, then run cdn:setup again to point the domains at the tunnel.',
+    ...(purging
+      ? []
+      : [
+          `The site cannot purge pages yet. Create a token at ${PURGE_TOKEN_URL}, set it as BLOCKS_CLOUDFLARE_API_TOKEN in .env.docker, and run cdn:setup again.`,
+        ]),
+  ]
+}
+
+async function main(args: string[]) {
   const apiToken = process.env['CLOUDFLARE_API_TOKEN']
-  if (!apiToken || (address && !isIP(address))) throw new Error(USAGE)
+  if (!apiToken || args.length > 0) throw new Error(USAGE)
   const settings = readSettings()
   const client = new Cloudflare({ apiToken })
   const zone = await zoneOf(client, settings.DOMAIN)
+  const tunnel = await tunnelOf(client, zone.accountId, settings)
+  const tunnelId = tunnel.id ?? ''
+  const connected = CONNECTED.has(tunnel.status ?? '')
   const phases: [Phase, Rules][] = [
     ['http_request_cache_settings', cacheRules(settings)],
     ['http_response_cache_settings', responseRules(settings)],
     ['http_config_settings', configRules(settings)],
   ]
   const changes = await Promise.all([
-    ...phases.map((rules) => withOurRules(client, zone, settings, rules)),
-    ...(address ? pointDomains(client, zone, settings, address) : []),
+    ...phases.map((rules) => withOurRules(client, zone.id, settings, rules)),
+    ...(connected ? pointDomains(client, zone.id, settings, tunnelId) : []),
   ])
-  await Promise.all(changes.map((change) => change()))
-  const purging = Boolean(settings.BLOCKS_CLOUDFLARE_API_TOKEN)
+  const [token] = await Promise.all([
+    client.zeroTrust.tunnels.cloudflared.token.get(tunnelId, {
+      account_id: zone.accountId,
+    }),
+    client.zeroTrust.tunnels.cloudflared.configurations.update(tunnelId, {
+      account_id: zone.accountId,
+      config: { ingress: ingressOf(settings) },
+    }),
+    ...changes.map((change) => change()),
+  ])
   writeSettings({
-    BLOCKS_CLOUDFLARE_ZONE_ID: zone,
-    ...(purging ? { BLOCKS_CDN: 'cloudflare' } : {}),
+    BLOCKS_CLOUDFLARE_ZONE_ID: zone.id,
+    CLOUDFLARE_TUNNEL_TOKEN: token,
+    ...(connected ? { INGRESS: 'tunnel' } : {}),
+    ...(settings.BLOCKS_CLOUDFLARE_API_TOKEN
+      ? { BLOCKS_CDN: 'cloudflare' }
+      : {}),
   })
-  console.log(`Cloudflare stores the pages of ${settings.SITE_DOMAIN} now.`)
-  if (!address) {
-    console.log(
-      `\nPoint ${proxiedHosts(settings).join(', ')} at the site through Cloudflare (proxied), and ${settings.CMS_DOMAIN} directly (DNS only).`,
-    )
-  }
-  console.log(
-    purging
-      ? '\nRun server:setup and deploy again, so the site starts purging what changes.'
-      : `\nThe site cannot purge pages yet. Create a token at ${PURGE_TOKEN_URL}, set it as BLOCKS_CLOUDFLARE_API_TOKEN in .env.docker, and run cdn:setup again.`,
-  )
+  console.log(`Set up the tunnel and the rules for ${settings.SITE_DOMAIN}.`)
+  for (const step of nextSteps(settings, connected)) console.log(`\n${step}`)
 }
 
 if (import.meta.main) {
