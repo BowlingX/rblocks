@@ -1,0 +1,83 @@
+---
+title: Overview
+description: The services an rblocks site runs on, which of them you host, and where you can host them.
+---
+
+An rblocks site has two parts that you deploy: **your app**, which renders the site and serves the editor, and the **rblocks backend**, which stores the content and signs editors in. The backend keeps its data in PostgreSQL, and imgproxy renders images from an S3-compatible bucket.
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph clients [Clients]
+    visitors[Visitors]
+    editors["Editors<br/>browser or native app"]
+    agents["AI agents<br/>MCP clients"]
+  end
+
+  entry["HTTPS entry<br/>reverse proxy, platform router or Cloudflare"]
+
+  subgraph deployment [Your deployment]
+    app["Your app<br/>Next.js with @rblocks/next"]
+    backend["rblocks backend<br/>API, sign-in, live editing, publishing"]
+    imgproxy["imgproxy<br/>image renditions"]
+    postgres[("PostgreSQL")]
+    redis[("Redis or Valkey<br/>several instances only")]
+  end
+
+  subgraph external [External services]
+    bucket[("S3-compatible bucket<br/>uploads and backups")]
+    smtp[SMTP provider]
+    idp[Identity providers]
+    otel[OpenTelemetry collector]
+  end
+
+  visitors & editors & agents --> entry
+  entry -->|"pages, editor, MCP"| app
+  entry -->|"API, sign-in, live editing"| backend
+  entry -->|images| imgproxy
+  editors -->|uploads| bucket
+  app -->|"content, publish events"| backend
+  backend --> postgres
+  backend --> bucket
+  imgproxy --> bucket
+  backend --> smtp
+  backend -.-> idp
+  app & backend -.-> redis
+  app & backend -.-> otel
+
+  classDef optional stroke-dasharray: 4 4
+  class redis,idp,otel optional
+```
+
+Dashed boxes are optional.
+
+| Service                 | Hosted by                  | Role                                                                                                                                                            |
+| ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your app                | You                        | Renders the site, and serves the editor at `/rblocks/editor`, the [native app's](/docs/self-hosting/native-app) page and the MCP endpoint at `/api/rblocks/mcp` |
+| rblocks backend         | You                        | The [`rblocks-backend` image](/docs/self-hosting/deployment#backend-image): GraphQL API, sign-in and OAuth, live editing over WebSockets, and publishing        |
+| PostgreSQL              | You, or a managed database | Content, users, sessions and jobs                                                                                                                               |
+| imgproxy                | You                        | Renders images from the bucket, which is never public itself                                                                                                    |
+| Redis or Valkey         | You, optional              | Shares live editing and rate limits between [several backend instances](/docs/self-hosting/deployment#several-backend-instances)                                |
+| S3-compatible bucket    | External                   | [Uploads](/docs/self-hosting/storage), which browsers send to it directly, and the nightly backups of your own server                                           |
+| SMTP provider           | External                   | Invitations and password resets                                                                                                                                 |
+| Identity providers      | External, optional         | Sign-in with your organization's accounts, see [Authentication](/docs/self-hosting/auth)                                                                        |
+| OpenTelemetry collector | External, optional         | Traces across the app and the backend, see [Observability](/docs/self-hosting/observability)                                                                    |
+| Cloudflare              | External, optional         | Caches pages and images; on your own server, its tunnel keeps the web ports closed. See [Cloudflare CDN](/docs/self-hosting/cdn)                                |
+
+Browsers talk to the backend directly, so it needs a public address of its own. The settings your app and the backend must agree on are listed under [Important ENVs](/docs/self-hosting/deployment#important-envs).
+
+## Where to host
+
+The `docker-compose.yaml` that `@rblocks/create` scaffolds wires everything for local development. For production, pick one of these:
+
+| Where                                                                     | Feature                 | What runs where                                                                              |
+| ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| [Hetzner Cloud](/docs/self-hosting/hetzner)                               | `--with vps`            | Everything on one server, deployed by GitHub Actions                                         |
+| [DigitalOcean Droplet](/docs/self-hosting/digitalocean)                   | `--with vps`            | Everything on one Droplet, deployed by GitHub Actions                                        |
+| [DigitalOcean App Platform](/docs/self-hosting/digitalocean-app-platform) | `--with github-actions` | Managed containers, a managed PostgreSQL cluster and a Space; the app spec is yours to write |
+| [Railway](/docs/self-hosting/railway)                                     | `--with railway`        | Managed services, described as code in the repository                                        |
+| [Any Docker host](/docs/self-hosting/docker)                              | `--with docker`         | A `Dockerfile` and a Compose file; the host and the deployment are yours                     |
+| [Your own server](/docs/self-hosting/vps), at any other provider          | `--with vps`            | Like Hetzner and DigitalOcean, with the server created by hand                               |
+
+[Cloudflare CDN](/docs/self-hosting/cdn) (`--with cloudflare`) adds edge caching with exact purges to any of them.
