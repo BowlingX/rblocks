@@ -164,9 +164,9 @@ Starting the new version without the previous step stops the running backend fir
 </Steps>
 
 <Callout type="warn">
-  Until rblocks ships committed migrations, a release that changes the current
-  migration fails at `provision` with "The current migration changed since it
-  was applied". Set the image back to stay on the running version. Adding `-e
+  A release that changes the current migration fails at `provision`; see
+  [Rolling out a new
+  version](/docs/self-hosting/deployment#rolling-out-a-new-version). Adding `-e
   PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all
   content, users and OAuth clients.
 </Callout>

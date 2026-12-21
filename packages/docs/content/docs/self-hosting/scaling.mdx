@@ -1,0 +1,46 @@
+---
+title: Scaling
+description: Run several instances of the backend or your app, and what they share through Redis or Valkey.
+---
+
+One backend and one app instance serve most sites. Either one can run as several instances behind a load balancer, independently of the other. Sessions, OAuth state, jobs and GraphQL subscriptions live in PostgreSQL, so requests may reach any instance and no sticky sessions are needed. The little state that lives in memory moves to one Redis or Valkey that every instance shares.
+
+```mermaid
+flowchart TB
+  subgraph apps [App instances]
+    direction LR
+    app1[App] ~~~ app2[App]
+  end
+
+  subgraph backends [Backend instances]
+    direction LR
+    backend1[Backend] ~~~ backend2[Backend]
+  end
+
+  apps -->|"GraphQL"| backends
+  backends -.->|"publish events, to every app instance"| apps
+  backends --> postgres[("PostgreSQL")]
+  backends -->|"REDIS_URL: live editing, rate limits"| redis[("Redis or Valkey")]
+  apps -->|"BLOCKS_REDIS_URL: MCP endpoint state"| redis
+```
+
+On [Railway](/docs/self-hosting/railway#scaling), `BACKEND_REPLICAS` and `APP_REPLICAS` set all of this up. Elsewhere, set the variables below on every instance.
+
+## Backend instances
+
+Set `REDIS_URL` on every backend instance to one Redis or Valkey, for example `redis://default:<password>@valkey.internal:6379`. The instances then share:
+
+- Collaboration rooms, through Hocuspocus's [Redis extension](https://tiptap.dev/docs/hocuspocus/server/extensions/redis): an edit reaches the editors connected to every instance, and only one instance stores a document at a time. While Redis is unreachable, each instance stores its documents without that lock, so no edits are dropped.
+- Auth rate limits, which otherwise count per instance. While Redis is unreachable, each instance counts on its own until it answers again.
+
+Nothing has to persist: after a Redis restart, editors reconnect and rebuild their rooms. On a private network that resolves to IPv6 only, such as Railway's, add `?family=0` to the URL so the client looks up both address families.
+
+## App instances
+
+Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
+
+The MCP endpoint keeps state that one request writes and another reads: the DPoP proofs and preview nonces it accepted, so that neither works twice, and the screenshots the preview app submits for `read_preview_screenshot`. Set `BLOCKS_REDIS_URL` to a Redis or Valkey that all app instances share, which can be the backend's, and the instances keep this state there. Without it, a screenshot taken through one instance is unknown to the others, and a proof could be replayed against another instance. While Redis is unreachable, proofs and nonces are checked per instance. The tokens the endpoint exchanges for backend access stay in each instance, because they are bound to a key that never leaves it.
+
+A `dpopReplayStore` passed to `defineApp({ mcp })` still takes precedence for DPoP proofs.
+
+With [Cloudflare CDN](/docs/self-hosting/cdn), every instance purges the tags it revalidates and purges all pages when it starts, so each instance sends its own purge requests and they all count against the same Cloudflare limit. Failed purges are retried.
