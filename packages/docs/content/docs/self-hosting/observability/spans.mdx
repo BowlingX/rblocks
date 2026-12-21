@@ -1,0 +1,53 @@
+---
+title: What gets traced
+description: The spans rblocks adds for resolvers, the page cache, GraphQL, live editing, jobs and the MCP server.
+---
+
+## Resolvers
+
+`rblocks.resolver.batch` groups queued requests; `rblocks.resolver` identifies the resolver and input/error counts. `defineResolver` adds spans for validated per-item resolution or batch loading, including partial failures and timeouts. Lookups have their own operation spans. No GraphQL variables or database bind parameters are captured by default.
+
+Input capture redacts common secret keys recursively, limits nesting, collection length and strings, and caps the serialized attribute at 4096 bytes. A resolver can select the fields worth inspecting:
+
+```ts
+const resolver = defineResolver(productInput, {
+  traceInput: ({ productId }) => ({ productId }),
+  resolve: async ({ productId }) => loadProduct(productId),
+})
+```
+
+The callback receives the validated input, is called only when capture is enabled and the span is recording, and still passes through redaction and bounds. A serializer failure cannot fail resolution. Production defaults disable inputs; generated local projects explicitly enable them, so the production files that `@rblocks/create` writes set `RBLOCKS_TRACE_INPUTS=false`.
+
+`rblocks.external.collect` groups eagerly queued external fields and records their count. `rblocks.node.prepare` spans measure node props, rich text and slot preparation, linking back to the collection span. They do not measure the execution of arbitrary React server components. Resolver deduplication adds lookup and hit counts to the active span. Next cache read/fill spans distinguish calls from executions of cached bodies; background cache refreshes can run in a separate trace, and no guessed hit flag is emitted.
+
+## A page's cache tags
+
+Each `rblocks.cache.fill` span includes `rblocks.cache.tags`, the deduplicated tags registered by that fill. Published page and symbol fills also include `rblocks.document.slug` and `rblocks.document.kind`. The tags cover slug/subtree dependencies, variants and inlined symbols; collection and document query fills show their listing or item tags, including expanded collections.
+
+In Jaeger, select `rblocks-next`, operation `rblocks.cache.fill`, and search with a tag such as `rblocks.document.slug=/about`. Open the trace and inspect `rblocks.cache.tags` on its fill spans. Layout symbols and content queries have their own spans in that trace. For the homepage, use `/` as the slug.
+
+Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe rblocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
+
+## GraphQL and PostgreSQL
+
+GraphQL spans use Grafast middleware, with PostgreSQL spans beneath them. PostgreSQL auto instrumentation shows statements sent by the application, including generated resolver SQL, but cannot inspect individual statements inside database functions. Each subscription payload gets its own short span in a new trace, linked to the subscription's `graphql.execute` span, so no span stays open while a socket waits.
+
+## Live editing
+
+Collaboration sockets run outside any request, so the backend wraps the document lifecycle hooks of Hocuspocus in spans of their own: `rblocks.collaboration.onLoadDocument`, `rblocks.collaboration.afterLoadDocument`, `rblocks.collaboration.onStoreDocument`, `rblocks.collaboration.afterStoreDocument` and `rblocks.collaboration.afterUnloadDocument`. Each carries `rblocks.collaboration.document`, and the PostgreSQL queries that load and store the document appear beneath them. With `REDIS_URL` set, `@opentelemetry/instrumentation-ioredis` adds the Redis commands of these steps, such as subscribing to a document and taking the store lock; `rblocks.collaboration.skipped=true` on a store span means another instance held the lock and stored the document. Redis spans include command names, server address, duration and errors; command arguments, keys and collaboration payloads are omitted. Only commands with an active parent are traced, so the publishes of every keystroke and cursor move do not each start a trace. Trace context does not travel through Hocuspocus's binary pub/sub messages.
+
+In the app, the same instrumentation traces the commands of the MCP stores that `BLOCKS_REDIS_URL` enables. They run inside the MCP request, so they appear beneath its spans.
+
+## Jobs
+
+Each worker attempt is a separate consumer trace. Jobs enqueued from JavaScript carry a W3C link to the enqueue span in reserved `_rblocksTrace` metadata; it is removed before the task runs. SQL-triggered and cron jobs have no originating JavaScript context and start independent traces. All attempts remain searchable by task and job ID.
+
+## MCP server
+
+The MCP server uses the host's OpenTelemetry provider. With the Next.js integration, MCP spans appear under `rblocks-next` alongside the HTTP request. Other Node hosts should initialize their SDK and HTTP/fetch instrumentation before mounting the MCP endpoints.
+
+Every tool callback has a `tools/call <tool>` span, and resource reads have a `resources/read` span. They cover the full callback lifetime, including streamed responses. The spans record the method, request ID and tool name or registered resource URI. Both returned `isError` results and thrown tool failures mark the span as failed. GraphQL and resolver spans nest beneath the tool, and fetch instrumentation propagates context to the backend.
+
+Following [MCP's trace context convention](https://modelcontextprotocol.io/community/seps/414-request-meta), a valid `params._meta.traceparent` supplies the operation's parent. The current HTTP span is linked when its context differs. Without valid MCP trace metadata, the operation inherits the active span or incoming HTTP trace headers. Clients that do not send trace context still produce server-side traces. Protocol negotiation and listings remain covered by HTTP instrumentation.
+
+`RBLOCKS_TRACE_INPUTS` also controls `gen_ai.tool.call.arguments`, using the same redaction and size limits as resolver inputs. Tool results and authentication context are not captured. For calls carrying separate MCP and HTTP contexts, the response's `x-trace-id` identifies the HTTP trace; follow the operation's span link to correlate the two.
