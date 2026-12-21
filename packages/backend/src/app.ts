@@ -44,7 +44,7 @@ type AuthInstance = GraphqlRouteDeps['auth'] & {
   api: Partial<Pick<AuthApi, 'getOAuthServerConfig' | 'getOpenIdConfig'>>
 }
 
-export interface AppDeps extends GraphqlRouteDeps {
+interface AppDeps extends GraphqlRouteDeps {
   auth: AuthInstance
 }
 

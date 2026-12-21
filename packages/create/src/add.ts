@@ -29,7 +29,7 @@ import { generateSecret } from './secrets.ts'
 import { unmetNeeds } from './site-needs.ts'
 import { readTemplate } from './templates.ts'
 
-export interface AddOptions {
+interface AddOptions {
   project: Project
   requested: string[]
   features: Feature[]
@@ -49,7 +49,7 @@ interface Changes {
   manual: string[]
 }
 
-export interface Plan extends Changes {
+interface Plan extends Changes {
   kept: string[]
   conflicts: string[]
 }

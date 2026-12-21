@@ -19,7 +19,7 @@ function alphanumeric(length = 24) {
 
 export const SECRET_KINDS = ['token', 'hex', 'alphanumeric'] as const
 
-export type SecretKind = (typeof SECRET_KINDS)[number]
+type SecretKind = (typeof SECRET_KINDS)[number]
 
 const GENERATORS: Record<SecretKind, () => string> = {
   token,
