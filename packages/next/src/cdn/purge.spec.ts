@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CloudflarePurger, purgeAfterStart, SITE_TAG } from './purge.js'
 
 vi.mock('@rblocks/core/logger', () => ({
-  logger: { warn: vi.fn(), error: vi.fn() },
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
 const zone = { zoneId: 'zone-1', apiToken: 'purge-token', site: 'example.com' }
@@ -149,6 +149,13 @@ describe('purgeAfterStart', () => {
     await vi.advanceTimersByTimeAsync(250)
     await vi.advanceTimersByTimeAsync(120_000)
     expect(sentTags(send)).toEqual([SITE, SITE])
+  })
+
+  it('leaves the CDN alone when this release already purged it as it rolled out', async () => {
+    const send = stubFetch()
+    await purgeAfterStart(startZone('settled-zone'), Promise.resolve(true))
+    await vi.advanceTimersByTimeAsync(120_250)
+    expect(send).not.toHaveBeenCalled()
   })
 
   it('refuses to start when Cloudflare refuses the token', async () => {

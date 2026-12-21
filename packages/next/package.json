@@ -182,6 +182,7 @@
     "@rblocks/mcp": "workspace:*",
     "@rblocks/native-bridge": "workspace:*",
     "@vercel/otel": "catalog:",
+    "ioredis": "catalog:",
     "jose": "catalog:",
     "server-only": "catalog:",
     "znv": "catalog:",

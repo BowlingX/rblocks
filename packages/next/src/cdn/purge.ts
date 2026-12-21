@@ -8,6 +8,7 @@ import { logger } from '@rblocks/core/logger'
 import type { CloudflareZone } from './env.js'
 
 import { cloudflareClient } from './cloudflare.js'
+import { releaseSettled } from './release.js'
 import { encodeCacheTag, fitsCacheTag } from './tags.js'
 
 /** The root layout's implicit tag: every page has it, so purging it clears every response the CDN stored. */
@@ -151,8 +152,17 @@ export class CloudflarePurger {
 export const cdnPurger = (zone: CloudflareZone) =>
   processShared('cdn-purger', zone, (config) => new CloudflarePurger(config))
 
-/** Purges the whole site at start and again once the previous release drained. Rejects when the site could purge nothing. */
-export async function purgeAfterStart(zone: CloudflareZone) {
+/** Purges the whole site at start and again once the previous release drained, unless this release rolled out earlier and purged then. Rejects when the site could purge nothing. */
+export async function purgeAfterStart(
+  zone: CloudflareZone,
+  settled: Promise<boolean> = releaseSettled(zone.site),
+) {
+  if (await settled) {
+    logger.info(
+      'This release purged the CDN when it rolled out; not purging at start',
+    )
+    return
+  }
   const purger = cdnPurger(zone)
   await purger.purgeSite()
   setTimeout(() => purger.purge([SITE_TAG]), DEPLOY_DRAIN_MS).unref()
