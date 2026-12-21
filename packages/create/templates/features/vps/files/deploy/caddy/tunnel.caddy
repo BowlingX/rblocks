@@ -1,0 +1,20 @@
+(tunneled) {
+	bind 127.0.0.1 [::1]
+	@insecure header X-Forwarded-Proto http
+	redir @insecure https://{host}{uri} permanent
+}
+
+http://{$SITE_DOMAIN}:{$TUNNEL_PORT}, http://{$DOMAIN}:{$TUNNEL_PORT} {
+	import tunneled
+	import site
+}
+
+http://{$CMS_DOMAIN}:{$TUNNEL_PORT} {
+	import tunneled
+	import cms
+}
+
+http://{$MEDIA_DOMAIN}:{$TUNNEL_PORT} {
+	import tunneled
+	import media
+}
