@@ -143,6 +143,8 @@ Install Tailscale on your computer. Then define both tags in the tailnet policy,
 }
 ```
 
+Tailscale's default policy grants everything from `"*"`, which includes tagged devices. Change that source to `autogroup:member`, as above, or the server and the workflow reach every device in your tailnet.
+
 </Step>
 
 <Step>
