@@ -122,61 +122,7 @@ SSH takes no passwords, and only connections with a post-quantum key exchange, w
 
 ## Close SSH with Tailscale
 
-With [Tailscale](https://tailscale.com), only your own devices and the deploy workflow reach the server's SSH port. Its free plan is for non-commercial use.
-
-<Steps>
-
-<Step>
-
-Install Tailscale on your computer. Then define both tags in the tailnet policy, and let the workflow reach nothing but SSH:
-
-```json
-{
-  "tagOwners": {
-    "tag:server": ["autogroup:admin"],
-    "tag:ci": ["autogroup:admin"]
-  },
-  "grants": [
-    { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
-    { "src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"] }
-  ]
-}
-```
-
-Tailscale's default policy grants everything from `"*"`, which includes tagged devices. Change that source to `autogroup:member`, as above, or the server and the workflow reach every device in your tailnet.
-
-</Step>
-
-<Step>
-
-Open [Trust credentials](https://console.tailscale.com/admin/settings/trust-credentials) and create an OpenID Connect credential with the issuer `https://token.actions.githubusercontent.com`, the scope "Auth Keys: Write" with the tag `tag:ci`, and the subject this prints:
-
-```sh
-gh api 'repos/{owner}/{repo}' --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):environment:production"'
-```
-
-For a repository created before July 15, 2026, leave out both `@` numbers. Then store the client ID and the audience Tailscale shows:
-
-```sh
-gh variable set TS_CLIENT_ID
-gh variable set TS_AUDIENCE
-```
-
-</Step>
-
-<Step>
-
-Run the setup again and open the link it prints:
-
-```sh
-pnpm server:setup root@203.0.113.10 tailscale
-```
-
-It closes the public SSH port once your computer reaches the server through Tailscale. From then on, use the server's Tailscale address. If you lose access, your provider's web console still works.
-
-</Step>
-
-</Steps>
+[Tailscale](/docs/self-hosting/tailscale) closes the SSH port to the internet, so only your own devices and the deploy workflow reach it.
 
 ## Upgrading
 
