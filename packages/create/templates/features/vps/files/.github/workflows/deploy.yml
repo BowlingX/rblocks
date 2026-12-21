@@ -15,7 +15,7 @@ permissions:
 jobs:
   deploy:
     if: >-
-      vars.DEPLOY_HOST != '' && github.ref == 'refs/heads/main' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event != 'pull_request'))
@@ -25,13 +25,18 @@ jobs:
     timeout-minutes: 20
     environment: production
     steps:
+      - name: Find the server
+        if: vars.DEPLOY_HOST == ''
+        run: echo "::notice::No server to deploy to yet; run server:setup first"
+
       - uses: actions/checkout@v7.0.1
+        if: vars.DEPLOY_HOST != ''
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           persist-credentials: false
 
       - uses: tailscale/github-action@v4.4.0
-        if: vars.DEPLOY_NETWORK == 'tailscale'
+        if: vars.DEPLOY_HOST != '' && vars.DEPLOY_NETWORK == 'tailscale'
         with:
           oauth-client-id: ${{ vars.TS_CLIENT_ID }}
           audience: ${{ vars.TS_AUDIENCE }}
@@ -39,6 +44,7 @@ jobs:
           ping: ${{ vars.DEPLOY_HOST }}
 
       - name: Deploy
+        if: vars.DEPLOY_HOST != ''
         env:
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
           DEPLOY_HOST_KEY: ${{ vars.DEPLOY_HOST_KEY }}
