@@ -16,6 +16,7 @@ import {
 } from '#cms/static/cache.js'
 
 import {
+  type CacheChange,
   changedAssetIds,
   collectionChangedTags,
   createInvalidationQueues,
@@ -101,13 +102,11 @@ describe('publishTags', () => {
 describe('collectionChangedTags', () => {
   test('tags the listings with the changed items, or every item-tagged read when they are unknown', () => {
     const collection = {
-      __typename: 'Collection' as const,
       rowId: 'c',
       name: 'notes',
     }
     expect(
       collectionChangedTags({
-        __typename: 'CollectionChangedPayload',
         event: 'changed',
         collection,
         itemIds: [ITEM],
@@ -115,7 +114,6 @@ describe('collectionChangedTags', () => {
     ).toEqual([collectionCacheTag('notes'), collectionItemCacheTag(ITEM)])
     expect(
       collectionChangedTags({
-        __typename: 'CollectionChangedPayload',
         event: 'reindex',
         collection,
         itemIds: null,
@@ -123,7 +121,6 @@ describe('collectionChangedTags', () => {
     ).toEqual([collectionCacheTag('notes'), collectionItemsCacheTag('notes')])
     expect(
       collectionChangedTags({
-        __typename: 'CollectionChangedPayload',
         event: 'changed',
         collection: null,
         itemIds: null,
@@ -134,9 +131,8 @@ describe('collectionChangedTags', () => {
   test('leaves the live reads alone after draft writes of a publishable collection', () => {
     expect(
       collectionChangedTags({
-        __typename: 'CollectionChangedPayload',
         event: 'draft',
-        collection: { __typename: 'Collection', rowId: 'c', name: 'notes' },
+        collection: { name: 'notes' },
         itemIds: [ITEM],
       }),
     ).toEqual([])
@@ -147,11 +143,8 @@ describe('variantChangedTags', () => {
   test('tags variant, page and listings when a page variant window flips', () => {
     expect(
       variantChangedTags({
-        __typename: 'DocumentVariantChangedPayload',
-        event: 'window',
         id: VARIANT,
         variant: {
-          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: [SLUG],
           affectedSymbolId: null,
@@ -167,11 +160,8 @@ describe('variantChangedTags', () => {
   test('tags variant + symbol for a symbol-variant settings event', () => {
     expect(
       variantChangedTags({
-        __typename: 'DocumentVariantChangedPayload',
-        event: 'update',
         id: VARIANT,
         variant: {
-          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: null,
           affectedSymbolId: SYMBOL,
@@ -183,8 +173,6 @@ describe('variantChangedTags', () => {
   test('falls back to the payload id and the listings when the row is hidden or deleted', () => {
     expect(
       variantChangedTags({
-        __typename: 'DocumentVariantChangedPayload',
-        event: 'delete',
         id: VARIANT,
         variant: null,
       }),
@@ -194,11 +182,8 @@ describe('variantChangedTags', () => {
   test('filters null slug entries and keeps the empty homepage slug', () => {
     expect(
       variantChangedTags({
-        __typename: 'DocumentVariantChangedPayload',
-        event: 'update',
         id: VARIANT,
         variant: {
-          __typename: 'DocumentVariant',
           rowId: VARIANT,
           affectedSlugPaths: [null, '', SLUG],
           affectedSymbolId: null,
@@ -374,6 +359,88 @@ describe('createInvalidationQueues', () => {
     )
     expect(hydrate).toHaveBeenCalledExactlyOnceWith('pub-1', options)
     expect(invalidateTags).toHaveBeenCalledWith([pageCacheTag(SLUG)])
+  })
+
+  test('replays the changes missed since the earliest missed connection with the tags of their live events', async () => {
+    const change = (fields: Partial<CacheChange>): CacheChange => ({
+      __typename: 'CacheChange',
+      topic: '',
+      event: 'update',
+      subjectId: null,
+      itemIds: null,
+      variant: null,
+      collection: null,
+      ...fields,
+    })
+    const changesSince = vi.fn(async () => [
+      change({
+        topic: 'document_variant:all',
+        event: 'window',
+        subjectId: VARIANT,
+        variant: {
+          __typename: 'DocumentVariant',
+          rowId: VARIANT,
+          affectedSlugPaths: [SLUG],
+          affectedSymbolId: null,
+        },
+      }),
+      change({
+        topic: 'document_variant:all',
+        event: 'delete',
+        subjectId: 'gone',
+      }),
+      change({ topic: 'asset:published', subjectId: 'asset-1' }),
+      change({ topic: 'document_index:changed', event: 'reindex' }),
+      change({
+        topic: 'collection:changed',
+        event: 'changed',
+        subjectId: 'c',
+        collection: { __typename: 'Collection', rowId: 'c', name: 'notes' },
+        itemIds: [ITEM],
+      }),
+    ])
+    const publishingContent = vi.fn(async () => ({
+      variants: [],
+      collections: ['posts'],
+    }))
+    const invalidateTags = vi.fn(async (_tags: string[]) => {})
+    const { changeReplayQueue } = createInvalidationQueues({
+      graphqlUrl: 'http://x/api/graphql',
+      tokenClient,
+      invalidateTags,
+      publishingContent,
+      changesSince,
+    })
+
+    changeReplayQueue.add([
+      '2026-10-16T10:00:05.000Z',
+      '2026-10-16T10:00:00.000Z',
+    ])
+    await vi.advanceTimersByTimeAsync(1000)
+
+    const options = { endpoint: 'http://x/api/graphql', tokens: tokenClient }
+    expect(changesSince).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-10-16T10:00:00.000Z'),
+      options,
+    )
+    expect(publishingContent).toHaveBeenCalledExactlyOnceWith(
+      ['asset-1'],
+      options,
+    )
+    expect(
+      new Set(invalidateTags.mock.calls.flatMap(([tags]) => tags)),
+    ).toEqual(
+      new Set([
+        variantCacheTag(VARIANT),
+        pageCacheTag(SLUG),
+        documentsCacheTag(),
+        variantCacheTag('gone'),
+        collectionCacheTag('notes'),
+        collectionItemCacheTag(ITEM),
+        collectionCacheTag('posts'),
+        collectionItemsCacheTag('posts'),
+      ]),
+    )
   })
 
   test('POSTs tags in chunks the revalidate route accepts and re-sends only a failed chunk', async () => {

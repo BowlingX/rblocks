@@ -81,14 +81,14 @@ begin
   where v.id = p_variant_id and v.status in ('published', 'changed') and v.published_data is not null
   for share;
   if found then
-    perform pg_notify('document_variant:all', v_payload);
+    perform app_private.announce_cache_change('document_variant:all', 'window', p_variant_id);
     perform pg_notify('document_variant:doc:' || v_document_id, v_payload);
   end if;
   perform app_private.schedule_variant_windows(array[p_variant_id]);
 end;
 $$;
 
-comment on function app_private.flip_variant_window(uuid) is 'Announces that a live variant''s window opened or closed (event `window` on the variant channels), then queues its next flip.';
+comment on function app_private.flip_variant_window(uuid) is 'Announces that a live variant''s window opened or closed (event `window` on the variant channels) and records it for `cache_changes_since`, then queues its next flip.';
 
 
 -- 80k variants with 23k windows, nothing missing: 20 ms.

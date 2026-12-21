@@ -89,6 +89,7 @@ type Documents = {
     "\n  mutation FinalizeAssetUpload($assetId: UUID!) {\n    finalizeAssetUpload(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": typeof types.FinalizeAssetUploadDocument,
     "\n  mutation RetryAssetProcessing($assetId: UUID!) {\n    retryAssetProcessing(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": typeof types.RetryAssetProcessingDocument,
     "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n        replacesAssetId\n      }\n    }\n  }\n": typeof types.AssetChangedDocument,
+    "\n  query CacheChangesSince($since: Datetime!) {\n    cacheChangesSinceList(pSince: $since) {\n      topic\n      event\n      subjectId\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n      collection {\n        rowId\n        name\n      }\n      itemIds\n    }\n  }\n": typeof types.CacheChangesSinceDocument,
     "\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n": typeof types.CollectionItemDocument,
     "\n  query CollectionCounts {\n    collections {\n      nodes {\n        rowId\n        name\n        itemCount\n      }\n    }\n  }\n": typeof types.CollectionCountsDocument,
     "\n  query CollectionTreeNodes($collection: String!, $first: Int!, $after: UUID) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pSort: \"$tree\"\n      pAfter: $after\n      pFirst: $first\n    ) {\n      rowId\n      draftTitle\n      status\n      treePath\n    }\n  }\n": typeof types.CollectionTreeNodesDocument,
@@ -300,6 +301,7 @@ const documents: Documents = {
     "\n  mutation FinalizeAssetUpload($assetId: UUID!) {\n    finalizeAssetUpload(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": types.FinalizeAssetUploadDocument,
     "\n  mutation RetryAssetProcessing($assetId: UUID!) {\n    retryAssetProcessing(assetId: $assetId) {\n      asset {\n        rowId\n        ...AssetUploadAsset\n      }\n    }\n  }\n": types.RetryAssetProcessingDocument,
     "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n        replacesAssetId\n      }\n    }\n  }\n": types.AssetChangedDocument,
+    "\n  query CacheChangesSince($since: Datetime!) {\n    cacheChangesSinceList(pSince: $since) {\n      topic\n      event\n      subjectId\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n      collection {\n        rowId\n        name\n      }\n      itemIds\n    }\n  }\n": types.CacheChangesSinceDocument,
     "\n  query CollectionItem($rowId: UUID!) {\n    collectionItem(rowId: $rowId) {\n      ...ContentCollectionItem\n      draftData\n      deletedAt\n    }\n  }\n": types.CollectionItemDocument,
     "\n  query CollectionCounts {\n    collections {\n      nodes {\n        rowId\n        name\n        itemCount\n      }\n    }\n  }\n": types.CollectionCountsDocument,
     "\n  query CollectionTreeNodes($collection: String!, $first: Int!, $after: UUID) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pSort: \"$tree\"\n      pAfter: $after\n      pFirst: $first\n    ) {\n      rowId\n      draftTitle\n      status\n      treePath\n    }\n  }\n": types.CollectionTreeNodesDocument,
@@ -750,6 +752,10 @@ export function graphql(source: "\n  mutation RetryAssetProcessing($assetId: UUI
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n        replacesAssetId\n      }\n    }\n  }\n"): (typeof documents)["\n  subscription AssetChanged {\n    assetChanged {\n      event\n      id\n      asset {\n        rowId\n        state\n        errorReason\n        classificationStatus\n        replacesAssetId\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CacheChangesSince($since: Datetime!) {\n    cacheChangesSinceList(pSince: $since) {\n      topic\n      event\n      subjectId\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n      collection {\n        rowId\n        name\n      }\n      itemIds\n    }\n  }\n"): (typeof documents)["\n  query CacheChangesSince($since: Datetime!) {\n    cacheChangesSinceList(pSince: $since) {\n      topic\n      event\n      subjectId\n      variant {\n        rowId\n        affectedSlugPaths\n        affectedSymbolId\n      }\n      collection {\n        rowId\n        name\n      }\n      itemIds\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

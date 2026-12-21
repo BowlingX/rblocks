@@ -2504,6 +2504,29 @@ export type BanUserPayloadManagedUserEdgeArgs = {
   orderBy?: Array<ManagedUserOrderBy>;
 };
 
+/** A change to published content that the site's caches depend on, other than a publish. Kept for a day, so an app that lost its subscription replays what it missed through `cacheChangesSinceList`. */
+export type CacheChange = Node & {
+  __typename?: 'CacheChange';
+  /** The changed collection. Null when the reader may not see it, and for other topics. */
+  collection?: Maybe<Collection>;
+  /** When the change happened. */
+  createdAt: Scalars['Datetime']['output'];
+  /** The announced event, such as `update`, `delete`, `window` or `reindex`. */
+  event: Scalars['String']['output'];
+  /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
+  id: Scalars['ID']['output'];
+  /** The changed items of the collection. Null after a reindex, when more than 100 items changed, and when the reader may not see the collection. */
+  itemIds?: Maybe<Array<Maybe<Scalars['UUID']['output']>>>;
+  /** Orders the changes as they happened. */
+  rowId: Scalars['BigInt']['output'];
+  /** The changed variant, asset or collection. Null for a document reindex. */
+  subjectId?: Maybe<Scalars['UUID']['output']>;
+  /** The subscription topic that announced the change: `document_variant:all`, `asset:published`, `document_index:changed` or `collection:changed`. */
+  topic: Scalars['String']['output'];
+  /** The changed variant. Null once it was deleted, when the reader may not see it, and for other topics. */
+  variant?: Maybe<DocumentVariant>;
+};
+
 /** A collection defined in app code, as last synced through `syncContentIndexSpec`. Retired once the app stops defining it; its items stay. */
 export type Collection = Node & {
   __typename?: 'Collection';
@@ -7812,6 +7835,10 @@ export type Query = Node & {
   authorizedApps?: Maybe<AuthorizedAppConnection>;
   /** Whether profile pictures can be uploaded, and their limits. */
   avatarUploadConfig: AvatarUploadConfig;
+  /** Reads a single `CacheChange` using its globally unique `ID`. */
+  cacheChangeById?: Maybe<CacheChange>;
+  /** Changes to published content after `since` other than publishes, oldest first: what a cache subscriber missed while it was disconnected. Covers the last day. */
+  cacheChangesSinceList?: Maybe<Array<Maybe<CacheChange>>>;
   /** Get a single `Collection`. */
   collection?: Maybe<Collection>;
   /** Reads a single `Collection` using its globally unique `ID`. */
@@ -8508,6 +8535,20 @@ export type QueryAuthorizedAppsArgs = {
   last?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   orderBy?: InputMaybe<Array<AuthorizedAppOrderBy>>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCacheChangeByIdArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCacheChangesSinceListArgs = {
+  first?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+  pSince?: InputMaybe<Scalars['Datetime']['input']>;
 };
 
 

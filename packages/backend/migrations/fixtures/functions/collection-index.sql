@@ -495,15 +495,18 @@ create or replace function app_private.notify_collection_changed(
   p_item_ids uuid[],
   p_event text default 'changed'
 ) returns void
-language sql volatile as $$
-  select pg_notify('collection:changed', json_build_object(
-    'event', p_event,
-    'id', p_collection_id,
-    'items', case when cardinality(p_item_ids) <= 100 then p_item_ids end
-  )::text);
+language plpgsql volatile as $$
+begin
+  perform app_private.announce_cache_change(
+    'collection:changed',
+    p_event,
+    p_collection_id,
+    case when cardinality(p_item_ids) <= 100 then p_item_ids end
+  );
+end;
 $$;
 
-comment on function app_private.notify_collection_changed(uuid, uuid[], text) is 'Announces on `collection:changed` that reads of the collection changed: `changed` for live reads, `draft` for draft reads only, `reindex` after a reindex. `items` names the changed items, null after a reindex or when more than 100 changed.';
+comment on function app_private.notify_collection_changed(uuid, uuid[], text) is 'Announces on `collection:changed` that reads of the collection changed: `changed` for live reads, `draft` for draft reads only, `reindex` after a reindex. `items` names the changed items, left out after a reindex or when more than 100 changed. Records all but draft changes for `cache_changes_since`.';
 
 
 create or replace function app_private.finish_collection_reindex(p_collection_id uuid) returns void

@@ -389,13 +389,13 @@ describe('pg_notify subscription triggers', () => {
       [collectionId],
     )
     expect(events.map(({ payload }) => payload)).toEqual([
-      { event: 'reindex', id: collectionId, items: null },
+      { event: 'reindex', id: collectionId },
       {
         event: 'changed',
         id: collectionId,
         items: imported.map(({ id }) => id),
       },
-      { event: 'changed', id: collectionId, items: null },
+      { event: 'changed', id: collectionId },
     ])
 
     await cleanup.client.query(

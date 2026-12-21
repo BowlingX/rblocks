@@ -54,6 +54,11 @@ const tasks = {
       (m) => m.prunePublishHistory,
     ),
   ),
+  pruneCacheChanges: lazyTask(() =>
+    import('#worker/tasks/prune-cache-changes.js').then(
+      (m) => m.pruneCacheChanges,
+    ),
+  ),
   purgeAssetVersions: lazyTask(() =>
     import('#worker/tasks/purge-asset-versions.js').then(
       (m) => m.purgeAssetVersions,
@@ -187,6 +192,7 @@ export async function startWorker(
       '*/5 * * * * reapStuckPublishes',
       '7 * * * * reconcileVariantWindows',
       '0 3 * * * pruneAuditLog',
+      '20 * * * * pruneCacheChanges',
       '15 3 * * * prunePublishHistory ?queue=publish',
       '*/15 * * * * reapAssetUploads',
       '30 3 * * * purgeDeletedAssets',

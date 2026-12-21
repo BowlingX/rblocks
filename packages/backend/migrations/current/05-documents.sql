@@ -226,21 +226,6 @@ create trigger _100_document_variant_search_text
 
 -- Narrowed to *settings* columns: Hocuspocus writes `data`/`content_hash` on
 -- every keystroke and would blow up the per-variant cache tag otherwise.
--- Global channel: no `status` (publishChanged covers publish apply) and only
--- rows the published-only select policy exposes, so drafts never leak ids.
-create trigger _900_graphql_variant_all_insert
-  after insert on app_public.document_variant
-  for each row when (new.status in ('published', 'changed'))
-  execute function app_private.tg__graphql_subscription('create', 'document_variant:all');
-create trigger _900_graphql_variant_all_update
-  after update of start_at, end_at, display_name, order_index
-  on app_public.document_variant
-  for each row when (old.status in ('published', 'changed') or new.status in ('published', 'changed'))
-  execute function app_private.tg__graphql_subscription('update', 'document_variant:all');
-create trigger _900_graphql_variant_all_delete
-  after delete on app_public.document_variant
-  for each row when (old.status in ('published', 'changed'))
-  execute function app_private.tg__graphql_subscription('delete', 'document_variant:all');
 create trigger _900_graphql_variant_doc_insert
   after insert on app_public.document_variant
   for each row execute function app_private.tg__graphql_subscription('create', 'document_variant:doc:$1', 'document_id');

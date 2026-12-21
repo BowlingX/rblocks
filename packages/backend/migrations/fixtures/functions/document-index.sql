@@ -85,9 +85,11 @@ comment on function app_private.tg__document_variant_values() is 'Reindexes the 
 
 
 create or replace function app_private.finish_document_reindex() returns void
-language sql volatile as $$
+language plpgsql volatile as $$
+begin
   delete from app_private.index_field where document_type is not null and retired_at is not null;
-  select pg_notify('document_index:changed', json_build_object('event', 'reindex')::text);
+  perform app_private.announce_cache_change('document_index:changed', 'reindex');
+end;
 $$;
 
-comment on function app_private.finish_document_reindex() is 'Finishes a document reindex: deletes retired meta fields with their values and announces it on `document_index:changed`.';
+comment on function app_private.finish_document_reindex() is 'Finishes a document reindex: deletes retired meta fields with their values and announces it on `document_index:changed`, recording it for `cache_changes_since`.';
