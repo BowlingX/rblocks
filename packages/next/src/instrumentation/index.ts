@@ -28,7 +28,7 @@ async function subscribeInvalidations(env: Env, revalidateUrl: string) {
 }
 
 async function purgeCdnAfterStart() {
-  const [{ cloudflareZone, purgeAfterStart, releaseSettled }, { SITE_TAG }] =
+  const [{ cloudflareZone, purgeAfterStart, releaseRollout }, { SITE_TAG }] =
     await Promise.all([
       import('@rblocks/core/cdn'),
       import('#cache/site-tag.js'),
@@ -36,7 +36,7 @@ async function purgeCdnAfterStart() {
   const zone = cloudflareZone(SITE_TAG)
   if (!zone) return
   const release = process.env['NEXT_DEPLOYMENT_ID']
-  await purgeAfterStart(zone, releaseSettled(zone.site, { release }))
+  await purgeAfterStart(zone, releaseRollout(zone.site, { release }))
 }
 
 async function loadApp(app: RegisterOptions['app']) {

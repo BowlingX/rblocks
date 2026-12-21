@@ -36,7 +36,7 @@ async function rollOutPurging(
   ).not.toEqual([])
 }
 
-test('an instance that starts after its release rolled out leaves the CDN alone', async ({
+test('an instance that starts after its release rolled out leaves the CDN alone and only checks the token', async ({
   cluster,
   jaeger,
 }) => {
@@ -63,8 +63,12 @@ test('an instance that starts after its release rolled out leaves the CDN alone'
     ROLLOUT_MS,
   )
   await sleep(SPAN_EXPORT_MS)
-  const purgedSite = await jaeger.spans('rblocks.cdn.purge_site', since)
-  expect(purgedSite.filter((span) => span.pod === release?.pod)).toEqual([])
+  const spansOf = async (operation: string) =>
+    (await jaeger.spans(operation, since)).filter(
+      (span) => span.pod === release?.pod,
+    )
+  expect(await spansOf('rblocks.cdn.purge_site')).toEqual([])
+  expect(await spansOf('rblocks.cdn.verify')).toHaveLength(1)
 })
 
 test('a new release purges the CDN as it rolls out, and a browser on the previous one loads the page again', async ({
