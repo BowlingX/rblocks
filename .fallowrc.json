@@ -32,7 +32,7 @@
     "packages/create/scripts/check-templates.mts"
   ],
   "workspaces": {
-    "packages": ["packages/*"]
+    "patterns": ["packages/*"]
   },
   "framework": [
     {
@@ -59,10 +59,10 @@
       "packages/create/templates/**"
     ]
   },
-  "audit": {
-    "deadCodeBaseline": "fallow-baselines/dead-code.json",
-    "healthBaseline": "fallow-baselines/health.json",
-    "dupesBaseline": "fallow-baselines/dupes.json"
+  "baselines": {
+    "deadCode": "fallow-baselines/dead-code.json",
+    "health": "fallow-baselines/health.json",
+    "dupes": "fallow-baselines/dupes.json"
   },
   "ignoreDependencies": [
     "@react-email/ui",

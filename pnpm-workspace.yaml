@@ -134,7 +134,7 @@ catalog:
   eslint-plugin-formatjs: ^8.6.0
   execa: ^9.6.1
   exiftool-vendored: ^36.0.0
-  fallow: 3.44.0
+  fallow: 3.59.1
   fflate: ^0.8.3
   file-type: ^22.0.1
   fractional-indexing: ^3.2.0

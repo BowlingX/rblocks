@@ -69,6 +69,11 @@ function followLeaving(share: SharedPointer) {
   return () => controller.abort()
 }
 
+function sharePointerInside(share: SharedPointer, inside: boolean) {
+  if (inside) share.moved()
+  else share.withdraw()
+}
+
 function ShareLocalPointer({ awareness }: { awareness: PresenceAwareness }) {
   const canvas = useCanvas()
   const selection = useSelection()
@@ -93,10 +98,9 @@ function ShareLocalPointer({ awareness }: { awareness: PresenceAwareness }) {
       ),
       followLeaving(share),
       selection.subscribe((state, previous) => {
-        if (state.pointerInside !== previous.pointerInside) {
-          if (state.pointerInside) share.moved()
-          else share.withdraw()
-        } else if (previous.hoverEnabled && !state.hoverEnabled) share.forget()
+        if (state.pointerInside !== previous.pointerInside)
+          sharePointerInside(share, state.pointerInside)
+        else if (previous.hoverEnabled && !state.hoverEnabled) share.forget()
       }),
     ]
     return () => {
