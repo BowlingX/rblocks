@@ -1,6 +1,6 @@
-import type { CloudflareZone } from './env.js'
+import type { CloudflareZone } from '#cdn/env.js'
 
-import { encodeCacheTag } from './tags.js'
+import { encodeCacheTag } from '#cdn/tags.js'
 
 /** How many purge requests Cloudflare accepts at once and how fast it accepts another, by plan. The limit holds for the whole account. */
 export const PURGE_RATES = {
