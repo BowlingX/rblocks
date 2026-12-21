@@ -5,8 +5,9 @@ import path from 'node:path'
 import type { ScaffoldOptions } from './scaffold.ts'
 
 import { listFeatures, resolveFeatures } from './features.ts'
-import { scaffold, templatesDir } from './scaffold.ts'
+import { scaffold } from './scaffold.ts'
 import { DEFAULT_PORTS } from './stack.ts'
+import { templatesDir } from './templates.ts'
 
 export const backendImage = 'ghcr.io/bowlingx/rblocks-backend:0.3.2'
 

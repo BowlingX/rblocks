@@ -8,7 +8,7 @@ import { expect, test } from 'vitest'
 import type { ScaffoldOptions } from './scaffold.ts'
 
 import { relativeFiles } from './files.ts'
-import { appNameFrom, templatesDir } from './scaffold.ts'
+import { appNameFrom } from './project.ts'
 import {
   available,
   backendImage,
@@ -18,6 +18,7 @@ import {
   scaffoldSite,
 } from './site-fixture.ts'
 import { DEFAULT_PORTS } from './stack.ts'
+import { templatesDir } from './templates.ts'
 
 const manifestOf = (name: string) =>
   available.find((each) => each.name === name)!

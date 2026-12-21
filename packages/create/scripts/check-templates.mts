@@ -9,9 +9,10 @@ import {
   resolveFeatures,
   resolveInputs,
 } from '../src/features.ts'
-import { scaffold, templatesDir } from '../src/scaffold.ts'
+import { scaffold } from '../src/scaffold.ts'
 import { generateSecrets } from '../src/secrets.ts'
 import { DEFAULT_PORTS } from '../src/stack.ts'
+import { templatesDir } from '../src/templates.ts'
 import { backendImageFor, packageDir } from '../src/versions.ts'
 
 const run = promisify(execFile)

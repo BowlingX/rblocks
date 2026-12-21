@@ -1,5 +1,5 @@
 import { missingFlagsError, oneOfError, UsageError } from '@rblocks/cli-kit'
-import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as z from 'zod'
 
@@ -109,11 +109,6 @@ export const hostingInput = (hosting: Feature[]): FeatureInput => ({
   choices: [...hosting.map((feature) => feature.name), HOST_LATER],
   default: HOST_LATER,
 })
-
-export function copyFeatureFiles(feature: Feature, dir: string) {
-  const files = path.join(feature.dir, 'files')
-  if (existsSync(files)) cpSync(files, dir, { recursive: true })
-}
 
 export const inputsOf = (features: Feature[]) =>
   features.flatMap((feature) => feature.inputs)

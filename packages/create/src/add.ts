@@ -17,18 +17,17 @@ import {
   withSections,
 } from './files.ts'
 import { mergeManifest, mergePnpmWorkspace } from './manifest-merge.ts'
-import { packageManagerPin } from './package-manager.ts'
-import { ENV_FILES } from './project.ts'
 import {
-  envOf,
-  featureTokens,
-  gitignoreOf,
-  ownsPnpmWorkspace,
-  readmesOf,
-  readTemplate,
-  renderSecrets,
-} from './scaffold.ts'
+  frozenInstall,
+  LOCKFILES,
+  packageManagerPin,
+  runPrefix,
+  supportsReleaseAge,
+} from './package-manager.ts'
+import { ENV_FILES } from './project.ts'
+import { generateSecret } from './secrets.ts'
 import { unmetNeeds } from './site-needs.ts'
+import { readTemplate } from './templates.ts'
 
 export interface AddOptions {
   project: Project
@@ -60,6 +59,94 @@ const UNKNOWN_TOKENS = {
     'Neither .env nor .env.example sets RBLOCKS_BACKEND_IMAGE; pass --backend-image with the release your @rblocks/core belongs to',
   '{{ADMIN_EMAIL}}':
     'Pass --admin-email with the address of the production admin',
+}
+
+function insidePnpmWorkspace(dir: string): boolean {
+  const parent = path.dirname(dir)
+  return (
+    parent !== dir &&
+    (existsSync(path.join(parent, 'pnpm-workspace.yaml')) ||
+      insidePnpmWorkspace(parent))
+  )
+}
+
+export function ownsPnpmWorkspace(
+  dir: string,
+  {
+    packageManager,
+    packageManagerVersion,
+  }: Pick<Project, 'packageManager'> & {
+    packageManagerVersion?: string | undefined
+  },
+) {
+  return (
+    packageManager === 'pnpm' &&
+    supportsReleaseAge(packageManagerVersion) &&
+    !insidePnpmWorkspace(path.resolve(dir))
+  )
+}
+
+const gitignoreOf = (features: Feature[]) =>
+  features.flatMap(({ gitignore, secrets }) => [
+    ...gitignore,
+    ...(secrets ? [secrets.file] : []),
+  ])
+
+const readmesOf = (features: Feature[]) =>
+  features.map(({ readme }) => readme).filter(Boolean)
+
+const envOf = (features: Feature[]) =>
+  features.flatMap((feature) => Object.entries(feature.env))
+
+function renderSecrets(
+  { template, values }: NonNullable<Feature['secrets']>,
+  settings: Record<string, string>,
+) {
+  const declared = parseEnv(template)
+  return renderEnv(
+    template,
+    Object.fromEntries([
+      ...Object.entries(settings).filter(([name]) => name in declared),
+      ...Object.entries(values).map(([name, kind]) => [
+        name,
+        generateSecret(kind),
+      ]),
+    ]),
+  )
+}
+
+type FeatureTokenOptions = Pick<
+  Project,
+  'appName' | 'oauthClientId' | 'packageManager'
+> & {
+  packageManagerVersion?: string | undefined
+  inputs: Record<string, string>
+  adminEmail?: string | undefined
+  backendImage?: string | undefined
+}
+
+/** The tokens that feature files use; an unknown admin email or backend image stays in place. */
+export function featureTokens(options: FeatureTokenOptions): Tokens {
+  const { adminEmail, backendImage } = options
+  return {
+    '{{APP_NAME}}': options.appName,
+    '{{OAUTH_CLIENT_ID}}': options.oauthClientId,
+    ...(adminEmail && { '{{ADMIN_EMAIL}}': adminEmail }),
+    ...(backendImage && { '{{BACKEND_IMAGE}}': backendImage }),
+    ...Object.fromEntries(
+      Object.entries(options.inputs).map(([name, value]) => [
+        `{{${name}}}`,
+        value,
+      ]),
+    ),
+    '{{PM_RUN}}': runPrefix(options.packageManager),
+    '{{PM_FROZEN_INSTALL}}': frozenInstall(
+      options.packageManager,
+      options.packageManagerVersion,
+    ),
+    '{{PM_LOCKFILE}}': LOCKFILES[options.packageManager],
+    '{{PM}}': options.packageManager,
+  }
 }
 
 function renderedFiles(feature: Feature, tokens: Tokens) {

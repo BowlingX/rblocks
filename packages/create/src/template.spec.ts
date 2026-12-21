@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 
-import { templatesDir } from './scaffold.ts'
+import { templatesDir } from './templates.ts'
 import { packageDir } from './versions.ts'
 
 type Ranges = Record<string, string>
