@@ -60,9 +60,17 @@ jobs:
       contents: read
       checks: write
     steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android &
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL &
+          wait
+          df -h /
+
       - uses: actions/checkout@v7.0.1
 
       - uses: docker/setup-buildx-action@v4.4.1
+        id: buildx
 
       - uses: docker/build-push-action@v7.4.0
         with:
@@ -95,6 +103,13 @@ jobs:
           load: true
           cache-from: type=gha,scope=deployment-e2e-frontend-b
           cache-to: type=gha,scope=deployment-e2e-frontend-b
+
+      - name: Drop the build cache
+        run: |
+          docker buildx prune --builder "$BUILDER" --all --force > /dev/null
+          df -h /
+        env:
+          BUILDER: ${{ steps.buildx.outputs.name }}
 
       - uses: pnpm/action-setup@v6.1.1
 
