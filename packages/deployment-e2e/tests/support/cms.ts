@@ -6,7 +6,7 @@ const SCOPES = 'content:read content:write publish:read document:publish'
 const PUBLISH_TIMEOUT_MS = 60_000
 const UNFINISHED = new Set(['pending', 'applying'])
 
-export interface Item {
+interface Item {
   rowId: string
   revision: number
   data: Record<string, unknown>
@@ -142,7 +142,7 @@ export class Cms {
   }
 }
 
-export interface PublishedPost {
+interface PublishedPost {
   category: Item
   post: Item
   categoryPath: string

@@ -10,7 +10,7 @@ export const CLUSTER_NAME = process.env['E2E_CLUSTER'] ?? 'rblocks-e2e'
 
 export type Release = 'a' | 'b'
 
-export interface SitePod {
+interface SitePod {
   name: string
   ip: string
   release: Release

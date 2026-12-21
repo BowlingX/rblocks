@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 
-export interface Purge {
+interface Purge {
   id: string
   at: number
   from: string
