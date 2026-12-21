@@ -112,7 +112,6 @@ function hasProtection() {
   return Number(rules ?? 0) > 0
 }
 
-/** Lets only workflows on main read the deploy key, which not every GitHub plan can do. */
 function protectDeployKey() {
   if (hasProtection()) return true
   tryGithub(
