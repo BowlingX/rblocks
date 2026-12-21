@@ -1,11 +1,28 @@
 ---
 title: Overview
-description: The services an rblocks site runs on, which of them you host, and where you can host them.
+description: Choose a hosting option and see how the app, backend and storage fit together.
 ---
 
-An rblocks site has two parts that you deploy: **your app**, which renders the site and serves the editor, and the **rblocks backend**, which stores the content and signs editors in. The backend keeps its data in PostgreSQL, and imgproxy renders images from an S3-compatible bucket.
+Choose a deployment guide for your provider. If you already have a host, check the [services you need](#architecture) and the [deployment settings](/docs/self-hosting/deployment).
+
+## Where to host
+
+The [quick start](/docs/quick-start) generates a local Docker Compose setup. For production, choose a hosting option and add the corresponding [CLI features](/docs/quick-start/cli#optional-features).
+
+| Where                                                                     | Feature                               | What runs where                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------------- |
+| [Hetzner Cloud](/docs/self-hosting/hetzner)                               | `--with vps`                          | Everything on one server, deployed by GitHub Actions                                         |
+| [DigitalOcean Droplet](/docs/self-hosting/digitalocean)                   | `--with vps`                          | Everything on one Droplet, deployed by GitHub Actions                                        |
+| [DigitalOcean App Platform](/docs/self-hosting/digitalocean-app-platform) | `--with docker --with github-actions` | Managed containers, a managed PostgreSQL cluster and a Space; the app spec is yours to write |
+| [Railway](/docs/self-hosting/railway)                                     | `--with railway`                      | Managed services, described as code in the repository                                        |
+| [Any Docker host](/docs/self-hosting/docker)                              | `--with docker`                       | A `Dockerfile` and a Compose file; the host and the deployment are yours                     |
+| [Your own server](/docs/self-hosting/vps), at any other provider          | `--with vps`                          | Like Hetzner and DigitalOcean, with the server created by hand                               |
+
+For Docker and VPS deployments, add `--with cloudflare` to set up [Cloudflare CDN](/docs/self-hosting/cdn). The feature generates a Compose configuration.
 
 ## Architecture
+
+Deploy your Next.js app and the rblocks backend. The app serves the editor and renders the site. The backend signs editors in and stores content in PostgreSQL. imgproxy renders images from a private S3-compatible bucket.
 
 ```mermaid
 flowchart TB
@@ -65,19 +82,4 @@ Dashed boxes are optional.
 | OpenTelemetry collector | External, optional         | Traces across the app and the backend, see [Observability](/docs/self-hosting/observability)                                                                    |
 | Cloudflare              | External, optional         | Caches pages and images; on your own server, its tunnel keeps the web ports closed. See [Cloudflare CDN](/docs/self-hosting/cdn)                                |
 
-Browsers talk to the backend directly, so it needs a public address of its own. The settings your app and the backend must agree on are listed under [Important ENVs](/docs/self-hosting/deployment#important-envs).
-
-## Where to host
-
-The `docker-compose.yaml` that `@rblocks/create` scaffolds wires everything for local development. For production, pick one of these:
-
-| Where                                                                     | Feature                 | What runs where                                                                              |
-| ------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
-| [Hetzner Cloud](/docs/self-hosting/hetzner)                               | `--with vps`            | Everything on one server, deployed by GitHub Actions                                         |
-| [DigitalOcean Droplet](/docs/self-hosting/digitalocean)                   | `--with vps`            | Everything on one Droplet, deployed by GitHub Actions                                        |
-| [DigitalOcean App Platform](/docs/self-hosting/digitalocean-app-platform) | `--with github-actions` | Managed containers, a managed PostgreSQL cluster and a Space; the app spec is yours to write |
-| [Railway](/docs/self-hosting/railway)                                     | `--with railway`        | Managed services, described as code in the repository                                        |
-| [Any Docker host](/docs/self-hosting/docker)                              | `--with docker`         | A `Dockerfile` and a Compose file; the host and the deployment are yours                     |
-| [Your own server](/docs/self-hosting/vps), at any other provider          | `--with vps`            | Like Hetzner and DigitalOcean, with the server created by hand                               |
-
-[Cloudflare CDN](/docs/self-hosting/cdn) (`--with cloudflare`) adds edge caching with exact purges to any of them.
+Browsers talk to the backend directly, so it needs a public address of its own. The settings your app and the backend must agree on are listed under [deployment settings](/docs/self-hosting/deployment#environment-variables).

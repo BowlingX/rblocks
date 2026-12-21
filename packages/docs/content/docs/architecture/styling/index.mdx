@@ -1,15 +1,9 @@
 ---
 title: Styling & theming
-description: Loading the @rblocks/core styles, positioning them in your cascade, switching color modes and schemes, and customizing components via tokens and props.
+description: Load the core styles, choose a color scheme and override design tokens.
 ---
 
-`@rblocks/core` is a styled component library built on [Base UI](https://base-ui.com/). Three facts define its styling surface:
-
-- All of its CSS ships inside a single `blocks` cascade layer.
-- Every public token is a `--blocks-*` custom property.
-- Light/dark is native `light-dark()`.
-
-Theming therefore means positioning one layer and overriding tokens. This page covers the consumer surface; the internal authoring contract is documented in [Authoring components](/docs/architecture/styling/authoring).
+`@rblocks/core` uses [Base UI](https://base-ui.com/) components. To customize them, load the cascade layers first, wrap the UI in `ThemeProvider` and override the `--blocks-*` properties you need.
 
 ## Setup
 
@@ -21,17 +15,11 @@ import '@rblocks/core/style.css'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 ```
 
-`@rblocks/core/style.css` contains only the cascade-layer declaration. Component CSS is code-split and loads itself: each built JS chunk imports its own stylesheet, so importing a component brings its styles along (`sideEffects: ["**/*.css"]` keeps those imports alive through tree shaking).
+The entry declares the layer order. Each component imports its own stylesheet. CSS fixes layer order on first use, so loading a component before the entry can change which rules win.
 
-<Callout type="warn">
-  `@layer` order is locked by first sighting, so `style.css` must load before
-  any component stylesheet. Import it first in your root layout or entry file.
-</Callout>
+Load Inter separately if you want the default typeface. The package ships no fonts.
 
-Two more setup facts:
-
-- **Fonts**: the tokens reference Inter (upgraded to InterVariable where supported), but the package ships no font files. Load Inter yourself.
-- **Browser baseline**: the CSS is built for current browsers (target `chrome147`) and uses `light-dark()`, `color-mix()`, `oklch()`, relative color syntax, CSS nesting, and `:has()` without fallbacks. Declare a matching `browserslist` in your app, e.g. `"browserslist": ["baseline 2024"]` in `package.json`; with Next's default targets, Lightning CSS lowers `light-dark()` to undefined custom properties and the editor renders unstyled (see https://github.com/parcel-bundler/lightningcss/issues/873, https://lightningcss.dev/transpilation.html#browser-targets).
+The [starter app](/docs/quick-start) sets `"browserslist": ["baseline 2024"]`. Keep a target that supports the library's modern CSS, including `light-dark()`, nesting and `:has()`. Older build targets can transform the color functions and break theming.
 
 ## Cascade layers
 
@@ -55,7 +43,7 @@ There is no global reset: the reset scopes to a hashed CSS-module class that `Th
 @layer reset, blocks, app;
 ```
 
-Unlayered CSS beats layered CSS, so plain rules in your stylesheet already win over any library rule. For overrides that should stay _below_ your app layer, write them directly into the `blocks` layer. Rules in a layer rank above all of its sub-layers, regardless of stylesheet load order:
+For normal declarations, unlayered CSS takes precedence over layered CSS. For overrides that should stay _below_ your app layer, write them directly into the `blocks` layer. Rules in a layer rank above all of its sub-layers, regardless of stylesheet load order:
 
 ```css
 @layer blocks {
@@ -91,9 +79,7 @@ Four hooks are exported alongside it:
 
 ### Color modes
 
-Light/dark is pure `light-dark()`. The theme root sets `color-scheme: light dark`; when `theme` is not `'system'`, a class narrows it to `color-scheme: dark` or `light`. No token values flip per mode: every semantic color token carries both values via `light-dark()`. The `data-theme` attribute is emitted for consumers, but no library CSS keys off it.
-
-A consequence you can use directly: force a mode on any subtree with one plain CSS declaration.
+The provider sets `color-scheme: light dark` for system mode and narrows it to `light` or `dark` for an explicit theme. The browser then chooses the matching value of each `light-dark()` token. To force a dark subtree, set its color scheme directly.
 
 ```css
 .always-dark-sidebar {
@@ -110,7 +96,7 @@ import '@rblocks/core/ui/theme/color-schemes/cobalt.css'
 ;<ThemeProvider colorScheme="cobalt">…</ThemeProvider>
 ```
 
-Available schemes: `cobalt`, `ember`, `ink`, `mauve`, `olive` (plus the built-in `default`, which needs no import). `data-color-scheme='default'` resets a subtree to the default scheme inside another one. `color-schemes/all.css` imports every scheme at once. Each file redefines only the tokens its hue changes, under `[data-color-scheme='<name>']` in `blocks.tokens`. Status colors (`--blocks-destructive`, `--blocks-success`, `--blocks-warning`) are identical across schemes.
+Choose `cobalt`, `ember`, `ink`, `mauve` or `olive`. Import `color-schemes/all.css` if users can switch between all five. The built-in default needs no import.
 
 ## Design tokens
 
@@ -124,9 +110,9 @@ All public tokens are `--blocks-`-prefixed, kebab-case custom properties defined
 | Type        | `--blocks-font-size-base` (16px), UI sizes `--blocks-font-size-xs/sm/md/lg`, content sizes `--blocks-font-size-body*` / `-heading*`, `--blocks-line-height-*` |
 | Spacing     | `--blocks-spacing-xs/sm/md/lg` (0.25–1rem)                                                                                                                    |
 | Radius      | `--blocks-radius` (0.5rem) with `-xs/-sm/-md/-lg/-xl` as `calc()` multiples, `--blocks-radius-full`                                                           |
-| Motion      | `--blocks-transition-fast` (150ms ease-out)                                                                                                                   |
+| Motion      | `--blocks-transition-fast` (150ms) and `--blocks-transition-slow` (320ms)                                                                                     |
 | Interaction | `--blocks-hover-mix`, `--blocks-active-mix`, `--blocks-input-mix`, … (hover/active states are `color-mix()` over these percentages)                           |
-| z-index     | `--blocks-z-canvas/-sidebar/-overlay/-sticky/-chrome/-popup` (10–400); portaled surfaces deliberately carry no z-index (Base UI stacks portals by DOM order)  |
+| z-index     | Canvas (10) through chrome (300), portaled popups (400) and toasts (500)                                                                                      |
 | Brand ramps | `--blocks-brand-lime-*`, `--blocks-brand-cobalt-*`, `--blocks-brand-ink-*` (oklch)                                                                            |
 
 **Semantic tokens** follow shadcn-compatible naming, each mode-aware via `light-dark()`. Aliases like `--blocks-input`/`--blocks-ring` and the derived `--blocks-accent-active` inherit both values from the tokens they reference. The full set:
@@ -148,13 +134,13 @@ To theme, override semantic tokens in your own CSS. Keep `light-dark()` in the o
 }
 ```
 
-Two single-token levers reach far: all radii derive from `--blocks-radius`, and all type is rem-based against `--blocks-font-size-base` (set as `font-size` on the theme root), so one override rescales corner rounding or typography library-wide.
+Change `--blocks-radius` to adjust the derived corner sizes. `--blocks-font-size-base` sets the provider's font size. Values in `rem` still scale with the document root.
 
 ## Customizing components
 
 ### Class names
 
-Every styled component accepts `className`, merged after its own classes with `cx` from `cva`. Exceptions: Menu and ContextMenu parts (Positioner, Popup, Item, Separator) and Accordion _replace_ their default class when you pass one, which also means Base UI's `(state) => string` callback form works there.
+Most components merge `className` with their own classes. Menu parts can replace a default class instead, so check the part before overriding it.
 
 ### The render prop
 
@@ -183,11 +169,8 @@ The library exposes three API shapes:
 | Data-driven      | Accordion, Breadcrumb                       | Pass `items={[…]}`; no exposed parts                                        |
 | Prop bags        | Tooltip, Popover                            | One component; a typed props object per underlying Base UI part             |
 
-Prop bags are typed as `ComponentProps<typeof BasePart>`, so `render`, `className`, `ref`, and event callbacks flow through unchanged. One carve-out: Popover's `triggerProps` excludes `render`; use `renderTrigger` for a custom trigger element.
+Tooltip and Popover both accept `triggerProps`, `positionerProps`, `portalProps` and `popupProps`. For example, set `positionerProps={{ sideOffset: 6 }}` to change a tooltip's offset.
 
-- Tooltip takes `trigger` plus `triggerProps` / `portalProps` / `popupProps`. There is no `positionerProps`; the offset is fixed.
-- Popover takes `trigger` or `renderTrigger`, plus `triggerProps` / `positionerProps` / `portalProps` / `popupProps` and `title` / `description`.
+For a custom Popover trigger, pass `renderTrigger` instead of `triggerProps.render`. Popover also omits `ref` from `popupProps`.
 
-Bags are added when a real consumer needs them, which is a non-breaking change. If one you need is missing, ask.
-
-For the internal side of this contract (layer rules for component authors, cva recipes, shared helpers, and the RTL convention), see [Authoring components](/docs/architecture/styling/authoring).
+See [component authoring](/docs/architecture/styling/authoring) for conventions inside core.

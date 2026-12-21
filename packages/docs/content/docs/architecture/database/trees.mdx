@@ -1,0 +1,89 @@
+---
+title: Trees
+description: The four editor trees (document, symbol, template, asset) and the shared node model behind them.
+---
+
+A node's parent determines its place in the editor. Its URL depends on which tree it belongs to. For example, placing a page named `offers` in a folder named Campaigns leaves its URL at `/offers`. Nesting it under the page `summer` makes the URL `/summer/offers`.
+
+## Shared node shape
+
+| Column                     | Meaning                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `id`                       | uuidv7 primary key                                                               |
+| `parent_id`                | Self-reference, `on delete cascade`; deleting a folder removes its whole subtree |
+| `path`                     | `ltree`, GiST-indexed; drives subtree traversal                                  |
+| `slug`, `slug_path`        | URL-form `text`; `slug_path` is `/`-separated and unique per tree                |
+| `order_index`, `sort_path` | Fractional sort keys, `text collate "C"`                                         |
+| `name`                     | Display name; empty string when unset, the UI falls back to the slug             |
+| `node_type`                | Per-tree enum discriminator: `folder` or the leaf kind                           |
+| `icon`                     | Optional editor icon key (not on `asset_tree`); null uses the type default       |
+| `created_by`, `updated_by` | → `app_auth."user"`, `on delete set null`                                        |
+
+Slugs start and end with a lowercase ASCII letter or digit. The middle may also contain `.`, `_`, `~` and `-`. Siblings must have distinct slugs. Page folders use case-insensitively unique names within each parent.
+
+The homepage is the one top-level page with an empty slug. Its stored `slug_path` is empty and `resolve_tree_path('/')` returns it. The homepage cannot have children.
+
+## The four trees at a glance
+
+| Draft tree      | GraphQL node types           | Folder slugs | Live changes                       |
+| --------------- | ---------------------------- | ------------ | ---------------------------------- |
+| `document_tree` | `DocumentFolder`, `PageNode` | None         | Publish to `published_tree`        |
+| `symbol_tree`   | `SymbolFolder`, `Symbol`     | Required     | Publish to `published_symbol_tree` |
+| `template_tree` | `TemplateFolder`, `Template` | Required     | Immediate                          |
+| `asset_tree`    | `AssetFolder`, `AssetNode`   | Required     | Immediate                          |
+
+Page, symbol and template nodes each reference a unique `document_id` within their tree. Asset nodes reference `asset_id`. Only a page carries the document type as `type`.
+
+Draft content requires `content_read` to read and `content_write` to edit. Published-only readers can see page and symbol nodes with matching [live rows](/docs/architecture/database/publishing). Asset access uses `asset_read` and `asset_write`.
+
+## Parent shape and orphan triggers
+
+A page may sit under another page, a folder or the root. Folders and nodes in the other trees must sit under a folder or at the root.
+
+After-triggers manage soft deletion of the referenced content:
+
+- Removing the last tree node for a document marks it as [soft-deleted](/docs/architecture/database/content#document-identity). Restoring the node clears the marker.
+- **`symbol_tree`** deletes leave the references alone: pages that embed a trashed symbol keep their `$symbol-ref` nodes, so a restore brings every placement back. Draft reads and the editor show the symbol as absent; the live site drops it once the deletion is published.
+- **`asset_tree`** cascades from `asset` (not set-null) and soft-deletes the asset when its last tree node is removed; re-linking before the purge window clears it. See [Assets](/docs/architecture/database/assets).
+
+Every insert/update/delete also publishes a GraphQL subscription event on `<table>:all` (e.g. `document_tree:all`).
+
+## Ordering
+
+`order_index` orders siblings. `sort_path` combines the parent's sort path with the node's order key. Moving a node rewrites the sort paths for its subtree. Sorting by this indexed column returns the whole tree in display order.
+
+## Search
+
+The three content trees have a generated `search_text` tsvector over the node name (weight A) and the slug path with `/` replaced by spaces (weight B), GIN-indexed. `find_documents` unions this with `document_variant.search_text`, so a page also matches on the searchable metadata and props of its drafts across every variant; `find_symbols` and `find_templates` work the same way.
+
+`asset_tree` has no search column; asset search runs over the trigger-maintained `asset.search_text` via the gallery functions.
+
+## Document reads
+
+[Document queries](/docs/content-api/documents) read `published_tree` for live content and `document_tree` for drafts. The `app_private.document_node` view combines these sources. Each result uses the [selected variant](/docs/architecture/variants#resolution-at-render-time). A page with no matching variant drops out.
+
+Folders are omitted. An item's `tree_path` contains document IDs, and its parent is the nearest page above it. `DocumentItem.ancestorsList` uses the same tree and variant context.
+
+- `$parent` and `$within` resolve pages before filtering. The query can then use node IDs and sort path ranges.
+- Metadata filters and sorts require a single `$type`. They read `app_private.document_variant_value`, which indexes draft and live metadata separately.
+
+## Functions
+
+Structural edits go through SQL functions surfaced as GraphQL mutations; they maintain `path`, `slug_path`, and `sort_path`.
+
+| Operation          | Pages                                 | Symbols                                          | Templates                                     | Assets                                  |
+| ------------------ | ------------------------------------- | ------------------------------------------------ | --------------------------------------------- | --------------------------------------- |
+| Add                | `add_tree_node`                       | `add_symbol_node`, `create_symbol_with_document` | `add_template_node`                           | `add_asset_node`                        |
+| Move / reorder     | `move_tree_node`, `reorder_tree_node` | `move_symbol_node`, `reorder_symbol_node`        | `move_template_node`, `reorder_template_node` | `move_asset_node`, `reorder_asset_node` |
+| Rename             | `rename_tree_node_slug`, `…_name`     | `rename_symbol_node_slug`, `…_name`              | `rename_template_node_slug`, `…_name`         | `rename_asset_node_slug`, `…_name`      |
+| Update settings    | `update_tree_node`                    | `update_symbol_node`                             | `update_template_node`                        | -                                       |
+| Duplicate          | `duplicate_tree_node`                 | `duplicate_symbol_node`                          | `duplicate_template_node`                     | -                                       |
+| Delete             | `delete_tree_node`                    | `delete_symbol_node`                             | `delete_template_node`                        | `delete_asset_node`                     |
+| Delete for good    | `purge_deleted_tree_node`             | `purge_deleted_symbol_node`                      | `purge_deleted_template_node`                 | `purge_deleted_asset_node`              |
+| Children / subtree | `tree_children`, `fetch_subtree`      | `symbol_children`, `fetch_symbol_subtree`        | `template_children`, `fetch_template_subtree` | `asset_children`, `fetch_asset_subtree` |
+| Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
+| Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |
+
+The document-bearing trees also expose the editor's default variant on their nodes: `document_tree_default_variant` and its symbol and template equivalents. See [Variants](/docs/architecture/variants) for resolution semantics.
+
+See [publish flow](/docs/architecture/publish-flow) for the effects of structural edits and [trash recovery](/docs/architecture/history-restore#restoring-deleted-nodes) for deleted nodes.

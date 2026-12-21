@@ -1,16 +1,16 @@
 ---
 title: Assets
-description: The asset upload state machine, file replacement with versions, the asset tree, the trash with its purge, and the search, gallery and delivery surface.
+description: How uploads become usable assets, how replacements keep existing references, and when files are removed.
 ---
 
-Four tables (migrations `current/17`–`20` and `current/40`):
+An `asset` has a stable ID. A [field](/docs/schema/fields/asset) stores a reference to that ID, so replacing a file updates existing placements. See [managing assets](/docs/editors/assets) for the editor workflow.
 
-- `app_public.asset`: one row per stored file.
-- `app_public.asset_tree`: the fourth editor tree.
-- `app_private.asset_upload`: in-flight upload bookkeeping.
-- `app_public.asset_version`: the files an asset has had since its file was first replaced.
-
-The [asset field](/docs/schema/fields/asset) references assets from documents; the [asset metadata schema](/docs/schema/assets) describes their API shape.
+| Table                      | Responsibility                                                     |
+| -------------------------- | ------------------------------------------------------------------ |
+| `app_public.asset`         | Current file, processing state and [metadata](/docs/schema/assets) |
+| `app_public.asset_tree`    | Folders and placement in the library                               |
+| `app_private.asset_upload` | Pending upload details and expiry                                  |
+| `app_public.asset_version` | File history after the first replacement                           |
 
 ## Upload state machine
 
@@ -26,7 +26,7 @@ stateDiagram-v2
   failed --> uploaded: retry_asset_processing
 ```
 
-`state` is `asset_state`: `pending → uploaded → processing → ready | failed`; `expired` marks reaped stale uploads. Only `ready` assets have verified bytes and complete metadata. Transitions run through `app_private` functions; `state` is not writable through GraphQL:
+Only `ready` assets have verified bytes and complete processing metadata. GraphQL clients use mutations to advance the upload. The underlying functions are in `app_private`.
 
 | Function                                             | Effect                                                                                                                                  |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -47,27 +47,26 @@ The `reapAssetUploads` worker aborts and expires stale `pending` uploads past `e
 
 A replacement goes through the same state machine on a row of its own, so the asset keeps serving its file until the new one is verified.
 
-`begin_asset_replacement` (behind `createAssetReplacementUpload` and `createAssetReplacementMultipartUpload`) registers a `pending` upload row whose `replaces_asset_id` points at the asset. Finalize, multipart, abort, the reaper and `processAsset` treat it like any other upload. Three things set it apart:
+`createAssetReplacementUpload` and `createAssetReplacementMultipartUpload` call `begin_asset_replacement`. The temporary row points to the original via `replaces_asset_id`.
 
-- It sits in no folder and is born soft-deleted (check `asset_replacement_unlisted`), so the library, search and the trash never list it.
-- The asset must be `ready` and in the library, and the new file of the same `category` (`BL027` for another kind).
-- One replacement runs per asset (unique index `asset_replacement_in_flight_idx`, `BL028` for a second). `Asset.replacementUpload` is that upload, whoever started it; anyone with `asset_write` can abort it while it is still `pending`.
+- The temporary row has no folder and starts with `deleted_at` set. It stays out of the library, search results and trash.
+- The original must be `ready` and in the library. Changing category fails with `BL027`.
+- A second replacement fails with `BL028`. Anyone with `asset_write` can abort the pending upload shown in `Asset.replacementUpload`.
 
-`finish_asset_processing` hands such a row to `promote_asset_replacement`, which in one transaction:
+Once verification succeeds, `promote_asset_replacement` runs in one transaction.
 
-1. locks the asset, then the upload row (the order a purge of the asset cascades in);
-2. on the first replacement records the outgoing file as version 1;
-3. closes the current version (`replaced_at`) and inserts the new file as the next one;
-4. deletes the upload row, for which subscribers get a `delete` event; the new version keeps its id, so `assetVersion(rowId: <upload id>)` answers with the asset from then on;
-5. copies the file columns onto the asset (`apply_asset_version`) and writes an `ASSET_REPLACED` audit row for the uploader.
+1. Lock the asset and the upload.
+2. On the first replacement, record the outgoing file as version 1.
+3. Close the current version and insert the next version using the upload ID.
+4. Delete the temporary upload row, copy the new file details onto the asset and record `ASSET_REPLACED`.
 
-Alt text, caption, tags, custom metadata and the tree node stay untouched. A classification that has not finished is marked `skipped`, since it describes the file that left, and `set_asset_classification` only writes while the status is `pending`. `storage_key` is part of the published-update trigger, so published pages revalidate.
+The asset keeps its placement and editorial metadata. Any pending classification of the old file is skipped. The new storage key triggers [cache invalidation](/docs/architecture/publish-flow#cache-invalidation).
 
-A failed or cancelled replacement leaves the asset as it was. Its row stays readable for the error reason, its object is deleted right away, and the trash purge removes the row; such an upload cannot be retried.
+If the replacement fails or is cancelled, the original stays available. The worker removes the rejected file and keeps the failed row until cleanup. Start a new replacement to try again.
 
 ### Versions
 
-`asset_version` is a ledger that includes the current file: per asset a `version` counted from 1, the file columns (`storage_key`, `content_type`, `original_filename`, `size_bytes`, `etag`, dimensions, `exif`, `thumbhash`, `sha256`), `uploaded_by` / `uploaded_at`, and `replaced_at`, which is null for the one file the asset serves (unique per asset). An asset whose file was never replaced has no rows.
+The first replacement creates entries for both files. Versions are numbered per asset. Each records the file details, uploader and upload time. A unique index allows only one current version (`replaced_at` is null).
 
 In GraphQL the rows are `Asset.versions` (`asset_read`), each with a `thumbnailUrl` and a `downloadUrl`; `storage_key` and `exif` stay server-side. The download route `GET /api/assets/:id/versions/:versionId/download` needs a session or an access token with `asset_read`.
 
@@ -105,16 +104,9 @@ The `purgeAssetVersions` worker (daily at 03:35) deletes versions replaced more 
 
 ## Asset tree
 
-`asset_tree` shares the [common editor-tree shape](/docs/architecture/database/trees) (ltree `path`, `slug`/`slug_path`, `collate "C"` fractional `order_index`/`sort_path`, parent-must-be-a-folder trigger, `node_type` = `folder | asset` → `AssetFolder`/`AssetNode`). Differences from the document trees:
+The [tree functions](/docs/architecture/database/trees#functions) manage folders and asset nodes. Each asset node needs an `asset_id`. Deleting the asset row removes its nodes. Attaching an existing asset requires a `ready` file.
 
-- `asset_id` is `on delete cascade` (not set-null): deleting an asset row removes its nodes. Asset nodes require it, folders forbid it.
-- `slug` and `slug_path` are `not null` even for folders; `slug` is unique per parent and `slug_path` globally.
-- No `search_text` column: asset search lives on `asset.search_text` (below).
-- Linking is guarded by `assert_asset_linkable`: only `ready` assets can be attached as nodes.
-
-Mutations mirror the other trees: `add_asset_node` (asset nodes are normally created by the upload mutations), `move_asset_node`, `reorder_asset_node`, `rename_asset_node_slug`, `rename_asset_node_name`, `delete_asset_node`, plus the readers `asset_children`, `fetch_asset_subtree` and `resolve_asset_path`.
-
-Like templates, asset tree edits are audited directly (`audit_asset_tree`, writing `ASSET_*` rows with an `audit_asset_detail`), since the tree never publishes. The trigger fires on inserts, deletes and changes to `parent_id`, `slug`, `name` or `order_index`, so a folder move rewrites descendant paths without auditing every descendant. The deletion rows are what makes a removed node or folder restorable.
+Asset tree edits take effect immediately. The audit trigger records direct edits and deletions. Moving a folder updates descendant paths without logging each child separately.
 
 ## Soft delete, restore and retention purge
 
@@ -122,7 +114,7 @@ Tree triggers drive the asset's `deleted_at`: removing the last node referencing
 
 `restore_deleted_asset_node` re-creates a deleted node or folder subtree from its `ASSET_DELETED` audit rows with the original ids, which re-links the assets and clears their markers; `orphaned_documents(array['asset'])` lists what can be restored. See [History & restore](/docs/architecture/history-restore).
 
-`app_private.purge_assets` is the only code that deletes library assets (the one other delete is the upload row of a replacement that went through). It locks its victims, which re-checks `deleted_at` so a re-link racing the purge keeps its asset, takes only settled rows (`ready`, `failed`, `expired`) without a replacement in flight, and enqueues `deleteAssetObjects` for every object they held (the file, its versions, its replacement uploads) in the same transaction, so a crash cannot separate row removal from object cleanup. Two callers:
+`app_private.purge_assets` locks each candidate and checks that it is still deleted. It accepts settled rows (`ready`, `failed` or `expired`) with no active replacement. The transaction also queues `deleteAssetObjects` for the file, its versions and replacement uploads.
 
 - The `purgeDeletedAssets` worker (daily at 03:30) purges rows soft-deleted longer than `ASSET_TRASH_RETENTION_DAYS` (default 30).
 - `purge_deleted_asset_node(nodeId)` and `empty_asset_trash()` (`asset_write`) [delete trash entries permanently](/docs/architecture/history-restore#deleting-from-the-trash) on request.
@@ -156,9 +148,10 @@ Selecting assets and tree nodes needs `asset_read`; updating assets and mutating
 
 ## Profile pictures
 
-Profile pictures live in their own table, `app_public.user_asset` (migration `current/31`), so they never show up in the asset tree, the gallery, search or the MCP asset tools, and they skip processing and classification entirely.
+Profile pictures use `app_public.user_asset`. They bypass the asset library, search, classification and MCP tools. Only the owner can manage a picture, but anyone with its delivery URL can view it.
 
-- **Ownership:** each row belongs to one user, and row policies let a session read only its own rows. The table is not part of the GraphQL API; uploads go through `begin_user_asset_upload` and `finish_user_asset_upload`, which only a person (not a machine client) can call, and removal through `removeAvatar`.
-- **Upload:** `createAvatarUpload` checks the type (JPEG, PNG, WebP, AVIF, GIF or SVG; every rendition is a webp, so SVGs are rasterized) and size (`AVATAR_MAX_BYTES`, default 5 MB), stores a `pending` row under a random `user-assets/` key and presigns the PUT. `finalizeAvatarUpload` verifies the bytes, deletes the previous picture and makes the new one `ready`.
-- **Delivery:** the user's `image` stores only the picture id. The session, the GraphQL `image` fields and the OIDC `picture` claim turn it into the public route `<AUTH_AUDIENCE>/api/avatars/<id>`, so a new domain or path needs no data change. The route needs no session and relays an imgproxy rendition cropped to an `AVATAR_SIZE` square (default 256 px), signed per request (`app_private.avatar_storage_key` resolves the id). The random id keeps the URL unguessable, a new upload produces a new URL, and key rotation or a new size applies to existing pictures. The `avatarUploadConfig` query reports whether uploads are available (object storage and imgproxy configured).
-- **Cleanup:** deleting a row (through `removeAvatar`, a replacement, or the user's deletion) queues the stored object for removal; `removeAvatar` also clears `image`. Unfinished uploads expire after an hour and are swept by the asset upload reaper.
+1. `createAvatarUpload` checks the file type and `AVATAR_MAX_BYTES` (default 5 MiB), creates a pending row and returns a presigned upload URL.
+2. `finalizeAvatarUpload` verifies the file and replaces the previous picture. The user record stores the picture ID.
+3. The session, GraphQL and OIDC expose `<AUTH_AUDIENCE>/api/avatars/<id>`. The route serves a square WebP rendition through imgproxy. `AVATAR_SIZE` defaults to 256 pixels.
+
+`removeAvatar` clears the user field. Removing a picture queues its storage object for deletion. The upload reaper cleans up unfinished uploads after an hour.

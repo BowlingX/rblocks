@@ -19,7 +19,7 @@ export const asset = createAssetField(assetMetadataSchema)
 
 ## Typed metadata in components
 
-You can `map` fields from the schema into your components.
+Use `map` to pass a custom field to a component. Here the image credit comes from the library's copyright field.
 
 ```ts twoslash title="figure.schema.ts"
 // @filename: asset-metadata.ts
@@ -110,14 +110,9 @@ Asset fields expose the caption as `data.caption`. With `figure: true`, rich tex
 
 You can provide custom classes via `nodeClasses.asset`, `assetFigure` and `assetCaption`.
 
-## Instance / Placement overrides
+## Placement overrides
 
-<Callout type="info">
-  The edit dialog is currently only supported for assets of the type `Image`.
-  Captions can be controlled inline.
-</Callout>
-
-An asset may override certain options for each placement.
+Change one use of an image without editing its shared [library entry](/docs/editors/assets). The placement dialog applies to images. Rich text also supports inline captions for videos.
 
 ```ts twoslash title="hero.schema.ts"
 // @filename: asset-metadata.ts
@@ -158,7 +153,7 @@ export const heroSchema = defineComponent({
   The `caption` is edited below the asset and can be toggled through the menu (which sets it to `false` when off).
   This works for both videos and images.
 
-- `overridable` defines custom metadata keys that can be overwritable per instance.
+- `overridable` lists the metadata fields editors can change for one placement.
   You can use `dot` paths (e.g. `credit.author`).
   Internal keys (`altText`, `caption`, `tags` and `watermark`) are reserved.
 
@@ -173,4 +168,4 @@ asset) and `watermarkPosition` (limited to the positions the server allows). The
 only values that differ from the asset. Downloads and the asset library always use the asset's
 setting. Together with the crop, these are the only placement keys that change the image URL.
 
-Please have a look at [asset field](/docs/schema/fields/asset) for more information and examples.
+See the [asset field](/docs/schema/fields/asset) for stored values and image delivery options.

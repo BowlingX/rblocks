@@ -1,15 +1,9 @@
 ---
 title: Auth
-description: 'The app_auth schema: better-auth tables, OAuth provider storage, and how sessions become Postgres permissions.'
+description: How Better Auth stores identities and how PostgreSQL checks a request's permissions.
 ---
 
-`app_auth` holds the tables better-auth generates and manages (`migrations/current/03-auth.sql`, `04-auth-oauth.sql`). Tables use text primary keys and quoted camelCase columns, as produced by `@better-auth/cli` (`pnpm auth:generate-schema`). Only the client database role has grants here; `app_public` queries never read the schema directly.
-
-<Callout>
-  This page covers the tables. Deployment-level setup (providers, roles,
-  environment) lives in [Self-hosting: Auth](/docs/self-hosting/auth); the OAuth
-  flow for MCP clients in [MCP connectors](/docs/mcp-connectors).
-</Callout>
+Better Auth manages `app_auth`. The backend uses a separate database role for authentication and exposes selected fields through views in `app_public`. For setup, see [authentication](/docs/self-hosting/auth) and [OAuth clients](/docs/self-hosting/auth/oauth-clients).
 
 ## Core tables
 
@@ -17,18 +11,18 @@ description: 'The app_auth schema: better-auth tables, OAuth provider storage, a
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `"user"`       | Account row: `citext` unique email, `role` (text, default `'user'`), ban fields, `twoFactorEnabled`, `locale`/`timezone`, `theme`/`colorScheme` (null follows the OS and the default scheme), `image` (profile picture id, set only by the [avatar upload](/docs/architecture/database/assets#profile-pictures) and served as its URL). |
 | `session`      | Active session: unique `token`, expiry, `ipAddress`/`userAgent`, `impersonatedBy`.                                                                                                                                                                                                                                                      |
-| `account`      | Login-provider link per user; holds the password hash for credential accounts. Identified by `(issuer, accountId)`.                                                                                                                                                                                                                     |
+| `account`      | Login-provider link per user; holds the password hash for credential accounts. Identified by `(providerId, accountId)`.                                                                                                                                                                                                                 |
 | `verification` | Short-lived identifier/value pairs with expiry.                                                                                                                                                                                                                                                                                         |
 | `twoFactor`    | TOTP secret and backup codes per user.                                                                                                                                                                                                                                                                                                  |
 | `passkey`      | WebAuthn credential: public key, `credentialID`, counter, device type.                                                                                                                                                                                                                                                                  |
 
 `session`, `account`, `twoFactor`, and `passkey` cascade-delete with their user.
 
-`@better-auth/sso` adds `ssoProvider` (`24-auth-sso.sql`): one row per external OpenID Connect provider with its `oidcConfig` (JSON text that includes the client secret) plus rblocks' own columns `displayName`, `enabled`, `allowedDomains`, `roleMapping` and `createdBy`. `userId` stays null; providers belong to the workspace, not to a user.
+`ssoProvider` holds one row per workspace [identity provider](/docs/self-hosting/auth/identity-providers). `oidcConfig` includes the client secret. The public administration view omits it.
 
 ## OAuth provider tables
 
-better-auth's `jwt()` and `@better-auth/oauth-provider` plugins add:
+The JWT and OAuth provider plugins use these tables.
 
 | Table                                    | Purpose                                                                                                                                                                                                               |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -38,45 +32,45 @@ better-auth's `jwt()` and `@better-auth/oauth-provider` plugins add:
 | `oauthClientResource`                    | Which resources a client may request tokens for; anything else is refused as `invalid_target`.                                                                                                                        |
 | `oauthRefreshToken` / `oauthAccessToken` | Issued tokens with scopes, resources and expiry, optionally linked to the originating `session`; an access token references its refresh token.                                                                        |
 | `oauthConsent`                           | Scopes and resources a user has granted to a client.                                                                                                                                                                  |
-| `oauthClientAssertion`                   | Seen `private_key_jwt` assertion ids, so one cannot be replayed. Nothing prunes it.                                                                                                                                   |
+| `oauthClientAssertion`                   | Seen `private_key_jwt` assertion ids, so one cannot be replayed. `purgeExpiredClientAssertions` removes expired entries daily.                                                                                        |
 
-Two quirks:
+### Keys and arrays
 
-- Array-valued fields (`scopes`, `redirectUris`, …) are `jsonb`, because better-auth's kysely adapter maps `string[]` to jsonb on Postgres.
+- Array-valued fields (`scopes`, `redirectUris`, …) are `jsonb`, because Better Auth's Kysely adapter maps `string[]` to jsonb on Postgres.
 - The token/consent tables reference the `clientId` **value** (unique), not the `oauthClient` row id; `oauthClientResource` likewise references `oauthResource.identifier`.
 
 ## Database roles
 
 | Role             | Used by                                                         | Access                                                                     |
 | ---------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `DB_ROLE_CLIENT` | better-auth (kysely)                                            | Full CRUD on `app_auth` only.                                              |
+| `DB_ROLE_CLIENT` | Better Auth (Kysely)                                            | Full CRUD on `app_auth` only.                                              |
 | `DB_ROLE_USER`   | App requests: cookie sessions, bearer tokens, internal services | `app_public` + `app_private` usage; RLS applies.                           |
 | `DB_ROLE_ANON`   | Requests without a session                                      | `app_public` usage and the introspection functions below; no table grants. |
 
-The backend resolves either a better-auth cookie session or a verified JWT bearer token and sets per-request settings (`src/pg/pg-settings.ts`): the database role plus `jwt.claims.user_id` / `email` / `name` / `role` / `permissions` / `client_id`. The `permissions` claim is a space-separated list; `app_public.current_user_permissions()` parses it and filters out non-application tokens.
+`src/pg/pg-settings.ts` converts the verified token or session into a database role and request-local `jwt.claims.*` settings. `current_user_permissions()` reads the space-separated `permissions` claim and keeps recognized [application permissions](/docs/architecture/database#permissions-and-rls).
 
 ## Permissions and roles
 
-Enum `app_public.permission` (`fixtures/functions/authentication.sql`) names each grant as `resource_action`:
+`packages/backend/src/lib/permissions.ts` maps [user roles](/docs/self-hosting/auth#roles-and-permissions) to the [permissions](/docs/architecture/database#permissions-and-rls) defined by the `app_public.permission` enum in `fixtures/functions/authentication.sql`.
 
-| Permission                   | Gates                                               | user | publisher | admin |
-| ---------------------------- | --------------------------------------------------- | :--: | :-------: | :---: |
-| `content_read`               | Draft reads across content and tree tables          |  ✓   |     ✓     |   ✓   |
-| `content_write`              | Content mutations; queueing publish operations      |  ✓   |     ✓     |   ✓   |
-| `content_read_published`     | Published-only reads (renderer, cache invalidation) |  ✓   |     ✓     |   ✓   |
-| `asset_read` / `asset_write` | Asset reads / metadata writes and upload lifecycle  |  ✓   |     ✓     |   ✓   |
-| `publish_read`               | Select on `publish` and `publish_operation`         |  ✓   |     ✓     |   ✓   |
-| `document_publish`           | Submitting publishes; variant reorder and delete    |  —   |     ✓     |   ✓   |
-| `audit_read`                 | Select on `audit_log` and its detail tables         |  —   |     —     |   ✓   |
-| `user_manage`                | User, identity-provider and OAuth-client admin      |  —   |     —     |   ✓   |
+- `user` grants `content_read`, `content_write`, `content_read_published`, `asset_read`, `asset_write` and `publish_read`.
+- `publisher` adds `document_publish`.
+- `admin` adds `audit_read` and `user_manage` to the publisher permissions.
 
 ### Roles and token ceilings
 
-Application roles (`user`, `publisher`, `admin`) are defined on better-auth's access-control plugin in `src/lib/permissions.ts`; the role name lives on `app_auth."user".role`.
+The backend limits each credential to its current permissions.
 
-Machine (client-credential) tokens act as the client's service identity: an `app_auth."user"` row with `id` = the client id and role `service`, kept in sync with `oauthClient` by triggers. It cannot hold sessions, accounts or passkeys, is hidden from `managed_user` and turns into a banned tombstone when the client is deleted, so `created_by` and audit rows keep resolving. The token's scopes are intersected with the client's current grant and `MACHINE_CLIENT_PERMISSIONS` (everything but `user_manage`) per request, and a disabled or deleted client is refused. Delegated bearer tokens get the token's scopes intersected with the user's live role ceiling, also re-derived per request so a demotion takes effect before the token expires.
+| Credential                                                                | Effective permissions                                                      |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Browser session                                                           | User's current role                                                        |
+| [Handed-off session](/docs/self-hosting/native-app#the-web-views-session) | User's role limited by the app's grant                                     |
+| Delegated token                                                           | Token scopes limited by the user's current permissions                     |
+| Machine token                                                             | Token scopes limited by the client's current grant and machine permissions |
 
-`jwt.claims.client_id` is set for every bearer token. `audit_log.client_id`, `publish_operation.created_via` / `applied_via`, `publish.submitted_via` and `asset.created_via` record it through `current_client_id()` column defaults; the worker, which runs without claims, carries it over from the submitted operation. `audit_event.via_client_id` exposes it when it differs from the actor.
+Only machines can receive `schema_sync`. They cannot receive `user_manage`. Each machine has a service identity in `app_auth."user"` with the client ID. It cannot sign in interactively. Deleting the client leaves a banned identity so audit entries retain their actor.
+
+The backend records the acting OAuth client separately from the actor. For example, `publish_operation.created_via` identifies the client used to queue a change and `applied_via` identifies the submitter's client.
 
 ### RLS helpers
 
@@ -91,13 +85,13 @@ Session introspection functions, also executable as anon: `is_authenticated()`, 
 
 ## Administration surface
 
-Admin reads live in `app_public` as owner-owned views gated by `app_private.require_permission('user_manage')`, so `DB_ROLE_USER` never touches `app_auth` directly: `managed_user` (derived `status`, `has_password`, `linked_provider_ids`; searched by `search_managed_users` over a GIN index), `managed_session`, `identity_provider` (never exposes `oidcConfig`) and `managed_oauth_client` (derived `kind`). Writes are `security definer` functions (`set_user_role`, `ban_user`, `delete_user`, `set_identity_provider_enabled`, `delete_oauth_client`, …) that audit into `audit_admin_detail`; the TypeScript-side mutations (`inviteUser`, `createIdentityProvider`, `createOauthClient`, `updateOauthClient`, `rotateClientSecret`) run through the auth pool.
+The `managed_user`, `managed_session`, `identity_provider` and `managed_oauth_client` views require `user_manage`. Administration mutations write audit details through SQL functions or the backend auth pool.
 
-`app_private.auth_settings` is a single row holding `password_sign_in_enabled`, `passkey_sign_in_enabled` and `second_factor_required`. `app_private.password_sign_in_blockers()` reports why it cannot be switched off, and triggers on `auth_settings`, `ssoProvider`, `account` and `user` refuse any change that would leave no admin with a working provider while it is off (`ADMIN_LOCKOUT`). Anonymous callers read `login_options()` and `public_identity_providers()` for the login page.
+`app_private.auth_settings` stores password, passkey and second-factor settings. When password sign-in is off, triggers reject changes that would leave no administrator with a working provider (`ADMIN_LOCKOUT`). The login page reads `login_options()` and `public_identity_providers()`. See [login settings](/docs/self-hosting/auth/login-settings).
 
 ## Crossing the schema boundary
 
-`app_public` references users only as `text` foreign keys to `app_auth."user"(id)` (`created_by`, `updated_by`, `submitted_by`, `published_by`, `user_id`). They are `on delete set null` everywhere except `document_publish_history.published_by`, which is `not null` with no on-delete action. Two views expose safe subsets:
+Content tables reference text user IDs. Deleting a user clears nullable attribution fields, including both `created_by` and `published_by` in `document_publish_history`. Two views expose limited profile data.
 
 | View                   | Columns               | Notes                                                                                                                                                                                                  |
 | ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

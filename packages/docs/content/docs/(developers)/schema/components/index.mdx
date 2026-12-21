@@ -11,7 +11,7 @@ field metadata drives the form (e.g. labels, descriptions); the schema itself va
 
 ## defineComponent
 
-`defineComponent` creates a complete component definition:
+This card has a plain title, an editable rich text body and a slot for footer components.
 
 ```ts twoslash
 import { defineComponent, field } from '@rblocks/core/schema'
@@ -41,28 +41,7 @@ export const cardSchema = defineComponent({
 
 ### PropsOf
 
-`PropsOf<typeof schema>` derives the complete prop type from a component schema.
-
-```ts twoslash
-import { defineComponent, field, type PropsOf } from '@rblocks/core/schema'
-
-const cardSchema = defineComponent({
-  type: 'card',
-  props: field.object({
-    title: field.string({ label: 'Title' }),
-    body: field.richtext({ label: 'Body' }),
-  }),
-  slots: {
-    footer: { label: 'Footer' },
-  },
-})
-
-type CardProps = PropsOf<typeof cardSchema>
-//   ^?
-```
-
-Import prop types type-only in your components: type imports are erased at build time, so no
-schema code ends up in the production bundle of your public site.
+`PropsOf<typeof cardSchema>` derives the React props. Use `import type` in the component so the import disappears at build time.
 
 ```tsx twoslash
 // @filename: cardSchema.ts
@@ -97,8 +76,7 @@ export function Card({ title, body, slots: { footer } }: CardProps) {
 }
 ```
 
-Certain fields are inline editable, like `richtext`. There are no special wrappers required for them to work.
-Just naturally use the fields within your component.
+Render the [rich text](/docs/schema/fields/richtext) prop directly as a React node. The canvas provides inline editing.
 
 ### Slots
 
@@ -174,5 +152,4 @@ hook is client-only, so components calling it must be marked `'use client'`.
 
 ### Component API
 
-Components can be additional controlled via canvas actions and expose certain APIs
-through the [Canvas Actions API](/docs/schema/components/canvas-actions).
+Use [canvas actions](/docs/schema/components/canvas-actions) to add toolbar controls or expose component methods to the editor. See [canvas rendering](/docs/schema/components/canvas-rendering) for sizing and styles inside editor frames.

@@ -1,12 +1,11 @@
 ---
 title: Content API
-description: 'Read pages and collections, and write collections, with typed queries from @rblocks/core/content, cached in Next.js through @rblocks/next/content.'
+description: Query pages and collection items, update collections and import or export CSV.
 ---
 
-The content API reads what editors publish. Its factories come from two entry points:
+Use `@rblocks/next/content` to read live content in a Next.js app. It uses the app's machine client and refreshes cached results when the content changes.
 
-- **`@rblocks/core/content`**: framework-agnostic clients that talk to the backend's GraphQL API with any token you give them.
-- **`@rblocks/next/content`**: the same reads for a Next.js app, using the app's machine client and cached until a publish changes the data.
+For scripts and other frameworks, use `@rblocks/core/content` with a GraphQL endpoint and a token. These clients can also read drafts and write collection items if the token has the required scopes.
 
 <Cards>
   <Card
@@ -28,7 +27,6 @@ The content API reads what editors publish. Its factories come from two entry po
     fields.
   </Card>
   <Card title="Clients outside Next.js" href="/docs/content-api/clients">
-    Read and write collections and pages from scripts or other frameworks, and
-    import or export CSV.
+    Read pages, write collection items and work with CSV files.
   </Card>
 </Cards>

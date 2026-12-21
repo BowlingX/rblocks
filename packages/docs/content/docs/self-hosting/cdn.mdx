@@ -1,9 +1,17 @@
 ---
 title: Cloudflare CDN
-description: Serve pages and images from Cloudflare's cache, and drop exactly the pages that change when editors publish.
+description: Cache public pages and images at the edge and refresh them when editors publish.
 ---
 
-With Cloudflare in front of the site, most visitors get pages and images from Cloudflare's servers instead of yours. Cloudflare's free plan is enough. `pnpm create @rblocks my-site --with cloudflare` sets it up for a site that runs with Docker Compose, for example on [Hetzner Cloud](/docs/self-hosting/hetzner), a [DigitalOcean Droplet](/docs/self-hosting/digitalocean) or [your own server](/docs/self-hosting/vps). In an existing site, run [`pnpm create @rblocks add cloudflare`](/docs/quick-start/cli#add-features-later) instead.
+For [VPS deployments](/docs/self-hosting/vps), generate the server and tunnel configuration together.
+
+```sh
+pnpm create @rblocks my-site --with vps --with cloudflare
+```
+
+On an existing VPS project, [add Cloudflare](/docs/quick-start/cli#add-features-later) with `pnpm create @rblocks add cloudflare`. The steps below use `server:setup` from the VPS feature.
+
+If you manage Docker and your own proxy, configure [the zone rules](#zone-configuration) and [app settings](#settings) yourself. The Cloudflare feature alone does not install Caddy or the VPS setup script.
 
 ## Set up
 
@@ -12,42 +20,58 @@ You need a [Cloudflare account](https://dash.cloudflare.com/sign-up) with the do
 - One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain, and Cloudflare Tunnel Edit for the account. It is not stored. Its DNS Edit covers every record of the domain, so give it a short TTL or delete it after the setup.
 - One for the site, with only Cache Purge for the domain. Set it as `BLOCKS_CLOUDFLARE_API_TOKEN` in `.env.docker`. Client IP Address Filtering can limit it to the server's addresses.
 
-Cloudflare's free certificate covers the domain and the names one level below it, such as `www.example.com`. Keep `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN` in `.env.docker` one level below the zone; for a site on a subdomain, use names like `shop.example.com`, `shop-cms.example.com` and `shop-media.example.com`. Deeper names need [Advanced Certificate Manager](https://developers.cloudflare.com/ssl/edge-certificates/advanced-certificate-manager/).
+Check that your certificate covers `SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN`. A single-level wildcard for `*.example.com` covers `shop.example.com` and `shop-cms.example.com`, but not `cms.shop.example.com`.
 
-Then:
+### Connect the VPS
 
-1. Create the tunnel and the [zone configuration](#zone-configuration):
+1. With the setup token in `SETUP_TOKEN`, create the tunnel and [zone configuration](#zone-configuration).
 
    ```sh
-   CLOUDFLARE_API_TOKEN=<setup token> pnpm cdn:setup
+   CLOUDFLARE_API_TOKEN="$SETUP_TOKEN" pnpm cdn:setup
    ```
 
    It writes the tunnel's token to `.env.docker` as `CLOUDFLARE_TUNNEL_TOKEN`, and sets `BLOCKS_CDN` and `BLOCKS_CLOUDFLARE_ZONE_ID`.
 
 2. Run `server:setup` and deploy. The server connects to the tunnel and still answers at its address.
-3. Run `cdn:setup` again. With the server connected, it points the site's host, `cms`, `media` and, when the site is on it or its `www`, the domain itself at the tunnel, replacing their other A, AAAA and CNAME records, and sets `INGRESS=tunnel`.
+3. Check the existing DNS records. **Running the same `cdn:setup` command again replaces A, AAAA and CNAME records** for the site, CMS and media hosts once the tunnel is connected. It also updates the apex if the site uses it or its `www` host. The script sets `INGRESS=tunnel`.
 4. Run `server:setup` and deploy again. The server closes ports 80 and 443, and Caddy answers only the tunnel.
 
 ## Cloudflare Tunnel
 
-The server opens no port for the web. `cloudflared`, which `compose.cloudflare.yaml` adds, connects out to Cloudflare, and Cloudflare sends the site's requests through that connection to Caddy on `127.0.0.1:8081` (`TUNNEL_PORT`). Nobody reaches the site around Cloudflare, so its firewall and rate limits always apply, and the server's address stays private.
+`compose.cloudflare.yaml` starts `cloudflared`. It connects out to Cloudflare and sends incoming requests to Caddy at `127.0.0.1:8081` (`TUNNEL_PORT`). After the second deployment the VPS closes its public web ports.
 
-The backend goes through Cloudflare too. Cloudflare stores none of its responses, and Browser Integrity Check stays off for it, for `media` and for the site's `/api/` and `/.well-known/` paths, so the native app, MCP clients, servers and link previews get through. Uploads go to the bucket directly, so Cloudflare's limit of 100 MB per request does not apply to them. Cloudflare decrypts every request, sign-ins included; name it in your privacy policy, and accept its data processing agreement.
+Cloudflare handles requests to the backend, including sign-in, but bypasses its cache for that host. [Uploads](/docs/self-hosting/storage) go straight to the bucket.
 
-Tunnels are free. To leave Cloudflare, set `INGRESS=public` and `BLOCKS_CDN=off`, run `server:setup` and deploy, then point the domains at the server's address, DNS only. Caddy gets certificates as soon as they do. Delete `compose.cloudflare.yaml` to stop the tunnel.
+To leave Cloudflare, set `INGRESS=public` and `BLOCKS_CDN=off`, run `server:setup` and deploy, then point the domains at the server's address, DNS only. Caddy gets certificates as soon as they do. Delete `compose.cloudflare.yaml` to stop the tunnel.
 
 ## How it works
 
-Cloudflare stores a page only for as long as the Next.js cache does:
+An editor publishes a page that uses a shared symbol. The app expires the affected cache entries and asks Cloudflare to purge the corresponding tags. The next visitor gets the updated page.
 
-- `@rblocks/next` wraps Next.js's cache handler. A response from the Next.js cache carries the entry's Next.js cache tags in `Cache-Tag`, such as the page's document, its symbols and the collections it lists, plus the header `x-rblocks-cdn: tagged`. Each tag starts with the site's host from `BLOCKS_SELF_URL`, so sites that share a zone purge only their own pages. Cloudflare reads `Cache-Tag` and removes it before the response reaches visitors.
-- When the site revalidates a tag, because an editor published or the site called `revalidateTag` or `revalidatePath`, it first expires its own cache entries and then purges the tag from Cloudflare. The next visitor gets the new page, and Cloudflare stores that one.
-- Cloudflare stores a response only when it carries `x-rblocks-cdn: tagged`, since no purge could reach it otherwise, and when Next.js reports it fresh in `x-nextjs-cache` (`HIT`, `MISS` or `REVALIDATED`). That leaves out pages that stream personal or dynamic parts, Draft Mode, pages Next.js serves stale (`STALE`) while it renders them again, and segment prefetches, which Next.js sends without tags. Build files under `/_next/static/` never change and stay cacheable.
-- Requests with a preview session or Draft Mode cookie bypass Cloudflare, so editors who preview drafts never see a stored live page.
-- Only the Next.js router's requests, which carry the `RSC` header, use responses stored under its `_rsc` addresses. A browser that opens such an address reaches the site, so nobody can store a page where the router expects its data.
-- The site purges every stored page when it starts and again two minutes later, so pages of a new release never mix with pages that an instance of the previous release served meanwhile. Instances that share Redis purge this way only while a release rolls out; see [Scaling](/docs/self-hosting/scaling#cdn-purges).
+```mermaid
+sequenceDiagram
+  participant Site as Next.js app
+  participant CDN as Cloudflare
+  participant Reader as Visitor
+  Site->>Site: Revalidate affected tags
+  Site->>CDN: Purge tags for this site
+  Reader->>CDN: Request a page
+  CDN->>Site: Cache miss
+  Site-->>CDN: Fresh page with cache tags
+  CDN-->>Reader: Updated page
+```
 
-The free plan allows 5 purge requests a minute, with bursts of 25, and 100 tags a request; paid plans allow more, which `BLOCKS_CLOUDFLARE_PLAN` tells the site. The site collects tags for a quarter of a second, sends them in batches, waits when it reaches the limit, and retries failures. When more tags wait than the limit allows, it purges every page instead.
+### Which responses are cached?
+
+- Public pages need `x-rblocks-cdn: tagged` and a fresh `x-nextjs-cache` value (`HIT`, `MISS` or `REVALIDATED`). `Cache-Tag` carries dependencies such as documents, symbols and collections. Tags include the host from `BLOCKS_SELF_URL`.
+- Draft Mode, preview cookies, stale responses and untagged pages bypass the page cache. Static files under `/_next/static/` remain cacheable.
+- Requests with an `_rsc` query parameter bypass the cache unless the Next.js router sends `RSC: 1`. This keeps HTML separate from router data.
+
+### Purge timing
+
+The app collects tags for 250 ms and sends up to 100 per request. It retries failures and can purge the whole site if the queue falls behind. The default `free` setting budgets five requests a minute with a burst of 25.
+
+At startup the app purges the site's pages and repeats the purge two minutes later. See [CDN purges with multiple instances](/docs/self-hosting/scaling#cdn-purges) for how Redis coordinates deployments.
 
 ## Settings
 
@@ -58,7 +82,9 @@ The free plan allows 5 purge requests a minute, with bursts of 25, and 100 tags 
 | `BLOCKS_CLOUDFLARE_API_TOKEN` | A token with only the Cache Purge permission for that zone                                        |
 | `BLOCKS_CLOUDFLARE_PLAN`      | The account's plan, `free` by default, which sets how fast the site sends purges                  |
 
-With `BLOCKS_CDN=cloudflare`, the site answers every request with an error until the other two are set, the [`cloudflare`](https://www.npmjs.com/package/cloudflare) package is among its dependencies and Cloudflare accepts the token, so Cloudflare never stores a page it could not purge. The `cloudflare` feature adds it; elsewhere, run `pnpm add cloudflare`. `createNextConfig` sets the cache handler; a site with its own handler wraps it in `withRblocksCache` from `@rblocks/next/cache-handler`, which also shares revalidations between [several instances](/docs/self-hosting/scaling):
+Before enabling `BLOCKS_CDN=cloudflare`, set the zone ID and purge token. Install the `cloudflare` package with `pnpm add cloudflare` if you did not use the generated feature. The app checks whether it can purge cached pages at startup.
+
+`createNextConfig` configures the cache handler. If you supply your own, wrap it in `withRblocksCache` to enable purge tags and [shared revalidation](/docs/self-hosting/scaling#cache-invalidation).
 
 ```ts title="cache-handler.ts"
 import { withRblocksCache } from '@rblocks/next/cache-handler'
@@ -72,16 +98,16 @@ export default withRblocksCache(RedisCacheHandler)
 
 `cdn:setup` configures the zone through Cloudflare's API. On other hosts, create the same configuration in the dashboard, with your site's host names:
 
-| Where                            | Expression                                                                                                                                                                                                                                                                                                                                                             | Setting                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Cache Rules                      | `(http.host eq "www.example.com")`                                                                                                                                                                                                                                                                                                                                     | Eligible for cache, Edge TTL and Browser TTL respect origin                                     |
-| Cache Rules, after the first one | `(http.host eq "www.example.com" and (http.cookie contains "__prerender_bypass" or http.cookie contains "rblocks.preview"))`                                                                                                                                                                                                                                           | Bypass cache                                                                                    |
-| Cache Rules, after the first one | `(http.host eq "www.example.com" and any(http.request.uri.args.names[*] eq "_rsc") and not any(http.request.headers["rsc"][*] eq "1"))`                                                                                                                                                                                                                                | Bypass cache                                                                                    |
-| Cache Rules                      | `(http.host eq "cms.example.com")`                                                                                                                                                                                                                                                                                                                                     | Bypass cache                                                                                    |
-| Cache Rules                      | `(http.host eq "media.example.com")`                                                                                                                                                                                                                                                                                                                                   | Eligible for cache, Edge TTL one day, so deleted images do not stay; Browser TTL respect origin |
-| Cache Response Rules             | `(http.host eq "www.example.com" and not starts_with(http.request.uri.path, "/_next/static/") and not ((any(http.response.headers["x-rblocks-cdn"][*] eq "tagged")) and (any(http.response.headers["x-nextjs-cache"][*] eq "HIT") or any(http.response.headers["x-nextjs-cache"][*] eq "MISS") or any(http.response.headers["x-nextjs-cache"][*] eq "REVALIDATED"))))` | Cache-Control `no-store`, Cloudflare only                                                       |
-| Configuration Rules              | `(http.host in {"example.com" "www.example.com" "media.example.com"})`                                                                                                                                                                                                                                                                                                 | Email Address Obfuscation off, since it rewrites pages and breaks hydration                     |
-| Configuration Rules              | `(http.host in {"cms.example.com" "media.example.com"} or (http.host eq "www.example.com" and (starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/.well-known/"))))`                                                                                                                                                                  | Browser Integrity Check off, so apps, servers and link previews get through                     |
+| Where                            | Expression                                                                                                                                                                                                                                                                                                                                                             | Setting                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Cache Rules                      | `(http.host eq "www.example.com")`                                                                                                                                                                                                                                                                                                                                     | Eligible for cache, Edge TTL and Browser TTL respect origin                                            |
+| Cache Rules, after the first one | `(http.host eq "www.example.com" and (http.cookie contains "__prerender_bypass" or http.cookie contains "rblocks.preview"))`                                                                                                                                                                                                                                           | Bypass cache                                                                                           |
+| Cache Rules, after the first one | `(http.host eq "www.example.com" and any(http.request.uri.args.names[*] eq "_rsc") and not any(http.request.headers["rsc"][*] eq "1"))`                                                                                                                                                                                                                                | Bypass cache                                                                                           |
+| Cache Rules                      | `(http.host eq "cms.example.com")`                                                                                                                                                                                                                                                                                                                                     | Bypass cache                                                                                           |
+| Cache Rules                      | `(http.host eq "media.example.com")`                                                                                                                                                                                                                                                                                                                                   | Cache at the edge for one day. Deleted images can remain until expiry. Respect the origin browser TTL. |
+| Cache Response Rules             | `(http.host eq "www.example.com" and not starts_with(http.request.uri.path, "/_next/static/") and not ((any(http.response.headers["x-rblocks-cdn"][*] eq "tagged")) and (any(http.response.headers["x-nextjs-cache"][*] eq "HIT") or any(http.response.headers["x-nextjs-cache"][*] eq "MISS") or any(http.response.headers["x-nextjs-cache"][*] eq "REVALIDATED"))))` | Cache-Control `no-store`, Cloudflare only                                                              |
+| Configuration Rules              | `(http.host in {"example.com" "www.example.com" "media.example.com"})`                                                                                                                                                                                                                                                                                                 | Email Address Obfuscation off, since it rewrites pages and breaks hydration                            |
+| Configuration Rules              | `(http.host in {"cms.example.com" "media.example.com"} or (http.host eq "www.example.com" and (starts_with(http.request.uri.path, "/api/") or starts_with(http.request.uri.path, "/.well-known/"))))`                                                                                                                                                                  | Browser Integrity Check off, so apps, servers and link previews get through                            |
 
 The first configuration rule names the domain itself only when the site is on it or its `www`. Behind proxied DNS records instead of a tunnel, also set SSL/TLS to Full (strict) for these hosts.
 

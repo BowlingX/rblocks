@@ -18,23 +18,34 @@ const resolver = defineResolver(productInput, {
 
 The callback receives the validated input, is called only when capture is enabled and the span is recording, and still passes through redaction and bounds. A serializer failure cannot fail resolution. Production defaults disable inputs; generated local projects explicitly enable them, so the production files that `@rblocks/create` writes set `RBLOCKS_TRACE_INPUTS=false`.
 
-`rblocks.external.collect` groups eagerly queued external fields and records their count. `rblocks.node.prepare` spans measure node props, rich text and slot preparation, linking back to the collection span. They do not measure the execution of arbitrary React server components. Resolver deduplication adds lookup and hit counts to the active span. Next cache read/fill spans distinguish calls from executions of cached bodies; background cache refreshes can run in a separate trace, and no guessed hit flag is emitted.
+`rblocks.external.collect` counts queued external fields. `rblocks.node.prepare` measures preparation of props, rich text and slots. It excludes time spent running arbitrary React components.
+
+Compare cache read spans with fill spans to see when cached code executes. A background refresh can run in a separate trace.
 
 ## A page's cache tags
 
 Each `rblocks.cache.fill` span includes `rblocks.cache.tags`, the deduplicated tags registered by that fill. Published page and symbol fills also include `rblocks.document.slug` and `rblocks.document.kind`. The tags cover slug/subtree dependencies, variants and inlined symbols; collection and document query fills show their listing or item tags, including expanded collections.
 
-In Jaeger, select `rblocks-next`, operation `rblocks.cache.fill`, and search with a tag such as `rblocks.document.slug=/about`. Open the trace and inspect `rblocks.cache.tags` on its fill spans. Layout symbols and content queries have their own spans in that trace. For the homepage, use `/` as the slug.
+In Jaeger, select the app service (`<app>-next` in generated projects), operation `rblocks.cache.fill`, and search with a tag such as `rblocks.document.slug=/about`. Open the trace and inspect `rblocks.cache.tags` on its fill spans. Layout symbols and content queries have their own spans in that trace. For the homepage, use `/` as the slug.
 
 Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe rblocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
 
 ## Revalidations and CDN purges
 
-`rblocks.cache.revalidate` covers a revalidation on the instance that runs it, with its tags in `rblocks.cache.tags` and `rblocks.cache.expire`. With `BLOCKS_REDIS_URL`, an `rblocks.cache.share` span beneath it sends the tags to the other instances. Each of them then applies them in an `rblocks.cache.sync` span. That span starts a trace of its own and links back to the share span, so in Jaeger you can follow a revalidation from one instance to the others. `rblocks.cache.forgotten=true` on a sync span means Redis lost what it had shared, and the instance expired every page instead.
+Follow these spans when a page still shows old content after a [publish](/docs/architecture/publish-flow#cache-invalidation).
 
-Purges run in traces of their own as well. Each `rblocks.cdn.purge` span sends a batch of tags to Cloudflare. It lists the tags as Cloudflare receives them in `rblocks.cdn.tags`, sets `rblocks.cdn.whole_site` when the batch purges every page, and links to the revalidations on the same instance that queued them. A failed request marks the span as failed, with the wait before the next attempt in `rblocks.cdn.retry_in_ms`. `rblocks.cdn.purge_site` is the purge of every page at start, and `rblocks.cdn.release` checks how long the release has been current. An instance that starts once its release settled purges a tag no page carries instead, in an `rblocks.cdn.verify` span, to check that Cloudflare accepts the token.
+| Span                       | What to check                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rblocks.cache.revalidate` | The local instance's `rblocks.cache.tags` and `rblocks.cache.expire`                                                                        |
+| `rblocks.cache.share`      | Tags sent to [other instances](/docs/self-hosting/scaling) through Redis                                                                    |
+| `rblocks.cache.sync`       | Each receiving instance starts a linked trace. `rblocks.cache.forgotten=true` means it invalidated all pages after Redis lost shared state. |
+| `rblocks.cache.replay`     | After a reconnect, `rblocks.cache.replay.missed` identifies `publishes` or `changes`. `rblocks.cache.replay.count` gives the number found.  |
 
-After a subscription reconnects, `rblocks.cache.replay` spans look up what the instance missed: `rblocks.cache.replay.missed` is `publishes` or `changes`, and `rblocks.cache.replay.count` how many it found. A span lists at most 100 tags. The Redis commands of all of these spans appear beneath them.
+### Cloudflare
+
+Each `rblocks.cdn.purge` span links to the local revalidations that queued the [purge](/docs/self-hosting/cdn#purge-timing). Check `rblocks.cdn.tags` for the submitted tags, `rblocks.cdn.whole_site` for a full purge and `rblocks.cdn.retry_in_ms` for the delay after an error. Revalidation and purge spans list up to 100 tags.
+
+At startup, `rblocks.cdn.release` checks the rollout window. Look for `rblocks.cdn.purge_site` during rollout or `rblocks.cdn.verify` when the instance only checks the token.
 
 ## GraphQL and PostgreSQL
 
@@ -42,7 +53,11 @@ GraphQL spans use Grafast middleware, with PostgreSQL spans beneath them. Postgr
 
 ## Live editing
 
-Collaboration sockets run outside any request, so the backend wraps the document lifecycle hooks of Hocuspocus in spans of their own: `rblocks.collaboration.onLoadDocument`, `rblocks.collaboration.afterLoadDocument`, `rblocks.collaboration.onStoreDocument`, `rblocks.collaboration.afterStoreDocument` and `rblocks.collaboration.afterUnloadDocument`. Each carries `rblocks.collaboration.document`, and the PostgreSQL queries that load and store the document appear beneath them. With `REDIS_URL` set, `@opentelemetry/instrumentation-ioredis` adds the Redis commands of these steps, such as subscribing to a document and taking the store lock; `rblocks.collaboration.skipped=true` on a store span means another instance held the lock and stored the document. Redis spans include command names, server address, duration and errors; command arguments, keys and collaboration payloads are omitted. Only commands with an active parent are traced, so the publishes of every keystroke and cursor move do not each start a trace. Trace context does not travel through Hocuspocus's binary pub/sub messages.
+The backend traces five Hocuspocus hooks under `rblocks.collaboration`. Search by `rblocks.collaboration.document` to follow `onLoadDocument`, `afterLoadDocument`, `onStoreDocument`, `afterStoreDocument` and `afterUnloadDocument`. Database queries appear under the corresponding hook.
+
+With `REDIS_URL`, a store span marked `rblocks.collaboration.skipped=true` means another instance held the lock. Redis spans record the command, server, duration and errors. They omit keys, arguments and collaboration payloads.
+
+Redis commands appear only under an active parent span. Cursor moves and keystrokes do not start their own traces. Hocuspocus pub/sub messages carry no trace context.
 
 In the app, the same instrumentation traces the commands of the MCP stores that `BLOCKS_REDIS_URL` enables. They run inside the MCP request, so they appear beneath its spans.
 

@@ -1,0 +1,125 @@
+---
+title: Collections & search index
+description: How rblocks stores collection items, maintains indexes and publishes changes.
+---
+
+To find a post by its unique slug, PostgreSQL uses a typed value index. To search the body for a phrase, it uses a full-text index. The [collection schema](/docs/schema/collections) controls both.
+
+## The index spec
+
+`buildContentIndexSpec` reads `search` markers for full-text search and `index` markers for filtering, sorting and uniqueness. It records paths, search weights, field types and whether a field allows multiple values. This keeps indexing rules out of the stored content.
+
+```mermaid
+flowchart TD
+  S[App schemas] --> B[Build index spec]
+  B -->|schema:sync| D[Store definitions and revision]
+  D -->|changed definitions| W[Reindex affected types]
+  W --> V[Typed values]
+  W --> F[Search vectors]
+  D -->|revision changed| C[Notify clients]
+```
+
+The Next.js server [syncs the spec](/docs/schema/collections#syncing-the-schema) at startup and when it changes. `reindexSearch` rebuilds the affected indexes. `siteSchemaChanged` announces a new `app_private.site_schema` revision so clients can reload their schemas.
+
+| Table                     | Holds                                                                                                                                                                                                                               |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_private.search_spec` | `(owner_kind, owner_name)` → `search_entry[]` (path, weight, richtext) for every type.                                                                                                                                              |
+| `app_public.collection`   | One row per collection: title field, `publishable`, `public_read`, `sortable`; rows are only ever retired.                                                                                                                          |
+| `app_private.index_field` | One row per indexed field of a collection or of a document type's meta: key, kind, JSONPaths, `multiple`, `is_unique`. A changed definition retires the row and adds a new one; the reindex deletes retired rows with their values. |
+
+Richtext entries take two steps: the lax path finds the ProseMirror roots, then a strict `.**` collects their text nodes (a lax `.**` returns every text twice).
+
+`collection.data_schema` holds the JSON Schema of each collection's item data (`z.toJSONSchema` of the fields, output side), outside the index spec, so a schema change alone queues no reindex.
+
+- Item writes validate against it first (zod, built once per schema version) and fail with `INVALID_INPUT` and one field error per path; an import prefixes the item's index (`3.title`).
+- Constraints JSON Schema cannot express, such as the document type of a link, stay with the app's zod schemas.
+
+## Document search
+
+A trigger builds `document_variant.search_text` from the searchable props of each component (weight D) and the searchable metadata of its document type (weight C). The spec excludes identifiers and type names. See [field search defaults](/docs/schema/collections#search-and-indexes) for other fields.
+
+See [document queries](/docs/content-api/documents) for filtering and sorting by indexed metadata.
+
+## Items
+
+`app_public.collection_item` keeps draft and live data on one row, like `document_variant`:
+
+| Column                                  | Notes                                                                                                                                                                                           |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data` / `published_data`               | Draft and live JSON (lz4-compressed). `data` is hidden; `draftData` returns it with `content_read`. Collections without a publish flow serve the draft as live and leave `published_data` null. |
+| `revision`                              | Optimistic concurrency: writes pass the revision they started from and fail with `BL011` otherwise.                                                                                             |
+| `order_index` / `published_order_index` | Fractional order keys in sortable collections (`collate "C"`, the same keys the trees use).                                                                                                     |
+| `status`                                | Generated: `draft` until first live, `published` while draft and live agree, `changed` otherwise.                                                                                               |
+| `deleted_at`                            | Draft-side delete; the live row stays until the deletion is published.                                                                                                                          |
+| `path` / `sort_path` / `slug_path`      | The item's place in a [tree](/docs/architecture/database/collections/trees), each with a `published_` twin.                                                                                     |
+
+Search vectors live in `app_private.collection_item_search`. Keeping them separate lets a tree move update paths without rebuilding the full-text index for every descendant.
+
+### Writes and upserts
+
+Patches and upserts lock the relevant drafts, merge top-level fields, validate the result and call `write_collection_items` in one transaction.
+
+An upsert checks the value index, including keys still in live data. A trashed item that still holds a live key raises `BL022`.
+
+Sortable collections append with `order_key_after`. `moveCollectionItemRelative` takes a sibling or parent and computes the new position. In a tree it also writes the parent field.
+
+## The value index
+
+`app_private.collection_item_value` holds one row per item, indexed field and value, with `in_draft` and `in_published` flags. Values sit in typed columns (`text_value`, `num_value` as `float8`, `time_value`, `bool_value`, `ref_value`), each with its own partial index and leakproof comparison operators (those of `numeric`, enums and `jsonb @>` are not).
+
+- **One row serves both states.** Publishing flips flags, and the flags sit in no index, so the flips stay HOT.
+- **Unique spans draft and live data.** A partial unique index over `(field_id, text_value)` or `(field_id, ref_value)` covers every row, so a value an item still holds live stays taken until that item publishes its change. When a field becomes unique over duplicate values, the reindex lets the oldest item claim each.
+- **Empty rows.** A single-valued field without a value keeps one row with every value column null, so sorts reach the item.
+- Text values are cut to 512 characters.
+
+## Permissions
+
+Draft reads require `content_read`. The renderer can use `content_read_published` to read live items in a collection with `public_read` enabled. Other collections require `content_read`.
+
+Writes require `content_write`. Retired collections reject writes with `BL012`. A filter on an unindexed field fails with `BL013`.
+
+## Publishing
+
+In a publishable collection every write queues what the item needs in the draft publish, as a `collection` operation targeting the item:
+
+| Draft state                                                 | Operation         |
+| ----------------------------------------------------------- | ----------------- |
+| New or changed                                              | `publish_content` |
+| Deleted while live                                          | `delete`          |
+| Live, after `queueCollectionItemUnpublish`                  | `unpublish`       |
+| Offline or changed, after `queueCollectionItemPublish`      | `publish_content` |
+| Back in line with the live state, or deleted and never live | none              |
+
+Each write supersedes other pending operations for the item. Undoing a change can leave nothing to publish. After unpublishing, editing or moving the item can queue it again. `CollectionItem.pendingOperation` exposes its current queue entry.
+
+### Applying changes
+
+The [worker](/docs/architecture/publish-flow#what-the-worker-applies) updates live data, order keys, search vectors and value flags. It takes items offline before assigning new live slug paths so another item can claim a freed path.
+
+- A missing item or a deletion undone after submission is skipped.
+- A content change after submission fails the operation if the revision or order key has changed.
+- A duplicate live path fails the conflicting item. The worker can retry the pass without it.
+
+Each applied operation records a [version](/docs/architecture/history-restore#collection-item-versions). Cache invalidation includes items whose live position changed indirectly. Above 1,000 affected items in a collection, it invalidates all item reads for that collection.
+
+### Trash
+
+`purgeDeletedCollectionItems` removes offline items after `COLLECTION_ITEM_RETENTION_DAYS` (default 30). With `content_write`, `purge_collection_item(id, revision)` permanently deletes one item and `empty_collection_trash(collection)` clears eligible entries.
+
+A live item stays in the trash. Purging just that item raises `BL016`. References to a purged item resolve as missing.
+
+## Delete rules
+
+`collection.delete_rules` lists `{field, target}` pairs, synced from `onDelete: 'remove'` on top-level reference fields without a reindex. Deleting an item calls `apply_delete_rules` after the item lock; for each rule targeting its collection it:
+
+- finds the referring drafts through `content_ref` (`in_draft`) and locks them in id order;
+- rewrites the rule fields in one statement (ids compare as uuids, whatever their case);
+- writes only changed rows with a new revision, reindexes them and queues their publish operations per collection, keeping a pending unpublish.
+
+More than 10,000 referring items raise `BL019`. Restoring a deleted item leaves removed references out. Creates, updates and imports also drop missing targets from fields with this rule.
+
+## In detail
+
+- [Queries](/docs/architecture/database/collections/queries): filters, sorts, paging, search and counts over the value index, with measurements.
+- [Reading through the content API](/docs/architecture/database/collections/content-api): live data, reference expansion, batched reads, referring items and change notifications.
+- [Collection trees](/docs/architecture/database/collections/trees): stored paths, their refresh on writes, deletes and publishes, and tree conditions in reads.

@@ -1,6 +1,6 @@
 ---
 title: Canvas Actions
-description: Extended component API
+description: Add toolbar buttons, local controls and spacing handles to a selected component.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout'
@@ -11,27 +11,19 @@ import {
   SpacingKnobsExample,
 } from '@/components/examples/editor/editor-examples'
 
-The optional `editor` key on [`defineComponent`](/docs/schema/components) configures how a component
-behaves inside the editor canvas.
-
-You can define toolbar actions, expose an imperative editor API, canvas-only prop
-overrides, and draggable spacing knobs. How components render in the canvas frames, with viewport
-units, fixed elements and fonts, is covered in [Rendering in the Canvas](/docs/schema/components/canvas-rendering).
+Use the `editor` option on [`defineComponent`](/docs/schema/components) to configure canvas controls. Choose an action for a saved edit, or expose a component method to change only what the editor sees.
 
 <AutoTypeTable path="./src/types/schema.ts" name="ComponentEditorConfig" />
 
 ## Actions
 
-Actions render as buttons in the toolbar above a selected module.
-You can use them to manipulate `props` of a component outside the properties panel.
+Toolbar actions appear above the selected component. Changes to `props` update the shared Yjs draft and persist when it syncs.
 
-Mutating `props` writes data directly back to the `yjs` backed store and are persisted.
-
-<Tabs items={['Preview', 'Typescript']}>
+<Tabs items={['Preview', 'TypeScript']}>
   <Tab value="Preview">
     <PanelActionsExample />
   </Tab>
-  <Tab value="Typescript">
+  <Tab value="TypeScript">
     <include lang="tsx" cwd meta="twoslash">
       src/components/examples/editor/panel.schema.tsx
     </include>
@@ -44,45 +36,34 @@ Mutating `props` writes data directly back to the `yjs` backed store and are per
 
 ## Editor API
 
-Besides manipulating `props`, you can also expose local component functionality
-to the editor canvas, through `editorApi<T>()`.
+Expose methods with `editorApi<T>()` to reveal content that would otherwise be hard to edit. For example, a slideshow can advance to the next slide without changing its saved starting slide.
 
-This allows you to toggle local component state to edit otherwise hidden content
-(our canvas does not forward pointer events).
-
-<Tabs items={['Preview', 'Typescript']}>
+<Tabs items={['Preview', 'TypeScript']}>
   <Tab value="Preview">
     <SlideshowApiExample />
   </Tab>
-  <Tab value="Typescript">
+  <Tab value="TypeScript">
     <include lang="tsx" cwd meta="twoslash">
       src/components/examples/editor/slideshow-snippet.tsx
     </include>
   </Tab>
 </Tabs>
 
-### Typical use cases:
-
-- Next/Previous buttons for editing different slideshow nodes inline
-- Toggling through different form states
-- Toggle accordion states
-- Open/Close navigation menus etc.
-
 ## Canvas-only prop overrides
 
 `overrideProps` replaces stored prop values while a component renders inside the editor canvas.
-Typical uses are pausing autoplay or disabling animations (see above's example).
+Use it to pause autoplay or disable animations. The stored values still apply on the [published site](/docs/schema/components/canvas-rendering#render-surfaces).
 
 ## Spacing knobs
 
 Spacing knobs are draggable value handles on a selected module's box edges, each bound to a
 numeric prop.
 
-<Tabs items={['Preview', 'Typescript']}>
+<Tabs items={['Preview', 'TypeScript']}>
   <Tab value="Preview">
     <SpacingKnobsExample />
   </Tab>
-  <Tab value="Typescript">
+  <Tab value="TypeScript">
     <include lang="tsx" cwd meta="twoslash">
       src/components/examples/editor/spacing.schema.tsx
     </include>
@@ -94,11 +75,11 @@ numeric prop.
 `placement: 'outside'` puts the handle beyond the module's edge and highlights the space next to
 it, which reads as margin.
 
-<Tabs items={['Preview', 'Typescript']}>
+<Tabs items={['Preview', 'TypeScript']}>
   <Tab value="Preview">
     <MarginKnobsExample />
   </Tab>
-  <Tab value="Typescript">
+  <Tab value="TypeScript">
     <include lang="tsx" cwd meta="twoslash">
       src/components/examples/editor/margin.schema.tsx
     </include>

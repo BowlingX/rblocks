@@ -1,12 +1,24 @@
 # @rblocks/docs
 
-The rblocks documentation site, built with [Fumadocs](https://fumadocs.dev). Content lives in `content/docs`.
+The rblocks documentation site uses [Fumadocs](https://fumadocs.dev). Edit pages in `content/docs` and update the section's `meta.json` when you add or remove a page.
+
+Run these commands from the repository root.
 
 ```bash
-pnpm dev
+pnpm --filter @rblocks/docs dev
 ```
 
 The landing page is served at `/` and the docs at `/docs/`. The Storybook nav link points at `/storybook/` in builds and at the core dev Storybook (http://localhost:6007) in dev.
+
+## Check changes
+
+```bash
+pnpm --filter @rblocks/docs qa
+pnpm --filter @rblocks/docs lint-ts
+pnpm --filter @rblocks/docs build
+```
+
+The production build compiles the MDX and Twoslash examples and exports the site to `packages/docs/out`. Check diagrams in a browser because Mermaid renders on the client.
 
 ## GitHub Pages
 

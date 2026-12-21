@@ -86,39 +86,28 @@ export const categories = defineCollection({
 })
 ```
 
-- **Saves keep the tree intact.** An item cannot be its own parent or sit below itself, its parent
-  must be an undeleted item of the collection, and it sits at most 64 levels deep
-  (`COLLECTION_PARENT_INVALID`). Slug paths are unique per collection (`COLLECTION_VALUE_TAKEN` at
-  the slug field) and follow renames and moves of the items above.
-- **Deletes take the subtree along** to the trash, at most 10,000 items at once
-  (`COLLECTION_CASCADE_TOO_LARGE`); with `onDelete: 'remove'` on the parent field, the children
-  become roots. A restore brings back the items deleted with the item and, when its parent is gone,
-  needs a new location (`RESTORE_PARENT_MISSING`), which the CMS asks for.
-- **Moves** place an item before or after a sibling, inside an item as its last child, or at the
-  end of the top level, in one write that computes the order key on the server and moves the subtree
-  along. Trees without a manual order take only moves inside an item or to the top level.
-- **In the CMS**, the grid shows trees of any size page by page in tree order while it is neither
-  searched nor sorted by a column. Sortable trees reorder siblings by dragging, and the item form
-  picks the parent from the tree. In the trash, items nest below the item they were deleted with.
-- **Reads** cover tree order, subtrees, slug paths, breadcrumbs and referring items; see
-  [trees in the content API](/docs/content-api/collections#trees). `toTree(items)` and `ancestorsOf(items, item)`
-  from `@rblocks/core/content` build trees and breadcrumbs from loaded items.
-- **Live trees** follow publishes item by item. An item whose live parent is offline, or that a
-  partial publish leaves in a live cycle, is a live root, and it and the items below it lose their
-  live slug paths until the parent is live again.
+The CMS shows the hierarchy until you search or sort by a column. Choose a parent in the item form. In a sortable tree, drag items to reorder siblings.
+
+### Moving and deleting items
+
+- **Move** an item and its descendants move with it. The parent must exist in the collection and cannot be the item itself or a descendant. Trees can be up to 64 levels deep (`COLLECTION_PARENT_INVALID`).
+- **Rename** a slug and all paths below it change. Paths must be unique within the collection (`COLLECTION_VALUE_TAKEN`).
+- **Delete** an item to trash its subtree, up to 10,000 items (`COLLECTION_CASCADE_TOO_LARGE`). With `onDelete: 'remove'` on the parent field, children become roots instead.
+- **Restore** an item to recover the descendants deleted with it. If the original parent is gone, the CMS asks for a new one (`RESTORE_PARENT_MISSING`).
+
+### Reading a published tree
+
+A partial publish can leave a child live without its parent, or introduce a cycle. The [live tree](/docs/architecture/database/collections/trees) treats the affected item as a root. It and its descendants lose their live slug paths until the parent chain is valid again.
+
+Use the [Content API](/docs/content-api/collections#trees) to read subtrees and breadcrumbs. For items already loaded, `toTree(items)` and `ancestorsOf(items, item)` are available from `@rblocks/core/content`.
 
 ## Search and indexes
 
-Two field options decide what the backend indexes. They work in component props and document meta
-as well as in collections.
+Use `search` for full-text search across component props, document metadata and collections. Text, textarea and rich text fields participate by default. Set `search: false` to exclude a field or `search: true` to include a number or enum.
 
-- **`search`** includes a field in fulltext search. Plain text fields (`text`, `textarea`) and
-  richtext are searchable by default; ids, urls, enums, colors, numbers, dates, links and assets
-  are not. `search: false` leaves a text field out, `search: true` adds a number or an enum.
-- **`index`** (collections and document meta) makes a field filterable and sortable. `index: 'unique'` also
-  allows each value on one item only, for text and reference fields of collections, and makes the field a key
-  for `upsert` and upserting imports. Links and assets index the referenced id; arrays of values match when any
-  value does.
+Use `index` for filters on collection fields and [document metadata](/docs/schema/documents#indexing-meta-fields). Links and assets index the referenced ID. An array matches when any element matches. Only single-valued, non-boolean fields support sorting.
+
+For collection text and reference fields, `index: 'unique'` also prevents duplicate values. This makes the field a key for [upserts and repeat imports](/docs/content-api/clients#patches-and-upserts).
 
 The collection's `titleField` ranks highest in search, then the other fields of an item. Fields
 inside discriminated unions are indexed per branch, and the same key in several branches is one
@@ -132,10 +121,7 @@ The [content API](/docs/content-api/collections#filters-and-order) queries colle
 
 ## Syncing the schema
 
-The Next server pushes the index spec of all schemas to the backend once the module that calls
-`defineApp()` loads, and again whenever a reload changes it; the backend reindexes what changed in
-the background. To push when the server starts rather than with the first request, pass that module
-to `registerRblocks` in `instrumentation.ts`, as projects generated by `@rblocks/create` do:
+When the module that calls `defineApp()` loads, Next.js sends the schema to the backend for background indexing. To sync at production startup, pass that module to `registerRblocks` as the generated project does.
 
 ```ts title="instrumentation.ts"
 export async function register() {
@@ -153,24 +139,24 @@ In development the push always waits for the first request. Until the backend ha
 example right after a deploy that adds it, reads of it return no items, are cached for a few seconds
 and log `Collection not synced to the CMS yet` once.
 
-If a server of the previous version starts after one of the new version, for example during a
-rolling deploy, the backend keeps the older spec until a server of the new version restarts. The
-push needs the `schema:sync` scope on the app's [OAuth client](/docs/self-hosting/cli#rblocks-create-oauth-client):
+### Permissions and retries
+
+The push requires `schema:sync`. For a new [machine client](/docs/self-hosting/cli#rblocks-create-oauth-client), grant the site's read and sync scopes.
 
 ```sh
 docker compose run --rm -T backend \
   create-oauth-client --client-id my-app-web --scopes content:read_published,content:read,publish:read,schema:sync --exists-ok --json
 ```
 
-A push that fails on the network, on a 5xx or on a rate limit is retried with a backoff that honors
-the server's `Retry-After`. While the token endpoint is rate limited, no token client of the server
-process asks it again before that time. A refused push is logged as `Content degraded`; the message
-names the `schema:sync` scope only when the token endpoint or the API refused it.
+`--exists-ok` leaves existing grants unchanged. For an existing client, use [`oauth-client update`](/docs/self-hosting/cli#rblocks-oauth-client) with the full set of required scopes.
 
-The pushed spec carries a revision of the site's code: the index specs, the forms of component
-props, document metas, collection fields and asset metadata, their labels and flags, and icons by
-type. A deploy that only changes a label pushes too, and the backend announces the new revision to
-clients as `siteSchemaChanged`, so the native app reloads its forms.
+The server retries network failures, 5xx responses and rate limits with backoff, respecting `Retry-After`. Look for `Content degraded` in the logs if the backend rejects the push.
+
+### Deploying multiple servers
+
+The last push determines the active schema. During a rolling deploy an older server can overwrite the new schema if it starts last. Restart a server on the new version to sync again.
+
+The schema revision includes form definitions, labels, flags and icons. Even a label change triggers `siteSchemaChanged` so the native app can reload its forms.
 
 Set `BLOCKS_SCHEMA_SYNC=off` on servers that should not push, for example a second app that reads
 the same backend. Several apps on one server push one merged spec and must agree on every type they

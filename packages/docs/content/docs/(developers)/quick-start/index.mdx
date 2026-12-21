@@ -1,9 +1,9 @@
 ---
 title: Quick Start
-description: Start building your first block
+description: Create a Next.js site and publish a homepage.
 ---
 
-You need [Node.js](https://nodejs.org/en/download) 22 or newer and [Docker](https://www.docker.com]) installed on your machine.
+You need [Node.js](https://nodejs.org/en/download) 22 or newer and [Docker](https://www.docker.com/) installed on your machine.
 
 <Steps>
 
@@ -35,14 +35,15 @@ You need [Node.js](https://nodejs.org/en/download) 22 or newer and [Docker](http
       </Tab>
     </Tabs>
 
-    The command will guide you through all steps and creates a small demo projects with the essentials to get started.
-    Have a look at [here](/docs/quick-start/cli) for additional information on the command.
+    Choose an admin email and password when prompted. By default, the [scaffolding command](/docs/quick-start/cli) installs dependencies, starts the Docker Compose services, migrates the database and creates your admin account.
 
   </Step>
 
   <Step>
 
     ### Start the app
+
+    Use the package manager you chose during setup. For example, with pnpm, run
 
     ```sh
     cd my-site
@@ -55,18 +56,21 @@ You need [Node.js](https://nodejs.org/en/download) 22 or newer and [Docker](http
 
     ### Publish your first page
 
-    Open http://localhost:3000/rblocks/editor and sign in.
+    1. Open the [editor](http://localhost:3000/rblocks/editor) and sign in with your admin account. Use `localhost` so the origin matches the local configuration.
+    2. Create a document at the top level. Give it a name and leave **Slug** empty to make it the homepage.
+    3. Add **Hello World** to the canvas and change **Greeting** in the inspector.
+    4. Open **Publish changes**, review the selected changes and choose **Publish now**.
+    5. Visit [your homepage](http://localhost:3000/) to check the greeting.
 
   </Step>
 
   <Step>
 
-    ### Build your own block
+    ### Change the block
 
-    To get a better understanding, have a look at the example schema and component at
-    `src/lib/cms/schemas/hello-world.schema.ts` and `src/lib/cms/components/hello-world.tsx`.
+    In `src/lib/cms/schemas/hello-world.schema.ts`, change the `Greeting` label. Check the inspector again. To change the markup, edit `src/lib/cms/components/hello-world.tsx`.
 
-    You can find out more about schema definitions [here](/docs/schema).
+    To add a [component](/docs/schema/components) of your own, register its schema and React component in `src/lib/cms/registry.ts`. Include the schema in the page's `allowedTypes` in `src/lib/cms/document-types.ts`.
 
   </Step>
 
@@ -74,5 +78,5 @@ You need [Node.js](https://nodejs.org/en/download) 22 or newer and [Docker](http
 
 ## Next steps
 
-- [MCP Connectors](/docs/mcp-connectors): your app already serves an MCP endpoint at `/api/rblocks/mcp`.
-- [Hosting](/docs/self-hosting) when you go to production.
+- [Connect an MCP client](/docs/mcp-connectors) to the local endpoint.
+- [Choose a hosting setup](/docs/self-hosting) for production.

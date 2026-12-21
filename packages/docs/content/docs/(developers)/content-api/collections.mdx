@@ -1,6 +1,6 @@
 ---
 title: Reading collections in Next.js
-description: Query collection items from a Next.js app by their indexed fields, page through them, read trees and cache the results until a publish changes them.
+description: Filter and sort live items, paginate results and read collection trees.
 ---
 
 Create the API once from your app, next to `defineApp`:
@@ -13,13 +13,9 @@ import { app } from './rblocks'
 export const content = createContentApi(app)
 ```
 
-Modules the app imports, such as an [external resolver](/docs/external-data) that lists posts, would
-import `app` in a cycle. They create the API from the collections alone, and it finds the app when
-it reads: `createContentApi({ collections })`, plus `id` for an app with one. With a
-[collections factory](/docs/schema/localization#collections), pass the resolved collections.
+If your app imports the module that needs the API, importing `app` there would create a cycle. For example, an [external resolver](/docs/external-data) that lists posts can call `createContentApi({ collections })`. Include `id` if your app has one. If you use a [collections factory](/docs/schema/localization#collections), pass the resolved collections.
 
-Every registered [collection](/docs/schema/collections) appears under `content.collections`, typed by
-its schema:
+Each [collection](/docs/schema/collections) appears under `content.collections` with types inferred from its schema.
 
 ```ts title="app/blog/page.tsx"
 const today = new Date().toISOString().slice(0, 10)
@@ -40,11 +36,9 @@ const { items, nextCursor } = await content.collections.posts.find({
 | `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.              |
 | `for await`     | Every item, page by page: `for await (const post of content.collections.posts)`. |
 
-Reads return live items: the published state of a [publishable](/docs/schema/collections) collection,
-the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex`, its
-timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so
-defaults apply and its type is the schema's output; items whose stored data no longer fits are
-left out with a warning.
+Reads return the published version for [publishable collections](/docs/schema/collections) and the latest saved version for other collections.
+
+Each item includes `id`, `data`, `revision`, `status`, `orderIndex` and timestamps. Tree items also include [`tree`](#trees). The client parses `data` with the collection schema and applies defaults. It warns and skips items that no longer fit the schema.
 
 ## Filters and order
 
@@ -90,8 +84,7 @@ const where: CollectionWhere<typeof posts> = {
 }
 ```
 
-Only indexed fields are part of the type, booleans compare with `eq` and `in` only, and `all` is
-offered for list fields only.
+Boolean fields support equality, membership, their negations and `exists`. Range operators require an ordered value, and `all` requires a list. See [search and indexes](/docs/schema/collections#search-and-indexes) to configure fields.
 
 The timestamps take ISO strings or dates:
 
@@ -104,10 +97,15 @@ Draft reads of a publishable collection also filter by `$status`: `draft` until 
 published, `published` while its draft and live data agree, `changed` otherwise. It takes a value,
 `ne`, `in` or `notIn`; live reads refuse it, as it would tell which live items have changes pending.
 
-`orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
-(creation order, the default), `$createdAt`, `$updatedAt`, `$publishedAt` in publishable
-collections and, in [sortable](/docs/schema/collections) collections, `$order`, the order editors
-arrange. Items without a value come last when ascending.
+The default order depends on the collection.
+
+| Collection               | Default `orderBy`       |
+| ------------------------ | ----------------------- |
+| [Tree](#trees)           | `$tree` (depth-first)   |
+| Sortable, without a tree | `$order` (manual order) |
+| Other                    | `$id` (creation order)  |
+
+You can also sort by a timestamp or a single-valued, indexed field other than a boolean. Missing values come last in ascending order. See [how queries use indexes](/docs/architecture/database/collections/queries).
 
 `search` runs a fulltext search over the searchable fields. Without `orderBy` the results come by
 relevance as a single page; with it, they page like any other listing.
@@ -182,17 +180,15 @@ const { items } = await content.collections.posts.find({
 
 ## Caching
 
-The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>` for the
-collection, the collections they `expand` and those of their `referencedBy` entries, plus the trees
-of their `within` conditions, since a move changes what lies below an item. A cached function that
-calls them takes those tags over.
+Next.js caches these reads with `'use cache'`. A cached function that calls them inherits their tags.
 
-A read naming one item, such as `get(id)` or `findOne` by `$id`, `$slugPath` or a unique field
-alone (a value or `{ eq }`, no `search`), is tagged by what it found instead:
-`collection-item:<id>` for the item, the items above it in its tree, and the items its `expand`
-reaches, found or not, plus `collection-items:<name>` of those collections. Publishing another post
-then keeps a cached `/blog/[slug]` page. A read finding nothing keeps the collection tag, so an
-item published under that key ends the miss.
+- **Lists** use `collection:<name>` for each collection the query depends on, including expanded references, reverse references and trees used by `within`.
+- **Single items** use `collection-item:<id>` for the match, its ancestors and expanded references, plus `collection-items:<name>` for those collections. Publishing another post can leave a cached blog post intact.
+- **Misses** keep the collection tag so a new item can replace an empty result.
+
+Single-item tagging applies to `get(id)` and to `findOne` with a single equality test on `$id`, `$slugPath` or a unique field, without `search`.
+
+### Cache lifetime
 
 - Arguments are part of the cache key, so pass dates at the precision you need (a day above, never
   `new Date()` itself).

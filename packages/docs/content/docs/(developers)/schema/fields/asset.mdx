@@ -5,10 +5,10 @@ description: Select images, videos, and files from the asset library.
 
 import { AssetExample } from '@/components/examples/fields/asset-examples'
 
-The `asset` field references entries from the shared asset library.
+The `asset` field references entries from the [shared asset library](/docs/editors/assets).
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/asset-snippet.ts
     </include>
@@ -35,8 +35,7 @@ Each selected asset is stored as a marker object:
 }
 ```
 
-The marker is a reference only. Data is resolved during rendering.<br/>
-[Overrides](/docs/schema/assets#instance--placement-overrides) are inlined additionally.
+The renderer loads the file details by ID. The marker also stores any [placement overrides](/docs/schema/assets#placement-overrides).
 
 ```json
 {
@@ -59,7 +58,7 @@ At render time the marker resolves to an `AssetDelivery` object: `src` plus
 a typed `meta` slot. In the editor these are auth-gated proxy URLs. Static
 rendering produces signed imgproxy URLs.
 
-More information under [asset schemas](/docs/schema/assets).
+Use an [asset metadata schema](/docs/schema/assets) to type the metadata.
 
 ## Image delivery
 

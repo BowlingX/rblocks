@@ -1,51 +1,25 @@
 ---
 title: Core Concepts
-description: Schemas, documents, collections, symbols, templates, variants, trees, and the publish lifecycle.
+description: How schemas, documents and collections fit together, from the first edit to the published site.
 icon: Boxes
 ---
 
-rblocks uses **schemas** defined in code to describe what content can exist: which components,
-fields, collections, and nesting rules. **Documents** hold trees of typed component nodes, edited
-on the visual canvas. **Collection items** hold structured records, such as categories or store
-locations, managed in the CMS area. [AI agents](/docs/mcp-connectors) can work with both.
+Suppose you're building a store locator. Each store needs a name, an address and opening hours. The landing page needs a headline, a map and a list of stores.
 
-Everything else (validation, editor forms, publishing, rendering) is machinery connecting the two.
+Use a **collection** for the stores and a **document** for the page. A map component on the page can read the same records as the list. An editor can move the map without copying the store data.
 
-## Available Schemas
+## Schemas
 
-Schemas use Zod object schemas built from the same [`field.*` builders](/docs/schema), and all
-drive the same derived machinery: TypeScript types, generated inspector forms, and runtime
-validation.
+A [schema](/docs/schema) defines what editors can change. The field definitions drive the form, validation and TypeScript types.
 
-- **Component schemas**: [`defineComponent`](/docs/schema/components) describes one block type: its
-  props and its slots.
+| Define                                 | Use it for                                                          |
+| -------------------------------------- | ------------------------------------------------------------------- |
+| [Component](/docs/schema/components)   | A block's props and the slots where editors can insert other blocks |
+| [Document](/docs/schema/documents)     | Page metadata and the components allowed at the root                |
+| [Collection](/docs/schema/collections) | Fields and rules shared by a set of records                         |
+| [Asset metadata](/docs/schema/assets)  | Extra fields, such as a copyright notice, across the asset library  |
 
-- **Document schemas**: [`defineDocument`](/docs/schema/documents) describes a document type
-  (`page`, `blog-post`, …) with document-level meta fields such as SEO title, description.
-
-- **Collection schemas**: [`defineCollection`](/docs/schema/collections) describes structured
-  records, their fields, and options such as sorting, publishing, and public read access.
-
-- **Asset metadata schema**: Globally defined for all assets: It adds custom fields (for example a copyright
-  notice, AI usage hints etc.).
-
-```mermaid
-graph TD
-    subgraph Schemas
-        C["Component schemas<br/><code>defineComponent()</code>"]
-        D["Document schemas<br/><code>defineDocument()</code>"]
-        L["Collection schemas<br/><code>defineCollection()</code>"]
-        A["Asset metadata schema<br/><code>createAssetField()</code>"]
-    end
-
-    C --> T["TypeScript types<br/><code>PropsOf&lt;T&gt;</code>"]
-    C & D & L & A --> F["Generated editor forms"]
-    C & D & L & A --> V["Runtime validation"]
-    C --> R["Component registry<br/>type → schema + React component"]
-    R --> K["Canvas & published pages"]
-```
-
-A document schema looks like a component schema without slots.
+For example, the SEO title belongs to the whole page. Define it on the document so it stays in place when an editor removes the headline component.
 
 ```ts twoslash title="page.document.ts"
 import { defineDocument, field } from '@rblocks/core/schema'
@@ -61,77 +35,49 @@ export const pageDocumentType = defineDocument({
 })
 ```
 
-## Documents: pages, symbols, and templates
+## Documents, pages, symbols and templates
 
-A document is a tree of component nodes. There are three kinds, each living in its own tree:
+A document contains a tree of components. A **page** gives that content a URL. To reuse a layout or a section, choose how future edits should propagate.
 
-- **Pages** carry a document type from `defineDocument` and sit in the page tree, where their
-  position defines the slug path, the URL your app renders them under.
-
-- **Symbols** are reusable subtrees, for example a contact form shared sections etc.
-  Pages _reference_ a symbol instead of copying it, so editing the symbol once updates every page that uses it.
-
-- **Templates** are starting points. Creating a page from a template copies the template's content
-  and inherits its document type; after that the page evolves independently. You can also place symbols within templates.
-
-## Collections: structured records
-
-[Collections](/docs/schema/collections) hold records with their own fields, such as categories,
-store locations, or redirects. Editors manage items in the CMS area's searchable grid and edit
-them through generated forms. Collections can opt into publishing, manual ordering, and tree
-structures. Your application reads their items through the [Content API](/docs/content-api).
-
-## Trees
-
-Date is organized in four trees: pages, symbols, templates, and [assets](/docs/schema/fields/asset). They share
-the same mechanics:
-
-- Nestable folders.
-- Per-node slugs with a resolved slug path.
-- Drag-and-drop ordering via fractional index keys.
-- Soft deletion: removing a tree node orphans its document and orphaned
-  documents can be restored.
-
-## Variants
-
-Content does not live on the document itself but in its **variants**. Every document has at least
-one: the _baseline_. Additional variants are time-windowed alternatives sharing the same slug: each
-has its own content, its own publish state, and an optional start/end window.
-
-At render time the active variant is resolved per request, which is how a scheduled campaign
-version of a page goes live and expires without anyone touching the baseline. Details in
-[Variants](/docs/architecture/variants).
-
-## Editing is collaborative by default
-
-Document draft content is a [Yjs](https://yjs.dev) document, so concurrent edits merge without conflicts.
-
-A proxy layer converts between Yjs types and plain JavaScript objects, so your React components
-receive _normal_ props while the underlying data stays synchronized. AI agents connect through
-[MCP](/docs/mcp-connectors) into the same rooms with presence overlays when changes are applied.
-
-## Publishing
-
-Edits accumulate as operations on a shared draft; submitting hands the
-draft to a background worker that applies each operation atomically and writes a **JSON snapshot**.
-
-Publishes are recorded in a history and can be reverted, and a cache invalidation signal tells
-your app which pages to re-render. Details in
-[Publish flow](/docs/architecture/publish-flow).
+- Start from a **template** to copy its content and document type. Each page can then change independently.
+- Insert a **symbol** to share a section across pages. Publish the symbol once to update it everywhere it appears.
 
 ```mermaid
-graph LR
-    Y["Draft Yjs content"] -->|submit| W["Publish worker"]
-    W --> S["Published snapshot<br/>plain JSON"]
-    S --> APP["Your app"]
-    W -.->|cache invalidation| APP
+flowchart TD
+  T[Store template] -->|copy| A[Berlin page]
+  T -->|copy| B[Hamburg page]
+  A -->|reference| S[Shared footer]
+  B -->|reference| S
 ```
 
-## Rendering
+Pages, symbols, templates and assets each have a separate navigation tree. Only page slugs contribute to a page URL. Grouping pages in a folder leaves their URLs unchanged. See [tree paths](/docs/architecture/database/trees).
 
-Both sides of the lifecycle render through the same component registry. The editor canvas renders
-the live draft straight from the Yjs document.
+### Symbols in layouts and custom pages
 
-Your public site fetches published snapshots by slug and renders them with the
-[static renderer](/docs/static-rendering). Symbol references are resolved against the symbols' own
-published content, and cache tags keep the output fresh after the next publish.
+Use `LayoutSymbol` from `@rblocks/next` to render a symbol by its slug. For example, put the header and footer in a shared Next.js layout so editors can update them across every route that uses it.
+
+```tsx
+<>
+  <LayoutSymbol app={app} slug="/layout/header" as="header" />
+  <main>{children}</main>
+  <LayoutSymbol app={app} slug="/layout/footer" as="footer" />
+</>
+```
+
+You can also use `LayoutSymbol` for just one part of a custom page. On the store locator, your app can sort nearby stores by distance and render a symbol above the results. Editors can publish a holiday notice there without managing the rest of the page in the CMS.
+
+## Collections
+
+Editors manage records in the CMS grid. A collection can allow manual ordering, organize items in a hierarchy or require publishing. Use a [collection pick](/docs/schema/fields/collection-pick) for a hand-picked list of stores or a [collection query](/docs/schema/fields/collection-query) for a list that follows a filter.
+
+## Drafts and variants
+
+People and [MCP clients](/docs/mcp-connectors) edit the same draft. Each document starts with one variant. Add a variant to schedule different content at the same URL. Each variant has its own draft and published version.
+
+For example, publish a holiday version of the store locator with a start and end date. Keep the regular version published without dates so visitors still see the page outside the holiday period. See [how rblocks selects a variant](/docs/architecture/variants#resolution-at-render-time) when schedules overlap.
+
+## Publishing and rendering
+
+The canvas renders the draft with your component registry. In **Publish changes**, review the shared queue and select what should go live. Later edits stay in draft until you publish them. See [how publishing updates the site](/docs/architecture/publish-flow) for the full process.
+
+In the generated Next.js app, `<Page app={app} />` renders the homepage. Other routes pass their path segments to `Page`. The [Content API](/docs/content-api) also lets you query documents and collection items directly.

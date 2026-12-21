@@ -1,23 +1,20 @@
 ---
 title: Clients outside Next.js
-description: Read and write collections and pages from scripts, other frameworks or editor tooling with a token, and import or export items as CSV.
+description: Read pages and collection items from scripts, update collections and work with CSV files.
 ---
 
-`createCollectionClient` works anywhere with a GraphQL endpoint and a token, for scripts, other
-frameworks or editor tooling. With `drafts: true` it reads drafts (the token needs
-`content:read`), and with `content:write` it also writes:
+Use `createCollectionClient` with your backend's GraphQL endpoint and a token provider. For a scheduled import, set up a [machine client](/docs/self-hosting/auth/oauth-clients#machine-clients).
+
+This example reads drafts (`content:read`) and writes items (`content:write`).
 
 ```ts
 import { createCollectionClient } from '@rblocks/core/content'
 
-const client = createCollectionClient(
-  posts,
-  {
-    endpoint: 'https://cms.example.com/api/graphql',
-    tokens: tokenClient,
-  },
-  { drafts: true },
-)
+const source = {
+  endpoint: 'https://cms.example.com/api/graphql',
+  tokens: tokenClient,
+}
+const client = createCollectionClient(posts, source, { drafts: true })
 
 const created = await client.create({ title: 'Hello' })
 await client.update(
@@ -27,9 +24,9 @@ await client.update(
 )
 ```
 
-A write reads the written item back, which needs `content:read`. A token holding `content:write`
-alone creates its client with `receipts: true`; every write then resolves to `{ id, revision }`, and
-`upsert` to `{ item: { id, revision }, created }`:
+## Write-only tokens
+
+By default, the client reads the saved item back. If your token lacks `content:read`, set `receipts: true`. Methods that normally return an item then return `{ id, revision }`. For `upsert` the result is `{ item: { id, revision }, created }`.
 
 ```ts
 const writer = createCollectionClient(posts, source, { receipts: true })
@@ -38,10 +35,14 @@ const { id, revision } = await writer.create({ title: 'Hello' })
 await writer.patch(id, { title: 'Hello, world' }, revision)
 ```
 
-Without `receipts`, such a write is saved but rejects with `WrittenItemUnreadableError`, whose
-`receipt` names the saved item, so retrying it would add a second one; for `upsert`, its `created`
-tells whether the item was added. Ingest that may run again works best with `upsert`, or `import`
-with `upsert`, on a unique field: a repeated run patches the items it wrote before.
+<Callout type="warn">
+  `WrittenItemUnreadableError` means the write succeeded but the client could
+  not read the result. Check `error.receipt` before retrying. Repeating `create`
+  can add a duplicate. For `upsert`, `error.created` tells you whether the write
+  added an item.
+</Callout>
+
+## Writing collection items
 
 | Write                               | Effect                                                                                           |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -59,6 +60,8 @@ with `upsert`, on a unique field: a repeated run patches the items it wrote befo
 Writes validate their input with the collection's schema before sending it. In publishable
 collections every write lands in the draft publish; the next publish makes it live.
 
+### Patches and upserts
+
 Patches merge on the server, in one transaction with the write:
 
 - Only top-level fields merge; a named object or list field is replaced whole. An own `undefined`
@@ -68,17 +71,15 @@ Patches merge on the server, in one transaction with the write:
 - In a tree, patching the parent field moves the item and patching the slug field renames the
   paths below it.
 
-Upserts match on fields marked `index: 'unique'`, in draft or live data. A matched item takes the
-fields its input names; a new one gets the whole input with defaults. A key held only by a deleted,
-still live item is refused until the item is restored or its deletion published. The API retries
-an upsert once when a concurrent write takes its key. `import` with `upsert` refuses a batch that
-leaves a key empty or repeats one; `fields` names what a matched item takes, by default each
-input's own keys. It returns the written `ids` in input order with `created`, `updated` and
-`unchanged` counts.
+For imports you run more than once, match items by a field marked [`index: 'unique'`](/docs/schema/collections#search-and-indexes).
 
-`collectionWriteFailure(error)` reads what the API reported about a refused write: field errors,
-the items holding a taken unique value, the reason a tree parent does not fit, the deleted items a
-write needed, or the current revision.
+- `upsert` patches matching items and applies defaults to new ones. It checks draft and live values and retries once if another writer takes the key.
+- If a deleted item still holds the live key, restore it or publish the deletion first.
+- `import` with `upsert` rejects missing or duplicate keys. Use `fields` to limit updates to specific fields. The result includes `ids` in input order and counts for `created`, `updated` and `unchanged`.
+
+### Handling write errors
+
+Use `collectionWriteFailure(error)` to inspect field errors, conflicting items, invalid parents, missing items or the current revision.
 
 ```ts
 import { collectionWriteFailure } from '@rblocks/core/content'
@@ -92,9 +93,9 @@ try {
 }
 ```
 
-`createCollectionBatchReader` reads pages of several queries, of any collections, in one request.
-Each query takes the arguments of `find` plus its `collection`, and each result settles on its own,
-so a failing query does not fail the others:
+## Batch reads
+
+`createCollectionBatchReader` runs several queries in one request. Pass the collection name and [`find` options](/docs/content-api/collections) for each query. Batches do not support `referencedBy`. Each result can succeed or fail independently.
 
 ```ts
 import { createCollectionBatchReader } from '@rblocks/core/content'
@@ -108,11 +109,7 @@ const [latest, topics] = await read([
 
 ## Documents
 
-`createDocumentClient` reads pages the same way, typed by a document type registry. Each item
-carries its `type`, its `name`, the meta `data` of the variant the read shows (parsed with that
-type's schema, `defaultMeta` applied) and `tree` (`ids` and `slugPath`) for `toTree` and
-`ancestorsOf`. Folders never appear; `tree.ids` and `$parent` skip them. `documentLink(item)` turns
-an item into a page link.
+Use `createDocumentClient` with your document type registry. It supports the same [filters and order](/docs/content-api/documents#filters-and-order) as `content.documents` in Next.js. For multiple queries, use `createDocumentBatchReader`.
 
 ```ts
 import { createDocumentClient } from '@rblocks/core/content'
@@ -132,17 +129,9 @@ const team = await documents.findOne({
 })
 ```
 
-`where` takes `$id`, `$type` (which narrows `type` and `data`), `$slugPath`, `$parent` (the document
-id of the page directly above, or `null` for the top level), `$within` and `$notWithin`, and the
-timestamps `$createdAt`, `$updatedAt` and `$publishedAt`, with the operators, `$or` and `$not` of
-collection filters. Pages order by `$tree` (the default), `$name` or a timestamp; timestamp orders
-look at every match first, so on large sites they read best narrowed by `$type` or `$within`.
+Each result represents one page with the [variant](/docs/architecture/variants) that matches the requested time (`context.at`) or the current time. `context.variants` can pin a specific variant for a document. Pages with no match are omitted.
 
-Each page shows the variant serving now, or at `context.at`; `context.variants` pins variants, which
-win for their own document. A page without a matching variant is left out, as it would be a 404.
-`drafts: true` reads the drafts of every variant, never-published ones included (the token needs
-`content:read`). `createDocumentBatchReader` reads several queries in one request, like its
-collection counterpart.
+With `drafts: true` and `content:read`, the client also considers unpublished variants when choosing a match.
 
 ## CSV
 
@@ -174,11 +163,9 @@ if (result.failedRows === 0)
   await importCsv(client, createReadStream('posts.csv'))
 ```
 
-`exportCsv` writes items in the same shape after `$id`, `$createdAt` and `$updatedAt` columns,
-which an import ignores, so an export imports back unchanged. Richtext is exported as JSON by
-default; `richtext: 'text'` writes plain text for spreadsheets. A text cell that starts like a
-spreadsheet formula (`=`, `+`, `-`, `@`) gets a leading `'`, so spreadsheets show it as text; the
-import strips it again.
+`exportCsv` starts each row with `$id`, `$createdAt` and `$updatedAt`. **Import ignores these columns.** To update the original rows, include a unique field such as `slug` and pass `upsert: 'slug'` on import.
+
+Rich text exports as JSON by default. Choose `richtext: 'text'` for spreadsheets. The exporter prefixes text starting with `=`, `+`, `-` or `@` with an apostrophe to prevent formula evaluation. Import removes that prefix.
 
 ```ts
 import { createWriteStream } from 'node:fs'

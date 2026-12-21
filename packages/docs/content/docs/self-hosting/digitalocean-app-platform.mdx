@@ -3,7 +3,7 @@ title: DigitalOcean App Platform
 description: Run a scaffolded site and its backend as containers on DigitalOcean App Platform.
 ---
 
-On [App Platform](https://www.digitalocean.com/products/app-platform), DigitalOcean runs the containers and you keep no server. GitHub Actions builds the site's image; the app pulls it, together with the rblocks backend and imgproxy, and uses a managed PostgreSQL cluster and a Space.
+[App Platform](https://www.digitalocean.com/products/app-platform) runs the site, backend and imgproxy as managed containers. This example uses a PostgreSQL cluster and a Space for uploads.
 
 <Callout type="warn">
   `@rblocks/create` does not scaffold App Platform yet. You write the app spec
@@ -47,7 +47,7 @@ On [App Platform](https://www.digitalocean.com/products/app-platform), DigitalOc
 Create the site with GitHub Actions, which builds its image and publishes it as `ghcr.io/<owner>/<repository>:latest` with every push to `main`:
 
 ```sh
-pnpm create @rblocks my-site --with github-actions
+pnpm create @rblocks my-site --with docker --with github-actions
 cd my-site
 gh repo create --private --source . --push
 ```
@@ -62,7 +62,7 @@ Create a PostgreSQL cluster and a Space without versioning in the same region, a
 
 <Step>
 
-Write `.do/app.yaml`, and keep it out of git until the next step replaced its secrets. Settings that hold passwords or keys get `type: SECRET`; App Platform encrypts them, and the registry credentials, when you first send the spec:
+Start with this partial `.do/app.yaml` and add the environment variables described below. Keep the file out of Git while it contains credentials. Mark passwords and keys with `type: SECRET`.
 
 ```yaml title=".do/app.yaml"
 name: my-site
@@ -108,7 +108,7 @@ services:
     envs:
       - {
           key: DATABASE_URL,
-          value: 'postgres://rblocks_client:...@<host>:25060/rblocks?sslmode=no-verify',
+          value: 'postgres://rblocks_client:...@<host>:25060/rblocks?sslmode=verify-full',
           type: SECRET,
         }
   - name: imgproxy
@@ -131,14 +131,14 @@ jobs:
     envs:
       - {
           key: PROVISION_SUPERUSER_DATABASE_URL,
-          value: 'postgres://doadmin:...@<host>:25060/defaultdb?sslmode=no-verify',
+          value: 'postgres://doadmin:...@<host>:25060/defaultdb?sslmode=verify-full',
           type: SECRET,
         }
 ```
 
-Give each component the variables its service has in `compose.production.yaml` of a site created `--with docker`, and the job those of `backend` and `provision`, with these changes:
+Copy each service's environment settings from the generated `compose.production.yaml`. The job needs the backend and provisioning settings. Adjust the endpoints for App Platform.
 
-- `postgres:5432` becomes the cluster's private host and port 25060, with `?sslmode=no-verify`: the cluster accepts only TLS, signed by DigitalOcean's own certificate authority.
+- Use the cluster's private host and port. The example uses TLS with hostname verification. Configure the containers to trust the cluster's CA certificate before connecting.
 - `http://backend:9005` and `ws://backend:9005` become the backend's private URL, and `http://imgproxy:8080` the one of imgproxy.
 - `S3_ENDPOINT` and `IMGPROXY_S3_ENDPOINT` are the Space's region endpoint, such as `https://fra1.digitaloceanspaces.com`.
 
@@ -165,13 +165,13 @@ App Platform does not deploy new images from GitHub's registry by itself. After 
 
 ## Edge cache
 
-App Platform puts Cloudflare in front of every app, and nobody can configure it. It may serve a stored live page to an editor in preview. `disable_edge_cache: true` turns it off; it needs a custom domain. To cache pages at the edge, put [your own Cloudflare zone](/docs/self-hosting/cdn) in front, as in [Use an External CDN](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/).
+Set `disable_edge_cache: true` for your custom domains so an editor in preview cannot receive a cached live page. For edge caching, see [DigitalOcean's external CDN guide](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/) and [rblocks cache rules](/docs/self-hosting/cdn).
 
 `disable_email_obfuscation: true` keeps App Platform from rewriting email addresses in pages, which breaks hydration.
 
 ## Mail
 
-DigitalOcean blocks outgoing SMTP. Use a provider that also listens on another port, like Resend on 2587.
+Check which SMTP ports your platform allows before configuring the [mail provider](/docs/self-hosting/docker#mail).
 
 ## Upgrading
 

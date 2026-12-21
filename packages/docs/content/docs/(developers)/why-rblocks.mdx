@@ -3,28 +3,13 @@ title: Why rblocks?
 description: Build custom React websites with a visual editing experience shaped around your clients, components, and infrastructure.
 ---
 
-rblocks turns your React components into a visual editing experience for custom websites and storefronts, with live collaboration and publishing built in.
-
-## Who is it for?
-
-- **Agencies building custom websites and storefronts** that want to reuse their engineering work while giving each client their own design and editing experience.
-- **Freelancers taking on ambitious projects** with custom interactions or commerce integrations, whose clients need to manage content independently.
-- **Teams serving enterprise clients** with existing React components, business systems, and requirements for control over hosting and data.
-
-Your team should be comfortable developing React applications and operating the CMS infrastructure.
+Consider rblocks if your team builds React sites and your clients want to edit pages themselves. Your team owns the components and runs the CMS infrastructure. Editors choose layouts, write copy and publish changes without changing the source code.
 
 ## Your components become the editing tools
 
 Define each component's editable fields and nesting rules in a [schema](/docs/schema/components). rblocks derives TypeScript prop types, validation, and editor forms from it. Your React components control the markup, styling, and behavior in both the editor and the published site.
 
-For a custom storefront, you could build:
-
-- A **curated product grid** where merchandisers choose products and their order, with data from the commerce backend.
-- A **buying guide** pairing practical advice with selected products, such as outdoor furniture for a small balcony.
-- A **product comparison** with editable selections and specifications to highlight.
-- A **collection landing page** combining campaign copy, video, and product sections in the brand's design.
-
-You build these components for the project; rblocks supplies their editing infrastructure. Agencies can share component and schema packages across projects while giving each client their own design and content model.
+For example, build a product grid that lets a merchandiser select products and arrange them in order. The component controls how many columns fit on each screen and how a product card looks. You can reuse the grid on several client sites with different styles.
 
 ## Give clients freedom within their design system
 
@@ -36,15 +21,13 @@ Expose approved background styles, make headlines editable inline, and restrict 
 
 The commerce backend remains responsible for products, prices, inventory, carts, and checkout. rblocks manages editorial content and page composition. You implement the integration through [external data resolvers](/docs/external-data): an editor selects a product, and a resolver retrieves the data your component needs.
 
-A skincare brand could combine routine advice with selected products. A furniture retailer could build a “Shop the room” page. A B2B supplier could pair technical specifications with application examples and a custom request-for-quote flow. Your application handles the commerce interactions.
-
 Use [collections](/docs/schema/collections) for structured editorial records such as buying guides, designers, or store locations.
 
 ## Support the work after launch
 
-Copywriters and account managers can collaborate on the same draft while the published page stays live. The [publish workflow](/docs/architecture/publish-flow) releases selected changes, and [publish history](/docs/architecture/history-restore) lets the team inspect and restore earlier content.
+Copywriters and account managers can collaborate on the same draft while the published page stays live. Publishers choose which changes go live. The team can inspect and restore earlier content from [publish history](/docs/architecture/history-restore).
 
-[Variants](/docs/architecture/variants) support scheduled campaigns at the same URL. Publish a weekend promotion with a start and end time, keeping an unbounded published baseline for the regular page to resume afterwards.
+Use [variants](/docs/concepts#drafts-and-variants) to run a weekend promotion at the regular page URL. The regular page returns when the promotion ends.
 
 Through the [MCP server](/docs/mcp-connectors), AI agents can discover your component schemas, assemble campaign drafts, and edit alongside people. Publishing remains a separate step in the editor.
 
@@ -56,7 +39,7 @@ For enterprise clients, [OpenID Connect authentication](/docs/self-hosting/auth)
 
 ## How does it compare?
 
-These products offer different workflows for custom websites. The table summarizes their documented approaches; the fit guidance is our assessment.
+These products offer different workflows for custom websites. The table links to their documentation and gives our assessment of when each approach may fit.
 
 | Product                                                                                  | How you build and edit                                                                                                                                         | When to consider it                                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -68,6 +51,4 @@ These products offer different workflows for custom websites. The table summariz
 | **[Payload](https://payloadcms.com/docs/fields/blocks)**                                 | Collections and blocks in code, with [Live Preview](https://payloadcms.com/docs/live-preview/overview) and [self-hosting](https://payloadcms.com/get-started). | A configurable content backend and admin application, with page building as one part.                                                                                                            |
 | **[EmDash](https://docs.emdashcms.com/why-emdash/)**                                     | Structured content managed and rendered within an Astro application.                                                                                           | Your Astro site and CMS should share an application and deployment.                                                                                                                              |
 
-Choose based on the client's editing workflow, your development stack, and deployment needs. A straightforward site may be quicker to deliver in an existing builder; content shared across unrelated applications may favor a dedicated headless CMS.
-
-Try the [demo](/demo), then follow the [quick start](/docs/quick-start) to build a component from a real client brief, such as a product grid connected to their catalog.
+[Try the demo](/demo) to see the editor, then follow the [quick start](/docs/quick-start) to build a site with your own components.

@@ -9,10 +9,10 @@ import {
 } from '@/components/examples/fields/discriminated-union-examples'
 import { PriceOverrideExample } from '@/components/examples/fields/union-price-override'
 
-The editor shows different fields depending on the selected variant:
+Pass the discriminator key first. The editor shows only the fields for the selected value. For shapes without a shared key, use [union](/docs/schema/fields/union).
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/discriminated-union-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -21,15 +21,13 @@ The editor shows different fields depending on the selected variant:
 
 </Tabs>
 
-The first argument is the discriminator key. The editor renders a selector for the discriminator value and shows only the fields matching the active variant.
-
 ## Radio selector
 
 `discriminatorWidget: 'radio'` renders the selector as segmented buttons instead
 of a select. Use it for a handful of options that should all stay visible.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/discriminated-union-radio-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -44,8 +42,8 @@ A boolean literal as the discriminator gates a whole sub-form. The first branch
 keeps the field disabled, the second unlocks the override fields. The editor
 renders a toggle instead of a selector, and ignores `discriminatorWidget`.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/union-price-override-snippet.ts</include>
     </Tab>
     <Tab value="Preview">

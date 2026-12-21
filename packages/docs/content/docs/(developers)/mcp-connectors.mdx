@@ -5,29 +5,22 @@ description: Connect AI clients to rblocks.
 
 Connect Claude, ChatGPT or another [MCP](https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro)
 client to `https://your-app.example.com/api/rblocks/mcp`.
-See [AI Agents](/docs/agents) for what agents can do with rblocks.
 
-You can also use the MCP server while developing locally (e.g. here with claude)
+For local development, connect to the running site. For example, in Claude Code run
 
 ```bash
 claude mcp add rblocks --transport http http://localhost:3000/api/rblocks/mcp
 ```
 
-This can help you establish an agentic workflow where you can validate created components / or generate example pages
-with how your components will look.
+Try asking the client to list your components and create a draft page using one of them.
 
 ## Permissions and tools
 
-rblocks implements the latest protocol version `2026-07-28` of the MCP server spec. `rblocks` permissions are mapped to OAuth scopes
-and based on your user's role, you may have access to different tools (see the table below.)
+By default, the client requests `content:read`, `asset:read` and `offline_access`. It can discover the tools your role permits. Each tool lists its scopes in `_meta.securitySchemes`.
 
-A client first asks only for `content:read`, `asset:read` and `offline_access`, yet lists every tool your role allows through it. The first call to a tool that needs more
-is answered with a `403 insufficient_scope` challenge naming the scopes; the client asks you for them and retries the call
-([step-up authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow)).
-Each tool names its scopes in `_meta.securitySchemes`.
+If a call needs more access, the server replies with `403 insufficient_scope`. A client with [step-up authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow) requests the missing scopes and retries.
 
-Claude asks for the extra access in the conversation. Claude Code reports that the server needs additional permissions; run `/mcp` to re-authenticate,
-or pin the scopes when adding the server:
+In Claude Code, use `/mcp` to reauthorize or specify the scopes when adding the server.
 
 ```bash
 claude mcp add-json rblocks '{"type":"http","url":"http://localhost:3000/api/rblocks/mcp","oauth":{"scopes":"content:read content:write asset:read asset:write"}}'
@@ -42,65 +35,78 @@ export const app = defineApp({
 })
 ```
 
-A token lacking one of them is refused, so `user:manage` and `audit:read` leave the MCP server to admins.
+The endpoint rejects tokens missing a required scope. Requiring `user:manage` restricts the endpoint to admins and excludes machine clients.
 
-See [here](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization) for more information on how authorization works.
+### Scopes by tool
 
-| Scope                         | Tools                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `content:read` + `asset:read` | `list_components`, `describe_component`, `list_document_types`, `find_documents`, `get_document`, `get_document_nodes`, `find_assets`, `find_usages`, `describe_asset_metadata`¹, `search_lookup`, `list_collections`², `describe_collections`², `find_collection_items`², `get_collection_item`²                                                 |
-| `content:write`               | `create_document`, `edit_document`, `create_variant`, `update_variant`, `manage_tree` for pages, symbols and templates, `create_collection_items`², `patch_collection_item`², `delete_collection_item`², `restore_collection_item`², `purge_collection_items`², `move_collection_item`², `publish_collection_item`², `unpublish_collection_item`² |
-| `asset:write`                 | `upload_asset`, `finish_asset_upload`, `update_asset`, `manage_tree` for assets                                                                                                                                                                                                                                                                   |
-| `user:manage`                 | `list_users`, `invite_user`, `set_user_role` (admins only; the scope is withheld from everyone else)                                                                                                                                                                                                                                              |
-| `audit:read`                  | `list_audit_log`, the [audit timeline](/docs/architecture/history-restore#the-audit-record) (admins only)                                                                                                                                                                                                                                         |
+All tools require both `content:read` and `asset:read`. With these scopes alone, a client can use the following tools.
 
-¹ When the workspace defines an [asset metadata schema](/docs/schema/assets).
-² For the app's [collections](/docs/schema/collections); `move_collection_item` accepts only sortable collections and trees, the publish tools only publishable ones. The tools are listed before such a collection exists and refuse calls until one does, so a client that reads the tool list once still finds them after the app adds its first collection.
+| Task             | Tools                                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| Inspect schemas  | `list_components`, `describe_component`, `list_document_types`, `search_lookup`                     |
+| Find content     | `find_documents`, `get_document`, `get_document_nodes`, `find_usages`                               |
+| Inspect a tree   | `manage_tree` with `list` or `trash`                                                                |
+| Find assets      | `find_assets`, `describe_asset_metadata` when the app defines [asset metadata](/docs/schema/assets) |
+| Read collections | `list_collections`, `describe_collections`, `find_collection_items`, `get_collection_item`          |
 
-When the tools change, as after a schema change in development, clients listening on the 2026-07-28 protocol receive `notifications/tools/list_changed`.
+Other actions need additional scopes.
 
-Tool inputs are strict: a call carrying a key the tool does not declare is refused, naming the key.
+| Scope           | Tools                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `content:write` | `create_document`, `edit_document`, `create_variant`, `update_variant` and `manage_tree` edits for pages, symbols and templates |
+| `content:write` | [Collection writes](#collections), including changes to the publish queue                                                       |
+| `asset:write`   | `upload_asset`, `finish_asset_upload`, `update_asset` and `manage_tree` edits for assets                                        |
+| `user:manage`   | `list_users`, `invite_user`, `set_user_role`                                                                                    |
+| `audit:read`    | `list_audit_log` for the [audit timeline](/docs/architecture/history-restore#the-audit-record)                                  |
 
-Changes follow the editor's [publish flow](/docs/architecture/publish-flow).
-MCP tools never submit a publish.
+Of the [user roles](/docs/self-hosting/auth#roles-and-permissions), only admins can grant audit access. A [machine client](#machine-clients) can also have `audit:read`.
+
+Clients listening on protocol `2026-07-28` receive `notifications/tools/list_changed` when tools change. Calls with unknown input keys fail with an error naming the key.
+
+MCP tools can queue changes. A publisher must [submit them in the editor](/docs/editors/publishing#publish-selected-changes). Asset changes and writes to collections without a publish step take effect immediately.
 
 ## Editing a shared draft
 
 Agents edit the same live draft as people in the editor, so what an agent read can be out of date by the time its edit lands:
 
 - `get_document_nodes` re-reads single nodes with their subtree, which costs far less than `get_document`. Every component in the answer carries a `revision` that changes whenever its props do.
-- `set_props` and `edit_richtext` take that `revision` and refuse the whole batch when the node changed since. `edit_document` returns the next `revisions` of the nodes an op passed a `revision` for, so a follow-up edit needs no re-read. A node written without a `revision` gets none back, since the write may sit on changes its author never read.
+- Pass that revision to `set_props` or `edit_richtext`. A stale revision rejects the whole batch. Read the affected nodes again before retrying.
+- `edit_document` returns updated `revisions` only for nodes where you supplied a revision. Use them for the next edit.
 - Document metadata works the same way: `get_document` reports a `metadataRevision`, `set_document_meta` takes it as `revision`, and the result returns the next one.
 - `set_props` writes only the paths it names, such as `items.0.title`. A list written whole keeps every item whose `__id` it carries; an item without one is new. An item written by index with its `__id` is refused once another item holds that index.
 - A list written without any `__id` replaces every item it held. The edit still applies, and its result says so under `notes`.
 
 ## Collections
 
-Agents read and write [collection](/docs/schema/collections) items with the same rules as the [Content API](/docs/content-api):
+Clients can discover the collection tools before you [register a collection](/docs/schema/collections). Use the [Content API](/docs/content-api) for the corresponding operations in your own code.
 
-- `describe_collections` returns each collection's fields as JSON Schema, its `defaultValues`, and the keys `find_collection_items` filters and sorts by.
-- `create_collection_items` adds up to 100 items at once, all or none. With `upsertKey`, a [unique](/docs/schema/collections) field, an item whose key value already exists updates that item instead.
-- `patch_collection_item` replaces only the top-level fields it names; `null` removes a field. Reference fields take ids, which the tools check before writing.
-- `delete_collection_item` reports what it would delete until it is called with `confirm`; `restore_collection_item` brings items back from the trash; references that were dropped when they were deleted stay dropped.
-- `purge_collection_items` deletes one trashed item permanently, or without an `id` the whole trash of a collection, once called with `confirm`. Items that are still live stay.
-- In a publishable collection every write lands in the draft publish. `publish_collection_item` and `unpublish_collection_item` only queue an item; it goes live when someone submits the draft publish in the editor.
+- `describe_collections` returns the fields as JSON Schema, the default values and the filter and sort keys for `find_collection_items`.
+- `create_collection_items` adds up to 100 items in one transaction. Set `upsertKey` to a [unique field](/docs/schema/collections#search-and-indexes) to update matching records.
+- `patch_collection_item` replaces the top-level fields you name. Use `null` to remove a field. Reference fields take item IDs.
+- `move_collection_item` requires a sortable collection or a tree.
+- `delete_collection_item` previews the deletion until you pass `confirm`. `restore_collection_item` recovers the item, but any references removed by deletion stay removed.
+- `purge_collection_items` with `confirm` permanently deletes a trashed item. **Omitting `id` purges the entire collection trash.** Live items are skipped.
+- `publish_collection_item` and `unpublish_collection_item` queue a change for a publishable collection. An editor must submit the publish.
 
 ## Assets and the trash
 
-- `upload_asset` fetches a file from a URL or returns a presigned upload that `finish_asset_upload` completes. With `replace` the file becomes the new file of an existing asset, which keeps its id, usages and metadata; the earlier file stays as a [version](/docs/architecture/database/assets#versions). Once the replacement went through, the tools answer with the replaced asset.
-- `manage_tree` lists a tree's trash with `trash`, for all four trees and with the read scopes alone.
-- `purge` deletes one trash entry permanently, with everything trashed below it, and `empty_trash` the whole trash of the tree named. Like `delete` they report what would go until called with `confirm`. A page or symbol whose deletion is not published yet is still live: `purge` refuses it and `empty_trash` keeps it.
+`upload_asset` can fetch a file from a URL or return a presigned upload for `finish_asset_upload`. With `replace`, the asset keeps its ID, usages and metadata. The previous file remains available as a [version](/docs/editors/assets#versions).
+
+Use `manage_tree` to inspect or clear the trash for pages, symbols, templates or assets.
+
+- `trash` lists deleted entries with the read scopes alone.
+- `delete`, `purge` and `empty_trash` report what would be affected until you pass `confirm`. Purging an entry permanently removes its trashed descendants too.
+- Pages and symbols stay live until you publish their deletion. `purge` refuses live entries and `empty_trash` skips them.
 
 ## Sender-constrained tokens
 
-The endpoint accepts bearer tokens and [DPoP](https://www.rfc-editor.org/rfc/rfc9449)-bound ones: a client that sends a DPoP proof at the token endpoint gets a bound token, and then calls the endpoint with `Authorization: DPoP <token>` and a fresh proof for its URL. A bound token sent as a bearer is refused, so a leaked one is useless without the client's key. The protected-resource metadata lists the accepted proof algorithms.
+A client can request a [DPoP](https://www.rfc-editor.org/rfc/rfc9449)-bound token by sending a proof to the token endpoint. Each request then needs `Authorization: DPoP <token>` and a fresh proof for the URL. The server rejects a bound token presented as a bearer token. See the protected-resource metadata for supported algorithms.
 
 ## Machine clients
 
-Scripts and automations connect without a user through the [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials).
-Create a [machine client](/docs/self-hosting/auth/oauth-clients#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
-It works under its own name, and the audit log and editor presence show that name with a machine badge.
-The SDK starts with the read scopes and steps up within the client's grant when a tool needs more.
+For automation, create a [machine client](/docs/self-hosting/auth/oauth-clients#machine-clients) with `content:read`, `asset:read` and the scopes needed by its tools. Its name appears in the audit log and editor presence.
+
+The SDK uses the [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials). It starts with read access and requests extra scopes within the client's grant.
 
 ```ts
 import {
@@ -137,21 +143,8 @@ A client registered with public keys uses `PrivateKeyJwtProvider` with its priva
 
 Tools run as the signed-in user and need a browser with WebMCP support.
 
-<Callout type="info">
-  In Chrome enable `chrome://flags/#enable-webmcp-testing`. Besides that, it is
-  supported within ChatGPT natively.
-</Callout>
-
 ## Rendered previews (MCP Apps)
 
-`render_document` and `preview_component` show pages, nodes or components inline in clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps), using your components, styles and resolvers. `screenshot_preview` renders the same way at a chosen viewport and lets the model read the result back as an image through `read_preview_screenshot`.
+`render_document` and `preview_component` show a page, node or component using your app's styles and resolvers. Inline previews require an [MCP Apps](https://modelcontextprotocol.io/extensions/apps) host that allows nested frames. If the host blocks the frame, follow the editor link.
 
-<Callout type="info">
-  We use **nested iframes** to render components, this is currently only
-  supported by ChatGPT as not all CSP's are properly configurable according to
-  the spec within Claude (and potential other clients). See also
-  [here](https://github.com/anthropics/claude-ai-mcp/issues/40) for a related
-  Claude issue.
-</Callout>
-
-A screenshot needs a host that renders MCP Apps views together with the frame embedded in them. Terminal and API clients, Claude Code among them, render no views and never capture. `read_preview_screenshot` tells the model so after one wait of 35 seconds (20 plus the shell's watchdog) instead of asking to be called again, and a host that blocks the embedded frame reports that as soon as it shows the fallback card. Clients on the 2026-07-28 protocol that declare their capabilities without MCP Apps are offered `render_document` and `preview_component` for the editor link only: the screenshot tools and the tools the preview app calls are left out of their tool list.
+To inspect the result at a specific viewport, call `screenshot_preview` and then `read_preview_screenshot`. The host must render the view to capture an image. Clients that declare no MCP Apps support on protocol `2026-07-28` receive the editor link tools without the screenshot tools.

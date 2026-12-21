@@ -12,8 +12,8 @@ import { CopyStringExample } from '@/components/examples/fields/string-copy'
 import { TextareaStringExample } from '@/components/examples/fields/string-textarea'
 import { HiddenStringExample } from '@/components/examples/fields/string-hidden'
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/string-title-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -31,8 +31,8 @@ import { HiddenStringExample } from '@/components/examples/fields/string-hidden'
 A string field can be made `optional`, `nullable`, or `nullish`. In this case the field is also
 `clearable`, and an additional `clear` button is rendered when it's filled.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-optional-subtitle-snippet.ts
     </include>
@@ -44,12 +44,10 @@ A string field can be made `optional`, `nullable`, or `nullish`. In this case th
 
 ### Defaults
 
-A default value serves as both the initial value and the reset value: when a user clears the field,
-it resets to the default instead of becoming `undefined`. This is useful when you want to guarantee
-a value is always present, for example allowing empty strings instead of `undefined`.
+Set a [field default](/docs/default-values) to control the initial value and what happens when an editor clears the input. For example, `.default('')` resets the value to an empty string.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/string-default-value-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -63,8 +61,8 @@ a value is always present, for example allowing empty strings instead of `undefi
 `field.password` renders a masked input. Pair it with `autocomplete` so password managers
 offer the right entry.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-password-snippet.ts
     </include>
@@ -76,12 +74,10 @@ offer the right entry.
 
 ### Stored secrets
 
-`secretIsSet` tells the form a value is already stored server-side. Rather than an empty box,
-the field reports that a secret exists and offers a `Replace` button. The stored value is never
-sent to the client, and leaving the field untouched keeps it as it is.
+Set `secretIsSet` when a secret already exists on the server. The form offers **Replace**. Keep the saved value on the server and send only this flag to the form. Preserve the existing secret when the field is untouched.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-secret-is-set-snippet.ts
     </include>
@@ -96,8 +92,8 @@ sent to the client, and leaving the field untouched keeps it as it is.
 `copy: true` adds a copy button to a text or textarea field. Pair it with `readonly` and `mono`
 for ids, URLs and one-time secrets the user needs to take away.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-copy-snippet.ts
     </include>
@@ -113,8 +109,8 @@ for ids, URLs and one-time secrets the user needs to take away.
 lines, then scrolls. `mono: true` sets it in a monospace font, for pasted code such as keys or
 JSON.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-textarea-snippet.ts
     </include>
@@ -130,8 +126,8 @@ JSON.
 identifiers the server needs back but the user has no reason to see. Only scalar fields support
 it; array fields do not.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/string-hidden-snippet.ts
     </include>
@@ -143,7 +139,7 @@ it; array fields do not.
 
 ### Format Variants
 
-String fields with built-in format validation. The optional second argument takes the parameters of the matching zod format.
+String fields with built-in format validation. The optional second argument takes the parameters of the matching Zod format.
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'

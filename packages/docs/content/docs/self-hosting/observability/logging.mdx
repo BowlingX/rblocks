@@ -1,6 +1,6 @@
 ---
 title: Logging
-description: Structured JSON logs from the app and the backend, each line carrying its trace.
+description: Configure structured logs and correlate requests with traces.
 ---
 
 Node.js code shares the Pino logger at `@rblocks/core/logger`. It writes JSON to stderr in production and uses `pino-pretty` in development when installed. Stderr keeps CLI JSON output and MCP stdio separate. Browser code uses the core diagnostics interface and never imports Pino or a Node transport.
@@ -13,7 +13,11 @@ log.info({ itemId, count }, 'Inventory loaded')
 log.error({ err }, 'Inventory request failed')
 ```
 
-Every call reads the active span and includes `trace_id`, `span_id`, `trace_flags` and `service`. HTTP requests add a generated `request_id`, also returned as `x-request-id`. Completion logs contain method, route, status and elapsed milliseconds. Worker logs include job ID, task and attempt. `/healthz` is excluded from request logging and backend tracing.
+Every log entry includes `service`. During an active span, the logger also adds `trace_id`, `span_id` and `trace_flags`.
+
+- HTTP requests add `request_id`, also returned as `x-request-id`. Completion logs include method, route, status and elapsed time.
+- Worker logs include job ID, task and attempt.
+- `/healthz` is excluded from request logging and backend tracing.
 
 Instrumented Node.js responses from Next.js and the backend include `x-trace-id` and `x-span-id`. The trace ID stays the same across services; each service has its own request span ID. Copy `x-trace-id` from the browser's Network panel into Jaeger. Unsampled requests retain their IDs but are not exported.
 

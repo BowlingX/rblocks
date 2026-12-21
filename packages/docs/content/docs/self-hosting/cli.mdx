@@ -11,7 +11,9 @@ docker compose run --rm -T backend <command> [options]
 
 `-T` disables the pseudo-terminal so you can pipe secrets on stdin.
 
-Commands print data on stdout, and progress and errors on stderr. They ignore the server's `LOG_FORMAT`: set `RBLOCKS_CLI_LOG_FORMAT=json` (default `auto`) to print progress and errors as JSON log lines at `info` and `error` level, so log platforms can tell them apart. The [Railway setup](/docs/self-hosting/railway) sets it.
+Commands write data to stdout and progress and errors to stderr. Set `RBLOCKS_CLI_LOG_FORMAT=json` (default `auto`) for structured status messages. The CLI ignores the server's `LOG_FORMAT`.
+
+The examples use the local Compose service. For [production Docker](/docs/self-hosting/docker), add `--env-file .env.docker` after `docker compose` and use the dedicated `provision` service for provisioning.
 
 ## `rblocks --version`
 
@@ -19,21 +21,25 @@ Prints the version the image was built from; needs no database.
 
 ## `rblocks migrate`
 
-Applies un-executed committed migrations (if you want to learn more checkout [graphile-migrate](https://github.com/graphile/migrate))
+Applies pending committed migrations with [graphile-migrate](https://github.com/graphile/migrate).
 
-`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas, which deletes all content, users and OAuth clients (use only during development).
+<Callout type="warn">
+  Use `--current` only in development. It also runs `migrations/current` when
+  that migration changes. The first step drops `app_public`, `app_auth` and
+  `app_private`, deleting content, users and OAuth clients.
+</Callout>
 
 ## `rblocks provision`
 
-Brings a deployment in line with its environment. Every step is idempotent, so it is meant to run before each deploy, for example as a pre-deploy command (the [Railway setup](/docs/self-hosting/railway) does).
+Run before each deployment. The command checks the existing installation against the environment settings and applies the following steps in order.
 
-| Step          | Runs when                                                                                                             | What it does                                                                                                                                                                                                                                                                                                                                                        |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database      | `PROVISION_SUPERUSER_DATABASE_URL` is set                                                                             | Creates the owner, client, user and anonymous roles and the database from `OWNER_DATABASE_URL` and `DB_ROLE_*`, and syncs the login passwords                                                                                                                                                                                                                       |
-| Migrations    | always                                                                                                                | Applies committed migrations and `migrations/current`; refuses a non-empty current migration that changed since it was applied, because running it again drops the app schemas                                                                                                                                                                                      |
-| Admin         | `PROVISION_ADMIN_EMAIL` and `PROVISION_ADMIN_PASSWORD` are set                                                        | Creates that admin unless the email exists; an existing password is never changed                                                                                                                                                                                                                                                                                   |
-| OAuth clients | always; the site and MCP clients when `BLOCKS_OAUTH_CLIENT_ID`/`_SECRET` and `BLOCKS_MCP_CLIENT_ID`/`_SECRET` are set | Creates the native editor's built-in public client, the site's machine client and the MCP [resource server](/docs/self-hosting/auth/oauth-clients#resource-servers) with the secrets from the environment; replaces one whose secret or grant differs. With `BLOCKS_NATIVE_CLIENT_ID` naming another client, it only checks that client and reports what is missing |
-| Storage       | object storage is configured and `TRUSTED_ORIGINS` is set                                                             | Replaces the bucket's CORS rules with one that lets `TRUSTED_ORIGINS` upload                                                                                                                                                                                                                                                                                        |
+| Step          | Runs when                                                                  | What it does                                                                                                                                                                   |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Database      | `PROVISION_SUPERUSER_DATABASE_URL` is set                                  | Creates the owner, client, user and anonymous roles and the database from `OWNER_DATABASE_URL` and `DB_ROLE_*`, and syncs the login passwords                                  |
+| Migrations    | always                                                                     | Applies committed migrations and `migrations/current`; refuses a non-empty current migration that changed since it was applied, because running it again drops the app schemas |
+| Admin         | `PROVISION_ADMIN_EMAIL` and `PROVISION_ADMIN_PASSWORD` are set             | Creates that admin unless the email exists; an existing password is never changed                                                                                              |
+| OAuth clients | Always checks the native client. Other clients require both ID and secret. | Creates the built-in native client and configures the site's machine client and MCP resource server. See below.                                                                |
+| Storage       | object storage is configured and `TRUSTED_ORIGINS` is set                  | Replaces the bucket's CORS rules with one that lets `TRUSTED_ORIGINS` upload                                                                                                   |
 
 ```sh
 docker compose run --rm -T backend provision
@@ -45,9 +51,14 @@ docker compose run --rm -T backend provision
 | `--native-app-skip-consent` | Sign people in to the built-in native client without the consent screen (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`); see below. |
 | `--skip-cors`               | Leave the bucket's CORS rules alone, e.g. when your storage provider manages them.                                                |
 
-The native editor's client asks for consent by default. It is a public client whose redirect is a custom URI scheme, and another app on the same device can claim that scheme and start a sign-in under the editor's client id ([RFC 8252, section 8.6](https://www.rfc-editor.org/rfc/rfc8252#section-8.6)). Without the consent screen, someone already signed in would grant that app access without seeing anything; with it, they see a request they did not start and can refuse it. Skip it only once the editor signs in through a claimed HTTPS callback, which no other app can receive.
+### Provisioned clients
 
-It never resets the JWT signing keys. The image's entrypoint removes `PROVISION_SUPERUSER_DATABASE_URL` and `PROVISION_ADMIN_PASSWORD` before it starts the server, so only `provision` sees them.
+- For the site, provide `BLOCKS_OAUTH_CLIENT_ID` and `BLOCKS_OAUTH_CLIENT_SECRET`. For the [MCP resource server](/docs/self-hosting/auth/oauth-clients#resource-servers), provide `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECRET`. Provisioning replaces a client whose secret or grant differs.
+- For a custom `BLOCKS_NATIVE_CLIENT_ID`, provisioning checks the [native client](/docs/self-hosting/native-app#signing-in) you registered. It creates the default client when using the built-in ID.
+
+Keep consent enabled for the native editor's custom URI scheme. Another app on the device can claim the same scheme and initiate a sign-in. The consent screen lets the user refuse an unexpected request. See [RFC 8252, section 8.6](https://www.rfc-editor.org/rfc/rfc8252#section-8.6).
+
+Provisioning never resets the JWT signing keys. The image's entrypoint removes `PROVISION_SUPERUSER_DATABASE_URL` and `PROVISION_ADMIN_PASSWORD` before it starts the server, so only `provision` sees them.
 
 ## `rblocks create-user`
 
@@ -68,7 +79,7 @@ printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend \
 
 ## `rblocks create-oauth-client`
 
-Creates an OAuth client. A machine client uses `client_credentials`; an app client signs users in and needs at least one redirect URI; a [resource server](/docs/self-hosting/auth/oauth-clients#resource-servers) exchanges the tokens issued for an MCP endpoint. The secret is printed exactly once, and a public app client has none. See [OAuth clients](/docs/self-hosting/auth/oauth-clients) for the rules each kind follows.
+Create a [machine client, application client or resource server](/docs/self-hosting/auth/oauth-clients). Save the secret when the command prints it. Public clients and clients using `private_key_jwt` have no secret.
 
 ```sh
 docker compose run --rm -T backend \
@@ -90,7 +101,7 @@ docker compose run --rm -T backend \
 | `--public`                               | App clients: no secret, PKCE only.                                                                                          |
 | `--skip-consent`                         | App clients: sign people in without the consent screen.                                                                     |
 | `--session-handoff`                      | Native app clients: let the app trade its access token for a session in its web views.                                      |
-| `--jwks-file <path>`                     | Machine clients: public JWK Set to sign `private_key_jwt` assertions with; no secret.                                       |
+| `--jwks-file <path>`                     | Machine clients supply a public JWK Set for verifying `private_key_jwt` assertions.                                         |
 | `--jwks-uri <url>`                       | Machine clients: https URL serving that set instead; its origin must be trusted.                                            |
 | `--resource <url>`                       | Resource servers: an `MCP_RESOURCES` entry whose tokens it exchanges, repeatable (default: whatever `MCP_RESOURCES` lists). |
 | `--exists-ok`                            | Exit successfully when the client id exists; nothing changes and no secret is printed.                                      |
@@ -118,7 +129,7 @@ Every command but `list` takes `--client-id <id>`.
 
 ## `rblocks oauth-client rotate-secret`
 
-Issues a new secret for a machine or confidential app client and invalidates the old one at once. Public clients authenticate with PKCE alone and have none to rotate.
+Replaces a client's existing secret immediately. Public clients and clients using `private_key_jwt` have no secret to rotate. Update the credentials in your deployment too, or the next [provision](/docs/self-hosting/cli#rblocks-provision) can restore the old secret.
 
 ```sh
 SECRET=$(docker compose run --rm -T backend \

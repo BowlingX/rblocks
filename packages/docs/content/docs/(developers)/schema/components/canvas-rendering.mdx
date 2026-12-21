@@ -3,11 +3,9 @@ title: Rendering in the Canvas
 description: How components render in the editor's frames, with render surfaces, viewport units, fixed elements and fonts.
 ---
 
-The editor renders your components in same-origin frames: the canvas frames (desktop and mobile),
-the thumbnails of the component list, and the preview. Your stylesheets are mirrored into every
-frame and stay in sync, hot reloads included, so components look as they do on your site. A canvas
-frame has no viewport of its own, though: it is as tall as its content. The sections below cover what
-follows from that.
+The editor copies your stylesheets into same-origin frames for the canvas, component thumbnails and preview. It keeps them in sync during hot reloads.
+
+Canvas frames grow to fit their content. This affects [viewport units](#viewport-units) and [fixed elements](#fixed-elements), especially in full-screen layouts.
 
 ## Render surfaces
 
@@ -55,11 +53,9 @@ without JavaScript:
 
 ## Viewport units
 
-Inside a canvas frame, `100vh`, `100svh` and `100dvh` are the height of the whole page, not of a
-screen. A block with `min-height: 100svh` grows with the frame, and the frame grows with its content.
-Canvas frames, thumbnails and the MCP app's page previews therefore set `--rblocks-viewport-height` to the height of the device
-they stand for: 768px on desktop, 1024px on tablet and 812px on mobile. Use it with a fallback for
-your site:
+In a canvas frame, `100vh`, `100svh` and `100dvh` measure the whole page. A hero with `min-height: 100svh` can make the frame grow, which makes the hero grow again.
+
+Use `--rblocks-viewport-height` with a fallback. Canvas frames, thumbnails and MCP page previews set it to the simulated device height (768px on desktop, 1024px on tablet and 812px on mobile).
 
 ```css
 .hero {
@@ -67,20 +63,15 @@ your site:
 }
 ```
 
-On your site the variable is not set, so the hero keeps `100svh`. In the preview, which has a real
-viewport, it is not set either.
+The live site and full-page preview use the `100svh` fallback.
 
-If a frame keeps growing with its own height anyway, the editor stops it once it grew by more than
-the device height and logs a console warning naming the variable. Until the block uses the variable, the content below it is cut
-off in the canvas.
+If a frame grows by more than the device height in a feedback loop, the editor stops resizing it and logs a warning. Content below the block may be cut off until you apply the fix.
 
 ## Fixed elements
 
-The canvas frame does not scroll, so `position: fixed` elements are placed against the whole page: a
-`top: 0` header sits at the top, a `bottom: 0` banner at the very end, and an `inset: 0` overlay
-covers the whole page. Fixed elements add no height to the frame; a page of only fixed elements
-still gets the canvas's minimum height, so they stay visible. To show a fixed element where it sits
-in the markup while editing:
+A fixed header sits at the top of the full page and a fixed bottom banner sits at its end. An overlay with `inset: 0` covers the whole page. Fixed elements contribute no height, so a frame containing only fixed elements uses the canvas minimum height.
+
+To keep a fixed element in the flow while editing, scope the override to the canvas.
 
 ```css
 [data-rblocks-surface='canvas'] .cookie-banner {

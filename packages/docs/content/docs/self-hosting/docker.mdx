@@ -11,7 +11,7 @@ description: Run a scaffolded site with its backend, database and imgproxy on an
 | `compose.production.yaml` | Runs the site, the backend, PostgreSQL and imgproxy                                     |
 | `.env.docker`             | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
 
-To have a server set up and deployed to for you, see [your own server](/docs/self-hosting/vps).
+For automated server setup and deployment, see [your own server](/docs/self-hosting/vps).
 
 The site's image reads all its settings at startup, so one image runs on a single server, Kubernetes or any other container platform. To build only the image and run the [backend](/docs/self-hosting/deployment#backend-image) your own way, use `--with dockerfile`.
 
@@ -55,7 +55,7 @@ NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) docker compose --env-file .env.docker u
 
 `NEXT_DEPLOYMENT_ID` names the release, so browsers still showing the previous one load the page again instead of failing on files the new release no longer has. The [GitHub Actions workflow](#publish-the-image-with-github-actions) sets it for you.
 
-The `provision` service runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) before the backend starts: it creates the database roles, applies the migrations, creates the admin and the app's OAuth clients, and allows uploads from the site to the bucket.
+Before the backend starts, the [provision service](/docs/self-hosting/cli#rblocks-provision) sets up the database, admin account, OAuth clients and bucket CORS rules.
 
 </Step>
 
@@ -75,7 +75,9 @@ media.example.com {
 }
 ```
 
-Another proxy must forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto` itself. The site and the backend send their own security headers; add `Strict-Transport-Security` at the proxy, which knows the hosts serve HTTPS. The stack listens on `127.0.0.1` only; change the ports with `SITE_PORT`, `CMS_PORT` and `MEDIA_PORT`.
+If you use another proxy, forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`. Configure [trusted proxies](/docs/self-hosting/deployment#reverse-proxy-configuration) and set `Strict-Transport-Security` at the HTTPS endpoint.
+
+The stack listens on `127.0.0.1`. Change the ports with `SITE_PORT`, `CMS_PORT` and `MEDIA_PORT`.
 
 </Step>
 
@@ -117,7 +119,7 @@ The image is built for x86 servers. For an ARM server, set `runs-on: ubuntu-24.0
 
 ## Mail
 
-Some hosts block outgoing SMTP: DigitalOcean Droplets block ports 25, 465 and 587, and Hetzner Cloud servers ports 25 and 465. Resend also answers on 2587, which `.env.docker` suggests.
+Check whether your host allows outgoing connections to your provider's SMTP port. If the usual ports are blocked, choose an alternate submission port supported by your provider and set `SMTP_PORT` in `.env.docker`.
 
 ## Traces
 

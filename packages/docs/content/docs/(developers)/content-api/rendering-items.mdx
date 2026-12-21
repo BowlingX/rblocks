@@ -5,11 +5,9 @@ description: Turn item data into component props, read referenced items in the s
 
 ## Rendering items
 
-Item data holds field values as stored: richtext as ProseMirror JSON, assets and references as
-markers. `resolve(items)` shapes them the way a component receives its props, under `props`:
-richtext rendered with its `nodeClasses`, assets and links; asset and external fields resolved.
+`item.data` contains stored values such as ProseMirror JSON and asset markers. Call `resolve(items)` to get rendered rich text, assets and [external data](/docs/external-data) under `item.props`.
 
-- It takes every item in one request per resolver.
+- Each resolver handles the items together.
 - Name `fields` to resolve only those, such as the cover of a teaser list, or dot paths into
   expanded items, such as `author.avatar`.
 - Call it in a cached function together with the read, so the result is cached with the items:
@@ -46,22 +44,11 @@ A resolver that fails leaves its field in the `error` state and reports the read
 a page. For richtext without assets, `renderStaticRichText(value, path, fieldSchema)` from
 `@rblocks/core/cms` renders the stored JSON directly.
 
-The example app in `packages/next-integration` shows a "Blog posts" section listing the newest
-posts of a category, a `/blog/[slug]` route for one post, and a `/blog/category/[...path]` route
-that finds a category by slug path and shows its breadcrumbs, subcategories and the posts of its
-subtree.
+See the [reference app's blog routes](/docs/architecture/database/collections/content-api#blog-routes-in-the-reference-app) for complete examples of rendering a post and listing posts by category.
 
 ### Keys for array items
 
-Items are saved as plain field values, so the items of their object arrays carry no id. Their type
-still includes the optional `__id` that block props carry, so `key={entry.__id ?? index}` works for
-both; for item data, it is the index.
-
-Under `props`, `resolve` gives each object array item an `__id` from its path, such as `links.1`
-for the second entry of a `links` field. It names the position, not the entry, so it moves when
-the entries are reordered, while a block's array items keep the ids the editor assigned them. When
-a client-side list has to keep each entry's state across a reorder, give the array item an id
-field of its own and key by that.
+Object arrays in `data` have no generated IDs. In `props`, `resolve` gives each entry a positional `__id` such as `links.1`. Reordering the list changes that ID. Give each entry its own stable ID if React needs to preserve its state across reorders.
 
 ## Referencing items
 
@@ -106,12 +93,9 @@ const { items } = await content.collections.posts.find({
 `resolve` takes the same paths to read fields, so `['cover', 'author.avatar']` shapes the avatar
 under `props` of the expanded author item.
 
-GraphQL clients select `referencedItemsList` on a collection item, in the same query as the page.
-`pExpand` lists entries: a `path` of field names leading to item references through objects, lists
-and union branches, optionally the `fields` to read from the items it reaches, and `expand` entries
-continuing from those items, three levels deep. Each item comes once, with the fields of every entry
-that reached it. Items the token may not read are left out, with the items below them. It cannot be
-selected below another `referencedItemsList`; nested entries reach deeper references:
+### GraphQL example
+
+Use `referencedItemsList` with nested `pExpand` entries to read a category and its parent. See [how the backend follows references](/docs/architecture/database/collections/content-api#following-references) for limits and permission checks.
 
 ```graphql
 query Posts {
@@ -141,9 +125,7 @@ drafts. `ancestorsList` may sit below `referencedItemsList`, but not below anoth
 
 ### Referring items
 
-`referencedBy` reads the other direction in the same request: per alias, the items whose indexed
-reference field (nested ones by dot path, such as `hero.author`) points at each listed item, such as
-the newest posts of every category.
+Start with categories and use `referencedBy` to get the latest posts in each. The reference field on posts must be indexed. Use a dot path for nested fields such as `hero.author`.
 
 - Each entry names the referencing `collection` and its `field`, and takes `fields`, `orderBy`,
   `direction` and `first` (at most 50, 10 by default).

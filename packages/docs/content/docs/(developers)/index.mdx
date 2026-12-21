@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: A schema-first, real-time collaborative CMS framework for React.
+description: Define editable React components and publish pages with your team.
 icon: BookOpen
 ---
 
@@ -9,18 +9,15 @@ import {
   Blocks,
   Bot,
   Boxes,
-  MonitorPlay,
   Rocket,
   Server,
-  SquareDashedMousePointer,
+  Database,
   TextCursorInput,
 } from 'lucide-react'
 
-rblocks (**reactive** blocks) is a self-hosted page builder and CMS framework for React. It works with your existing components inside Next.js and other React projects.
+rblocks is a self-hosted page builder for React. You choose the components editors can add to a page and the fields they can change. Editors can then work together on the same draft while the published page stays live.
 
-Define your content model with [Zod](https://zod.dev/) schemas. rblocks generates TypeScript types, runtime validation, and a visual editor from that single definition - so content editors and [AI agents](/docs/agents) can build pages with your components collaboratively.
-
-Please try the [Demo](/demo) to get a quick overview of what rblocks can do. If you want to start directly, try the [Quickstart](/docs/quick-start) guide.
+[Try the demo](/demo) to edit a sample page, or [create a Next.js site](/docs/quick-start) to publish your own.
 
 <Callout type="warn">
   rblocks is prerelease software at 0.x. APIs, schemas and the database layout
@@ -51,21 +48,15 @@ export const heroSchema = defineComponent({
 export type HeroProps = PropsOf<typeof heroSchema>
 ```
 
-From this definition rblocks derives:
+The inspector shows a rich text heading, a subtitle and a choice of three backgrounds. In React, `HeroProps` gives you a `ReactNode` for the headline and a union of the three allowed background values. The same [Zod](https://zod.dev/) schema validates the data.
 
-- **TypeScript types**: `PropsOf<typeof heroSchema>` is the exact prop type of your React
-  component, with rich text fields mapped to `ReactNode` and enums narrowed to their literal union.
-- **Editor UI**: the `label`, `widget`, and constraint metadata drive the generated inspector form.
-- **Validation**: the same schema validates content at runtime, at every boundary.
-
-Components nest through typed slots, where each slot declares which child types it accepts.
-The [schema reference](/docs/schema) covers the full definition API.
+Use [slots](/docs/schema/components) to control which components can nest inside this one.
 
 ## Learn more
 
 <Cards>
   <Card icon={<Rocket />} title="Quick Start" href="/docs/quick-start">
-    Run rblocks locally and build your first block.
+    Run rblocks locally and publish your first page.
   </Card>
   <Card icon={<Boxes />} title="Core Concepts" href="/docs/concepts">
     Documents, slots, symbols, templates, variants, and publishing.
@@ -78,22 +69,15 @@ The [schema reference](/docs/schema) covers the full definition API.
     title="Field Reference"
     href="/docs/schema/fields/string"
   >
-    Every field type with a live, interactive example.
+    Explore field options and try the interactive examples.
   </Card>
-  <Card
-    icon={<SquareDashedMousePointer />}
-    title="Rendering"
-    href="/docs/rendering"
-  >
-    Render draft and published content in your app.
+  <Card icon={<Database />} title="Content API" href="/docs/content-api">
+    Read documents and collection items in your app.
   </Card>
   <Card icon={<Server />} title="Hosting" href="/docs/self-hosting">
     Deploy your site and the backend, and run them in production.
   </Card>
-  <Card icon={<Bot />} title="AI Agents" href="/docs/agents">
+  <Card icon={<Bot />} title="MCP Connectors" href="/docs/mcp-connectors">
     Let agents edit content through MCP, live alongside humans.
-  </Card>
-  <Card icon={<MonitorPlay />} title="Demo" href="/demo">
-    Watch rblocks build a page in your browser.
   </Card>
 </Cards>
