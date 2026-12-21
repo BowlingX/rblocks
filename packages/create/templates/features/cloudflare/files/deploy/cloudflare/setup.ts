@@ -290,39 +290,46 @@ async function pointRecord(
   })
   const pointing = result.filter(({ type }) => POINTING.has(type))
   const kept = pointing.find(({ type }) => type === 'CNAME')
-  const replaced = pointing.filter((other) => other !== kept)
-  const params = {
+  const record = {
     name,
     type: 'CNAME',
     content: target,
     proxied: true,
-    zone_id: zone,
     ttl: 1,
     comment: 'rblocks',
   } as const
-  return async () => {
-    await Promise.all(
-      replaced.map(async ({ id, type, content }) => {
-        await client.dns.records.delete(id, { zone_id: zone })
-        console.log(`Removed ${type} ${name} ${content ?? ''}`)
-      }),
-    )
-    await (kept
-      ? client.dns.records.edit(kept.id, params)
-      : client.dns.records.create(params))
+  return {
+    replaced: pointing.filter((other) => other !== kept),
+    patches: kept ? [{ id: kept.id, ...record }] : [],
+    posts: kept ? [] : [record],
   }
 }
 
-export function pointDomains(
+/** Looks up the records of the site's hosts and returns the change that points them all at the tunnel, or none of them when it fails. */
+export async function pointDomains(
   client: Cloudflare,
   zone: string,
   settings: Settings,
   tunnelId: string,
 ) {
   const target = `${tunnelId}.cfargotunnel.com`
-  return tunnelHosts(settings).map((name) =>
-    pointRecord(client, zone, name, target),
+  const changes = await Promise.all(
+    tunnelHosts(settings).map((name) =>
+      pointRecord(client, zone, name, target),
+    ),
   )
+  const replaced = changes.flatMap((change) => change.replaced)
+  return async () => {
+    await client.dns.records.batch({
+      zone_id: zone,
+      deletes: replaced.map(({ id }) => ({ id })),
+      patches: changes.flatMap(({ patches }) => patches),
+      posts: changes.flatMap(({ posts }) => posts),
+    })
+    for (const { type, name, content } of replaced) {
+      console.log(`Removed ${type} ${name} ${content ?? ''}`)
+    }
+  }
 }
 
 function nextSteps(settings: Settings, connected: boolean) {
@@ -353,9 +360,9 @@ async function main(args: string[]) {
     ['http_response_cache_settings', responseRules(settings)],
     ['http_config_settings', configRules(settings)],
   ]
-  const changes = await Promise.all([
+  const [point, ...changes] = await Promise.all([
+    connected ? pointDomains(client, zone.id, settings, tunnelId) : undefined,
     ...phases.map((rules) => withOurRules(client, zone.id, settings, rules)),
-    ...(connected ? pointDomains(client, zone.id, settings, tunnelId) : []),
   ])
   const [token] = await Promise.all([
     client.zeroTrust.tunnels.cloudflared.token.get(tunnelId, {
@@ -367,6 +374,7 @@ async function main(args: string[]) {
     }),
     ...changes.map((change) => change()),
   ])
+  await point?.()
   writeSettings({
     BLOCKS_CLOUDFLARE_ZONE_ID: zone.id,
     CLOUDFLARE_TUNNEL_TOKEN: token,

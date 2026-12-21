@@ -129,7 +129,7 @@ test('the tunnel sends every host to the tunnel port and answers others with 404
   ])
 })
 
-test('pointing the domains at the tunnel replaces their other A, AAAA and CNAME records', async () => {
+test('pointing the domains at the tunnel replaces their other A, AAAA and CNAME records in one step, so a failure leaves them all', async () => {
   const existing = [
     {
       id: 'cname',
@@ -157,7 +157,7 @@ test('pointing the domains at the tunnel replaces their other A, AAAA and CNAME 
       content: '198.51.100.1',
     },
   ]
-  const calls: string[] = []
+  const writes: { request: string; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async (input, init) => {
@@ -166,50 +166,50 @@ test('pointing the domains at the tunnel replaces their other A, AAAA and CNAME 
       const name = decodeURIComponent(url.search).match(
         /exact\]?=([^&]+)/u,
       )?.[1]
-      const body = init?.body ? (JSON.parse(String(init.body)) as object) : {}
-      calls.push(
-        method === 'GET'
-          ? `list ${name}`
-          : `${method} ${url.pathname.split('/dns_records')[1]} ${JSON.stringify(body)}`,
-      )
+      if (method !== 'GET') {
+        const [, path] = url.pathname.split('/dns_records')
+        const body: unknown = JSON.parse(String(init?.body))
+        writes.push({ request: `${method} ${path}`, body })
+      }
       const result =
         method === 'GET'
           ? existing.filter((record) => record.name === name)
-          : { id: 'new' }
+          : {}
       return Response.json({ success: true, errors: [], messages: [], result })
     }),
   )
-  vi.spyOn(console, 'log').mockReturnValue()
+  const log = vi.spyOn(console, 'log').mockReturnValue()
   const client = new Cloudflare({ apiToken: 'token', maxRetries: 0 })
-  const changes = await Promise.all(
-    pointDomains(client, 'zone', settings, 'tunnel-1'),
-  )
-  expect(calls.filter((call) => !call.startsWith('list'))).toEqual([])
-  await Promise.all(changes.map((change) => change()))
-  const record = (name: string) =>
-    JSON.stringify({
-      name,
-      type: 'CNAME',
-      content: 'tunnel-1.cfargotunnel.com',
-      proxied: true,
-      ttl: 1,
-      comment: 'rblocks',
-    })
-  const writes = calls.filter((call) => !call.startsWith('list'))
-  const www = `PATCH /cname ${record('www.example.com')}`
-  expect(writes.toSorted()).toEqual(
-    [
-      `POST  ${record('example.com')}`,
-      'DELETE /a {}',
-      'DELETE /aaaa {}',
-      www,
-      'DELETE /old {}',
-      `POST  ${record('media.example.com')}`,
-      `POST  ${record('cms.example.com')}`,
-    ].toSorted(),
-  )
-  expect(writes.indexOf(www)).toBeGreaterThan(writes.indexOf('DELETE /aaaa {}'))
-  expect(writes.indexOf(www)).toBeGreaterThan(writes.indexOf('DELETE /a {}'))
+  const point = await pointDomains(client, 'zone', settings, 'tunnel-1')
+  expect(writes).toEqual([])
+  await point()
+  const record = (name: string) => ({
+    name,
+    type: 'CNAME',
+    content: 'tunnel-1.cfargotunnel.com',
+    proxied: true,
+    ttl: 1,
+    comment: 'rblocks',
+  })
+  expect(writes).toEqual([
+    {
+      request: 'POST /batch',
+      body: {
+        deletes: [{ id: 'a' }, { id: 'aaaa' }, { id: 'old' }],
+        patches: [{ id: 'cname', ...record('www.example.com') }],
+        posts: [
+          record('example.com'),
+          record('media.example.com'),
+          record('cms.example.com'),
+        ],
+      },
+    },
+  ])
+  expect(log.mock.calls.flat()).toEqual([
+    'Removed A www.example.com 203.0.113.5',
+    'Removed AAAA www.example.com 2001:db8::1',
+    'Removed A media.example.com 198.51.100.1',
+  ])
 })
 
 test('the zone of a subdomain is its nearest parent that is a zone', async () => {

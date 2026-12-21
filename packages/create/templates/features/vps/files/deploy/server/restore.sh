@@ -29,11 +29,18 @@ drop_database() {
   compose exec -T postgres dropdb --username postgres --if-exists --force "$1"
 }
 
+# The site's container keeps the pages it rendered from the database it ran on
+stop_site() {
+  compose rm --stop --force site
+  compose stop backend
+}
+
 put_back() {
   trap - EXIT
   set +e
+  compose logs --tail 50 site
   echo "Restoring $name failed. Going back to the database from before."
-  compose stop site backend
+  stop_site
   if has_database replaced; then
     drop_database rblocks
     rename_database replaced rblocks
@@ -76,7 +83,7 @@ if [[ $name != before-restore ]]; then
 fi
 
 trap put_back EXIT
-compose stop site backend
+stop_site
 rename_database rblocks replaced
 compose exec -T postgres pg_restore --username postgres --dbname postgres \
   --create --exit-on-error < "$file"
