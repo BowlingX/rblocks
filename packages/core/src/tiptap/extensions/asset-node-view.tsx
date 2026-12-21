@@ -120,7 +120,10 @@ export function AssetNodeView(props: NodeViewProps) {
   const media = delivery && (
     <Media
       delivery={delivery}
-      className={cx(styles[delivery.kind], HTMLAttributes['class'])}
+      className={cx(
+        delivery.kind === 'other' ? undefined : styles[delivery.kind],
+        HTMLAttributes['class'],
+      )}
       data-drag-handle
     />
   )

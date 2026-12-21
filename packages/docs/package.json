@@ -15,7 +15,7 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "lint-ts": "next typegen && tsc --noEmit",
+    "lint-ts": "next typegen && tsc --noEmit --runExternalCode",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\""
   },

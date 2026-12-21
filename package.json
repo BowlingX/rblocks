@@ -37,6 +37,7 @@
     "@vitest/browser": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "badge-maker": "catalog:",
+    "css-modules-content-mapper": "catalog:",
     "eslint-plugin-formatjs": "catalog:",
     "fallow": "catalog:",
     "istanbul-lib-coverage": "catalog:",
