@@ -69,15 +69,13 @@ const OPTIONAL_CLOUDFLARE_SDK = {
 }
 
 function cdnCacheHandler() {
-  const available = hasCacheInternals()
-  if (!available) {
+  if (!hasCacheInternals()) {
     console.warn(
       'rblocks: this Next.js version moved the cache handler the CDN support wraps; pages carry no CDN cache tags, so a CDN in front stores none of them',
     )
+    return
   }
-  return available
-    ? fileURLToPath(import.meta.resolve('#cdn/cache-handler.js'))
-    : undefined
+  return fileURLToPath(import.meta.resolve('#cdn/cache-handler.js'))
 }
 
 export function createNextConfig(
