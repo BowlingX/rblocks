@@ -8,7 +8,7 @@
     "qa-root": "oxlint scripts *.ts *.mjs && oxfmt --check scripts *.ts *.mjs && tsc --noEmit",
     "lint-actions": "docker run --rm -v \"$PWD:/repo\" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color",
     "fallow-audit": "fallow audit",
-    "fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json -q ; true",
+    "fallow:update-baselines": "fallow dead-code --save-baseline fallow-baselines/dead-code.json -q ; fallow dupes --save-baseline fallow-baselines/dupes.json -q ; fallow health --save-baseline fallow-baselines/health.json --baseline-mode identity -q ; true",
     "fallow:snapshot": "fallow health --production --save-snapshot --min-score 0 -q",
     "fallow:trend": "fallow health --production --trend",
     "test": "turbo run test",
