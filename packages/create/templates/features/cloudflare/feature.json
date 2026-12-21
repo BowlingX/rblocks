@@ -2,6 +2,7 @@
   "name": "cloudflare",
   "label": "Cloudflare CDN in front of the site (stores pages and images, purges them when content changes)",
   "requires": ["compose"],
+  "needs": ["cdn-settings"],
   "packageJson": {
     "scripts": {
       "cdn:setup": "node deploy/cloudflare/setup.ts"

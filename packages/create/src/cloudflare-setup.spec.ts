@@ -6,6 +6,7 @@ import {
   configRules,
   pointDomains,
   responseRules,
+  zoneOf,
 } from '../templates/features/cloudflare/files/deploy/cloudflare/setup.ts'
 
 const settings = {
@@ -158,4 +159,33 @@ test('pointing the domains at the server replaces their other A, AAAA and CNAME 
   expect(writes.indexOf(www)).toBeGreaterThan(
     writes.indexOf('DELETE /cname {}'),
   )
+})
+
+test('the zone of a subdomain is its nearest parent that is a zone', async () => {
+  const zones: Record<string, string> = {
+    'example.com': 'parent',
+    'shop.example.com': 'child',
+  }
+  const asked: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input) => {
+      const name = new URL(String(input)).searchParams.get('name') ?? ''
+      asked.push(name)
+      const id = zones[name]
+      return Response.json({
+        success: true,
+        errors: [],
+        messages: [],
+        result: id ? [{ id, name }] : [],
+      })
+    }),
+  )
+  const client = new Cloudflare({ apiToken: 'token', maxRetries: 0 })
+  await expect(zoneOf(client, 'www.shop.example.com')).resolves.toBe('child')
+  await expect(zoneOf(client, 'test.example.com')).resolves.toBe('parent')
+  await expect(zoneOf(client, 'example.org')).rejects.toThrow(
+    'No zone this token can read holds example.org',
+  )
+  expect(asked).not.toContain('com')
 })
