@@ -24,13 +24,6 @@ export const setPassword = () =>
           method: 'POST',
           body: z.object({ newPassword: z.string() }),
           use: [freshSessionMiddleware],
-          metadata: {
-            openapi: {
-              summary: 'Set a first password for the current user',
-              description:
-                'Adds a password to an account that has none, so it can also sign in with email and password. Refused when the account already has one.',
-            },
-          },
         },
         (ctx) =>
           setPasswordEndpoint({

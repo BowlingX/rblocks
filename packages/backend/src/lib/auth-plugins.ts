@@ -8,7 +8,6 @@ import {
   admin as adminPlugin,
   customSession,
   jwt,
-  openAPI,
   twoFactor,
 } from 'better-auth/plugins'
 
@@ -117,7 +116,6 @@ export function createAuthPlugins(
 ) {
   const provider = oauthProviderPlugin(pool)
   return [
-    openAPI(),
     twoFactor({ allowPasswordless: true }),
     reauthenticate(),
     previewTokens(pool),

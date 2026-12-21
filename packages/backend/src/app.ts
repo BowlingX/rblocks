@@ -9,6 +9,7 @@ import { logger } from '@rblocks/core/logger'
 import { TRACE_RESPONSE_HEADERS } from '@rblocks/core/observability'
 import { cors } from 'hono/cors'
 import { HTTPException } from 'hono/http-exception'
+import { secureHeaders } from 'hono/secure-headers'
 import { makePgAdaptorWithPgClient } from 'postgraphile/adaptors/pg'
 
 import type { Auth, AuthApi } from '#lib/auth.js'
@@ -47,7 +48,16 @@ export interface AppDeps extends GraphqlRouteDeps {
   auth: AuthInstance
 }
 
+const SECURE_HEADERS = secureHeaders({
+  crossOriginResourcePolicy: false,
+  crossOriginOpenerPolicy: false,
+  strictTransportSecurity: false,
+  xFrameOptions: 'DENY',
+  overwrite: false,
+})
+
 export function createApp(app: Hono, deps: AppDeps) {
+  app.use('*', SECURE_HEADERS)
   app.onError((error, c) => {
     if (error instanceof HTTPException) return error.getResponse()
     if (!isRequestLogged(c.req.raw))

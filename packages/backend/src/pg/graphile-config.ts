@@ -204,8 +204,8 @@ export function createPreset(
     ],
     grafserv: {
       graphqlPath: '/api/graphql',
-      graphiqlPath:
-        config.GRAPHILE_ENV === 'development' ? '/api/graphiql' : undefined,
+      graphiql: config.GRAPHILE_ENV === 'development',
+      graphiqlPath: '/api/graphiql',
       eventStreamPath: '/api/graphql/stream',
       websockets: true,
       maskError,
