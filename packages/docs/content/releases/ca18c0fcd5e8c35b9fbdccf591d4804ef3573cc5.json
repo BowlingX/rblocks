@@ -1,0 +1,43 @@
+{
+  "sha": "ca18c0fcd5e8c35b9fbdccf591d4804ef3573cc5",
+  "releasedAt": "2026-11-22T13:24:55.000Z",
+  "headline": "Scrolling works again on signed-out screens",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.37.1",
+      "summary": "You can scroll through the full page when you’re signed out, including on smaller screens.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.28.2",
+      "summary": "The backend picks up the Core layout fix.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.26.2",
+      "summary": "The integration includes the corrected signed-out layout.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.14.1",
+      "summary": "Updated to use the corrected layout from Core.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.30.1",
+      "summary": "A dependency update brings the server in line with Core.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.2",
+      "summary": "New projects include the scrolling fix.",
+      "hasRelease": true
+    }
+  ]
+}

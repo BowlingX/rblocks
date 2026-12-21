@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "license": "MPL-2.0",
+  "type": "module",
   "imports": {
+    "#lib/*.ts": "./src/lib/*.ts",
     "#components/*.js": {
       "types": "./src/components/*.ts"
     },
@@ -15,6 +17,9 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
+    "changelog": "node scripts/changelog.mts",
+    "test": "vitest",
+    "test-ci": "vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "lint-ts": "next typegen && tsc --noEmit --runExternalCode",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "fix": "oxlint --fix && oxfmt --config \"../../.oxfmtrc.json\""
@@ -42,12 +47,15 @@
     "tailwind-merge": "catalog:"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "catalog:",
     "@rjsf/core": "catalog:",
     "@tailwindcss/postcss": "catalog:",
     "@types/mdx": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
+    "vitest": "catalog:",
     "zod": "catalog:"
   },
   "browserslist": [

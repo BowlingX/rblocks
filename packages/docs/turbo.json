@@ -2,6 +2,16 @@
   "$schema": "https://turbo.build/schema.json",
   "extends": ["//"],
   "tasks": {
+    "test-ci": {
+      "inputs": [
+        "scripts/**",
+        "content/releases/**",
+        "src/lib/**",
+        "vitest.config.*",
+        "$TURBO_ROOT$/vitest-config.blocks.ts",
+        "$TURBO_ROOT$/formatjs-plugin.ts"
+      ]
+    },
     "build": {
       "dependsOn": ["^build", "^build-lib"],
       "inputs": [
@@ -20,6 +30,7 @@
     "lint-ts": {
       "inputs": [
         "src/**",
+        "scripts/**",
         "content/**",
         "source.config.ts",
         "next.config.*",

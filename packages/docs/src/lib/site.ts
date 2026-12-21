@@ -7,3 +7,11 @@ export const storybookUrl =
   process.env.NODE_ENV === 'development'
     ? 'http://localhost:6007'
     : `${basePath}/storybook/`
+
+export const gitConfig = {
+  user: 'BowlingX',
+  repo: 'rblocks',
+  branch: 'develop',
+}
+
+export const githubUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}`

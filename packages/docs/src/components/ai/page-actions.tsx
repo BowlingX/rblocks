@@ -2,20 +2,10 @@
 import { type ReactNode, useState } from 'react'
 
 import { buttonVariants } from 'fumadocs-ui/components/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from 'fumadocs-ui/components/ui/popover'
 import { useCopyButton } from 'fumadocs-ui/utils/use-copy-button'
-import {
-  Check,
-  ChevronDown,
-  Copy,
-  ExternalLinkIcon,
-  TextIcon,
-} from 'lucide-react'
+import { Check, Copy, TextIcon } from 'lucide-react'
 
+import { ActionMenu } from '@/components/action-menu'
 import { cn } from '@/lib/cn'
 
 const cache = new Map<string, string>()
@@ -223,41 +213,20 @@ interface ViewOptionsProps {
   githubUrl: string
 }
 
-export function ViewOptions({ pageUrl, ...urls }: ViewOptionsProps) {
+function getViewLinks({ pageUrl, ...urls }: ViewOptionsProps) {
   const links = {
     ...urls,
     prompt: `Read ${pageUrl}, I want to ask questions about it.`,
   }
 
-  return (
-    <Popover>
-      <PopoverTrigger
-        className={cn(
-          buttonVariants({
-            color: 'secondary',
-            size: 'sm',
-            className: 'gap-2',
-          }),
-        )}
-      >
-        Open
-        <ChevronDown className="size-3.5 text-fd-muted-foreground" />
-      </PopoverTrigger>
-      <PopoverContent className="flex flex-col">
-        {viewOptions.map((item) => (
-          <a
-            key={item.title}
-            href={item.href(links)}
-            rel="noreferrer noopener"
-            target="_blank"
-            className="inline-flex items-center gap-2 rounded-lg p-2 text-sm hover:bg-fd-accent hover:text-fd-accent-foreground [&_svg]:size-4"
-          >
-            {item.icon}
-            {item.title}
-            <ExternalLinkIcon className="ms-auto size-3.5 text-fd-muted-foreground" />
-          </a>
-        ))}
-      </PopoverContent>
-    </Popover>
-  )
+  return viewOptions.map(({ title, icon, href }) => ({
+    title,
+    icon,
+    href: href(links),
+    external: true,
+  }))
+}
+
+export function ViewOptions(props: ViewOptionsProps) {
+  return <ActionMenu label="Open" links={getViewLinks(props)} />
 }

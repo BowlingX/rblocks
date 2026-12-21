@@ -1,0 +1,43 @@
+{
+  "sha": "eb685992de1572c2f603fd51860b32192a75c25c",
+  "releasedAt": "2026-12-11T12:24:36.000Z",
+  "headline": "Clear the trash or permanently delete individual items",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.41.0",
+      "summary": "Choose what to delete permanently across pages, symbols, templates and collections. An icon and tooltip help you spot items that are still live.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.32.0",
+      "summary": "You can permanently remove selected entries or empty the trash for a whole content tree or collection.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.34.0",
+      "summary": "Agents can clear the trash or permanently delete selected entries.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.17.0",
+      "summary": "See where a component will land on the canvas or in the outline. The native editor can preview components and show which ones fit at the insertion point.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.3",
+      "summary": "The integrated native editor picks up the new component placement controls.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.7",
+      "summary": "New projects include the backend’s trash management update.",
+      "hasRelease": true
+    }
+  ]
+}

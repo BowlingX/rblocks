@@ -1,0 +1,43 @@
+{
+  "sha": "3b47af9c60b42ebad900ef9ea94d8b1402f63814",
+  "releasedAt": "2026-12-15T00:36:44.000Z",
+  "headline": "See where teammates are editing on the native canvas",
+  "packages": [
+    {
+      "name": "native-bridge",
+      "version": "0.18.0",
+      "summary": "Follow teammates’ pointers and see which blocks they’re editing. Your pointer disappears for others when you move off the canvas.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.33.0",
+      "summary": "Apps can request the profile picture of the person who’s signed in.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.42.0",
+      "summary": "The editor’s API types now include the signed-in user’s profile picture.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.35.0",
+      "summary": "The server picks up the backend’s profile picture API update.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.5",
+      "summary": "The native editor in your site gets the bridge’s shared pointers.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.9",
+      "summary": "New projects include the backend update for profile pictures.",
+      "hasRelease": true
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "sha": "9a0f1fb23c20d5d81d14da03b50e61597fe1aedf",
+  "releasedAt": "2026-12-05T14:07:27.000Z",
+  "headline": "Filter collection drafts by publishing status",
+  "packages": [
+    {
+      "name": "backend",
+      "version": "0.31.0",
+      "summary": "Use $status to narrow draft queries for publishable collections. An index helps find items in the requested state.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.40.0",
+      "summary": "Enum labels follow the values listed in your schema. Draft queries also support the new status filter.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.33.0",
+      "summary": "Agents can narrow draft collection reads by publishing status.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.16.0",
+      "summary": "Native clients can discover field options, time values and available filters. If an option has no usable label, its value appears instead.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.1",
+      "summary": "The integration includes the bridge’s expanded field descriptions.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.5",
+      "summary": "New projects include the backend update for draft filters.",
+      "hasRelease": true
+    }
+  ]
+}

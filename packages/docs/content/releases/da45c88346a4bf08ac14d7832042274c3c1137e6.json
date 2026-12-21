@@ -1,0 +1,49 @@
+{
+  "sha": "da45c88346a4bf08ac14d7832042274c3c1137e6",
+  "releasedAt": "2026-12-10T20:20:44.000Z",
+  "headline": "Build sites with Next.js 16.5",
+  "packages": [
+    {
+      "name": "next",
+      "version": "0.27.2",
+      "summary": "Run your site and editor on Next.js 16.5. This release uses 16.5.1.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.6",
+      "summary": "Start a new project with Next.js 16.5.1 and the updated collaboration server.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.31.1",
+      "summary": "Hocuspocus 4.10.0 handles ownership of collaborators’ presence updates directly.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.40.1",
+      "summary": "Core’s tests now use the standard MSW worker without a local patch.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.16.1",
+      "summary": "A maintenance update alongside the move to Next.js 16.5.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.33.1",
+      "summary": "The server picks up the shared dependency updates.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.20.2",
+      "summary": "CLI Kit now shares dependency versions with the other packages.",
+      "hasRelease": true
+    }
+  ]
+}

@@ -2,6 +2,7 @@
   "extends": ["../../tsconfig.base.json", "../../tsconfig.css-modules.json"],
   "compilerOptions": {
     "allowJs": true,
+    "allowImportingTsExtensions": true,
     "forceConsistentCasingInFileNames": true,
     "customConditions": ["development"],
     "incremental": true,
@@ -16,6 +17,7 @@
   },
   "include": [
     "next-env.d.ts",
+    "scripts/**/*.mts",
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",

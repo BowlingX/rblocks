@@ -1,0 +1,43 @@
+{
+  "sha": "3184467d105ff10d1ef6f7469853ec28d240db69",
+  "releasedAt": "2026-11-26T17:38:15.000Z",
+  "headline": "Replace files and keep their previous versions",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.38.0",
+      "summary": "Manage files from the asset picker. Replace a file while keeping earlier versions available, or permanently clear unwanted files from the trash.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.29.0",
+      "summary": "Use an access token to download originals and earlier file versions. You can also check where several tree entries are used in one request.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.31.0",
+      "summary": "Agents can replace an asset and work with its file history.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.14.2",
+      "summary": "This release includes the Core update for asset management.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.26.3",
+      "summary": "The bundled MCP server includes the new asset operations.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.3",
+      "summary": "New sites include the backend update for file versions.",
+      "hasRelease": true
+    }
+  ]
+}

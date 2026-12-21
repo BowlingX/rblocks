@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { LogoLockup } from '@rblocks/core/ui/layout/logo'
 import { Card, Cards } from 'fumadocs-ui/components/card'
-import { BookOpen, Component, Play } from 'lucide-react'
+import { BookOpen, Component, History, Play } from 'lucide-react'
 
 import { storybookUrl } from '@/lib/site'
 
@@ -21,12 +21,18 @@ export default function HomePage() {
         <LogoLockup height={48} title="rblocks" />
         <p className="text-lg text-fd-muted-foreground">{tagline}</p>
       </div>
-      <Cards className="md:grid-cols-3">
+      <Cards className="md:grid-cols-2">
         <Card
           icon={<BookOpen />}
           title="Documentation"
           description="Guides, schema reference and self-hosting."
           href="/docs"
+        />
+        <Card
+          icon={<History />}
+          title="Changelog"
+          description="New features and fixes by package."
+          href="/changelog"
         />
         <Card
           icon={<Component />}
