@@ -163,6 +163,7 @@ services:
       BLOCKS_CDN: ${BLOCKS_CDN:-off}
       BLOCKS_CLOUDFLARE_ZONE_ID:
       BLOCKS_CLOUDFLARE_API_TOKEN:
+      BLOCKS_CLOUDFLARE_PLAN: ${BLOCKS_CLOUDFLARE_PLAN:-free}
       OTEL_SERVICE_NAME: '{{APP_NAME}}-next'
     restart: unless-stopped
 

@@ -46,6 +46,15 @@ describe('features', () => {
     ])
   })
 
+  test('cloudflare brings the server setup its tunnel connects to', () => {
+    const names = resolveFeatures(
+      ['cloudflare'],
+      listFeatures(featuresDir),
+    ).map(({ name }) => name)
+    expect(names).toContain('vps')
+    expect(names.at(-1)).toBe('cloudflare')
+  })
+
   test('every required feature exists', () => {
     const available = listFeatures(featuresDir)
     const names = available.map(({ name }) => name)
