@@ -93,23 +93,35 @@ export function initializeLogging(
   )
 }
 
-/** Logs the first failure of an outage and stays quiet until `recovered` ends it, which returns whether one was going on. */
+/** Logs the first failure of an outage and stays quiet until `recovered` ends it, which returns whether one was going on. `guard` runs a call against the failing service and returns `fallback()` when it fails. */
 export function createOutageLog(
   level: 'error' | 'warn',
   fields: Record<string, unknown>,
   message: string,
 ) {
   let failing = false
+  const failed = (error: unknown) => {
+    if (failing) return
+    failing = true
+    logger[level]({ ...fields, err: error }, message)
+  }
+  const recovered = () => {
+    const ended = failing
+    failing = false
+    return ended
+  }
   return {
-    failed(error: unknown) {
-      if (failing) return
-      failing = true
-      logger[level]({ ...fields, err: error }, message)
-    },
-    recovered() {
-      const ended = failing
-      failing = false
-      return ended
+    failed,
+    recovered,
+    async guard<T>(run: () => Promise<T>, fallback: () => T | Promise<T>) {
+      try {
+        const result = await run()
+        recovered()
+        return result
+      } catch (error) {
+        failed(error)
+        return fallback()
+      }
     },
   }
 }

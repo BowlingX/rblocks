@@ -1,34 +1,31 @@
 import type Cloudflare from 'cloudflare'
 import type { APIError } from 'cloudflare'
 
+import { trace } from '@opentelemetry/api'
 import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { retryAfterMsOf } from '@rblocks/core/internal/utils/request-errors.js'
 import { logger } from '@rblocks/core/logger'
+import { recordError, withSpan } from '@rblocks/core/observability'
+
+import { sharedRedis } from '#cache/redis.js'
+import { SITE_TAG } from '#cache/site-tag.js'
+import { PendingLinks, TRACED_TAGS } from '#cache/trace-links.js'
 
 import type { CloudflareZone } from './env.js'
 
 import { cloudflareClient } from './cloudflare.js'
+import { MemoryPurgeQueue } from './memory-purge-queue.js'
+import { COLLECT_MS, purgeLimits, type PurgeQueue } from './purge-queue.js'
+import { RedisPurgeQueue } from './redis-purge-queue.js'
 import { releaseSettled } from './release.js'
 import { encodeCacheTag, fitsCacheTag } from './tags.js'
 
-/** The root layout's implicit tag: every page has it, so purging it clears every response the CDN stored. */
-export const SITE_TAG = '_N_T_/layout'
-const TAGS_PER_REQUEST = 100
-const COLLECT_MS = 250
-const BURST = 25
-const REFILL_MS = 12_000
 const FIRST_RETRY_MS = 5000
 const MAX_RETRY_MS = 300_000
 const DEPLOY_DRAIN_MS = 120_000
 const START_TIMEOUT_MS = 5000
 const REFUSED =
   'Cloudflare refused the cache purge; check BLOCKS_CLOUDFLARE_ZONE_ID and that the token may purge the zone'
-
-function chunks<T>(items: T[], size: number) {
-  return Array.from({ length: Math.ceil(items.length / size) }, (_, index) =>
-    items.slice(index * size, (index + 1) * size),
-  )
-}
 
 function failureOf(error: unknown) {
   const { status = 500, headers } = error as Partial<APIError>
@@ -38,20 +35,25 @@ function failureOf(error: unknown) {
   }
 }
 
-/** Batches tag purges for a zone within Cloudflare's free-plan rate limit, purging the whole site when the queue outgrows it. */
+/** Purges the tags of a zone that `queue` releases, retrying failed purges with backoff. */
 export class CloudflarePurger {
   readonly #zone: CloudflareZone
   readonly #siteTag: string
-  readonly #pending = new Set<string>()
+  readonly #queue: PurgeQueue
   #client: Promise<Cloudflare> | undefined
-  #tokens = BURST
-  #refilledAt = Date.now()
   #retryMs = FIRST_RETRY_MS
-  #busy = false
+  #timer: NodeJS.Timeout | undefined
+  #dueAt = Infinity
+  #running = false
+  readonly #links = new PendingLinks()
 
-  constructor(zone: CloudflareZone) {
+  constructor(
+    zone: CloudflareZone,
+    queue: PurgeQueue = new MemoryPurgeQueue(zone),
+  ) {
     this.#zone = zone
-    this.#siteTag = encodeCacheTag(zone.site, SITE_TAG)
+    this.#siteTag = purgeLimits(zone).siteTag
+    this.#queue = queue
   }
 
   connect() {
@@ -60,64 +62,82 @@ export class CloudflarePurger {
   }
 
   purge(tags: readonly string[]) {
-    for (const tag of tags) {
-      const encoded = encodeCacheTag(this.#zone.site, tag)
-      if (fitsCacheTag(encoded)) this.#pending.add(encoded)
-    }
+    const encoded = tags
+      .map((tag) => encodeCacheTag(this.#zone.site, tag))
+      .filter((tag) => fitsCacheTag(tag))
+    if (encoded.length === 0) return
+    this.#links.addActive()
+    void this.#queue.add(encoded).then(() => this.#schedule())
+  }
+
+  /** Purges what other instances left in a shared queue. */
+  resume() {
     this.#schedule()
   }
 
   #schedule(delayMs = COLLECT_MS) {
-    if (this.#busy || this.#pending.size === 0) return
-    this.#busy = true
-    setTimeout(() => void this.#run(), delayMs).unref()
+    const dueAt = Date.now() + delayMs
+    if (dueAt >= this.#dueAt) return
+    this.#dueAt = dueAt
+    if (this.#running) return
+    clearTimeout(this.#timer)
+    this.#timer = setTimeout(() => void this.#run(), delayMs)
+    this.#timer.unref()
   }
 
   async #run() {
-    const next = await this.#flush()
-    this.#busy = false
-    this.#schedule(next)
+    this.#running = true
+    this.#dueAt = Infinity
+    const { requests, nextMs } = await this.#queue.take()
+    const retryMs = requests.length > 0 ? await this.#traced(requests) : null
+    const delayMs = retryMs ?? nextMs
+    const dueAt = Math.min(this.#dueAt, Date.now() + (delayMs ?? Infinity))
+    this.#running = false
+    this.#dueAt = Infinity
+    if (dueAt !== Infinity) this.#schedule(Math.max(dueAt - Date.now(), 0))
   }
 
-  #flush() {
-    const now = Date.now()
-    this.#tokens = Math.min(
-      BURST,
-      this.#tokens + (now - this.#refilledAt) / REFILL_MS,
-    )
-    this.#refilledAt = now
-    if (this.#tokens < 1) return (1 - this.#tokens) * REFILL_MS
-    const tags = [...this.#pending]
-    this.#pending.clear()
-    const escalate =
-      tags.includes(this.#siteTag) ||
-      Math.ceil(tags.length / TAGS_PER_REQUEST) > this.#tokens
-    return this.#send(
-      escalate ? [[this.#siteTag]] : chunks(tags, TAGS_PER_REQUEST),
+  #traced(requests: string[][]) {
+    const tags = requests.flat()
+    const attributes = {
+      'rblocks.cdn.site': this.#zone.site,
+      'rblocks.cdn.requests': requests.length,
+      'rblocks.cdn.tags': tags.slice(0, TRACED_TAGS),
+      'rblocks.cdn.whole_site': tags.includes(this.#siteTag),
+    }
+    return withSpan(
+      'rblocks.cdn.purge',
+      attributes,
+      () => this.#send(requests),
+      { root: true, links: this.#links.take() },
     )
   }
 
-  async #send(batches: string[][]): Promise<number> {
-    const [batch, ...rest] = batches
-    if (!batch) return COLLECT_MS
-    this.#tokens--
+  async #send(requests: string[][]): Promise<number | null> {
+    const [batch, ...rest] = requests
+    if (!batch) return null
     const retryMs = await this.#request(batch)
     if (retryMs === null) return this.#send(rest)
-    for (const tag of batches.flat()) this.#pending.add(tag)
+    await this.#queue.retry(requests.flat(), retryMs)
     return retryMs
   }
 
   /** Purges every stored page right away. Rejects when the site lacks the Cloudflare SDK or Cloudflare refuses the token, and retries later after other failures. */
-  async purgeSite() {
-    await this.connect()
-    this.#tokens--
-    try {
-      await this.#call([this.#siteTag], { timeout: START_TIMEOUT_MS })
-    } catch (error) {
-      if (failureOf(error).refused) throw new Error(REFUSED, { cause: error })
-      this.#pending.add(this.#siteTag)
-      this.#schedule()
-    }
+  purgeSite() {
+    const attributes = { 'rblocks.cdn.site': this.#zone.site }
+    return withSpan('rblocks.cdn.purge_site', attributes, async (span) => {
+      await this.connect()
+      await this.#queue.spend()
+      try {
+        await this.#call([this.#siteTag], { timeout: START_TIMEOUT_MS })
+      } catch (error) {
+        if (failureOf(error).refused) throw new Error(REFUSED, { cause: error })
+        recordError(span, error)
+        span.setAttribute('rblocks.cdn.deferred', true)
+        await this.#queue.add([this.#siteTag])
+        this.#schedule()
+      }
+    })
   }
 
   async #call(tags: string[], options?: { timeout: number }) {
@@ -129,6 +149,8 @@ export class CloudflarePurger {
     try {
       await this.#call(tags)
     } catch (error) {
+      const span = trace.getActiveSpan()
+      if (span) recordError(span, error)
       const { refused, retryAfterMs } = failureOf(error)
       if (!refused) return this.#backoff(error, retryAfterMs ?? 0)
       logger.error({ err: error }, REFUSED)
@@ -140,6 +162,7 @@ export class CloudflarePurger {
   #backoff(error: unknown, retryAfterMs: number) {
     const delayMs = Math.max(retryAfterMs, this.#retryMs)
     this.#retryMs = Math.min(this.#retryMs * 2, MAX_RETRY_MS)
+    trace.getActiveSpan()?.setAttribute('rblocks.cdn.retry_in_ms', delayMs)
     logger.warn(
       { err: error, retryInMs: delayMs },
       'Cloudflare cache purge failed; retrying',
@@ -148,22 +171,32 @@ export class CloudflarePurger {
   }
 }
 
+function purgeQueue(zone: CloudflareZone) {
+  const redis = sharedRedis()
+  return redis && new RedisPurgeQueue(redis, zone)
+}
+
 /** The process's purger for `zone`, shared by the cache handler and the instrumentation hook. */
 export const cdnPurger = (zone: CloudflareZone) =>
-  processShared('cdn-purger', zone, (config) => new CloudflarePurger(config))
+  processShared(
+    'cdn-purger',
+    zone,
+    (config) => new CloudflarePurger(config, purgeQueue(config)),
+  )
 
 /** Purges the whole site at start and again once the previous release drained, unless this release rolled out earlier and purged then. Rejects when the site could purge nothing. */
 export async function purgeAfterStart(
   zone: CloudflareZone,
   settled: Promise<boolean> = releaseSettled(zone.site),
 ) {
+  const purger = cdnPurger(zone)
+  purger.resume()
   if (await settled) {
     logger.info(
       'This release purged the CDN when it rolled out; not purging at start',
     )
     return
   }
-  const purger = cdnPurger(zone)
   await purger.purgeSite()
   setTimeout(() => purger.purge([SITE_TAG]), DEPLOY_DRAIN_MS).unref()
 }

@@ -85,7 +85,7 @@
         "**/vitest.config.ts",
         "**/vite.config.ts",
         "**/codegen.ts",
-        "**/cdn/cache-handler.ts",
+        "**/cache/handler.ts",
         "**/*.stories.tsx",
         "**/.storybook/*.ts",
         "**/.storybook/*.tsx"

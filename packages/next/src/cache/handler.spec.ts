@@ -8,12 +8,15 @@ import { nodeFs } from 'next/dist/server/lib/node-fs-methods'
 import { tmpdir } from 'node:os'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { withCdnTags } from './cache-handler.js'
-import { CDN_MARKER } from './markers.js'
-import { fileSystemCache } from './next-internals.js'
-import { cdnPurger } from './purge.js'
+import { CDN_MARKER } from '#cdn/markers.js'
+import { fileSystemCache } from '#cdn/next-internals.js'
+import { cdnPurger } from '#cdn/purge.js'
 
-vi.mock('@rblocks/core/logger', () => ({
+import { withRblocksCache } from './handler.js'
+import { SharedTags } from './shared-tags.js'
+
+vi.mock('@rblocks/core/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@rblocks/core/logger')>()),
   logger: { warn: vi.fn(), error: vi.fn() },
 }))
 
@@ -50,7 +53,7 @@ async function stored(tags: string) {
     headers: { 'x-next-cache-tags': tags, 'x-other': 'kept' },
     status: 200,
   }
-  const handler = new (withCdnTags(FileSystemCache, zone))(context)
+  const handler = new (withRblocksCache(FileSystemCache, { zone }))(context)
   await handler.set(key, value as unknown as Value, setContext)
   return { handler, key, sent: value.headers }
 }
@@ -58,7 +61,7 @@ async function stored(tags: string) {
 const headersOf = (entry: CacheHandlerValue | null) =>
   entry?.value && 'headers' in entry.value ? entry.value.headers : undefined
 
-describe('withCdnTags', () => {
+describe('withRblocksCache', () => {
   afterEach(() => {
     vi.restoreAllMocks()
   })
@@ -94,8 +97,44 @@ describe('withCdnTags', () => {
     const now = performance.now()
     vi.spyOn(performance, 'now').mockReturnValue(now + 5)
     await handler.revalidateTag(['page:/hard'], { expire: 0 })
-    expect(expiredWhenPurged).toEqual([true])
+    await vi.waitFor(() => {
+      expect(expiredWhenPurged).toEqual([true])
+    })
     expect(await handler.get(key, getContext)).toBeNull()
+  })
+
+  it('shares a revalidation with the other instances before purging it, and applies theirs to its own caches only', async () => {
+    const tags = new SharedTags(new Promise(() => {}), 'example.com')
+    const order: string[] = []
+    vi.spyOn(tags, 'publish').mockImplementation(async (revalidated) => {
+      order.push(`publish ${revalidated.join()}`)
+    })
+    const follow = vi.spyOn(tags, 'follow').mockImplementation(() => {})
+    const purge = vi
+      .spyOn(cdnPurger(zone), 'purge')
+      .mockImplementation((purged) => {
+        order.push(`purge ${purged.join()}`)
+      })
+    const handler = new (withRblocksCache(FileSystemCache, { zone, tags }))(
+      context,
+    )
+    await handler.revalidateTag('page:/shared', { expire: 0 })
+    await vi.waitFor(() => {
+      expect(order).toEqual(['publish page:/shared', 'purge page:/shared'])
+    })
+
+    const before = performance.timeOrigin + performance.now() - 1
+    const useCache = { updateTags: vi.fn(async () => {}) }
+    const handlers = Symbol.for('@next/cache-handlers-set')
+    Object.assign(globalThis, { [handlers]: new Set([useCache]) })
+    const [expire] = follow.mock.calls[0]!
+    await expire(['page:/remote'], { expire: 0 })
+    Reflect.deleteProperty(globalThis, handlers)
+    expect(areTagsExpired(['page:/remote'], before)).toBe(true)
+    expect(useCache.updateTags).toHaveBeenCalledWith(['page:/remote'], {
+      expire: 0,
+    })
+    expect(purge).toHaveBeenCalledOnce()
   })
 
   it('leaves the marker off a response whose tags Cloudflare would not all keep', async () => {
@@ -113,11 +152,11 @@ describe('withCdnTags', () => {
       set = async () => {}
       revalidateTag = async () => {}
     }
-    const handler = new (withCdnTags(Minimal, zone))(context)
+    const handler = new (withRblocksCache(Minimal, { zone }))(context)
     expect(() => handler.resetRequestCache?.()).not.toThrow()
   })
 
-  it('returns the handler itself when no CDN is configured', () => {
-    expect(withCdnTags(FileSystemCache)).toBe(FileSystemCache)
+  it('returns the handler itself without a CDN or Redis', () => {
+    expect(withRblocksCache(FileSystemCache)).toBe(FileSystemCache)
   })
 })

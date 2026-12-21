@@ -144,9 +144,9 @@ test('createNextConfig prepends to grouped app rewrites', async () => {
   })
 })
 
-test('createNextConfig sets the CDN cache handler unless the app brings its own', () => {
+test('createNextConfig sets the rblocks cache handler unless the app brings its own', () => {
   const handler = createNextConfig().cacheHandler
-  expect(handler).toMatch(/\/cdn\/cache-handler\.[jt]s$/u)
+  expect(handler).toMatch(/\/cache\/handler\.[jt]s$/u)
   expect(existsSync(handler ?? '')).toBe(true)
   expect(createNextConfig({ cacheHandler: '/app/cache.js' }).cacheHandler).toBe(
     '/app/cache.js',

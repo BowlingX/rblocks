@@ -1,6 +1,6 @@
 ---
 title: What gets traced
-description: The spans rblocks adds for resolvers, the page cache, GraphQL, live editing, jobs and the MCP server.
+description: The spans rblocks adds for resolvers, the page cache, revalidations and CDN purges, GraphQL, live editing, jobs and the MCP server.
 ---
 
 ## Resolvers
@@ -27,6 +27,14 @@ Each `rblocks.cache.fill` span includes `rblocks.cache.tags`, the deduplicated t
 In Jaeger, select `rblocks-next`, operation `rblocks.cache.fill`, and search with a tag such as `rblocks.document.slug=/about`. Open the trace and inspect `rblocks.cache.tags` on its fill spans. Layout symbols and content queries have their own spans in that trace. For the homepage, use `/` as the slug.
 
 Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe rblocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
+
+## Revalidations and CDN purges
+
+`rblocks.cache.revalidate` covers a revalidation on the instance that runs it, with its tags in `rblocks.cache.tags` and `rblocks.cache.expire`. With `BLOCKS_REDIS_URL`, an `rblocks.cache.share` span beneath it sends the tags to the other instances. Each of them then applies them in an `rblocks.cache.sync` span. That span starts a trace of its own and links back to the share span, so in Jaeger you can follow a revalidation from one instance to the others. `rblocks.cache.forgotten=true` on a sync span means Redis lost what it had shared, and the instance expired every page instead.
+
+Purges run in traces of their own as well. Each `rblocks.cdn.purge` span sends a batch of tags to Cloudflare. It lists the tags as Cloudflare receives them in `rblocks.cdn.tags`, sets `rblocks.cdn.whole_site` when the batch purges every page, and links to the revalidations on the same instance that queued them. A failed request marks the span as failed, with the wait before the next attempt in `rblocks.cdn.retry_in_ms`. `rblocks.cdn.purge_site` is the purge of every page at start, and `rblocks.cdn.release` checks how long the release has been current.
+
+After a subscription reconnects, `rblocks.cache.replay` spans look up what the instance missed: `rblocks.cache.replay.missed` is `publishes` or `changes`, and `rblocks.cache.replay.count` how many it found. A span lists at most 100 tags. The Redis commands of all of these spans appear beneath them.
 
 ## GraphQL and PostgreSQL
 

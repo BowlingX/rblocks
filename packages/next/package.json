@@ -79,10 +79,10 @@
       "default": "./dist/routing.js"
     },
     "./cache-handler": {
-      "development": "./src/cdn/cache-handler.ts",
-      "types": "./dist/cdn/cache-handler.d.ts",
-      "import": "./dist/cdn/cache-handler.js",
-      "default": "./dist/cdn/cache-handler.js"
+      "development": "./src/cache/handler.ts",
+      "types": "./dist/cache/handler.d.ts",
+      "import": "./dist/cache/handler.js",
+      "default": "./dist/cache/handler.js"
     },
     "./cdn": {
       "development": "./src/cdn/markers.ts",
@@ -115,9 +115,9 @@
         "default": "./dist/route/index.js"
       },
       "./cache-handler": {
-        "types": "./dist/cdn/cache-handler.d.ts",
-        "import": "./dist/cdn/cache-handler.js",
-        "default": "./dist/cdn/cache-handler.js"
+        "types": "./dist/cache/handler.d.ts",
+        "import": "./dist/cache/handler.js",
+        "default": "./dist/cache/handler.js"
       },
       "./cdn": {
         "types": "./dist/cdn/markers.d.ts",
@@ -182,6 +182,7 @@
     "@rblocks/mcp": "workspace:*",
     "@rblocks/native-bridge": "workspace:*",
     "@vercel/otel": "catalog:",
+    "es-toolkit": "catalog:",
     "ioredis": "catalog:",
     "jose": "catalog:",
     "server-only": "catalog:",
