@@ -1,14 +1,16 @@
 'use client'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
+import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
 import { ThemeProvider } from '#ui/theme'
 
 import { createBannerDoc } from './collab.story-fixtures.js'
 import { awaitCanvasReady } from './dnd-test-utils.js'
-import { storyComponentRegistry } from './dnd.story-fixtures.js'
+import { storyComponentRegistry, storyRegistry } from './dnd.story-fixtures.js'
 
 const meta = preview.meta({
   title: 'Editor/Theme Toggle',
@@ -64,6 +66,36 @@ export const MirrorsColorSchemePreset = meta.story({
       expect(
         iframe.contentDocument!.documentElement.dataset['colorScheme'],
       ).toBe('ember')
+    })
+  },
+})
+
+const emptyDoc = createPageDocument({
+  ydoc: new Y.Doc(),
+  registry: storyRegistry,
+})
+
+/** `emptyPlaceholder` replaces the hint on an empty page, which follows the selected theme rather than the one of the system. */
+export const EmptyPlaceholderFollowsTheme = meta.story({
+  render: () => (
+    <ThemeProvider theme="dark">
+      <Editor
+        registry={storyComponentRegistry}
+        doc={emptyDoc}
+        emptyPlaceholder={<p>Start here</p>}
+      />
+    </ThemeProvider>
+  ),
+  play: async ({ canvasElement }) => {
+    const iframe =
+      await within(canvasElement).findByTestId<HTMLIFrameElement>(
+        'canvas-iframe',
+      )
+    await waitFor(() => {
+      const placeholder = within(iframe.contentDocument!.body).getByText(
+        'Start here',
+      )
+      expect(getComputedStyle(placeholder).colorScheme).toBe('dark')
     })
   },
 })

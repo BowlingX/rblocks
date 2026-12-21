@@ -6,6 +6,7 @@ import {
   centerOnRect,
   fitBoxTransform,
   fitWidthTransform,
+  mixTransforms,
   nearestDelta,
   nearestPan,
   resetViewTransform,
@@ -166,5 +167,31 @@ describe('resetViewTransform', () => {
     expect(
       resetViewTransform({ ...reset, initialView: undefined, content }),
     ).toEqual({ x: 400, y: 100, scale: 1 })
+  })
+})
+
+describe('mixTransforms', () => {
+  const from = { x: 0, y: 0, scale: 1 }
+
+  it('pans evenly at the same zoom', () => {
+    expect(mixTransforms(from, { x: 100, y: 40, scale: 1 }, 0.25)).toEqual({
+      x: 25,
+      y: 10,
+      scale: 1,
+    })
+  })
+
+  it('pans evenly when the zoom differs only by rounding', () => {
+    const to = { x: 100, y: 0, scale: 0.6 + 1.1e-16 }
+    const middle = mixTransforms({ x: 0, y: 0, scale: 0.6 }, to, 0.25)
+    expect(middle.x).toBeCloseTo(25)
+  })
+
+  it('keeps the point both cameras share in place while zooming', () => {
+    const to = { x: -300, y: -300, scale: 4 }
+    const middle = mixTransforms(from, to, 0.5)
+    expect(middle.scale).toBeCloseTo(2)
+    expect(middle.x + 100 * middle.scale).toBeCloseTo(100)
+    expect(mixTransforms(from, to, 1)).toEqual(to)
   })
 })

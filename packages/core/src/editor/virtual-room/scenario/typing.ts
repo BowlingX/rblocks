@@ -79,10 +79,11 @@ export function ensureTypingTarget(
   return text
 }
 
-export function typingIntervalMs(
-  cps: number | undefined,
-  jitter: number | undefined,
-) {
+export function typingDurationMs({ text, cps }: TypeAction) {
+  return [...text].length * typingIntervalMs(cps)
+}
+
+export function typingIntervalMs(cps: number | undefined, jitter?: number) {
   const base = 1000 / Math.max(cps ?? DEFAULT_CPS, 1)
   if (!jitter) return base
   return base * (1 + (Math.random() * 2 - 1) * Math.min(jitter, 1))

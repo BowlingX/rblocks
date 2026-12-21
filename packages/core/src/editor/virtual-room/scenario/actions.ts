@@ -60,12 +60,24 @@ export interface PointerAwayAction {
 export interface RevealAction {
   type: 'reveal'
   node: NodeRef
-  /** `'start'` zooms to the node (at most 100%) with its top in view; `'nearest'` (the default) only pans */
+  /** `'start'` zooms to the node (at most 100%) with its top in view, `'width'` fits its width the same way; `'nearest'` (the default) only pans, which a playhead cannot take back. */
   align?: RevealAlign
 }
 
 export interface FitAction {
   type: 'fit'
+}
+
+export interface SelectAction {
+  type: 'select'
+  /** Null clears the selection. */
+  node: NodeRef | null
+}
+
+export interface ToggleAction {
+  type: 'toggle'
+  /** Runs with true when the action plays, and with false when a playhead takes it back. */
+  onChange: (on: boolean) => void
 }
 
 export type ScenarioAction =
@@ -79,6 +91,8 @@ export type ScenarioAction =
   | PointerAwayAction
   | RevealAction
   | FitAction
+  | SelectAction
+  | ToggleAction
 
 type ComponentTypeOf<TRegistry extends SchemaRegistry> = keyof TRegistry &
   string
@@ -172,6 +186,16 @@ export function scenarioActs<TRegistry extends SchemaRegistry>() {
     }),
 
     fit: (): ScenarioAction => ({ type: 'fit' }),
+
+    select: (input: Omit<SelectAction, 'type'>): ScenarioAction => ({
+      type: 'select',
+      ...input,
+    }),
+
+    toggle: (onChange: ToggleAction['onChange']): ScenarioAction => ({
+      type: 'toggle',
+      onChange,
+    }),
   }
 }
 

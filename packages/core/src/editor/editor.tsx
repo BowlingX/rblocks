@@ -15,7 +15,10 @@ import {
 import { CanvasFloatingBar, EditorCanvasProvider } from '#editor/canvas'
 import { type InitialView, type Insets } from '#ui/canvas'
 import { EditorLayout } from '#ui/layout/editor-layout'
-import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
+import {
+  ResizableSidebar,
+  type SidebarSizing,
+} from '#ui/layout/resizable-sidebar'
 
 import { DocumentBreadcrumb } from './document-breadcrumb.js'
 import {
@@ -45,6 +48,12 @@ export interface EditorProps {
   onPlay?: (presetId: ViewportPresetId) => void
   /** Ignores canvas keyboard shortcuts, e.g. while an overlay covers the canvas. */
   suspendKeyBindings?: boolean
+  /** Shown on the canvas of an empty page instead of the hint to add a component. */
+  emptyPlaceholder?: ReactNode
+  /** Called once the canvas shows the page instead of its skeleton. */
+  onReady?: () => void
+  /** Controls the size of the sidebars; each keeps its own state without it. */
+  sidebars?: { left?: SidebarSizing; right?: SidebarSizing }
   /** Non-visual extensions mounted inside the editor's contexts, e.g. in-browser agent tools. */
   children?: ReactNode
 }
@@ -58,6 +67,9 @@ export function Editor({
   initialView,
   onPlay,
   suspendKeyBindings,
+  emptyPlaceholder,
+  onReady,
+  sidebars,
   children,
 }: EditorProps) {
   return (
@@ -73,6 +85,9 @@ export function Editor({
           initialView={initialView}
           onPlay={onPlay}
           suspendKeyBindings={suspendKeyBindings}
+          emptyPlaceholder={emptyPlaceholder}
+          onReady={onReady}
+          sidebars={sidebars}
         />
         {children}
       </EditorCanvasProvider>
@@ -86,6 +101,9 @@ function EditorInner({
   initialView,
   onPlay,
   suspendKeyBindings,
+  emptyPlaceholder,
+  onReady,
+  sidebars,
 }: Pick<
   EditorProps,
   | 'layerActions'
@@ -93,6 +111,9 @@ function EditorInner({
   | 'initialView'
   | 'onPlay'
   | 'suspendKeyBindings'
+  | 'emptyPlaceholder'
+  | 'onReady'
+  | 'sidebars'
 >) {
   const intl = useIntl()
   const { currentDoc, registry, externalDataStore } = useDocumentNavigation()!
@@ -101,6 +122,7 @@ function EditorInner({
   return (
     <EditorLayout.Root instanceId={instanceId ?? undefined}>
       <ResizableSidebar
+        {...sidebars?.left}
         title={intl.formatMessage(messages.layers)}
         position="left"
         header={intl.formatMessage(messages.layers)}
@@ -116,10 +138,13 @@ function EditorInner({
           initialView={initialView}
           onPlay={onPlay}
           suspendKeyBindings={suspendKeyBindings}
+          emptyPlaceholder={emptyPlaceholder}
+          onReady={onReady}
         />
         <CanvasFloatingBar />
       </EditorLayout.Main>
       <ResizableSidebar
+        {...sidebars?.right}
         title={intl.formatMessage(messages.inspector)}
         position="right"
         header={intl.formatMessage(messages.inspector)}

@@ -3,6 +3,7 @@ export {
   type EditorFrame,
   type EditorFrames,
   editorFrameList,
+  FRAME_ROLES,
   type FrameRole,
 } from './editor-frames.js'
 export {

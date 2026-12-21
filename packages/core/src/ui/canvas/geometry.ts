@@ -8,6 +8,21 @@ export function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value))
 }
 
+/** The camera between `from` and `to`, zooming around the point both share. */
+export function mixTransforms(
+  from: Transform,
+  to: Transform,
+  t: number,
+): Transform {
+  const ratio = to.scale / from.scale
+  const pan = Math.abs(ratio - 1) < 1e-6 ? t : (ratio ** t - 1) / (ratio - 1)
+  return {
+    x: from.x + (to.x - from.x) * pan,
+    y: from.y + (to.y - from.y) * pan,
+    scale: from.scale * ratio ** t,
+  }
+}
+
 export function getTouchCenter(touches: TouchList) {
   const [t1, t2] = Array.from(touches) as [Touch, Touch]
 
@@ -202,8 +217,13 @@ export function fitWidthTransform(options: FitTransformInput) {
   return topAlignedTransform(options, fit, target)
 }
 
-/** How a revealed rect lands: the shortest pan at the current zoom, or zoomed to fit (at most 100%) with its top at the top of the safe area. */
-export type RevealAlign = 'nearest' | 'start'
+/** How a revealed rect lands: the shortest pan at the current zoom, or with its top at the top of the safe area, zoomed (at most 100%) to fit entirely for `'start'` or by its width for `'width'`. */
+export type RevealAlign = 'nearest' | 'start' | 'width'
+
+/** A camera position that does not depend on the current one: all of the content, or a client rect. */
+export type CanvasView =
+  | 'content'
+  | { rect: ScreenRect; align: Exclude<RevealAlign, 'nearest'> }
 
 /**
  * Scales `target` to fit the safe area, between `minZoom` and 1, with its top

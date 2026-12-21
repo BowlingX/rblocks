@@ -15,6 +15,7 @@ import { cx } from 'cva'
 
 import type {
   InitialView,
+  CanvasView,
   RevealAlign,
   ScreenRect,
   Transform,
@@ -48,6 +49,8 @@ export interface CanvasControls {
   resetView: (immediate?: boolean) => void
   /** Brings a client rect into the safe area; `'nearest'` (the default) pans the shortest way at the current zoom. */
   revealRect: (rect: ScreenRect, options?: { align?: RevealAlign }) => void
+  /** Where the camera would land for `view`, without moving it; null until the canvas mounts. */
+  measureView: (view: CanvasView) => Transform | null
   zoomTo: (scale: number, immediate?: boolean) => void
   zoomIn: () => void
   zoomOut: () => void

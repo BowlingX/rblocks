@@ -58,16 +58,18 @@ const VIEWPORT_SHARE = 0.3
 
 const SPACING_MD = 12
 
+export type SidebarSizing = Pick<
+  ResizableSidebarProps,
+  'width' | 'onWidthChange' | 'collapsed' | 'onCollapsedChange'
+>
+
 type FittedResizeOptions = Required<
   Pick<
     ResizableSidebarProps,
     'position' | 'defaultWidth' | 'minWidth' | 'maxWidth'
   >
 > &
-  Pick<
-    ResizableSidebarProps,
-    'width' | 'onWidthChange' | 'collapsed' | 'onCollapsedChange'
-  >
+  SidebarSizing
 
 function useFittedResize({
   position,

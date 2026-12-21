@@ -18,6 +18,10 @@ const MAX_TWEEN_MS = 900
 const TWEEN_SPEED_PX_PER_MS = 1.2
 const ENTRY_OFFSET: VirtualPoint = { x: 260, y: 200 }
 
+export function entryPointFor(target: VirtualPoint): VirtualPoint {
+  return { x: target.x + ENTRY_OFFSET.x, y: target.y + ENTRY_OFFSET.y }
+}
+
 export function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
 }
@@ -41,19 +45,15 @@ export function tweenDurationMs(from: VirtualPoint, to: VirtualPoint): number {
 
 export function contentPointForNode(
   store: EditorStoreApi,
+  iframe: HTMLIFrameElement,
   nodeId: string,
 ): VirtualPoint | null {
   const state = store.getState()
   const content = state.transformedElementRef?.current
-  if (!content) return null
-  for (const { iframeRef } of state.iframes.values()) {
-    const iframe = iframeRef.current
-    if (!iframe) continue
-    const screen = getNodeScreenPosition(content, iframe, nodeId)
-    if (!screen) continue
-    return getCanvasPointTransform(state).toLocal(screen.x, screen.y)
-  }
-  return null
+  const screen = content && getNodeScreenPosition(content, iframe, nodeId)
+  return screen
+    ? getCanvasPointTransform(state).toLocal(screen.x, screen.y)
+    : null
 }
 
 export async function movePointer(
@@ -65,10 +65,7 @@ export async function movePointer(
   durationMs?: number,
 ): Promise<void> {
   const { participant, signal } = context
-  const from = participant.pointer.last() ?? {
-    x: target.x + ENTRY_OFFSET.x,
-    y: target.y + ENTRY_OFFSET.y,
-  }
+  const from = participant.pointer.last() ?? entryPointFor(target)
   const duration = durationMs ?? tweenDurationMs(from, target)
   const start = await nextFrame(signal)
   let lastPublish = 0

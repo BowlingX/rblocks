@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 
 import { LanguageProviderBase } from '@rblocks/core/app/intl'
 import { AppSkeleton } from '@rblocks/core/app/ui/app-skeleton'
-import { createPageDocument } from '@rblocks/core/cms'
 import { RoomVirtualizer } from '@rblocks/core/editor/virtual-room'
 import { PreviewShellProvider } from '@rblocks/core/internal/app/routes/preview/preview-shell-provider.jsx'
 import { RouteErrorBoundary } from '@rblocks/core/internal/app/routes/route-error-boundary.jsx'
@@ -16,7 +15,6 @@ import { Logo } from '@rblocks/core/ui/layout/logo'
 import { type MenubarMenu } from '@rblocks/core/ui/layout/menubar'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { TooltipProvider } from '@rblocks/core/ui/tooltip'
-import { makeYDoc } from '@rblocks/core/yjs'
 import { useTheme as useSiteTheme } from 'next-themes'
 import { useRouter } from 'next/navigation'
 import { RouterProvider, createMemoryRouter } from 'react-router'
@@ -24,6 +22,7 @@ import { RouterProvider, createMemoryRouter } from 'react-router'
 import { MockCmsProvider } from '@/components/cms-mock/mock-cms-provider'
 
 import { useResolvedScheme } from '../use-resolved-scheme'
+import { createDemoDocument } from './create-demo-document'
 import { DEMO_DOCUMENT_ID, DEMO_TREE_ID } from './demo-ids'
 import { DemoWorkspace } from './demo-workspace'
 import { demoParticipants, VISITOR_USER } from './participants'
@@ -54,18 +53,7 @@ export function EditorDemo() {
     [router],
   )
 
-  const doc = useMemo(() => {
-    const document = createPageDocument({
-      ydoc: makeYDoc(),
-      registry: demoSchemas,
-      type: 'page',
-      documentId: DEMO_DOCUMENT_ID,
-      documentTypeRegistry: demoDocumentTypes,
-    })
-    document.setName('rblocks demo')
-    document.undoManager.clear()
-    return document
-  }, [])
+  const [doc] = useState(() => createDemoDocument('rblocks demo'))
 
   // Memory router: the preview mode lives on a /preview URL suffix, kept out
   // of the browser URL so the statically exported demo page stays routable.

@@ -44,6 +44,14 @@ export const heroSchema = defineComponent({
     backdrop: 'blocks' as const,
   }),
   props: field.object({
+    accent: field.color({
+      label: 'Accent',
+      presets: ACCENT_PRESETS,
+      presetsOnly: false,
+    }),
+    density: field.number({ label: 'Blocks across' }),
+    intensity: field.number({ label: 'Backdrop intensity' }),
+    backdrop: field.enum({ label: 'Backdrop', options: ['blocks', 'flat'] }),
     eyebrow: field.richtext({
       label: 'Eyebrow',
       singleBlock: { tag: 'inline' },
@@ -67,14 +75,6 @@ export const heroSchema = defineComponent({
       label: 'Secondary CTA label',
       singleBlock: { tag: 'inline' },
     }),
-    accent: field.color({
-      label: 'Accent',
-      presets: ACCENT_PRESETS,
-      presetsOnly: false,
-    }),
-    density: field.number({ label: 'Blocks across' }),
-    intensity: field.number({ label: 'Backdrop intensity' }),
-    backdrop: field.enum({ label: 'Backdrop', options: ['blocks', 'flat'] }),
   }),
 })
 

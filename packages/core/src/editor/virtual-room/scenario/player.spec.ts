@@ -256,6 +256,25 @@ describe('runScenario', () => {
     ).toBeNull()
   })
 
+  it('switches a toggle on', async () => {
+    const { room } = setup()
+    const onChange = vi.fn()
+    const scenario: ScenarioDefinition = {
+      tracks: [
+        {
+          participant: 'agent',
+          script: function* () {
+            yield act.toggle(onChange)
+          },
+        },
+      ],
+    }
+
+    await playOut(runScenario(room, scenario), 1_000)
+
+    expect(onChange.mock.calls).toEqual([[true]])
+  })
+
   it('ignores tracks for unknown participants', async () => {
     const { room } = setup()
     const scenario: ScenarioDefinition = {

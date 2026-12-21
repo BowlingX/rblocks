@@ -1,12 +1,14 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
-import type { EditingTarget } from '#sync/awareness'
 
 import { getActiveEditorCanvasStore } from '#editor/canvas/active-editor-canvas-store.js'
 import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { getSelectionInfo } from '#editor/selection.js'
+import { FRAME_ROLES, type FrameRole } from '#viewport'
 
 import type { VirtualParticipant } from '../virtual-participant.js'
 import type {
+  NodeRef,
+  PointerAction,
   ScenarioAction,
   ScenarioActionErrorEvent,
   ScenarioActionEvent,
@@ -21,6 +23,7 @@ export interface ScenarioRuntime {
   doc: PageDocument<SchemaRegistry>
   participants: ReadonlyMap<string, VirtualParticipant>
   refs: RefRegistry
+  frame: FrameRole
   signal: AbortSignal
   onAction?: (event: ScenarioActionEvent) => void
   onActionError?: (event: ScenarioActionErrorEvent) => void
@@ -32,7 +35,7 @@ export interface ActionContext extends ScenarioRuntime {
 
 const ROOT_PARENT = 'root'
 const POLL_INTERVAL_MS = 100
-const NODE_WAIT_MS = 4_000
+export const NODE_WAIT_MS = 4_000
 
 function deadlineOf(timeoutMs: number | null) {
   return timeoutMs === null ? null : Date.now() + timeoutMs
@@ -62,59 +65,69 @@ function ownerNodeId(target: string) {
   return separator === -1 ? target : target.slice(0, separator)
 }
 
-function resolveNodePoint(context: ActionContext, ref: string) {
-  const nodeId = context.refs.resolve(ref)
-  if (!nodeId) return null
-  return pollUntil(context, NODE_WAIT_MS, () =>
-    contentPointForNode(getActiveEditorStore(), nodeId),
-  )
+type FrameScope = Pick<ScenarioRuntime, 'refs' | 'frame'>
+
+export function canvasFrame(role: FrameRole) {
+  const { iframes } = getActiveEditorStore().getState()
+  return [...iframes.values()][FRAME_ROLES.indexOf(role)] ?? null
 }
 
-function nodeTarget(nodeId: string) {
-  return [{ node: nodeId }]
+export function nodeInFrame({ refs, frame }: FrameScope, ref: NodeRef) {
+  const iframe = canvasFrame(frame)
+  const nodeId = refs.resolve(ref)
+  return iframe && nodeId
+    ? getSelectionInfo(getActiveEditorStore().getState(), iframe.id, nodeId)
+    : null
 }
 
-async function editHeldNode(
-  context: ActionContext,
-  node: string,
-  targetsOf: (nodeId: string) => EditingTarget[],
-  edit: (nodeId: string) => Promise<void> | void,
+export function pointerTarget(
+  { refs, frame }: FrameScope,
+  to: PointerAction['to'],
 ) {
-  const nodeId = context.refs.resolve(node)
-  if (!nodeId || !context.participant.doc.getNode(nodeId)) return
-  const hold = context.participant.presence.hold(targetsOf(nodeId))
+  if (typeof to !== 'string') return to
+  const iframe = canvasFrame(frame)?.iframeRef.current
+  const nodeId = refs.resolve(to)
+  return iframe && nodeId
+    ? contentPointForNode(getActiveEditorStore(), iframe, nodeId)
+    : null
+}
+
+function awaitNode<T>(
+  context: ActionContext,
+  ref: NodeRef,
+  read: () => T | null,
+) {
+  return context.refs.resolve(ref)
+    ? pollUntil(context, NODE_WAIT_MS, read)
+    : null
+}
+
+function editableNode({ refs, participant }: ActionContext, ref: NodeRef) {
+  const nodeId = refs.resolve(ref)
+  return nodeId && participant.doc.getNode(nodeId) ? nodeId : null
+}
+
+function editNode(
+  context: ActionContext,
+  ref: NodeRef,
+  edit: (nodeId: string) => void,
+) {
+  const nodeId = editableNode(context, ref)
+  if (!nodeId) return
+  const hold = context.participant.presence.hold([{ node: nodeId }])
   try {
-    await edit(nodeId)
+    edit(nodeId)
   } finally {
     hold.settle()
   }
 }
 
-function selectionRectForNode(nodeId: string) {
-  const surface = getActiveEditorStore().getState()
-  for (const iframeId of surface.iframes.keys()) {
-    const info = getSelectionInfo(surface, iframeId, nodeId)
-    if (info) return info.rect
-  }
-  return null
-}
-
-export const HANDLERS: {
-  [K in ScenarioAction['type']]: (
+export const EDITS: {
+  [K in 'add' | 'props' | 'name']: (
     context: ActionContext,
     action: Extract<ScenarioAction, { type: K }>,
-  ) => Promise<void> | void
+  ) => void
 } = {
-  async wait(context, action) {
-    await delay(action.ms, context.signal)
-  },
-
-  async waitFor(context, action) {
-    await pollUntil(context, action.timeoutMs ?? null, () =>
-      context.refs.resolve(action.ref),
-    )
-  },
-
   add(context, action) {
     const doc = context.participant.doc
     const parent = context.refs.resolve(action.parent)
@@ -135,63 +148,90 @@ export const HANDLERS: {
   },
 
   props(context, action) {
-    return editHeldNode(context, action.node, nodeTarget, (nodeId) => {
+    editNode(context, action.node, (nodeId) => {
       for (const [path, value] of Object.entries(action.values)) {
         context.participant.doc.setNodeField(nodeId, path, value)
       }
     })
   },
 
-  type(context, action) {
-    return editHeldNode(
-      context,
-      action.node,
-      (nodeId) => [{ node: nodeId, path: action.path }],
-      (nodeId) =>
-        typeIntoField(
-          { doc: context.participant.doc, signal: context.signal },
-          nodeId,
-          action,
-        ),
-    )
-  },
-
   name(context, action) {
-    return editHeldNode(context, action.node, nodeTarget, (nodeId) => {
+    editNode(context, action.node, (nodeId) => {
       context.participant.doc.setNodeName(nodeId, action.name)
     })
   },
+}
+
+export const HANDLERS: {
+  [K in ScenarioAction['type']]: (
+    context: ActionContext,
+    action: Extract<ScenarioAction, { type: K }>,
+  ) => Promise<void> | void
+} = {
+  ...EDITS,
+
+  async wait(context, action) {
+    await delay(action.ms, context.signal)
+  },
+
+  async waitFor(context, action) {
+    await pollUntil(context, action.timeoutMs ?? null, () =>
+      context.refs.resolve(action.ref),
+    )
+  },
+
+  async type(context, action) {
+    const { doc, presence } = context.participant
+    const nodeId = editableNode(context, action.node)
+    if (!nodeId) return
+    const hold = presence.hold([{ node: nodeId, path: action.path }])
+    try {
+      await typeIntoField({ doc, signal: context.signal }, nodeId, action)
+    } finally {
+      hold.settle()
+    }
+  },
 
   async pointer(context, action) {
+    const { to, durationMs } = action
     const target =
-      typeof action.to === 'string'
-        ? await resolveNodePoint(context, action.to)
-        : action.to
-    if (!target) return
-    await movePointer(
-      { participant: context.participant, signal: context.signal },
-      target,
-      action.durationMs,
-    )
+      typeof to === 'string'
+        ? await awaitNode(context, to, () => pointerTarget(context, to))
+        : to
+    if (target) await movePointer(context, target, durationMs)
   },
 
   pointerAway(context) {
     context.participant.pointer.publish(null)
   },
 
-  async reveal(context, action) {
-    const nodeId = context.refs.resolve(action.node)
-    if (!nodeId) return
-    const rect = await pollUntil(context, NODE_WAIT_MS, () =>
-      selectionRectForNode(nodeId),
+  async reveal(context, { node, align }) {
+    const info = await awaitNode(context, node, () =>
+      nodeInFrame(context, node),
     )
-    if (!rect) return
+    if (!info) return
     getActiveEditorCanvasStore()
       ?.store.getState()
-      .scrollToRect(rect, { align: action.align })
+      .scrollToRect(info.rect, { align })
   },
 
   fit() {
     getActiveEditorCanvasStore()?.store.getState().fitToContent()
+  },
+
+  async select(context, { node }) {
+    const { setSelected } = getActiveEditorStore().getState()
+    if (node === null) {
+      setSelected(null)
+      return
+    }
+    const info = await awaitNode(context, node, () =>
+      nodeInFrame(context, node),
+    )
+    if (info) setSelected(info)
+  },
+
+  toggle(_context, action) {
+    action.onChange(true)
   },
 }
