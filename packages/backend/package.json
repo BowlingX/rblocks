@@ -44,7 +44,7 @@
     "codegen": "vite-node ./src/scripts/codegen.ts",
     "intl:extract": "formatjs extract 'src/**/*.{ts,tsx}' --ignore '**/*.d.ts' --out-file src/lib/i18n/lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile-folder --ast src/lib/i18n/lang src/lib/i18n/compiled",
-    "lint-ts": "tsc --noEmit",
+    "lint-ts": "tsc --noEmit --runExternalCode",
     "test-db": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run",
     "test-db-ci": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest run --reporter=default --reporter=junit --outputFile=junit.xml --coverage",
     "test-db:watch": "dotenvx run -f .env -f .migrate.env -f .env.test -- vitest",

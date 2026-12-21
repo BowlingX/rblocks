@@ -143,8 +143,8 @@
     "access": "restricted"
   },
   "scripts": {
-    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\"",
-    "lint-ts": "tsc --noEmit",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json --runExternalCode\"",
+    "lint-ts": "tsc --noEmit --runExternalCode",
     "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
     "test": "vitest",

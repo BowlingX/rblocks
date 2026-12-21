@@ -175,10 +175,10 @@
     "access": "restricted"
   },
   "scripts": {
-    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/ && (test ! -f ../backend/schema.graphql || cp ../backend/schema.graphql dist/schema.graphql)",
+    "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json --runExternalCode\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/ && (test ! -f ../backend/schema.graphql || cp ../backend/schema.graphql dist/schema.graphql)",
     "intl:extract": "formatjs extract 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' --ignore '**/*.d.ts' --ignore '**/*.spec.*' --ignore '**/*.stories.*' --out-file lang/en.json --id-interpolation-pattern '[sha512:contenthash:base64:6]'",
     "intl:compile": "formatjs compile lang/de.json --ast --out-file src/app/intl/locales/messages/de.json && formatjs compile lang/en.json --ast --out-file src/app/intl/locales/messages/en.json",
-    "lint-ts": "tsc --noEmit",
+    "lint-ts": "tsc --noEmit --runExternalCode",
     "qa": "oxlint && oxfmt --config \"../../.oxfmtrc.json\" --check && pnpm intl:verify",
     "intl:verify": "node ../../intl-verify.mjs lang src/app/intl/locales/messages 'src/{app,cms,editor,errors,fields,tiptap,ui}/**/*.{ts,tsx}' '**/*.d.ts' '**/*.spec.*' '**/*.stories.*'",
     "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix",
