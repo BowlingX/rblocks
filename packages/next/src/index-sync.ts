@@ -15,7 +15,7 @@ import { canonicalJson } from '@rblocks/core/utils/canonical-json'
 import type { App } from './define.js'
 
 import { registeredApps } from './apps.js'
-import { isProductionBuild } from './env.js'
+import { isProductionBuild } from './production-build.js'
 import { schemaSyncTokenClient } from './server.js'
 import { siteRevision } from './site-revision.js'
 

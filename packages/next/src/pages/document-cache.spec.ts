@@ -11,8 +11,6 @@ import {
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn(), cacheTag: vi.fn() }))
 vi.mock('#env.js', () => ({
-  isProductionBuild: () =>
-    process.env['NEXT_PHASE'] === 'phase-production-build',
   parseEnv: () => ({ BLOCKS_GRAPHQL_URL: 'http://cms.test/graphql' }),
 }))
 vi.mock('#server.js', () => ({

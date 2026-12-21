@@ -4,6 +4,7 @@ import type { Env } from '#env.js'
 import type { PathsInput } from '#paths.js'
 
 import { resolvePaths } from '#paths.js'
+import { isProductionBuild } from '#production-build.js'
 
 export interface RegisterOptions {
   paths?: PathsInput
@@ -55,11 +56,10 @@ async function loadApp(app: RegisterOptions['app']) {
 /** Starts rblocks in the Node.js runtime: telemetry, cache invalidation subscriptions and, outside development, the app. Import and call it from `register()` in `instrumentation.ts` inside `if (process.env.NEXT_RUNTIME === 'nodejs')`, so the Edge Runtime build leaves rblocks and the app out. */
 export async function registerRblocks(options: RegisterOptions = {}) {
   if (process.env['NEXT_RUNTIME'] !== 'nodejs') return
-  const [{ registerTelemetry }, { instanceUrl, isProductionBuild, parseEnv }] =
-    await Promise.all([
-      import('#instrumentation/telemetry.js'),
-      import('#env.js'),
-    ])
+  const [{ registerTelemetry }, { instanceUrl, parseEnv }] = await Promise.all([
+    import('#instrumentation/telemetry.js'),
+    import('#env.js'),
+  ])
   const env = parseEnv()
   await registerTelemetry(env, options.tracing)
   if (env.BLOCKS_CACHE_INVALIDATION === 'on') {

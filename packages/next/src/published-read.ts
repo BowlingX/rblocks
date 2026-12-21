@@ -3,7 +3,7 @@ import { ErrorCode } from '@rblocks/core/errors'
 import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { logger } from '@rblocks/core/logger'
 
-import { isProductionBuild } from '#env.js'
+import { isProductionBuild } from '#production-build.js'
 
 export const CMS_UNREACHABLE = Symbol('cms-unreachable')
 

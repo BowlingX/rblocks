@@ -101,3 +101,7 @@ The [Content API](/docs/content-api/documents#caching) uses the broader `documen
 The subscriber drops a connection that leaves a ping unanswered. When the connection or a failed subscription starts again, it queries finished publishes and replays other changes through `cacheChangesSinceList`, from the time it last heard from the backend. It includes a one-minute overlap to allow for clock differences, and replays once more a minute later in case the backend was not listening for changes yet. The backend keeps `cache_change` events for one day.
 
 For longer gaps, check the [cache traces](/docs/self-hosting/observability/spans) and revalidate any stale entries. See [scaling](/docs/self-hosting/scaling) for multi-instance deployments.
+
+### After a restart
+
+Next.js keeps rendered pages on disk, but remembers which ones changed only in memory. When an instance starts, it treats every page saved before as stale: the first visitor gets the saved page while it renders again in the background, and the next one gets the current page. If the backend is still down, the instance keeps serving the saved page and tries again after up to 30 seconds. A cache handler of your own keeps its pages as they are.

@@ -17,11 +17,12 @@ import {
   cloudflareZone,
 } from '@rblocks/core/cdn'
 import { withSpan } from '@rblocks/core/observability'
-import { PHASE_PRODUCTION_BUILD } from 'next/constants.js'
 
 import { CDN_MARKER, CDN_MARKER_VALUE } from '#cdn/markers.js'
 import { fileSystemCache, useCacheHandlers } from '#cdn/next-internals.js'
+import { isProductionBuild } from '#production-build.js'
 
+import { refreshSavedPages } from './refresh-saved-pages.js'
 import { SITE_TAG } from './site-tag.js'
 
 type WrappedHandler = Omit<CacheHandler, 'resetRequestCache'> &
@@ -47,10 +48,7 @@ function tagged(site: string, headers: OutgoingHttpHeaders) {
     : headers
 }
 
-const runtimeRedis = () =>
-  process.env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD
-    ? undefined
-    : sharedRedis()
+const runtimeRedis = () => (isProductionBuild() ? undefined : sharedRedis())
 
 interface CacheOptions {
   /** The Cloudflare zone in front of the site, from `BLOCKS_CDN`. */
@@ -125,4 +123,4 @@ export function withRblocksCache<Context extends CacheHandlerContext>(
   }
 }
 
-export default withRblocksCache(fileSystemCache())
+export default withRblocksCache(refreshSavedPages(fileSystemCache()))

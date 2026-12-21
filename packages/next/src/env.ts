@@ -1,13 +1,10 @@
 import 'server-only'
 import { NATIVE_APP_CLIENT_ID } from '@rblocks/core/auth-actions'
 import { observabilityEnvSchema } from '@rblocks/core/observability/env'
-import { PHASE_PRODUCTION_BUILD } from 'next/constants'
 import { parseEnv as parseEnvWith, type Schemas } from 'znv'
 import * as z from 'zod'
 
-export function isProductionBuild() {
-  return process.env['NEXT_PHASE'] === PHASE_PRODUCTION_BUILD
-}
+import { isProductionBuild } from '#production-build.js'
 
 const isProductionRuntime = () =>
   process.env.NODE_ENV === 'production' && !isProductionBuild()
