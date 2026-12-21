@@ -132,6 +132,8 @@ services:
     build:
       context: .
       secrets: [NPM_TOKEN]
+      args:
+        NEXT_DEPLOYMENT_ID: ${NEXT_DEPLOYMENT_ID:-}
     depends_on:
       backend:
         condition: service_healthy

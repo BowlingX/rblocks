@@ -231,11 +231,14 @@ test('scaffold adds the GitHub workflow with the image it builds', () => {
   expect(readFile(dir, 'README.md')).toContain('## GitHub Actions')
 })
 
-test('the Railway Dockerfile differs from the general one only in how it gets the npm token', () => {
+test('the Railway Dockerfile differs from the general one only in how it gets the npm token and the commit', () => {
   const general = path.join(manifestOf('dockerfile').dir, 'files')
   const railway = path.join(manifestOf('railway').dir, 'files')
   const withoutToken = (source: string) =>
-    source.split('\n').filter((line) => !line.includes('NPM_TOKEN'))
+    source
+      .split('\n')
+      .filter((line) => !/NPM_TOKEN|^ARG RAILWAY_GIT_COMMIT_SHA$/u.test(line))
+      .map((line) => line.replace('=$RAILWAY_GIT_COMMIT_SHA', ''))
   const site = readFile(railway, 'deploy/site/Dockerfile')
   expect(site).not.toContain('type=secret')
   expect(readFile(general, 'Dockerfile')).not.toContain('ARG NPM_TOKEN')
