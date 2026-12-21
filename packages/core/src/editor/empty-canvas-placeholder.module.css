@@ -1,8 +1,6 @@
 @layer blocks.components {
   html:has(.root),
   body:has(.root) {
-    /* TODO: We have to respect what the user selected here */
-    color-scheme: light dark;
     margin: 0;
     background-color: var(--blocks-card);
   }

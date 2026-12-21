@@ -26,3 +26,19 @@ html > body[data-scroll-locked] {
 body > .blocks-docs-portal {
   z-index: 20;
 }
+
+html:has(.editor-scene) {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.editor-story) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* The header scrolls away, which leaves the whole screen to the editor. */
+body:has(.editor-story) [id='nd-nav'] {
+  position: relative;
+}

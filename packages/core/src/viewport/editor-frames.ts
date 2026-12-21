@@ -14,7 +14,7 @@ export interface EditorFrame extends ViewportFrame {
   id: string
 }
 
-const FRAME_ROLES: readonly FrameRole[] = ['primary', 'secondary']
+export const FRAME_ROLES: readonly FrameRole[] = ['primary', 'secondary']
 
 const FRAME_VIEWPORTS: Readonly<Record<FrameRole, ViewportPresetId>> = {
   primary: 'desktop',

@@ -1,6 +1,14 @@
 'use client'
 
-import { type CSSProperties, type ReactNode, useEffect, useMemo } from 'react'
+import {
+  type ChangeEvent,
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 
 import * as Y from 'yjs'
 
@@ -9,7 +17,11 @@ import type { ScenarioDefinition } from '#editor/virtual-room'
 
 import { createPageDocument } from '#cms'
 import { Editor } from '#editor'
-import { RoomVirtualizer, scenarioActs } from '#editor/virtual-room'
+import {
+  createScenarioPlayhead,
+  RoomVirtualizer,
+  scenarioActs,
+} from '#editor/virtual-room'
 import { defineComponent, field } from '#schema'
 
 export const noteSchema = defineComponent({
@@ -46,6 +58,13 @@ const panelStyle: CSSProperties = {
 }
 
 const panelTitleStyle: CSSProperties = { margin: 0 }
+
+const playheadStyle: CSSProperties = {
+  position: 'fixed',
+  insetInline: '20%',
+  top: 12,
+  zIndex: 1000,
+}
 
 const noteStyle: CSSProperties = {
   padding: 12,
@@ -169,6 +188,88 @@ let activeDoc: PageDocument<SchemaRegistry> | null = null
 export function getActiveVirtualRoomDoc() {
   if (!activeDoc) throw new Error('Virtual room story not mounted')
   return activeDoc
+}
+
+function createScrubbedChapters(
+  onInspectorChange: (open: boolean) => void,
+): ScenarioDefinition[] {
+  return [
+    {
+      tracks: [
+        {
+          participant: 'agent',
+          script: function* () {
+            yield* buildPanelWithNote(200)
+            yield act.pointer({ to: '@note' })
+            yield act.pointerAway()
+            yield act.wait(200)
+          },
+        },
+      ],
+    },
+    {
+      tracks: [
+        {
+          participant: 'human',
+          script: function* () {
+            yield act.toggle(onInspectorChange)
+            yield act.select({ node: '@note' })
+            yield act.reveal({ node: '@panel', align: 'width' })
+            yield act.fit()
+            yield act.reveal({ node: '@panel', align: 'start' })
+            yield act.select({ node: null })
+            yield act.wait(200)
+          },
+        },
+      ],
+    },
+  ]
+}
+
+const LAYERS_SIDEBAR = { collapsed: true }
+
+export function ScrubbedRoomStory() {
+  const [doc] = useState(() =>
+    createPageDocument({ ydoc: new Y.Doc(), registry: virtualRoomRegistry }),
+  )
+  const [inspectorOpen, setInspectorOpen] = useState(false)
+  const [playhead] = useState(() =>
+    createScenarioPlayhead(createScrubbedChapters(setInspectorOpen)),
+  )
+  const sidebars = useMemo(
+    () => ({ left: LAYERS_SIDEBAR, right: { collapsed: !inspectorOpen } }),
+    [inspectorOpen],
+  )
+  const onScrub = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) =>
+      playhead.seek(event.target.valueAsNumber),
+    [playhead],
+  )
+  return (
+    <RoomVirtualizer
+      doc={doc}
+      participants={VIRTUAL_PARTICIPANTS}
+      visitor={VISITOR_USER}
+      frame="secondary"
+      playhead={playhead}
+    >
+      <Editor
+        registry={virtualRoomComponentRegistry}
+        doc={doc}
+        sidebars={sidebars}
+      />
+      <input
+        type="range"
+        aria-label="Playhead"
+        min={0}
+        max={playhead.chapters.length}
+        step="any"
+        defaultValue={0}
+        onChange={onScrub}
+        style={playheadStyle}
+      />
+    </RoomVirtualizer>
+  )
 }
 
 export function VirtualRoomStory({

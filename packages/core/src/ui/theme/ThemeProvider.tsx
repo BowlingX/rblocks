@@ -27,12 +27,12 @@ type ColorScheme = 'default' | (string & {})
 
 interface ThemeProviderProps {
   children: React.ReactNode
-  /** Controls the theme when set; omit for internal state starting at `system`. */
+  /** Controls the theme when set; omit for internal state starting at the theme of the surrounding provider, or `system`. */
   theme?: Theme
   /** Observes theme changes, e.g. to persist them or drive a site-wide store. */
   onThemeChange?: (theme: ThemeName) => void
   direction?: 'ltr' | 'rtl' | 'auto'
-  /** Controls the color scheme when set; omit for internal state starting at `default`. */
+  /** Controls the color scheme when set; omit for internal state starting at the one of the surrounding provider, or `default`. */
   colorScheme?: ColorScheme
   /** Observes color scheme changes, e.g. to persist them. */
   onColorSchemeChange?: (colorScheme: ColorScheme) => void
@@ -116,10 +116,10 @@ function applyRootAttributes(
 
 function useControllableValue<Value, Next extends Value>(
   controlledValue: Value | undefined,
-  initialValue: NoInfer<Value>,
+  fallbackValue: NoInfer<Value>,
   onChange: ((next: Next) => void) | undefined,
 ) {
-  const [internalValue, setInternalValue] = useState(initialValue)
+  const [internalValue, setInternalValue] = useState<Value>()
   const controlled = controlledValue !== undefined
 
   const setValue = useCallback(
@@ -132,7 +132,7 @@ function useControllableValue<Value, Next extends Value>(
     [controlled, onChange],
   )
 
-  return [controlledValue ?? internalValue, setValue] as const
+  return [controlledValue ?? internalValue ?? fallbackValue, setValue] as const
 }
 
 /** A container on `document.body` for Base UI portals that mirrors the provider's root class, direction and color scheme. */
@@ -181,14 +181,15 @@ export function ThemeProvider({
   direction,
   className,
 }: ThemeProviderProps) {
+  const surrounding = useOptionalTheme()
   const [theme, setTheme] = useControllableValue(
     controlledTheme,
-    'system',
+    surrounding?.theme ?? 'system',
     onThemeChange,
   )
   const [colorScheme, setColorScheme] = useControllableValue(
     controlledColorScheme,
-    'default',
+    surrounding?.colorScheme ?? 'default',
     onColorSchemeChange,
   )
 

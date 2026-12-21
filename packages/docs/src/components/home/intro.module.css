@@ -1,0 +1,21 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  font-family: var(--blocks-font-family, inherit);
+  text-align: center;
+}
+
+.logo {
+  margin: 0;
+}
+
+.tagline {
+  max-width: 30rem;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: light-dark(oklch(45% 0 0), oklch(72% 0 0));
+  text-wrap: balance;
+}

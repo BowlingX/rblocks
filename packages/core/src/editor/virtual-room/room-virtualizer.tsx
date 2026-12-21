@@ -9,6 +9,7 @@ import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 import { useDocumentSyncStore } from '#editor/document-sync-store.js'
 
 import type { ScenarioDefinition } from './scenario/actions.js'
+import type { ScenarioPlayhead } from './scenario/playhead.js'
 import type { VirtualRoomConfig } from './virtual-room.js'
 
 import { createVirtualRoom } from './virtual-room.js'
@@ -16,6 +17,8 @@ import { createVirtualRoom } from './virtual-room.js'
 export interface RoomVirtualizerProps extends VirtualRoomConfig {
   /** Played once per mount; remount (e.g. with a fresh doc) to replay. */
   scenario?: ScenarioDefinition
+  /** Scrubs its chapters forwards and backwards instead of playing a `scenario`. */
+  playhead?: ScenarioPlayhead
   children: ReactNode
 }
 
@@ -26,6 +29,7 @@ export interface RoomVirtualizerProps extends VirtualRoomConfig {
  */
 export function RoomVirtualizer({
   scenario,
+  playhead,
   children,
   ...config
 }: RoomVirtualizerProps) {
@@ -41,6 +45,11 @@ export function RoomVirtualizer({
   useEffect(() => {
     if (scenario) room.play(scenario)
   }, [room, scenario])
+
+  useEffect(
+    () => (playhead ? room.scrub(playhead) : undefined),
+    [room, playhead],
+  )
 
   const documentId = config.doc.documentId
   useEffect(() => {

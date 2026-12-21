@@ -1,14 +1,17 @@
 'use client'
 
-import { expect, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { getActiveEditorCanvasStore } from '#editor/canvas/active-editor-canvas-store.js'
+import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 
 import {
   createBuildScenario,
   createInterruptedScenario,
   getActiveVirtualRoomDoc,
   RECOVERY_PANEL_TITLE,
+  ScrubbedRoomStory,
   TYPED_NOTE_TEXT,
   VirtualRoomStory,
 } from './virtual-room.story-fixtures.js'
@@ -103,5 +106,57 @@ export const VisitorEditsDuringBuild = meta.story({
         RECOVERY_PANEL_TITLE,
       )
     })
+  },
+})
+
+/** With a playhead the room follows a position, here a slider, forwards and backwards. */
+export const ScrubsForwardsAndBackwards = meta.story({
+  render: () => <ScrubbedRoomStory />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const seek = (value: number) =>
+      fireEvent.change(canvas.getByLabelText('Playhead'), { target: { value } })
+    const iframe = await canvas.findByTestId<HTMLIFrameElement>('canvas-iframe')
+    const page = () => iframe.contentDocument?.body?.textContent
+    const zoom = () => getActiveEditorCanvasStore()!.store.getState().zoom
+    const selectedNodeId = () =>
+      getActiveEditorStore().getState().selectedNodeId
+    const inspector = () =>
+      canvas.getByRole('complementary', { hidden: true, name: 'Inspector' })
+    await waitFor(() => expect(page()).toContain('Drop a component here'))
+    await waitFor(() => expect(zoom()).toBe(100))
+
+    const selections: (string | null)[] = []
+    const unsubscribe = getActiveEditorStore().subscribe((state) => {
+      if (state.selectedNodeId !== selections.at(-1)) {
+        selections.push(state.selectedNodeId)
+      }
+    })
+    seek(2)
+    await waitFor(() =>
+      expect(selections.slice(-2)).toEqual([expect.any(String), null]),
+    )
+    unsubscribe()
+    expect(page()).toContain(TYPED_NOTE_TEXT)
+
+    seek(1.3)
+    await waitFor(() => {
+      expect(selectedNodeId()).toBe(selections.at(-2))
+      expect(inspector()).toHaveProperty('inert', false)
+    })
+    seek(1.6)
+    await waitFor(() => expect(zoom()).toBeLessThan(100))
+
+    seek(0.4)
+    await waitFor(() => {
+      expect(page()).toContain('Built live')
+      expect(page()).not.toContain(TYPED_NOTE_TEXT)
+      expect(selectedNodeId()).toBeNull()
+      expect(inspector()).toHaveProperty('inert', true)
+      expect(zoom()).toBe(100)
+    })
+
+    seek(0)
+    await waitFor(() => expect(page()).toContain('Drop a component here'))
   },
 })

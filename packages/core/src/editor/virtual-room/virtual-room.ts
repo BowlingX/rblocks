@@ -1,5 +1,6 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
 import type { AwarenessUser } from '#sync/awareness'
+import type { FrameRole } from '#viewport'
 
 import { ANONYMOUS_AWARENESS_USER } from '#sync/awareness'
 
@@ -18,6 +19,7 @@ import type {
 
 import { createDocHub, VirtualOrigin } from './doc-hub.js'
 import { runScenario } from './scenario/player.js'
+import { followPlayhead, type ScenarioPlayhead } from './scenario/playhead.js'
 import { createRefRegistry } from './scenario/refs.js'
 import { createVirtualAwareness } from './virtual-awareness.js'
 import { createVirtualParticipant } from './virtual-participant.js'
@@ -26,6 +28,8 @@ export interface VirtualRoomConfig {
   doc: PageDocument<SchemaRegistry>
   participants: VirtualParticipantConfig[]
   visitor?: AwarenessUser
+  /** The canvas frame the participants point at, select in and film; the primary one by default. */
+  frame?: FrameRole
   onAction?: (event: ScenarioActionEvent) => void
   onActionError?: (event: ScenarioActionErrorEvent) => void
 }
@@ -35,6 +39,7 @@ export interface VirtualRoom extends ScenarioRuntime {
   attach: () => void
   scheduleDetach: () => void
   play: (scenario: ScenarioDefinition) => void
+  scrub: (playhead: ScenarioPlayhead) => () => void
   stop: () => void
 }
 
@@ -77,6 +82,7 @@ export function createVirtualRoom(config: VirtualRoomConfig) {
     awareness,
     participants,
     refs: createRefRegistry(),
+    frame: config.frame ?? 'primary',
     signal: controller.signal,
     onAction: config.onAction,
     onActionError: config.onActionError,
@@ -108,6 +114,11 @@ export function createVirtualRoom(config: VirtualRoomConfig) {
       started = true
       room.attach()
       runScenario(room, scenario).catch(() => {})
+    },
+
+    scrub(playhead) {
+      room.attach()
+      return followPlayhead(room, playhead)
     },
 
     stop() {

@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useMemo } from 'react'
 
 import {
   type CameraFrame,
+  type CanvasView,
   type InitialView,
   type RevealAlign,
   type ScreenRect,
@@ -12,6 +13,7 @@ import {
   centerOnRect,
   clamp,
   fitBoxTransform,
+  fitWidthTransform,
   nearestPan,
   resetViewTransform,
   resolveInsets,
@@ -132,31 +134,53 @@ function useResetView(
   )
 }
 
-function useRevealRect(
+function useMeasureView(
   options: UseCanvasNavigationOptions,
   measure: MeasureFrame,
 ) {
-  const { contentRef, animateTransform, initialTransform, minZoom } = options
+  const { contentRef, initialTransform, minZoom, maxZoom } = options
 
   return useCallback(
-    (rect: ScreenRect, { align = 'nearest' }: { align?: RevealAlign } = {}) => {
+    (view: CanvasView) => {
       const content = contentRef.current
       const frame = content && measure()
-      if (!content || !frame) return
+      if (!content || !frame) return null
+      const { canvasRect, insets, camera } = frame
+      const contentBox = boxOf(frame, content)
+      if (view === 'content') {
+        return fitBoxTransform(frame, contentBox, { minZoom, maxZoom })
+      }
+      const target = toCanvasBox(view.rect, canvasRect, camera)
+      const input = {
+        canvasRect,
+        insets,
+        target,
+        base: initialTransform,
+        minZoom,
+      }
+      return view.align === 'width'
+        ? fitWidthTransform(input)
+        : revealStartTransform({ ...input, content: contentBox })
+    },
+    [contentRef, measure, initialTransform, minZoom, maxZoom],
+  )
+}
+
+function useRevealRect(
+  { animateTransform }: UseCanvasNavigationOptions,
+  measure: MeasureFrame,
+  measureView: (view: CanvasView) => Transform | null,
+) {
+  return useCallback(
+    (rect: ScreenRect, { align = 'nearest' }: { align?: RevealAlign } = {}) => {
+      const frame = measure()
       const target =
-        align === 'start'
-          ? revealStartTransform({
-              canvasRect: frame.canvasRect,
-              insets: frame.insets,
-              target: toCanvasBox(rect, frame.canvasRect, frame.camera),
-              content: boxOf(frame, content),
-              base: initialTransform,
-              minZoom,
-            })
-          : nearestPan(frame, rect)
+        align === 'nearest'
+          ? frame && nearestPan(frame, rect)
+          : measureView({ rect, align })
       if (target) animateTransform(target)
     },
-    [contentRef, measure, animateTransform, initialTransform, minZoom],
+    [measure, measureView, animateTransform],
   )
 }
 
@@ -229,7 +253,8 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
     measure,
   )
   const resetView = useResetView(options, measure)
-  const revealRect = useRevealRect(options, measure)
+  const measureView = useMeasureView(options, measure)
+  const revealRect = useRevealRect(options, measure, measureView)
 
   return useMemo(
     () => ({
@@ -240,6 +265,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
       fitToContent,
       resetView,
       revealRect,
+      measureView,
       zoomTo,
       zoomIn,
       zoomOut,
@@ -252,6 +278,7 @@ export function useCanvasNavigation(options: UseCanvasNavigationOptions) {
       fitToContent,
       resetView,
       revealRect,
+      measureView,
       zoomTo,
       zoomIn,
       zoomOut,

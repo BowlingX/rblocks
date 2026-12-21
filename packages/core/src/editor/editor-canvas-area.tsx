@@ -5,8 +5,10 @@ import {
   type ComponentProps,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useState,
+  type ReactNode,
 } from 'react'
 
 import type { ViewportPresetId } from '#viewport'
@@ -44,12 +46,15 @@ export interface EditorCanvasAreaProps extends Pick<
 > {
   /** Opens the preview for the given canvas frame viewport. */
   onPlay?: (presetId: ViewportPresetId) => void
+  emptyPlaceholder?: ReactNode
+  onReady?: () => void
 }
 
 interface CanvasFramesProps extends Pick<
   DocumentNavigationContextValue,
   'currentDoc' | 'registry' | 'externalDataStore'
 > {
+  emptyPlaceholder: ReactNode
   onRevealed: () => void
 }
 
@@ -57,6 +62,7 @@ function CanvasFrames({
   currentDoc,
   registry,
   externalDataStore,
+  emptyPlaceholder,
   onRevealed,
 }: CanvasFramesProps) {
   const frameList = useEditorFrameList()
@@ -83,7 +89,11 @@ function CanvasFrames({
             doc={currentDoc}
             registry={registry}
             externalDataStore={externalDataStore}
-            emptyPlaceholder={<EmptyCanvasPlaceholder />}
+            emptyPlaceholder={
+              <EmptyCanvasPlaceholder>
+                {emptyPlaceholder}
+              </EmptyCanvasPlaceholder>
+            }
           />
         </EditorIframe>
       ))}
@@ -96,6 +106,8 @@ export function EditorCanvasArea({
   initialView = 'fit-width',
   suspendKeyBindings,
   onPlay,
+  emptyPlaceholder,
+  onReady,
 }: EditorCanvasAreaProps = {}) {
   useEffect(preloadRichTextField, [])
   const navigation = useDocumentNavigation()
@@ -109,6 +121,10 @@ export function EditorCanvasArea({
   }, [viewportPaddingProp, canvasRef])
   const [revealed, setRevealed] = useState(false)
   const markRevealed = useCallback(() => setRevealed(true), [])
+  const announceReady = useEffectEvent(() => onReady?.())
+  useEffect(() => {
+    if (revealed) announceReady()
+  }, [revealed])
   const skeleton = revealed ? null : (
     <CanvasSkeleton framePadding={viewportPadding} />
   )
@@ -133,7 +149,11 @@ export function EditorCanvasArea({
           >
             <RichTextEditorOverlay />
             <EditorEventLayer doc={currentDoc} />
-            <CanvasFrames {...navigation} onRevealed={markRevealed} />
+            <CanvasFrames
+              {...navigation}
+              emptyPlaceholder={emptyPlaceholder}
+              onRevealed={markRevealed}
+            />
             <RemoteCursorLayer />
           </EditorCanvas>
         </EditorDragWrapper>
