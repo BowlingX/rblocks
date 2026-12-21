@@ -21,7 +21,7 @@ type Value = Parameters<CacheHandler['set']>[1]
 type GetContext = Parameters<CacheHandler['get']>[1]
 type SetContext = Parameters<CacheHandler['set']>[2]
 
-const zone = { zoneId: 'zone', apiToken: 'token' }
+const zone = { zoneId: 'zone', apiToken: 'token', site: 'example.com' }
 const FileSystemCache = fileSystemCache()
 const getContext = {
   kind: 'APP_PAGE',
@@ -63,13 +63,13 @@ describe('withCdnTags', () => {
     vi.restoreAllMocks()
   })
 
-  it('tags a freshly rendered response and its cached copy with every Next.js tag, percent-encoded, but stores the entry without them', async () => {
+  it('tags a freshly rendered response and its cached copy with every Next.js tag of the site, percent-encoded, but stores the entry without them', async () => {
     const { handler, key, sent } = await stored(
       '_N_T_/layout,symbol-slug:layout/header,page:/a b',
     )
     const expected = {
       'cache-tag':
-        '_N_T_%2Flayout,symbol-slug%3Alayout%2Fheader,page%3A%2Fa%20b',
+        'example.com/_N_T_%2Flayout,example.com/symbol-slug%3Alayout%2Fheader,example.com/page%3A%2Fa%20b',
       [CDN_MARKER]: 'tagged',
       'x-other': 'kept',
     }
@@ -105,6 +105,16 @@ describe('withCdnTags', () => {
     expect(headersOf(await handler.get(key, getContext))).not.toHaveProperty(
       'cache-tag',
     )
+  })
+
+  it('wraps a handler without resetRequestCache, which Next.js calls only when present', () => {
+    class Minimal {
+      get = async () => null
+      set = async () => {}
+      revalidateTag = async () => {}
+    }
+    const handler = new (withCdnTags(Minimal, zone))(context)
+    expect(() => handler.resetRequestCache?.()).not.toThrow()
   })
 
   it('returns the handler itself when no CDN is configured', () => {
