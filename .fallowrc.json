@@ -9,7 +9,8 @@
   ],
   "entry": [
     "packages/backend/src/scripts/load-sso-fixtures.ts",
-    "packages/backend/src/emails/preview/*.tsx"
+    "packages/backend/src/emails/preview/*.tsx",
+    "packages/deployment-e2e/k8s/base/services/*.mjs"
   ],
   "dynamicallyLoaded": [
     "packages/backend/src/cli/**/*.ts",
@@ -75,7 +76,7 @@
     "@apollo/client",
     "railway"
   ],
-  "ignoreBinaries": ["auth@*", "mkcert"],
+  "ignoreBinaries": ["auth@*", "kubectl", "mkcert"],
   "health": {
     "thresholdOverrides": [
       {

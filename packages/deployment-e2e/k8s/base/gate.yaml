@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gate
+  template:
+    metadata:
+      labels:
+        app: gate
+    spec:
+      containers:
+        - name: gate
+          image: node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+          command: ['node', '/srv/gate.mjs']
+          ports:
+            - containerPort: 9005
+            - containerPort: 9090
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 9090
+            periodSeconds: 2
+          volumeMounts:
+            - name: services
+              mountPath: /srv
+      volumes:
+        - name: services
+          configMap:
+            name: fake-services
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gate
+spec:
+  selector:
+    app: gate
+  ports:
+    - name: backend
+      port: 9005
+    - name: control
+      port: 9090

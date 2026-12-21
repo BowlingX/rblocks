@@ -1,0 +1,21 @@
+{
+  "name": "@rblocks/deployment-e2e",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MPL-2.0",
+  "type": "module",
+  "scripts": {
+    "cluster:up": "scripts/up.sh",
+    "cluster:down": "scripts/down.sh",
+    "cluster:logs": "scripts/logs.sh",
+    "e2e": "playwright test",
+    "lint-ts": "tsc --noEmit",
+    "qa": "oxlint && oxfmt --check --config \"../../.oxfmtrc.json\"",
+    "fix": "oxfmt --config \"../../.oxfmtrc.json\" && oxlint --fix"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}
