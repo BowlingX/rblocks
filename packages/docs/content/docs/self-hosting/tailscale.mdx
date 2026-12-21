@@ -1,0 +1,101 @@
+---
+title: Tailscale
+description: Close your server's SSH port to the internet, so only your own devices and the deploy workflow reach it.
+---
+
+With [Tailscale](https://tailscale.com), the server's SSH port answers only inside your tailnet: your own devices and the deploy workflow reach it, nobody else does. It works for sites that run on [their own server](/docs/self-hosting/vps). Together with [Cloudflare Tunnel](/docs/self-hosting/cdn#cloudflare-tunnel), the server opens no port to the internet at all. Tailscale's free plan is for non-commercial use.
+
+## Set up
+
+<Steps>
+
+<Step>
+
+Install Tailscale on your computer and sign in. On macOS: `brew install --cask tailscale-app`; other systems: [tailscale.com/download](https://tailscale.com/download).
+
+</Step>
+
+<Step>
+
+In the [tailnet policy](https://login.tailscale.com/admin/acls/file), define both tags and let the workflow reach nothing but SSH:
+
+```json
+{
+  "tagOwners": {
+    "tag:server": ["autogroup:admin"],
+    "tag:ci": ["autogroup:admin"]
+  },
+  "grants": [
+    { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+    { "src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"] }
+  ]
+}
+```
+
+Tailscale's default policy grants everything from `"*"`, which includes tagged devices. Change that source to `autogroup:member`, as above, or the server and the workflow reach every device in your tailnet.
+
+</Step>
+
+<Step>
+
+Open [Trust credentials](https://console.tailscale.com/admin/settings/trust-credentials) and create an OpenID Connect credential with the issuer `https://token.actions.githubusercontent.com`, the scope "Auth Keys: Write" with the tag `tag:ci`, and the subject this prints:
+
+```sh
+gh api 'repos/{owner}/{repo}' --jq '"repo:\(.owner.login)@\(.owner.id)/\(.name)@\(.id):environment:production"'
+```
+
+For a repository created before July 15, 2026, leave out both `@` numbers. Then store the client ID and the audience Tailscale shows:
+
+```sh
+gh variable set TS_CLIENT_ID
+gh variable set TS_AUDIENCE
+```
+
+</Step>
+
+<Step>
+
+Run the setup with `tailscale` and open the link it prints:
+
+```sh
+pnpm server:setup root@203.0.113.10 tailscale
+```
+
+The server joins your tailnet as `tag:server`. Once your computer reaches it through Tailscale, the setup closes the public SSH port and points GitHub at the server's Tailscale address. If your computer cannot reach it, SSH stays open and the setup says so.
+
+</Step>
+
+<Step>
+
+Deploy with `gh workflow run deploy.yml`, which now connects through Tailscale.
+
+</Step>
+
+</Steps>
+
+## Deployments
+
+The deploy workflow joins the tailnet as `tag:ci` for the length of the job. It signs in with GitHub's OpenID Connect token, so no Tailscale key is stored in GitHub, and the trust credential accepts only workflows of the repository's `production` environment. The policy lets the runner reach SSH on your servers and nothing else, and it leaves the tailnet when the job ends.
+
+## On the server
+
+Use the server's Tailscale address from now on, for SSH and for later setups. `tailscale status` on your computer lists it.
+
+```sh
+ssh root@100.101.102.103
+pnpm server:setup root@100.101.102.103
+```
+
+Later setups notice that SSH is closed and keep it that way.
+
+## If you lose access
+
+Your provider's web console still reaches the server; you may have to reset the root password there first, since SSH takes no passwords. This opens SSH to the internet again:
+
+```sh
+ufw delete deny 22/tcp && ufw allow 22/tcp
+```
+
+## Leave Tailscale
+
+Open SSH again as above, then run `server:setup` with the server's public address and without `tailscale`. GitHub deploys over the public address again. Run `tailscale logout` on the server, and delete the trust credential.
