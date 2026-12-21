@@ -62,7 +62,7 @@ Create a PostgreSQL cluster and a Space without versioning in the same region, a
 
 <Step>
 
-Write `.do/app.yaml`. Settings that hold passwords or keys get `type: SECRET`; App Platform encrypts them when you first send the spec:
+Write `.do/app.yaml`, and keep it out of git until the next step replaced its secrets. Settings that hold passwords or keys get `type: SECRET`; App Platform encrypts them, and the registry credentials, when you first send the spec:
 
 ```yaml title=".do/app.yaml"
 name: my-site
@@ -151,8 +151,11 @@ Create the app, point the three domains at the targets it shows, and deploy:
 ```sh
 doctl auth init
 doctl apps create --spec .do/app.yaml
+doctl apps spec get <app-id> > .do/app.yaml
 doctl apps create-deployment <app-id>
 ```
+
+`doctl apps spec get` writes the spec back with every secret as an encrypted `EV[...]` value. Check that no password or token is left in plain text before you commit `.do/app.yaml`.
 
 App Platform does not deploy new images from GitHub's registry by itself. After the image workflow, run `doctl apps create-deployment <app-id>`, which always pulls the image again, or add it as a step to the workflow with a `DIGITALOCEAN_ACCESS_TOKEN` secret.
 
