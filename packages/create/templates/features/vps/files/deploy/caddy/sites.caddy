@@ -1,0 +1,24 @@
+(upstream) {
+	header {
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+	}
+	reverse_proxy 127.0.0.1:{args[0]} {
+		lb_try_duration 30s
+	}
+}
+
+(site) {
+	@other not host {$SITE_DOMAIN}
+	redir @other https://{$SITE_DOMAIN}{uri} permanent
+	import upstream {$SITE_PORT}
+}
+
+(cms) {
+	encode
+	import upstream {$CMS_PORT}
+}
+
+(media) {
+	import upstream {$MEDIA_PORT}
+}

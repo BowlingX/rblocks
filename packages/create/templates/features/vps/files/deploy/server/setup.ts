@@ -220,11 +220,13 @@ const storageHints = (settings: NodeJS.Dict<string>) =>
         'Uploads and off-site backups need the S3_* settings in .env.docker. Fill them in and run the command again.',
       ]
 
-function domainHint(settings: NodeJS.Dict<string>, address: string) {
+function domainHints(settings: NodeJS.Dict<string>, address: string) {
   const { SITE_DOMAIN, CMS_DOMAIN, MEDIA_DOMAIN, DOMAIN } = settings
+  const { INGRESS, CLOUDFLARE_TUNNEL_TOKEN } = settings
+  if (CLOUDFLARE_TUNNEL_TOKEN && INGRESS !== 'public') return []
   const domains = new Set([SITE_DOMAIN, CMS_DOMAIN, MEDIA_DOMAIN, DOMAIN])
   const list = [...domains].map((domain) => `  ${domain}`).join('\n')
-  return `These domains need A records that point to ${address}:\n${list}`
+  return [`These domains need A records that point to ${address}:\n${list}`]
 }
 
 function main([target = '', mode = '']: string[]) {
@@ -248,7 +250,7 @@ function main([target = '', mode = '']: string[]) {
     ...tailscaleHints(server, mode, closed),
     ...keyHints(isProtected),
     ...storageHints(settings),
-    domainHint(settings, server.address),
+    ...domainHints(settings, server.address),
     'Then deploy with "gh workflow run deploy.yml", or push to main.',
   ]
   for (const hint of hints) console.log(`\n${hint}`)

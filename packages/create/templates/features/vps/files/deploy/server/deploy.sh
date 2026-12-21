@@ -88,14 +88,20 @@ roll_back() {
 }
 
 check_website() {
-  local domain
+  local domain local=() problem
   domain=$(setting "$live" .services.caddy.environment.SITE_DOMAIN)
+  if [[ $(setting "$live" .services.caddy.environment.INGRESS) == tunnel ]]; then
+    problem='does not answer through Cloudflare Tunnel. Check "site logs cloudflared".'
+  else
+    local=(--resolve "$domain:443:127.0.0.1")
+    problem='has no certificate yet. Check that its DNS record points to this server; Caddy keeps trying.'
+  fi
   if curl --silent --fail --output /dev/null --max-time 5 \
     --retry 11 --retry-delay 5 --retry-all-errors \
-    --resolve "$domain:443:127.0.0.1" "https://$domain/healthz"; then
+    "${local[@]}" "https://$domain/healthz"; then
     echo "https://$domain is up"
   else
-    echo "::warning::https://$domain has no certificate yet. Check that its DNS record points to this server; Caddy keeps trying."
+    echo "::warning::https://$domain $problem"
   fi
 }
 

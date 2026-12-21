@@ -80,6 +80,11 @@ if [[ $tailscale == tailscale ]]; then
   tailscale up --advertise-tags=tag:server
 fi
 
+if grep --quiet --line-regexp 'INGRESS=tunnel' "$root/.env.docker"; then
+  step 'Closing the web ports, since requests come through Cloudflare Tunnel'
+  for port in 80/tcp 443; do quietly ufw delete allow "$port"; done
+fi
+
 public_ssh=true
 if grep --quiet '^22/tcp  *DENY' <<< "$(ufw status)"; then
   public_ssh=false
