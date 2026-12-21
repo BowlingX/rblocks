@@ -1,7 +1,10 @@
 import { logger } from '@rblocks/core/logger'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CloudflarePurger, purgeAfterStart, SITE_TAG } from './purge.js'
+import { SITE_TAG } from '#cache/site-tag.js'
+
+import { MemoryPurgeQueue } from './memory-purge-queue.js'
+import { CloudflarePurger, purgeAfterStart } from './purge.js'
 
 vi.mock('@rblocks/core/logger', () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -85,6 +88,14 @@ describe('CloudflarePurger', () => {
     expect(sentTags(send)).toEqual([SITE])
   })
 
+  it('counts a purge of the whole site against the rate limit', async () => {
+    const { queue, send } = await setup()
+    await queue.purgeSite()
+    queue.purge(Array.from({ length: 2500 }, (_, index) => `tag-${index}`))
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send)).toEqual([SITE, SITE])
+  })
+
   it('waits for the rate limit once its burst is spent', async () => {
     const { queue, send } = await setup()
     queue.purge(Array.from({ length: 2500 }, (_, index) => `tag-${index}`))
@@ -120,6 +131,43 @@ describe('CloudflarePurger', () => {
       Array.from({ length: 4 }, () => ['example.com/page%3A%2F']),
     )
     expect(logger.warn).toHaveBeenCalledTimes(3)
+  })
+
+  it('purges a new tag soon while a later purge is pending', async () => {
+    const send = stubFetch()
+    const later = vi.fn(async () => ({ requests: [], nextMs: 10_000 }))
+    const queue = new MemoryPurgeQueue(zone)
+    const purger = new CloudflarePurger(zone, {
+      add: (tags) => queue.add(tags),
+      retry: (tags, delayMs) => queue.retry(tags, delayMs),
+      spend: () => queue.spend(),
+      take: () => (later.mock.calls.length > 0 ? queue.take() : later()),
+    })
+    await purger.connect()
+    purger.resume()
+    await vi.advanceTimersByTimeAsync(250)
+    purger.purge(['page:/'])
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send)).toEqual([['example.com/page%3A%2F']])
+  })
+
+  it('holds new tags until a backoff ends', async () => {
+    const { queue, send } = await setup(() =>
+      json(
+        { success: false },
+        { status: 429, headers: { 'retry-after': '30' } },
+      ),
+    )
+    queue.purge(['page:/'])
+    await vi.advanceTimersByTimeAsync(250)
+    queue.purge(['page:/other'])
+    await vi.advanceTimersByTimeAsync(29_000)
+    expect(send).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(sentTags(send).at(-1)).toEqual([
+      'example.com/page%3A%2F',
+      'example.com/page%3A%2Fother',
+    ])
   })
 
   it('logs and drops a purge Cloudflare refuses', async () => {

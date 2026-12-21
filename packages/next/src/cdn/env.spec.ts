@@ -13,6 +13,7 @@ test('cloudflareZone is undefined while BLOCKS_CDN is off', () => {
       BLOCKS_CLOUDFLARE_ZONE_ID: undefined,
       BLOCKS_CLOUDFLARE_API_TOKEN: undefined,
       BLOCKS_SELF_URL: 'https://www.example.com',
+      BLOCKS_CLOUDFLARE_PLAN: 'free',
     }),
   ).toBeUndefined()
 })
@@ -24,14 +25,21 @@ test('cloudflareZone needs the zone id and the purge token behind Cloudflare, an
       BLOCKS_CLOUDFLARE_ZONE_ID: 'zone',
       BLOCKS_CLOUDFLARE_API_TOKEN: 'token',
       BLOCKS_SELF_URL: 'https://www.example.com',
+      BLOCKS_CLOUDFLARE_PLAN: 'free',
     }),
-  ).toEqual({ zoneId: 'zone', apiToken: 'token', site: 'www.example.com' })
+  ).toEqual({
+    zoneId: 'zone',
+    apiToken: 'token',
+    site: 'www.example.com',
+    plan: 'free',
+  })
   expect(() =>
     cloudflareZone({
       BLOCKS_CDN: 'cloudflare',
       BLOCKS_CLOUDFLARE_ZONE_ID: 'zone',
       BLOCKS_CLOUDFLARE_API_TOKEN: undefined,
       BLOCKS_SELF_URL: 'https://www.example.com',
+      BLOCKS_CLOUDFLARE_PLAN: 'free',
     }),
   ).toThrow('BLOCKS_CDN=cloudflare needs')
 })

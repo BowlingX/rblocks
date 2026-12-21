@@ -68,14 +68,14 @@ const OPTIONAL_CLOUDFLARE_SDK = {
   title: /Can't resolve 'cloudflare'/u,
 }
 
-function cdnCacheHandler() {
+function rblocksCacheHandler() {
   if (!hasCacheInternals()) {
     console.warn(
-      'rblocks: this Next.js version moved the cache handler the CDN support wraps; pages carry no CDN cache tags, so a CDN in front stores none of them',
+      'rblocks: this Next.js version moved the cache handler rblocks wraps; pages carry no CDN cache tags, so a CDN in front stores none of them, and instances sharing Redis keep their revalidations to themselves',
     )
     return
   }
-  return fileURLToPath(import.meta.resolve('#cdn/cache-handler.js'))
+  return fileURLToPath(import.meta.resolve('#cache/handler.js'))
 }
 
 export function createNextConfig(
@@ -88,7 +88,7 @@ export function createNextConfig(
     poweredByHeader: false,
     ...config,
     cacheComponents: true,
-    cacheHandler: config.cacheHandler ?? cdnCacheHandler(),
+    cacheHandler: config.cacheHandler ?? rblocksCacheHandler(),
     serverExternalPackages: [
       ...(config.serverExternalPackages ?? []),
       'ioredis',

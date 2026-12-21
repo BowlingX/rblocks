@@ -110,6 +110,7 @@ describe('registerRblocks', () => {
       zoneId: 'zone',
       apiToken: 'token',
       site: 'localhost',
+      plan: 'free',
     })
   })
 

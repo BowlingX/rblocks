@@ -1,0 +1,238 @@
+import type { Link } from '@opentelemetry/api'
+import type { Redis } from 'ioredis'
+
+import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
+import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
+import { createOutageLog, logRedisConnection } from '@rblocks/core/logger'
+import { withSpan } from '@rblocks/core/observability'
+import { randomUUID } from 'node:crypto'
+
+import { siteHost } from '#cdn/env.js'
+
+import { luaScript, sharedRedis } from './redis.js'
+import { SITE_TAG } from './site-tag.js'
+import { activeTraceparent, PendingLinks, TRACED_TAGS } from './trace-links.js'
+
+interface Durations {
+  expire?: number
+}
+
+type Expire = (tags: string[], durations?: Durations) => Promise<void>
+
+const LOGGED_TAGS = 20_000
+const ignore = () => {}
+const EXPIRED = 'expired'
+const STALE = 'stale'
+
+const PUBLISH = luaScript<number>(`
+local epoch = redis.call('INCR', KEYS[1])
+for i = 2, #ARGV, 2 do
+  redis.call('ZADD', KEYS[2], epoch, ARGV[i])
+  redis.call('HSET', KEYS[3], ARGV[i], ARGV[i + 1])
+end
+local excess = redis.call('ZCARD', KEYS[2]) - ${LOGGED_TAGS}
+if excess > 0 then
+  local dropped = redis.call('ZRANGE', KEYS[2], 0, excess - 1, 'WITHSCORES')
+  for i = 1, #dropped, 2 do redis.call('HDEL', KEYS[3], dropped[i]) end
+  redis.call('ZREMRANGEBYRANK', KEYS[2], 0, excess - 1)
+  redis.call('SET', KEYS[4], dropped[#dropped])
+end
+redis.call('PUBLISH', KEYS[5], ARGV[1])
+return epoch`)
+
+const CHANGES = luaScript<[number, string, number, ...string[]]>(`
+redis.call('SET', KEYS[6], ARGV[2], 'NX')
+local generation = redis.call('GET', KEYS[6])
+local epoch = tonumber(redis.call('GET', KEYS[1]) or '0')
+local since = tonumber(ARGV[1])
+if since < 0 or epoch == since then return {epoch, generation, 0} end
+local floor = tonumber(redis.call('GET', KEYS[4]) or '0')
+if epoch < since or floor > since then return {epoch, generation, 1} end
+local result = {epoch, generation, 0}
+local changed = redis.call('ZRANGEBYSCORE', KEYS[2], '(' .. since, '+inf', 'WITHSCORES')
+for i = 1, #changed, 2 do
+  table.insert(result, changed[i])
+  table.insert(result, changed[i + 1])
+  table.insert(result, redis.call('HGET', KEYS[3], changed[i]) or '${EXPIRED}')
+end
+return result`)
+
+function keysOf(site: string) {
+  const key = (name: string) => `rblocks:cache:{${site}}:${name}`
+  const channel = key('changed')
+  return {
+    channel,
+    all: [
+      key('epoch'),
+      key('log'),
+      key('state'),
+      key('floor'),
+      channel,
+      key('generation'),
+    ],
+  }
+}
+
+function encodeDurations(durations?: Durations) {
+  if (!durations) return EXPIRED
+  return durations.expire === undefined ? STALE : String(durations.expire)
+}
+
+function decodeDurations(encoded: string): Durations | undefined {
+  if (encoded === EXPIRED) return undefined
+  return encoded === STALE ? {} : { expire: Number(encoded) }
+}
+
+function changesByDuration(changes: string[], own: Set<number>) {
+  const byDurations = new Map<string, string[]>()
+  for (let index = 0; index < changes.length; index += 3) {
+    const [tag, epoch, durations] = changes.slice(index, index + 3) as [
+      string,
+      string,
+      string,
+    ]
+    if (!own.has(Number(epoch)))
+      getOrCreate(byDurations, durations, () => []).push(tag)
+  }
+  return [...byDurations].map(([durations, tags]) => ({
+    tags,
+    durations: decodeDurations(durations),
+  }))
+}
+
+/** The tags the site's instances revalidated, shared through Redis: each instance applies the others' revalidations to its own caches as they happen, so a revalidation on one instance holds on all of them. */
+export class SharedTags {
+  readonly #redis: Promise<Redis>
+  readonly #keys: ReturnType<typeof keysOf>
+  readonly #own = new Set<number>()
+  readonly #links = new PendingLinks()
+  readonly #outage = createOutageLog(
+    'warn',
+    { component: 'cache' },
+    "Sharing revalidated cache tags through Redis failed; the instances miss each other's revalidations until it recovers",
+  )
+  #since: number | undefined
+  #generation: string | undefined
+  #expire: Expire | undefined
+  #last: Promise<void> = Promise.resolve()
+  #next: Promise<void> | undefined
+
+  constructor(redis: Promise<Redis>, site: string) {
+    this.#redis = redis
+    this.#keys = keysOf(site)
+  }
+
+  /** Starts applying the other instances' revalidations through `expire`, and resolves once it listens for them. Later calls keep the first `expire`. */
+  follow(expire: Expire) {
+    if (this.#expire) return
+    this.#expire = expire
+    return this.#listen()
+  }
+
+  /** Shares a revalidation this instance applied to its own caches. */
+  async publish(tags: string[], durations?: Durations) {
+    const encoded = encodeDurations(durations)
+    const attributes = { 'rblocks.cache.tags': tags.slice(0, TRACED_TAGS) }
+    await this.#outage.guard(
+      () =>
+        withSpan('rblocks.cache.share', attributes, async (span) => {
+          const epoch = await PUBLISH(await this.#redis, this.#keys.all, [
+            activeTraceparent(),
+            ...tags.flatMap((tag) => [tag, encoded]),
+          ])
+          span.setAttribute('rblocks.cache.epoch', epoch)
+          this.#own.add(epoch)
+          if (this.#since === epoch - 1) this.#since = epoch
+        }),
+      ignore,
+    )
+  }
+
+  async #listen() {
+    await this.#outage.guard(async () => {
+      const subscriber = (await this.#redis).duplicate()
+      logRedisConnection(subscriber, { component: 'cache', purpose: 'listen' })
+      const subscribe = () => subscriber.subscribe(this.#keys.channel)
+      subscriber.on('message', (_channel: string, traceparent: string) => {
+        this.#links.addTraceparent(traceparent)
+        void this.sync()
+      })
+      subscriber.on('ready', () => {
+        void this.#outage.guard(subscribe, ignore)
+        void this.sync()
+      })
+      await subscribe()
+    }, ignore)
+  }
+
+  /** Applies what the other instances revalidated since the last sync. */
+  sync() {
+    if (!this.#next) {
+      this.#next = this.#last.then(() => {
+        this.#next = undefined
+        return this.#pull()
+      })
+      this.#last = this.#next
+    }
+    return this.#next
+  }
+
+  #pull() {
+    return this.#outage.guard(async () => {
+      const [epoch, generation, lost, ...changes] = await CHANGES(
+        await this.#redis,
+        this.#keys.all,
+        [this.#since ?? -1, randomUUID()],
+      )
+      const links = this.#links.take()
+      if (this.#generation !== undefined) {
+        const forgotten = lost === 1 || generation !== this.#generation
+        await this.#catchUp(epoch, forgotten ? undefined : changes, links)
+      }
+      this.#since = epoch
+      this.#generation = generation
+      for (const own of this.#own) if (own <= epoch) this.#own.delete(own)
+    }, ignore)
+  }
+
+  async #catchUp(epoch: number, changes: string[] | undefined, links: Link[]) {
+    if (!changes) this.#own.clear()
+    const changed = changes
+      ? changesByDuration(changes, this.#own)
+      : [{ tags: [SITE_TAG], durations: undefined }]
+    if (changed.length === 0) return
+    const tags = changed.flatMap((change) => change.tags)
+    const attributes = {
+      'rblocks.cache.since': this.#since ?? 0,
+      'rblocks.cache.epoch': epoch,
+      'rblocks.cache.forgotten': !changes,
+      'rblocks.cache.tags': tags.slice(0, TRACED_TAGS),
+    }
+    await withSpan(
+      'rblocks.cache.sync',
+      attributes,
+      async () => {
+        await Promise.all(
+          changed.map((change) =>
+            this.#expire?.(change.tags, change.durations),
+          ),
+        )
+      },
+      { root: true, links },
+    )
+  }
+}
+
+/** The process's shared tags of the site, or undefined without `BLOCKS_REDIS_URL`. */
+export function sharedTags(
+  env: Record<string, string | undefined> = process.env,
+) {
+  const redis = sharedRedis(env)
+  if (!redis) return
+  const site = siteHost(env)
+  return processShared(
+    'cache-shared-tags',
+    { url: env['BLOCKS_REDIS_URL'], site },
+    () => new SharedTags(redis, site),
+  )
+}

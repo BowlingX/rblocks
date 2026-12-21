@@ -45,9 +45,9 @@ Cloudflare stores a page only for as long as the Next.js cache does:
 - Cloudflare stores a response only when it carries `x-rblocks-cdn: tagged`, since no purge could reach it otherwise, and when Next.js reports it fresh in `x-nextjs-cache` (`HIT`, `MISS` or `REVALIDATED`). That leaves out pages that stream personal or dynamic parts, Draft Mode, pages Next.js serves stale (`STALE`) while it renders them again, and segment prefetches, which Next.js sends without tags. Build files under `/_next/static/` never change and stay cacheable.
 - Requests with a preview session or Draft Mode cookie bypass Cloudflare, so editors who preview drafts never see a stored live page.
 - Only the Next.js router's requests, which carry the `RSC` header, use responses stored under its `_rsc` addresses. A browser that opens such an address reaches the site, so nobody can store a page where the router expects its data.
-- The site purges every stored page when it starts and again two minutes later, so pages of a new release never mix with pages that an instance of the previous release served meanwhile.
+- The site purges every stored page when it starts and again two minutes later, so pages of a new release never mix with pages that an instance of the previous release served meanwhile. Instances that share Redis purge this way only while a release rolls out; see [Scaling](/docs/self-hosting/scaling#cdn-purges).
 
-The free plan allows 5 purge requests a minute, with bursts of 25, and 100 tags a request. The site collects tags for a quarter of a second, sends them in batches, waits when it reaches the limit, and retries failures. When more tags wait than the limit allows, it purges every page instead.
+The free plan allows 5 purge requests a minute, with bursts of 25, and 100 tags a request; paid plans allow more, which `BLOCKS_CLOUDFLARE_PLAN` tells the site. The site collects tags for a quarter of a second, sends them in batches, waits when it reaches the limit, and retries failures. When more tags wait than the limit allows, it purges every page instead.
 
 ## Settings
 
@@ -56,15 +56,16 @@ The free plan allows 5 purge requests a minute, with bursts of 25, and 100 tags 
 | `BLOCKS_CDN`                  | `cloudflare` adds the tags and purges; `off`, the default, leaves responses as Next.js sends them |
 | `BLOCKS_CLOUDFLARE_ZONE_ID`   | The zone of the site's domain                                                                     |
 | `BLOCKS_CLOUDFLARE_API_TOKEN` | A token with only the Cache Purge permission for that zone                                        |
+| `BLOCKS_CLOUDFLARE_PLAN`      | The account's plan, `free` by default, which sets how fast the site sends purges                  |
 
-With `BLOCKS_CDN=cloudflare`, the site answers every request with an error until the other two are set, the [`cloudflare`](https://www.npmjs.com/package/cloudflare) package is among its dependencies and Cloudflare accepts the token, so Cloudflare never stores a page it could not purge. The `cloudflare` feature adds it; elsewhere, run `pnpm add cloudflare`. `createNextConfig` sets the cache handler; a site with its own handler wraps it in `withCdnTags` from `@rblocks/next/cache-handler`:
+With `BLOCKS_CDN=cloudflare`, the site answers every request with an error until the other two are set, the [`cloudflare`](https://www.npmjs.com/package/cloudflare) package is among its dependencies and Cloudflare accepts the token, so Cloudflare never stores a page it could not purge. The `cloudflare` feature adds it; elsewhere, run `pnpm add cloudflare`. `createNextConfig` sets the cache handler; a site with its own handler wraps it in `withRblocksCache` from `@rblocks/next/cache-handler`, which also shares revalidations between [several instances](/docs/self-hosting/scaling):
 
 ```ts title="cache-handler.ts"
-import { withCdnTags } from '@rblocks/next/cache-handler'
+import { withRblocksCache } from '@rblocks/next/cache-handler'
 
 import { RedisCacheHandler } from './redis-cache-handler'
 
-export default withCdnTags(RedisCacheHandler)
+export default withRblocksCache(RedisCacheHandler)
 ```
 
 ## Zone configuration

@@ -1,0 +1,106 @@
+import { context, trace } from '@opentelemetry/api'
+import {
+  InMemorySpanExporter,
+  type ReadableSpan,
+  SimpleSpanProcessor,
+} from '@opentelemetry/sdk-trace-base'
+import { withSpan } from '@rblocks/core/observability'
+import { registerOTel } from '@vercel/otel'
+import { Redis } from 'ioredis'
+import { randomUUID } from 'node:crypto'
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
+
+import { CloudflarePurger } from '#cdn/purge.js'
+
+import { SharedTags } from './shared-tags.js'
+
+const url = process.env['TEST_REDIS_URL'] ?? ''
+const exporter = new InMemorySpanExporter()
+const processor = new SimpleSpanProcessor(exporter)
+
+beforeAll(() => {
+  vi.stubEnv('OTEL_SDK_DISABLED', '')
+  registerOTel({
+    serviceName: 'cache-tracing-test',
+    instrumentations: [],
+    spanProcessors: [processor],
+    autoDetectResources: false,
+  })
+})
+afterEach(() => {
+  exporter.reset()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+afterAll(async () => {
+  await processor.shutdown()
+  context.disable()
+  trace.disable()
+  vi.unstubAllEnvs()
+})
+
+const spanNamed = (name: string) =>
+  exporter.getFinishedSpans().find((span) => span.name === name)
+
+function expectLinkedRoot(span: ReadableSpan | undefined, from: ReadableSpan) {
+  expect(span?.spanContext().traceId).not.toBe(from.spanContext().traceId)
+  expect(span?.links.map((link) => link.context.spanId)).toContain(
+    from.spanContext().spanId,
+  )
+}
+
+it('purges in a trace of its own that links to the request which revalidated the tag', async () => {
+  vi.useFakeTimers()
+  const ok = { success: true, errors: [], result: { id: 'purge' } }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(ok)),
+  )
+  const zone = { zoneId: 'zone', apiToken: 'token', site: 'example.com' }
+  const purger = new CloudflarePurger(zone)
+  await purger.connect()
+  await withSpan('request', {}, () => {
+    purger.purge(['page:/'])
+  })
+  await vi.advanceTimersByTimeAsync(250)
+  const purge = spanNamed('rblocks.cdn.purge')
+  expect(purge?.attributes).toMatchObject({
+    'rblocks.cdn.requests': 1,
+    'rblocks.cdn.tags': ['example.com/page%3A%2F'],
+    'rblocks.cdn.whole_site': false,
+  })
+  expectLinkedRoot(purge, spanNamed('request')!)
+})
+
+it.skipIf(!url)(
+  'applies a revalidation on another instance in a trace of its own that links to the one that shared it',
+  async () => {
+    const site = `${randomUUID()}.example.com`
+    const clients = [new Redis(url), new Redis(url)]
+    const [first, second] = clients.map(
+      (client) => new SharedTags(Promise.resolve(client), site),
+    ) as [SharedTags, SharedTags]
+    const expire = vi.fn(async () => {})
+    await Promise.all([first.follow(vi.fn()), second.follow(expire)])
+    await Promise.all([first.sync(), second.sync()])
+
+    await withSpan('request', {}, () =>
+      first.publish(['page:/'], { expire: 0 }),
+    )
+    await vi.waitFor(() => {
+      expect(spanNamed('rblocks.cache.sync')).toBeDefined()
+    })
+    expect(spanNamed('rblocks.cache.sync')?.attributes).toMatchObject({
+      'rblocks.cache.tags': ['page:/'],
+      'rblocks.cache.forgotten': false,
+    })
+    expectLinkedRoot(
+      spanNamed('rblocks.cache.sync'),
+      spanNamed('rblocks.cache.share')!,
+    )
+    expect(spanNamed('rblocks.cache.share')?.parentSpanContext?.spanId).toBe(
+      spanNamed('request')?.spanContext().spanId,
+    )
+    for (const client of clients) client.disconnect()
+  },
+)

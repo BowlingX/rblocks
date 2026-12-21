@@ -21,7 +21,7 @@ flowchart TB
   backends -.->|"publish events, to every app instance"| apps
   backends --> postgres[("PostgreSQL")]
   backends -->|"REDIS_URL: live editing, rate limits"| redis[("Redis or Valkey")]
-  apps -->|"BLOCKS_REDIS_URL: MCP endpoint state"| redis
+  apps -->|"BLOCKS_REDIS_URL: MCP endpoint state, revalidations, CDN purges"| redis
 ```
 
 On [Railway](/docs/self-hosting/railway#scaling), `BACKEND_REPLICAS` and `APP_REPLICAS` set all of this up. Elsewhere, set the variables below on every instance.
@@ -37,10 +37,24 @@ Nothing has to persist: after a Redis restart, editors reconnect and rebuild the
 
 ## App instances
 
-Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
+Run the same build on every instance: the image from the GitHub Actions workflow, Railway and `docker compose` set `NEXT_DEPLOYMENT_ID` to the commit when they build it. Next.js then tells a browser that still runs the previous release to load the page again instead of requesting files the new one no longer has. Where each instance builds the site itself, set the same `NEXT_DEPLOYMENT_ID` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on all of them, or a Server Action rendered by one instance fails on another.
+
+Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only. After its subscription was interrupted, an instance also invalidates what changed while it was away.
+
+With `BLOCKS_REDIS_URL` set, each instance also shares the tags it revalidates, and the others expire them too. Without it, a `revalidateTag` or `revalidatePath` that your own code runs, for example in a Server Action, only reaches the instance that ran it.
 
 The MCP endpoint keeps state that one request writes and another reads: the DPoP proofs and preview nonces it accepted, so that neither works twice, and the screenshots the preview app submits for `read_preview_screenshot`. Set `BLOCKS_REDIS_URL` to a Redis or Valkey that all app instances share, which can be the backend's, and the instances keep this state there. Without it, a screenshot taken through one instance is unknown to the others, and a proof could be replayed against another instance. While Redis is unreachable, proofs and nonces are checked per instance. The tokens the endpoint exchanges for backend access stay in each instance, because they are bound to a key that never leaves it.
 
 A `dpopReplayStore` passed to `defineApp({ mcp })` still takes precedence for DPoP proofs.
 
-With [Cloudflare CDN](/docs/self-hosting/cdn), every instance purges the tags it revalidates and purges all pages when it starts, so each instance sends its own purge requests and they all count against the same Cloudflare limit. Failed purges are retried.
+### CDN purges
+
+With [Cloudflare CDN](/docs/self-hosting/cdn) and without `BLOCKS_REDIS_URL`, every instance purges the tags it revalidates and purges all pages when it starts. Each instance sends its own purge requests, so a publish costs one request per instance, and they all count against the one limit of the Cloudflare account.
+
+With `BLOCKS_REDIS_URL`, the instances share one queue of tags to purge:
+
+- A tag that several instances revalidate is purged once, and once more ten seconds later for pages that were on their way to Cloudflare when the first purge ran.
+- The instances share the pace that `BLOCKS_CLOUDFLARE_PLAN` allows for the zone. Other sites or zones of the same Cloudflare account still count against the same limit.
+- With `NEXT_DEPLOYMENT_ID` set, only the instances that start in the first 15 minutes of a release purge all pages, so restarting or adding an instance later leaves the CDN alone. Rolling back to an earlier release counts as a new one.
+
+While Redis is unreachable, each instance falls back to purging and revalidating on its own.
