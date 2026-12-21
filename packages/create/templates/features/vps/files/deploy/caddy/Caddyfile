@@ -1,4 +1,8 @@
 (upstream) {
+	header {
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+	}
 	reverse_proxy 127.0.0.1:{args[0]} {
 		lb_try_duration 30s
 	}
