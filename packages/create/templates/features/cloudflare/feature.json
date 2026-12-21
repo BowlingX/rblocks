@@ -1,7 +1,7 @@
 {
   "name": "cloudflare",
-  "label": "Cloudflare CDN in front of the site (stores pages and images, purges them when content changes)",
-  "requires": ["compose"],
+  "label": "Cloudflare CDN in front of the site on your own server, includes vps (stores pages and images, purges them when content changes)",
+  "requires": ["vps"],
   "packageJson": {
     "scripts": {
       "cdn:setup": "node deploy/cloudflare/setup.ts"

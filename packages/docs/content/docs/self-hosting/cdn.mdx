@@ -9,9 +9,9 @@ For [VPS deployments](/docs/self-hosting/vps), generate the server and tunnel co
 pnpm create @rblocks my-site --with vps --with cloudflare
 ```
 
-On an existing VPS project, [add Cloudflare](/docs/quick-start/cli#add-features-later) with `pnpm create @rblocks add cloudflare`. The steps below use `server:setup` from the VPS feature.
+On an existing VPS project, [add Cloudflare](/docs/quick-start/cli#add-features-later) with `pnpm create @rblocks add cloudflare`. The feature includes the VPS feature, whose `server:setup` the steps below use.
 
-If you manage Docker and your own proxy, configure [the zone rules](#zone-configuration) and [app settings](#settings) yourself. The Cloudflare feature alone does not install Caddy or the VPS setup script.
+If you manage Docker and your own proxy, configure [the zone rules](#zone-configuration) and [app settings](#settings) yourself instead of adding the Cloudflare feature.
 
 ## Set up
 
