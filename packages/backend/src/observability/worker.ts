@@ -7,7 +7,7 @@ import {
   isSpanContextValid,
 } from '@opentelemetry/api'
 import { logger, withLogContext } from '@rblocks/core/logger'
-import { withSpan } from '@rblocks/core/observability'
+import { withRootSpan, withSpan } from '@rblocks/core/observability'
 import {
   Logger,
   type AddJobFunction,
@@ -50,7 +50,7 @@ function carrierOf(payload: unknown): Record<string, string> {
   )
 }
 
-export function tracedPayload<T>(payload: T): T {
+function tracedPayload<T>(payload: T): T {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload))
     return payload
   const carrier: Record<string, string> = {}
@@ -98,31 +98,29 @@ export function traceTask<T extends keyof GraphileWorker.Tasks>(
       'rblocks.job.id': job.id,
       'rblocks.job.attempt': job.attempts,
     }
-    return context.with(ROOT_CONTEXT, () =>
-      withSpan(
-        'rblocks.job.execute',
-        attributes,
-        () =>
-          withLogContext(jobFields(job), () =>
-            task(taskPayload(payload), {
-              ...helpers,
-              addJob: traceAddJob(helpers.addJob),
-              addJobs: (jobs, ...args) =>
-                helpers.addJobs(
-                  jobs.map((spec) => ({
-                    ...spec,
-                    payload: tracedPayload(spec.payload),
-                  })),
-                  ...args,
-                ),
-            }),
-          ),
-        {
-          kind: SpanKind.CONSUMER,
-          links:
-            source && isSpanContextValid(source) ? [{ context: source }] : [],
-        },
-      ),
+    return withRootSpan(
+      'rblocks.job.execute',
+      attributes,
+      () =>
+        withLogContext(jobFields(job), () =>
+          task(taskPayload(payload), {
+            ...helpers,
+            addJob: traceAddJob(helpers.addJob),
+            addJobs: (jobs, ...args) =>
+              helpers.addJobs(
+                jobs.map((spec) => ({
+                  ...spec,
+                  payload: tracedPayload(spec.payload),
+                })),
+                ...args,
+              ),
+          }),
+        ),
+      {
+        kind: SpanKind.CONSUMER,
+        links:
+          source && isSpanContextValid(source) ? [{ context: source }] : [],
+      },
     )
   }
 }

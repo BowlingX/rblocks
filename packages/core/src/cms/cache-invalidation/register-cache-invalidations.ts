@@ -11,7 +11,7 @@ import { ContentCollectionChangedSubscription as CollectionDoc } from '#content/
 import { ContentDocumentIndexChangedSubscription as DocumentIndexDoc } from '#content/documents/operations.js'
 import { AssetRecordChangedSubscription as AssetDoc } from '#fields/asset/operations.js'
 import { logger } from '#logger'
-import { withSpan } from '#observability'
+import { withRootSpan } from '#observability'
 import { LRUMap } from '#utils/lru-map.js'
 import { isTransientRequestError } from '#utils/request-errors.js'
 
@@ -149,14 +149,9 @@ function traceReplay(
     'rblocks.cache.replay.missed': missed,
     'rblocks.cache.replay.since': since.toISOString(),
   }
-  return withSpan(
-    'rblocks.cache.replay',
-    attributes,
-    async (span) => {
-      span.setAttribute('rblocks.cache.replay.count', await replay(since))
-    },
-    { root: true },
-  )
+  return withRootSpan('rblocks.cache.replay', attributes, async (span) => {
+    span.setAttribute('rblocks.cache.replay.count', await replay(since))
+  })
 }
 
 /** Publishes, asset changes and missed changes turn into tags in their own queues; only the tag queue POSTs them. */

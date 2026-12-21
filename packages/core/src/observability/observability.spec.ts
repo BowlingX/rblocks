@@ -1,5 +1,6 @@
 import { context, trace, SpanStatusCode } from '@opentelemetry/api'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
+import { suppressTracing } from '@opentelemetry/core'
 import {
   BasicTracerProvider,
   InMemorySpanExporter,
@@ -14,6 +15,7 @@ import { createLogger, withLogContext } from '#logger/index.js'
 import {
   captureInput,
   configureInputCapture,
+  withRootSpan,
   withSpan,
 } from '#observability/index.js'
 import { defineResolver } from '#schema/define-resolver.js'
@@ -38,6 +40,23 @@ afterAll(async () => {
   await provider.shutdown()
   context.disable()
   trace.disable()
+})
+
+test('a root span records and links even where the caller suppressed tracing', async () => {
+  const cause = await withSpan('cause', {}, (span) => span.spanContext())
+  await context.with(suppressTracing(context.active()), () =>
+    withSpan('suppressed', {}, () =>
+      withRootSpan('background', {}, () => null, {
+        links: [{ context: cause }],
+      }),
+    ),
+  )
+  const spans = exporter.getFinishedSpans()
+  expect(spans.map((span) => span.name)).toEqual(['cause', 'background'])
+  expect(spans[1]?.parentSpanContext).toBeUndefined()
+  expect(spans[1]?.links.map((link) => link.context.spanId)).toEqual([
+    cause.spanId,
+  ])
 })
 
 test('logs follow active nested spans and isolate concurrent requests', async () => {

@@ -1,10 +1,10 @@
-import type { Link } from '@opentelemetry/api'
 import type { Redis } from 'ioredis'
 
+import { context, ROOT_CONTEXT, type Link } from '@opentelemetry/api'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { createOutageLog, logRedisConnection } from '@rblocks/core/logger'
-import { withSpan } from '@rblocks/core/observability'
+import { withRootSpan, withSpan } from '@rblocks/core/observability'
 import { randomUUID } from 'node:crypto'
 
 import { siteHost } from '#cdn/env.js'
@@ -126,7 +126,7 @@ export class SharedTags {
   follow(expire: Expire) {
     if (this.#expire) return
     this.#expire = expire
-    return this.#listen()
+    return context.with(ROOT_CONTEXT, () => this.#listen())
   }
 
   /** Shares a revalidation this instance applied to its own caches. */
@@ -208,7 +208,7 @@ export class SharedTags {
       'rblocks.cache.forgotten': !changes,
       'rblocks.cache.tags': tags.slice(0, TRACED_TAGS),
     }
-    await withSpan(
+    await withRootSpan(
       'rblocks.cache.sync',
       attributes,
       async () => {
@@ -218,7 +218,7 @@ export class SharedTags {
           ),
         )
       },
-      { root: true, links },
+      { links },
     )
   }
 }
