@@ -76,6 +76,9 @@ interface PreviewRuntimeOptions<
   onFailures?: PropsResolverConfig['onFailures']
 }
 
+const oncePerSlug = <T>(read: (slug: string) => T): ((slug: string) => T) =>
+  memoize(read)
+
 export function createPreviewRuntime<
   C extends CollectionRegistry,
   D extends DocumentTypeRegistry,
@@ -111,8 +114,8 @@ export function createPreviewRuntime<
   return {
     resolve,
     props,
-    page: memoize((slug: string) => fetchDocumentBySlug(slug, drafts)),
-    symbol: memoize((slug: string) => fetchSymbolBySlug(slug, drafts)),
+    page: oncePerSlug((slug) => fetchDocumentBySlug(slug, drafts)),
+    symbol: oncePerSlug((slug) => fetchSymbolBySlug(slug, drafts)),
     content: {
       collections: Object.fromEntries(
         Object.entries(collections).map(([name, collection]) => [
