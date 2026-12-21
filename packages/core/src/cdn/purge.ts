@@ -120,7 +120,7 @@ export class CloudflarePurger {
     if (!batch) return null
     const retryMs = await this.#request(batch)
     if (retryMs === null) return this.#send(rest)
-    await this.#queue.retry(requests.flat(), retryMs)
+    await this.#queue.retry(requests.flat(), retryMs, rest.length)
     return retryMs
   }
 

@@ -16,7 +16,7 @@ const zoneOf = () => ({
   siteTag: 'site',
 })
 
-it('queues on the instance while Redis cannot answer', async () => {
+it('queues on the instance while Redis cannot answer, and looks at the shared queue again later', async () => {
   vi.spyOn(logger, 'warn').mockImplementation(() => {})
   const redis = new Redis('redis://127.0.0.1:1', {
     maxRetriesPerRequest: 0,
@@ -26,6 +26,7 @@ it('queues on the instance while Redis cannot answer', async () => {
   await queue.add(['example.com/a'])
   await expect(queue.take()).resolves.toEqual({
     requests: [['example.com/a']],
+    nextMs: 5000,
   })
   expect(logger.warn).toHaveBeenCalledOnce()
   redis.disconnect()
@@ -92,10 +93,26 @@ describe.skipIf(!url)('RedisPurgeQueue', () => {
     expect(waiting.nextMs).toBeGreaterThan(11_000)
   })
 
+  it('returns the budget of the requests it handed out that were never sent', async () => {
+    const queue = queueOf()
+    const tags = Array.from(
+      { length: 2000 },
+      (_, index) => `example.com/tag-${index}`,
+    )
+    await queue.add(tags)
+    await expect(queue.take()).resolves.toMatchObject({
+      requests: { length: 20 },
+    })
+    await queue.retry(tags, 0, 19)
+    await expect(queue.take()).resolves.toMatchObject({
+      requests: { length: 20 },
+    })
+  })
+
   it('holds the purges of every instance after one failed, then puts the failed tags back', async () => {
     const zone = zoneOf()
     const [first, second] = [queueOf(zone), queueOf(zone)]
-    await first.retry(['example.com/a'], 200)
+    await first.retry(['example.com/a'], 200, 0)
     await second.add(['example.com/b'])
     const held = await second.take()
     expect(held.requests).toEqual([])

@@ -137,13 +137,24 @@ describe('CloudflarePurger', () => {
     expect(logger.warn).toHaveBeenCalledTimes(3)
   })
 
+  it('resends the requests of a failed purge as they were, counting only those it sent against the rate limit', async () => {
+    const { queue, send } = await setup(() =>
+      json({ success: false }, { status: 503 }),
+    )
+    queue.purge(Array.from({ length: 2000 }, (_, index) => `tag-${index}`))
+    await vi.advanceTimersByTimeAsync(250)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(sentTags(send)).toHaveLength(21)
+    expect(sentTags(send)).not.toContainEqual(SITE)
+  })
+
   it('purges a new tag soon while a later purge is pending', async () => {
     const send = stubFetch()
     const later = vi.fn(async () => ({ requests: [], nextMs: 10_000 }))
     const queue = new MemoryPurgeQueue(zone)
     const purger = new CloudflarePurger(zone, {
       add: (tags) => queue.add(tags),
-      retry: (tags, delayMs) => queue.retry(tags, delayMs),
+      retry: (tags, delayMs, unsent) => queue.retry(tags, delayMs, unsent),
       spend: () => queue.spend(),
       take: () => (later.mock.calls.length > 0 ? queue.take() : later()),
     })
