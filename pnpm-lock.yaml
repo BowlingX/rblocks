@@ -2014,6 +2014,9 @@ importers:
       '@tailwindcss/typography':
         specifier: 'catalog:'
         version: 0.5.20(tailwindcss@4.3.3)
+      cloudflare:
+        specifier: 'catalog:'
+        version: 7.5.0
       cva:
         specifier: 'catalog:'
         version: 1.0.0-beta.9(typescript@7.0.2)
