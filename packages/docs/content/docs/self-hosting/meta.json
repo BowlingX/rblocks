@@ -1,0 +1,29 @@
+{
+  "title": "Hosting",
+  "description": "Deploy and run rblocks",
+  "icon": "Server",
+  "root": true,
+  "pages": [
+    "---Getting Started---",
+    "index",
+    "deployment",
+    "---Where to Host---",
+    "hetzner",
+    "digitalocean",
+    "digitalocean-app-platform",
+    "railway",
+    "docker",
+    "vps",
+    "---Add-ons---",
+    "cdn",
+    "---Configuration---",
+    "configuration",
+    "storage",
+    "auth",
+    "observability",
+    "watermarks",
+    "native-app",
+    "---Operations---",
+    "cli"
+  ]
+}
