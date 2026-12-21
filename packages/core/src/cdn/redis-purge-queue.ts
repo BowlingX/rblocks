@@ -2,12 +2,10 @@ import type { Redis } from 'ioredis'
 
 import { chunk } from 'es-toolkit'
 
+import type { CloudflareZone } from '#cdn/env.js'
+
 import { luaScript, NOW_MS } from '#cache/redis.js'
-import { createOutageLog } from '#logger'
-
-import type { CloudflareZone } from './env.js'
-
-import { MemoryPurgeQueue } from './memory-purge-queue.js'
+import { MemoryPurgeQueue } from '#cdn/memory-purge-queue.js'
 import {
   COLLECT_MS,
   type PurgeBatch,
@@ -15,7 +13,8 @@ import {
   type PurgeQueue,
   TAGS_PER_REQUEST,
   TRAIL_MS,
-} from './purge-queue.js'
+} from '#cdn/purge-queue.js'
+import { createOutageLog } from '#logger'
 
 const RETAKE_MS = 5000
 

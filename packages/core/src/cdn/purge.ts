@@ -4,21 +4,20 @@ import type { Redis } from 'ioredis'
 
 import { context, ROOT_CONTEXT, type Span, trace } from '@opentelemetry/api'
 
+import type { CloudflareZone } from '#cdn/env.js'
+import type { ReleaseRollout } from '#cdn/release.js'
+
 import { sharedRedis } from '#cache/redis.js'
 import { PendingLinks, TRACED_TAGS } from '#cache/trace-links.js'
+import { cloudflareClient } from '#cdn/cloudflare.js'
+import { MemoryPurgeQueue } from '#cdn/memory-purge-queue.js'
+import { COLLECT_MS, purgeLimits, type PurgeQueue } from '#cdn/purge-queue.js'
+import { RedisPurgeQueue } from '#cdn/redis-purge-queue.js'
+import { encodeCacheTag, fitsCacheTag } from '#cdn/tags.js'
 import { logger } from '#logger'
 import { recordError, withRootSpan, withSpan } from '#observability'
 import { processShared } from '#utils/process-shared.js'
 import { retryAfterMsOf } from '#utils/request-errors.js'
-
-import type { CloudflareZone } from './env.js'
-import type { ReleaseRollout } from './release.js'
-
-import { cloudflareClient } from './cloudflare.js'
-import { MemoryPurgeQueue } from './memory-purge-queue.js'
-import { COLLECT_MS, purgeLimits, type PurgeQueue } from './purge-queue.js'
-import { RedisPurgeQueue } from './redis-purge-queue.js'
-import { encodeCacheTag, fitsCacheTag } from './tags.js'
 
 const FIRST_RETRY_MS = 5000
 const MAX_RETRY_MS = 300_000

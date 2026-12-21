@@ -1,3 +1,3 @@
-export { sharedRedis } from './redis.js'
-export { SharedTags, sharedTags } from './shared-tags.js'
-export { TRACED_TAGS } from './trace-links.js'
+export { sharedRedis } from '#cache/redis.js'
+export { SharedTags, sharedTags } from '#cache/shared-tags.js'
+export { TRACED_TAGS } from '#cache/trace-links.js'

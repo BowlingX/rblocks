@@ -3,14 +3,17 @@ import type { Redis } from 'ioredis'
 import { context, ROOT_CONTEXT, type Link } from '@opentelemetry/api'
 import { randomUUID } from 'node:crypto'
 
+import { luaScript } from '#cache/redis.js'
+import {
+  activeTraceparent,
+  PendingLinks,
+  TRACED_TAGS,
+} from '#cache/trace-links.js'
 import { siteHost } from '#cdn/env.js'
 import { createOutageLog, logRedisConnection } from '#logger'
 import { withRootSpan, withSpan } from '#observability'
 import { getOrCreate } from '#utils/get-or-create.js'
 import { processShared } from '#utils/process-shared.js'
-
-import { luaScript } from './redis.js'
-import { activeTraceparent, PendingLinks, TRACED_TAGS } from './trace-links.js'
 
 interface Durations {
   expire?: number

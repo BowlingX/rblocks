@@ -1,13 +1,13 @@
 import { chunk } from 'es-toolkit'
 
-import type { CloudflareZone } from './env.js'
+import type { CloudflareZone } from '#cdn/env.js'
 
 import {
   type PurgeBatch,
   purgeLimits,
   type PurgeQueue,
   TAGS_PER_REQUEST,
-} from './purge-queue.js'
+} from '#cdn/purge-queue.js'
 
 /** The queue of one instance, with its own share of the rate limit. */
 export class MemoryPurgeQueue implements PurgeQueue {
