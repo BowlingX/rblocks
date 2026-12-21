@@ -37,6 +37,7 @@ jobs:
               - .dockerignore
               - tsconfig.base.json
               - tsconfig.lib.json
+              - tsconfig.css-modules.json
               - pnpm-lock.yaml
               - pnpm-workspace.yaml
               - turbo.json
