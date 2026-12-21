@@ -41,11 +41,16 @@ it('subscribes again once Redis answers after the first subscribe failed', async
 
 describe.skipIf(!url)('SharedTags', () => {
   const clients: Redis[] = []
-  const connect = () => {
-    const client = new Redis(url)
-    clients.push(client)
-    return Promise.resolve(client)
+  const client = () => {
+    const redis = new Redis(url)
+    clients.push(redis)
+    return redis
   }
+  const connect = () => Promise.resolve(client())
+  const failOnce = (redis: Redis) =>
+    vi
+      .spyOn(redis, 'evalsha')
+      .mockRejectedValueOnce(new Error('Command timed out'))
 
   afterAll(() => {
     for (const client of clients) client.disconnect()
@@ -53,10 +58,14 @@ describe.skipIf(!url)('SharedTags', () => {
 
   async function instances() {
     const site = `${randomUUID()}.example.com`
-    const pair = [0, 1].map(() => ({
-      tags: new SharedTags(connect(), site, SITE_TAG),
-      expire: vi.fn(async () => {}),
-    }))
+    const pair = [0, 1].map(() => {
+      const redis = client()
+      return {
+        redis,
+        tags: new SharedTags(Promise.resolve(redis), site, SITE_TAG),
+        expire: vi.fn(async () => {}),
+      }
+    })
     await Promise.all(pair.map(({ tags, expire }) => tags.follow(expire)))
     await Promise.all(pair.map(({ tags }) => tags.sync()))
     return { site, pair: pair as [(typeof pair)[0], (typeof pair)[0]] }
@@ -78,6 +87,52 @@ describe.skipIf(!url)('SharedTags', () => {
     ])
     await first.tags.sync()
     expect(first.expire).not.toHaveBeenCalled()
+  })
+
+  it('syncs again after a sync failed, without waiting for another revalidation', async () => {
+    const { pair } = await instances()
+    const [first, second] = pair
+    failOnce(second.redis)
+    await first.tags.publish(['page:/'])
+    await vi.waitFor(
+      () => {
+        expect(second.expire.mock.calls).toEqual([[['page:/'], undefined]])
+      },
+      { timeout: 5000 },
+    )
+  })
+
+  it('expires everything on its first sync when it could not sync since it began following', async () => {
+    const { site, pair } = await instances()
+    await pair[0].tags.publish(['page:/'])
+    const redis = client()
+    failOnce(redis)
+    const late = new SharedTags(Promise.resolve(redis), site, SITE_TAG)
+    const expire = vi.fn(async () => {})
+    await late.follow(expire)
+    await vi.waitFor(
+      () => {
+        expect(expire.mock.calls).toEqual([[[SITE_TAG], undefined]])
+      },
+      { timeout: 5000 },
+    )
+  })
+
+  it("applies another instance's revalidation of a tag that it shared again itself before syncing", async () => {
+    const { pair } = await instances()
+    const [first, second] = pair
+    const held = Promise.withResolvers<void>()
+    second.expire.mockImplementationOnce(() => held.promise)
+    await first.tags.publish(['held'])
+    await vi.waitFor(() => {
+      expect(second.expire).toHaveBeenCalledOnce()
+    })
+    await first.tags.publish(['page:/'], { expire: 0 })
+    await second.tags.publish(['page:/'])
+    held.resolve()
+    await vi.waitFor(() => {
+      expect(second.expire.mock.lastCall).toEqual([['page:/'], undefined])
+    })
   })
 
   it('expires everything when revalidations it missed are gone from Redis', async () => {
