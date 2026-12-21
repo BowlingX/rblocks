@@ -34,12 +34,18 @@ const STORAGE = [
   'S3_SECRET_ACCESS_KEY',
 ]
 const ENVIRONMENT = 'repos/{owner}/{repo}/environments/production'
+const BRANCHES = `${ENVIRONMENT}/deployment-branch-policies`
 const ONLY_CHOSEN_BRANCHES = JSON.stringify({
   deployment_branch_policy: {
     protected_branches: false,
     custom_branch_policies: true,
   },
 })
+
+interface Environment {
+  protection_rules?: unknown[]
+  deployment_branch_policy: { custom_branch_policies: boolean } | null
+}
 
 interface Server {
   address: string
@@ -102,31 +108,34 @@ function checkGitHub() {
   }
 }
 
-function hasProtection() {
-  const rules = tryGithub([
-    'api',
-    ENVIRONMENT,
-    '--jq',
-    '.protection_rules | length',
-  ])
-  return Number(rules ?? 0) > 0
+function readEnvironment() {
+  const environment = tryGithub(['api', ENVIRONMENT])
+  if (environment === undefined) return
+  const { protection_rules: rules, deployment_branch_policy: policy } =
+    JSON.parse(environment) as Environment
+  return {
+    isProtected: (rules ?? []).length > 0,
+    choosesBranches: policy?.custom_branch_policies ?? false,
+  }
 }
 
-function protectDeployKey() {
-  if (hasProtection()) return true
-  tryGithub(
-    ['api', '--method', 'PUT', ENVIRONMENT, '--input', '-'],
-    ONLY_CHOSEN_BRANCHES,
-  )
-  if (!hasProtection()) return false
-  github([
-    'api',
-    '--method',
-    'POST',
-    `${ENVIRONMENT}/deployment-branch-policies`,
-    '--field',
-    'name=main',
-  ])
+function allowMain() {
+  const list = JSON.parse(github(['api', BRANCHES])) as { total_count: number }
+  if (list.total_count > 0) return
+  github(['api', '--method', 'POST', BRANCHES, '--field', 'name=main'])
+}
+
+/** Lets only main read the deploy key, unless the environment is protected already; false when the GitHub plan cannot protect it. */
+export function protectDeployKey() {
+  if (!readEnvironment()?.isProtected) {
+    tryGithub(
+      ['api', '--method', 'PUT', ENVIRONMENT, '--input', '-'],
+      ONLY_CHOSEN_BRANCHES,
+    )
+  }
+  const environment = readEnvironment()
+  if (!environment?.isProtected) return false
+  if (environment.choosesBranches) allowMain()
   return true
 }
 
@@ -256,9 +265,11 @@ function main([target = '', mode = '']: string[]) {
   for (const hint of hints) console.log(`\n${hint}`)
 }
 
-try {
-  main(process.argv.slice(2))
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error)
-  process.exitCode = 1
+if (import.meta.main) {
+  try {
+    main(process.argv.slice(2))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  }
 }
