@@ -3,6 +3,17 @@
 @import 'fumadocs-ui/css/preset.css';
 @import 'fumadocs-twoslash/twoslash.css';
 
+@utility release-link {
+  /* The home layout can render without the editor's default color scheme. */
+  text-decoration-line: underline;
+  text-decoration-color: var(
+    --blocks-primary,
+    light-dark(oklch(48.49% 0.1161 120.77), oklch(72.81% 0.1791 123.23))
+  );
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3.5px;
+}
+
 html {
   scrollbar-gutter: stable;
 }

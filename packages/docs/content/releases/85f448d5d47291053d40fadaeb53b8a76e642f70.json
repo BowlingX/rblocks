@@ -1,0 +1,49 @@
+{
+  "sha": "85f448d5d47291053d40fadaeb53b8a76e642f70",
+  "releasedAt": "2026-12-18T13:54:43.000Z",
+  "headline": "Leaner containers for the backend and your site",
+  "packages": [
+    {
+      "name": "backend",
+      "version": "0.33.1",
+      "summary": "The backend runs on Node.js 26.15.1 with updated Alpine packages. The image leaves out npm and goes through a Trivy scan before release.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.11",
+      "summary": "New Railway projects use Node.js 26.15.1 and ship a smaller runtime by leaving npm out of the final image.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.42.1",
+      "summary": "This maintenance release updates shared dependencies.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.7",
+      "summary": "The Next.js integration picks up the shared dependency updates.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.19.1",
+      "summary": "The bridge ships with the latest shared dependencies.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.35.1",
+      "summary": "A maintenance update for the MCP server’s dependencies.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.20.3",
+      "summary": "This maintenance release includes the shared tooling updates.",
+      "hasRelease": true
+    }
+  ]
+}

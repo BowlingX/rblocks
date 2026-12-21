@@ -1,0 +1,43 @@
+{
+  "sha": "d2779475073978e54686fcb3f9643227f19bf98f",
+  "releasedAt": "2026-11-29T13:52:19.000Z",
+  "headline": "Edit collections and preview drafts in the native app",
+  "packages": [
+    {
+      "name": "native-bridge",
+      "version": "0.15.0",
+      "summary": "Edit rich text inside a collection item, work with CSV data and check a page’s preview settings from the native editor.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.39.0",
+      "summary": "Spot items by their first image in the collection grid. When a CSV import fails, the editor points out which fields need attention.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.30.0",
+      "summary": "Move collection items relative to one another and find out who last updated each one. Clients can also subscribe to draft edits and site schema changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.0",
+      "summary": "The preview toolbar shares its session with the native app. Site discovery refreshes when your schema changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.32.0",
+      "summary": "Agents can see which collection fields are indexed when they inspect a collection.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.4",
+      "summary": "New projects include the backend changes for collections and draft previews.",
+      "hasRelease": true
+    }
+  ]
+}

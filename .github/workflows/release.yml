@@ -82,10 +82,83 @@ jobs:
       ref: ${{ needs.release.outputs.sha }}
       version: ${{ needs.release.outputs.backend_version }}
 
+  changelog:
+    name: Write changelog
+    needs: [release, backend-image]
+    if: >-
+      !cancelled() && needs.release.outputs.released == 'true' &&
+      (needs.backend-image.result == 'success' || needs.backend-image.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-pages
+    permissions:
+      contents: write
+      id-token: write
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @rblocks/docs
+      - name: Summarize the released packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          ANTHROPIC_IDENTITY_TOKEN=$(curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" | jq -er .value)
+          echo "::add-mask::$ANTHROPIC_IDENTITY_TOKEN"
+          export ANTHROPIC_IDENTITY_TOKEN
+          pnpm --filter @rblocks/docs changelog --sha "$RELEASE_SHA"
+      - name: Save the release entry
+        id: commit
+        env:
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "packages/docs/content/releases/$RELEASE_SHA.json"
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: update changelog [skip ci]"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then break; fi
+              if [ "$attempt" = 3 ]; then exit 1; fi
+              echo "push rejected on attempt $attempt, retrying"
+              git pull --rebase origin main
+            done
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # A release commit pushed with the workflow token doesn't trigger a Pages run.
+  # Also deploy ordinary docs changes and keep the last notes if generation fails.
+  pages:
+    name: Pages
+    needs: [release, changelog]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || !inputs.dry_run)
+    permissions:
+      contents: read
+      packages: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/docs-pages.yml
+    with:
+      ref: ${{ needs.changelog.outputs.sha || needs.release.outputs.sha || github.sha }}
+
   sync-develop:
     name: Merge main into develop
-    needs: release
-    if: needs.release.outputs.released == 'true'
+    needs: [release, changelog]
+    if: "!cancelled() && needs.release.outputs.released == 'true'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

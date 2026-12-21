@@ -1,0 +1,25 @@
+{
+  "sha": "835af7fe15b53863370a995ce785b65c8fe1edf4",
+  "releasedAt": "2026-12-11T18:10:36.000Z",
+  "headline": "Component defaults now count as site changes",
+  "packages": [
+    {
+      "name": "next",
+      "version": "0.27.4",
+      "summary": "Change a component’s default values and the site revision changes too. Clients can detect the update even when the fields stay the same.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.17.1",
+      "summary": "The bridge picks up the site revision change for component defaults.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.8",
+      "summary": "New sites include the updated Next.js revision tracking.",
+      "hasRelease": true
+    }
+  ]
+}

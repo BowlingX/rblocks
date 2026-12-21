@@ -1,0 +1,25 @@
+{
+  "sha": "e784dcb514d4e451f7052a6c7be7ed10dbe6aa21",
+  "releasedAt": "2026-12-16T02:02:12.000Z",
+  "headline": "Drag frames directly on the native canvas",
+  "packages": [
+    {
+      "name": "native-bridge",
+      "version": "0.19.0",
+      "summary": "Drag a frame by its layer and the page follows along. Frames stay sharp as the canvas loads and scrolls.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.27.6",
+      "summary": "Native editor pages use the updated bridge for dragging and scrolling.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.24.10",
+      "summary": "New sites include the Next.js update for the native canvas.",
+      "hasRelease": true
+    }
+  ]
+}

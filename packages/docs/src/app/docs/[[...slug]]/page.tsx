@@ -11,7 +11,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx'
 import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
-import { gitConfig } from '@/lib/layout.shared'
+import { gitConfig, githubUrl } from '@/lib/site'
 import { getMarkdownUrl, getPageImage, getPageUrl, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
 
@@ -36,7 +36,7 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
         <ViewOptions
           pageUrl={getPageUrl(page)}
           markdownUrl={markdownUrl}
-          githubUrl={`https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/packages/docs/content/docs/${page.path}`}
+          githubUrl={`${githubUrl}/blob/${gitConfig.branch}/packages/docs/content/docs/${page.path}`}
         />
       </div>
       <DocsBody>
