@@ -105,6 +105,7 @@ export class SharedTags {
   readonly #redis: Promise<Redis>
   readonly #keys: ReturnType<typeof keysOf>
   readonly #own = new Set<number>()
+  readonly #instance = randomUUID()
   readonly #links = new PendingLinks()
   readonly #outage = createOutageLog(
     'warn',
@@ -137,7 +138,7 @@ export class SharedTags {
       () =>
         withSpan('rblocks.cache.share', attributes, async (span) => {
           const epoch = await PUBLISH(await this.#redis, this.#keys.all, [
-            activeTraceparent(),
+            `${this.#instance} ${activeTraceparent()}`,
             ...tags.flatMap((tag) => [tag, encoded]),
           ])
           span.setAttribute('rblocks.cache.epoch', epoch)
@@ -153,8 +154,9 @@ export class SharedTags {
       const subscriber = (await this.#redis).duplicate()
       logRedisConnection(subscriber, { component: 'cache', purpose: 'listen' })
       const subscribe = () => subscriber.subscribe(this.#keys.channel)
-      subscriber.on('message', (_channel: string, traceparent: string) => {
-        this.#links.addTraceparent(traceparent)
+      subscriber.on('message', (_channel: string, message: string) => {
+        const [instance, traceparent = ''] = message.split(' ')
+        if (instance !== this.#instance) this.#links.addTraceparent(traceparent)
         void this.sync()
       })
       subscriber.on('ready', () => {
