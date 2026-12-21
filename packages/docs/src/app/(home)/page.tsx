@@ -7,7 +7,7 @@ import { BookOpen, Component, Play } from 'lucide-react'
 import { storybookUrl } from '@/lib/site'
 
 const tagline =
-  'A schema-first, real-time collaborative CMS framework for React.'
+  'A self-hosted CMS where editors build pages together using your React components.'
 
 export const metadata: Metadata = {
   title: 'rblocks',
@@ -38,7 +38,7 @@ export default function HomePage() {
         <Card
           icon={<Play />}
           title="Demo"
-          description="Try it out yourself."
+          description="Edit a sample page in your browser."
           href="/demo"
         />
       </Cards>
