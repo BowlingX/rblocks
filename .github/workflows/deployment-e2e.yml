@@ -123,6 +123,7 @@ jobs:
       - run: pnpm --filter @rblocks/deployment-e2e exec playwright install --with-deps chromium --only-shell
 
       - name: Create the cluster and deploy the stack
+        id: cluster
         run: pnpm --filter @rblocks/deployment-e2e run cluster:up
         env:
           E2E_SKIP_BUILD: '1'
@@ -131,7 +132,7 @@ jobs:
         run: pnpm --filter @rblocks/deployment-e2e run e2e
 
       - name: Service logs
-        if: failure()
+        if: failure() && steps.cluster.outcome != 'skipped'
         run: pnpm --filter @rblocks/deployment-e2e run cluster:logs
 
       - name: Test report
