@@ -1,6 +1,8 @@
 import type { OperationDefinitionNode } from 'graphql'
 
 import {
+  context,
+  ROOT_CONTEXT,
   SpanStatusCode,
   trace,
   type Attributes,
@@ -53,6 +55,18 @@ export function withSpan<T>(
         span.end()
       }
     },
+  )
+}
+
+/** Runs `run` in a span that starts a trace of its own, for work that outlives the request or job that caused it: link that cause through `options.links`. */
+export function withRootSpan<T>(
+  name: string,
+  attributes: Attributes,
+  run: (span: Span) => Promise<T> | T,
+  options: Omit<SpanOptions, 'root'> = {},
+): Promise<T> {
+  return context.with(ROOT_CONTEXT, () =>
+    withSpan(name, attributes, run, options),
   )
 }
 

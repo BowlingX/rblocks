@@ -1,4 +1,5 @@
 import { context, trace } from '@opentelemetry/api'
+import { suppressTracing } from '@opentelemetry/core'
 import {
   InMemorySpanExporter,
   type ReadableSpan,
@@ -72,8 +73,28 @@ it('purges in a trace of its own that links to the request which revalidated the
   expectLinkedRoot(purge, spanNamed('request')!)
 })
 
+it('purges in a trace of its own although the request that queued the purge suppressed tracing', async () => {
+  const ok = { success: true, errors: [], result: { id: 'purge' } }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => Response.json(ok)),
+  )
+  const purger = new CloudflarePurger({
+    zoneId: 'zone',
+    apiToken: 'token',
+    site: 'example.com',
+  })
+  await purger.connect()
+  context.with(suppressTracing(context.active()), () => {
+    purger.purge(['page:/'])
+  })
+  await vi.waitFor(() => {
+    expect(spanNamed('rblocks.cdn.purge')).toBeDefined()
+  })
+})
+
 it.skipIf(!url)(
-  'applies a revalidation on another instance in a trace of its own that links to the one that shared it',
+  'applies a revalidation on another instance in a trace of its own that links to the one that shared it, although it began following inside a request that suppressed tracing',
   async () => {
     const site = `${randomUUID()}.example.com`
     const clients = [new Redis(url), new Redis(url)]
@@ -81,7 +102,12 @@ it.skipIf(!url)(
       (client) => new SharedTags(Promise.resolve(client), site),
     ) as [SharedTags, SharedTags]
     const expire = vi.fn(async () => {})
-    await Promise.all([first.follow(vi.fn()), second.follow(expire)])
+    await Promise.all([
+      first.follow(vi.fn()),
+      context.with(suppressTracing(context.active()), () =>
+        second.follow(expire),
+      ),
+    ])
     await Promise.all([first.sync(), second.sync()])
 
     await withSpan('request', {}, () =>

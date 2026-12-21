@@ -1,11 +1,15 @@
 import type Cloudflare from 'cloudflare'
 import type { APIError } from 'cloudflare'
 
-import { trace } from '@opentelemetry/api'
+import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api'
 import { processShared } from '@rblocks/core/internal/utils/process-shared.js'
 import { retryAfterMsOf } from '@rblocks/core/internal/utils/request-errors.js'
 import { logger } from '@rblocks/core/logger'
-import { recordError, withSpan } from '@rblocks/core/observability'
+import {
+  recordError,
+  withRootSpan,
+  withSpan,
+} from '@rblocks/core/observability'
 
 import { sharedRedis } from '#cache/redis.js'
 import { SITE_TAG } from '#cache/site-tag.js'
@@ -81,7 +85,10 @@ export class CloudflarePurger {
     this.#dueAt = dueAt
     if (this.#running) return
     clearTimeout(this.#timer)
-    this.#timer = setTimeout(() => void this.#run(), delayMs)
+    this.#timer = setTimeout(
+      context.bind(ROOT_CONTEXT, () => void this.#run()),
+      delayMs,
+    )
     this.#timer.unref()
   }
 
@@ -105,11 +112,11 @@ export class CloudflarePurger {
       'rblocks.cdn.tags': tags.slice(0, TRACED_TAGS),
       'rblocks.cdn.whole_site': tags.includes(this.#siteTag),
     }
-    return withSpan(
+    return withRootSpan(
       'rblocks.cdn.purge',
       attributes,
       () => this.#send(requests),
-      { root: true, links: this.#links.take() },
+      { links: this.#links.take() },
     )
   }
 

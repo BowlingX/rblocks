@@ -263,6 +263,7 @@
     "@graphql-codegen/typescript": "catalog:",
     "@graphql-codegen/visitor-plugin-common": "catalog:",
     "@opentelemetry/context-async-hooks": "catalog:",
+    "@opentelemetry/core": "catalog:",
     "@opentelemetry/sdk-trace-base": "catalog:",
     "@rblocks/fixtures": "workspace:*",
     "@storybook/addon-a11y": "catalog:",

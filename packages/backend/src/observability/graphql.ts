@@ -1,15 +1,10 @@
 import type { GrafastExecutionArgs } from 'postgraphile/grafast'
 
-import {
-  context,
-  ROOT_CONTEXT,
-  SpanStatusCode,
-  trace,
-  type Span,
-} from '@opentelemetry/api'
+import { SpanStatusCode, trace, type Span } from '@opentelemetry/api'
 import { logger } from '@rblocks/core/logger'
 import {
   graphqlOperationAttributes,
+  withRootSpan,
   withSpan,
 } from '@rblocks/core/observability'
 import { getOperationAST, GraphQLError } from 'graphql'
@@ -47,13 +42,11 @@ function traceStream<T extends object, R, N>(
     next: async (...args) => {
       const result = await stream.next(...args)
       if (!result.done)
-        await context.with(ROOT_CONTEXT, () =>
-          withSpan(
-            'graphql.subscription.next',
-            attributes,
-            (span) => recordResult(span, result.value),
-            { links },
-          ),
+        await withRootSpan(
+          'graphql.subscription.next',
+          attributes,
+          (span) => recordResult(span, result.value),
+          { links },
         )
       return result
     },
