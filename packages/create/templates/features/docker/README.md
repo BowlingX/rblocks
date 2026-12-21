@@ -16,8 +16,10 @@ Then:
 2. Start the stack:
 
    ```sh
-   docker compose --env-file .env.docker up -d --build
+   NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) docker compose --env-file .env.docker up -d --build
    ```
+
+   `NEXT_DEPLOYMENT_ID` names the release, so browsers still showing the previous one load the page again instead of failing on files the new release no longer has.
 
 3. Point the reverse proxy at the local ports. It must forward WebSockets and set `Host`, `X-Forwarded-For`, `X-Forwarded-Host` and `X-Forwarded-Proto`, as [Caddy](https://caddyserver.com) does by default:
 
@@ -57,7 +59,7 @@ The `provision` service runs before the backend starts: it creates the database 
 4. Only if that succeeds, start the new version. Skipping step 3 stops the running backend first, and it stays down when `provision` fails.
 
    ```sh
-   docker compose --env-file .env.docker up -d --build
+   NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) docker compose --env-file .env.docker up -d --build
    ```
 
    With an image built elsewhere, publish the new one first and run `pull site` and `up -d` instead, as shown above.

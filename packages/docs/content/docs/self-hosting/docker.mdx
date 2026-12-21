@@ -50,8 +50,10 @@ Set `DOMAIN` in `.env.docker`, check `PROVISION_ADMIN_EMAIL`, and fill in the `S
 Start the stack:
 
 ```sh
-docker compose --env-file .env.docker up -d --build
+NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) docker compose --env-file .env.docker up -d --build
 ```
+
+`NEXT_DEPLOYMENT_ID` names the release, so browsers still showing the previous one load the page again instead of failing on files the new release no longer has. The [GitHub Actions workflow](#publish-the-image-with-github-actions) sets it for you.
 
 The `provision` service runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) before the backend starts: it creates the database roles, applies the migrations, creates the admin and the app's OAuth clients, and allows uploads from the site to the bucket.
 
@@ -152,7 +154,7 @@ docker compose --env-file .env.docker run --rm provision
 Only if that succeeds, start the new version:
 
 ```sh
-docker compose --env-file .env.docker up -d --build
+NEXT_DEPLOYMENT_ID=$(git rev-parse HEAD) docker compose --env-file .env.docker up -d --build
 ```
 
 With an image from GitHub Actions, push the version bump first, wait for the workflow, and replace `up -d --build` with `pull site` and `up -d` as shown above.

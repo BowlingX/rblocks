@@ -15,6 +15,8 @@ RUN if printenv NPM_TOKEN > /dev/null; then \
     rm -f "$HOME/.npmrc"
 COPY . .
 ENV NODE_ENV=production
+ARG RAILWAY_GIT_COMMIT_SHA
+ARG NEXT_DEPLOYMENT_ID=$RAILWAY_GIT_COMMIT_SHA
 RUN mkdir -p public && {{PM_RUN}} build
 
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
@@ -24,6 +26,9 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=::
 ENV PORT=3000
 WORKDIR /app
+ARG RAILWAY_GIT_COMMIT_SHA
+ARG NEXT_DEPLOYMENT_ID=$RAILWAY_GIT_COMMIT_SHA
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public

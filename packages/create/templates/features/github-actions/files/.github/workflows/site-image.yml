@@ -49,6 +49,8 @@ jobs:
           push: ${{ github.ref == 'refs/heads/main' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            NEXT_DEPLOYMENT_ID=${{ github.sha }}
           secrets: |
             NPM_TOKEN=${{ secrets.NPM_TOKEN }}
           no-cache-filters: ${{ github.event_name == 'schedule' && 'runner' || '' }}
