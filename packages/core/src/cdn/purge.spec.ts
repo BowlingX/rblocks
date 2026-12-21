@@ -17,6 +17,18 @@ const zone = {
 }
 const SITE = ['example.com/site']
 const startZone = (zoneId: string) => ({ ...zone, zoneId })
+const rolloutOf = (settled: boolean) => ({
+  settled: vi.fn(async () => settled),
+  purged: vi.fn(async () => {}),
+})
+const refusing = () =>
+  json(
+    {
+      success: false,
+      errors: [{ code: 10_000, message: 'Authentication error' }],
+    },
+    { status: 403 },
+  )
 
 const json = (body: object, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
@@ -206,34 +218,37 @@ describe('CloudflarePurger', () => {
 })
 
 describe('purgeAfterStart', () => {
-  it('purges the site at start and again after the previous release drained', async () => {
+  it('purges the site at start and again after the previous release drained, and records that the release purged', async () => {
     const send = stubFetch()
-    await purgeAfterStart(startZone('start-zone'), Promise.resolve(false))
+    const rollout = rolloutOf(false)
+    await purgeAfterStart(startZone('start-zone'), rollout)
+    expect(rollout.purged).toHaveBeenCalledOnce()
     await vi.advanceTimersByTimeAsync(250)
     await vi.advanceTimersByTimeAsync(120_000)
     expect(sentTags(send)).toEqual([SITE, SITE])
   })
 
-  it('leaves the CDN alone when this release already purged it as it rolled out', async () => {
+  it('only checks the token when this release already purged the CDN as it rolled out', async () => {
     const send = stubFetch()
-    await purgeAfterStart(startZone('settled-zone'), Promise.resolve(true))
+    await purgeAfterStart(startZone('settled-zone'), rolloutOf(true))
     await vi.advanceTimersByTimeAsync(120_250)
-    expect(send).not.toHaveBeenCalled()
+    expect(sentTags(send)).toEqual([['example.com/rblocks%3Astart-check']])
   })
 
-  it('refuses to start when Cloudflare refuses the token', async () => {
-    stubFetch(() =>
-      json(
-        {
-          success: false,
-          errors: [{ code: 10_000, message: 'Authentication error' }],
-        },
-        { status: 403 },
-      ),
-    )
+  it('refuses to start when Cloudflare refuses the token, even after this release rolled out', async () => {
+    stubFetch(refusing)
     await expect(
-      purgeAfterStart(startZone('refused-zone'), Promise.resolve(false)),
+      purgeAfterStart(startZone('settled-refused-zone'), rolloutOf(true)),
     ).rejects.toThrow('Cloudflare refused the cache purge')
+  })
+
+  it('refuses to start when Cloudflare refuses the token, and records no purge for the release', async () => {
+    stubFetch(refusing)
+    const rollout = rolloutOf(false)
+    await expect(
+      purgeAfterStart(startZone('refused-zone'), rollout),
+    ).rejects.toThrow('Cloudflare refused the cache purge')
+    expect(rollout.purged).not.toHaveBeenCalled()
   })
 
   it('refuses to start when the site lacks the Cloudflare SDK', async () => {
@@ -243,7 +258,7 @@ describe('purgeAfterStart', () => {
     vi.resetModules()
     const fresh = await import('./purge.js')
     await expect(
-      fresh.purgeAfterStart(startZone('sdk-zone'), Promise.resolve(false)),
+      fresh.purgeAfterStart(startZone('sdk-zone'), rolloutOf(false)),
     ).rejects.toThrow('cloudflare package')
     vi.doUnmock('cloudflare')
   })
@@ -258,10 +273,7 @@ describe('purgeAfterStart', () => {
         }),
     )
     vi.stubGlobal('fetch', send)
-    const starting = purgeAfterStart(
-      startZone('slow-zone'),
-      Promise.resolve(false),
-    )
+    const starting = purgeAfterStart(startZone('slow-zone'), rolloutOf(false))
     await vi.waitFor(() => {
       expect(send).toHaveBeenCalledOnce()
     })
@@ -274,7 +286,7 @@ describe('purgeAfterStart', () => {
 
   it('starts while Cloudflare is unavailable and purges once it answers', async () => {
     const send = stubFetch(() => json({ success: false }, { status: 503 }))
-    await purgeAfterStart(startZone('unavailable-zone'), Promise.resolve(false))
+    await purgeAfterStart(startZone('unavailable-zone'), rolloutOf(false))
     await vi.advanceTimersByTimeAsync(250)
     expect(sentTags(send)).toEqual([SITE, SITE])
   })

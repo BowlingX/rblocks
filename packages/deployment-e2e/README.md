@@ -5,7 +5,7 @@ Runs the integration site and the backend the way a multi-instance production de
 - **Several instances**: two site replicas and two backend replicas share Valkey. A revalidation that reaches one site instance expires the page on the other, and Jaeger links the other instance's `rblocks.cache.sync` span to the `rblocks.cache.share` span that caused it.
 - **Cache invalidation**: a publish purges the changed page from the CDN once, and once more after the trailing delay, although both instances receive it. A write to a live collection purges its listings. Changes made while the site could not reach the backend are replayed once it can again.
 - **Version skew**: two builds of the site, `e2e-a` and `e2e-b`, with their own `NEXT_DEPLOYMENT_ID`. A browser that loaded a page from release A and navigates after release B took over loads the next page from scratch instead of mixing the releases.
-- **CDN purges at start**: an instance purges every page only while its release rolls out. One that restarts later leaves the CDN alone, which its `rblocks.cdn.release` span in Jaeger shows, and rolling back counts as a new release.
+- **CDN purges at start**: an instance purges every page only while its release rolls out. One that restarts later leaves the CDN alone and only checks the token, which its `rblocks.cdn.release` and `rblocks.cdn.verify` spans in Jaeger show, and rolling back counts as a new release.
 - **Provisioning**: every `cluster:up` runs the backend's `provision` command as a Job, as a production deploy does.
 
 ## What runs in the cluster

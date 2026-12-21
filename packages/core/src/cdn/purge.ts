@@ -2,7 +2,7 @@ import type Cloudflare from 'cloudflare'
 import type { APIError } from 'cloudflare'
 import type { Redis } from 'ioredis'
 
-import { context, ROOT_CONTEXT, trace } from '@opentelemetry/api'
+import { context, ROOT_CONTEXT, type Span, trace } from '@opentelemetry/api'
 
 import { sharedRedis } from '#cache/redis.js'
 import { PendingLinks, TRACED_TAGS } from '#cache/trace-links.js'
@@ -12,6 +12,7 @@ import { processShared } from '#utils/process-shared.js'
 import { retryAfterMsOf } from '#utils/request-errors.js'
 
 import type { CloudflareZone } from './env.js'
+import type { ReleaseRollout } from './release.js'
 
 import { cloudflareClient } from './cloudflare.js'
 import { MemoryPurgeQueue } from './memory-purge-queue.js'
@@ -23,6 +24,7 @@ const FIRST_RETRY_MS = 5000
 const MAX_RETRY_MS = 300_000
 const DEPLOY_DRAIN_MS = 120_000
 const START_TIMEOUT_MS = 5000
+const CHECK_TAG = 'rblocks:start-check'
 const REFUSED =
   'Cloudflare refused the cache purge; check BLOCKS_CLOUDFLARE_ZONE_ID and that the token may purge the zone'
 
@@ -128,18 +130,32 @@ export class CloudflarePurger {
   purgeSite() {
     const attributes = { 'rblocks.cdn.site': this.#zone.site }
     return withSpan('rblocks.cdn.purge_site', attributes, async (span) => {
-      await this.connect()
-      await this.#queue.spend()
-      try {
-        await this.#call([this.#siteTag], { timeout: START_TIMEOUT_MS })
-      } catch (error) {
-        if (failureOf(error).refused) throw new Error(REFUSED, { cause: error })
-        recordError(span, error)
-        span.setAttribute('rblocks.cdn.deferred', true)
-        await this.#queue.add([this.#siteTag])
-        this.#schedule()
-      }
+      if (await this.#purgeAtStart(span, this.#siteTag)) return
+      span.setAttribute('rblocks.cdn.deferred', true)
+      await this.#queue.add([this.#siteTag])
+      this.#schedule()
     })
+  }
+
+  /** Checks that the site has the Cloudflare SDK and that Cloudflare accepts the token, with a purge of a tag no response carries. Rejects like `purgeSite`, and leaves other failures to later purges. */
+  verify() {
+    const attributes = { 'rblocks.cdn.site': this.#zone.site }
+    return withSpan('rblocks.cdn.verify', attributes, async (span) => {
+      await this.#purgeAtStart(span, encodeCacheTag(this.#zone.site, CHECK_TAG))
+    })
+  }
+
+  async #purgeAtStart(span: Span, tag: string) {
+    await this.connect()
+    await this.#queue.spend()
+    try {
+      await this.#call([tag], { timeout: START_TIMEOUT_MS })
+      return true
+    } catch (error) {
+      if (failureOf(error).refused) throw new Error(REFUSED, { cause: error })
+      recordError(span, error)
+      return false
+    }
   }
 
   async #call(tags: string[], options?: { timeout: number }) {
@@ -182,19 +198,21 @@ export const cdnPurger = (zone: CloudflareZone, redis?: Promise<Redis>) =>
       new CloudflarePurger(config, redis && new RedisPurgeQueue(redis, config)),
   )
 
-/** Purges the whole site at start and again once the previous release drained, unless `settled` tells that this release rolled out earlier and purged then: see `releaseSettled`. Rejects when the site could purge nothing. */
+/** Purges the whole site at start and again once the previous release drained, unless `rollout` settled: then it only checks that Cloudflare accepts the token. Rejects when the site lacks the Cloudflare SDK or Cloudflare refuses the token. */
 export async function purgeAfterStart(
   zone: CloudflareZone,
-  settled: Promise<boolean>,
+  rollout: ReleaseRollout,
 ) {
   const purger = cdnPurger(zone, sharedRedis())
   purger.resume()
-  if (await settled) {
+  if (await rollout.settled()) {
+    await purger.verify()
     logger.info(
       'This release purged the CDN when it rolled out; not purging at start',
     )
     return
   }
   await purger.purgeSite()
+  await rollout.purged()
   setTimeout(() => purger.purge([zone.siteTag]), DEPLOY_DRAIN_MS).unref()
 }

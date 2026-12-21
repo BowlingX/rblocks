@@ -55,6 +55,6 @@ With `BLOCKS_REDIS_URL`, the instances share one queue of tags to purge:
 
 - A tag that several instances revalidate is purged once, and once more ten seconds later for pages that were on their way to Cloudflare when the first purge ran.
 - The instances share the pace that `BLOCKS_CLOUDFLARE_PLAN` allows for the zone. Other sites or zones of the same Cloudflare account still count against the same limit.
-- With `NEXT_DEPLOYMENT_ID` set, only the instances that start in the first 15 minutes of a release purge all pages, so restarting or adding an instance later leaves the CDN alone. Rolling back to an earlier release counts as a new one.
+- With `NEXT_DEPLOYMENT_ID` set, a release's rollout lasts 15 minutes from the first time one of its instances purged all pages. Only instances that start within it purge all pages, so restarting or adding an instance later leaves the CDN alone and only checks that Cloudflare accepts the token. Rolling back to an earlier release counts as a new one.
 
 While Redis is unreachable, each instance falls back to purging and revalidating on its own.

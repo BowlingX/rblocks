@@ -118,7 +118,7 @@ describe('registerRblocks', () => {
         siteTag: SITE_TAG,
         plan: 'free',
       },
-      expect.any(Promise),
+      expect.objectContaining({ settled: expect.any(Function) }),
     )
   })
 
