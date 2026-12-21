@@ -22,12 +22,7 @@ const FeatureInput = z
 
 export type FeatureInput = z.infer<typeof FeatureInput>
 
-const SITE_NEEDS = [
-  'cdn-settings',
-  'health-route',
-  'standalone-output',
-  'watermarks',
-] as const
+const SITE_NEEDS = ['health-route', 'standalone-output', 'watermarks'] as const
 
 export type SiteNeed = (typeof SITE_NEEDS)[number]
 

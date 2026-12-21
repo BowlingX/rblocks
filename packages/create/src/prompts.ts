@@ -50,7 +50,7 @@ const promptInput = (input: FeatureInput) =>
 async function promptHosting(hosting: Feature[]) {
   for (const { name, label } of hosting) log(`  ${name}: ${label}`)
   const choice = await promptInput(hostingInput(hosting))
-  return hosting.filter(({ name }) => name === choice).map(({ name }) => name)
+  return hosting.some(({ name }) => name === choice) ? [choice] : []
 }
 
 export async function promptFeatures(available: Feature[]) {

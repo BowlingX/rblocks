@@ -194,22 +194,6 @@ describe('a site from an older template', () => {
     ])
   })
 
-  test('is told to pass the CDN settings to a compose file without them', () => {
-    const dir = siteWith('docker')
-    const compose = path.join(dir, 'compose.production.yaml')
-    writeFileSync(
-      compose,
-      readFile(dir, 'compose.production.yaml').replaceAll(
-        /^\s+BLOCKS_(?:CDN|CLOUDFLARE_\w+):.*\n/gmu,
-        '',
-      ),
-    )
-    expect(add(dir, 'cloudflare').manual).toContainEqual(
-      expect.stringContaining('BLOCKS_CLOUDFLARE_API_TOKEN to the site'),
-    )
-    expect(add(siteWith('docker'), 'cloudflare').manual).toEqual([])
-  })
-
   test('keeps a health route of its own', () => {
     const dir = olderSite()
     const own = path.join(dir, 'src/app/(ops)/healthz')
