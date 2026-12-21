@@ -79,7 +79,7 @@ pnpm server:setup root@203.0.113.10
 
 <Step>
 
-Point `www`, `cms`, `media` and the domain itself at the address. With Cloudflare, `cdn:setup` does that instead.
+Point `www`, `cms`, `media` and the domain itself at the address. With Cloudflare, skip this: `cdn:setup` points them at its tunnel.
 
 </Step>
 
@@ -107,7 +107,7 @@ Hetzner blocks outgoing connections to ports 25 and 465 on cloud servers; 587 st
 
 ## Cloudflare
 
-With `--with cloudflare`, run `cdn:setup` with the server's address instead of creating the DNS records yourself, as in [Cloudflare CDN](/docs/self-hosting/cdn). It points the site's domains at the server through Cloudflare and keeps `cms` direct, so uploads and the editor's live connection skip Cloudflare.
+With `--with cloudflare`, follow [Cloudflare CDN](/docs/self-hosting/cdn) instead of creating the DNS records yourself. The server then connects to Cloudflare through a tunnel and closes its web ports, so every request, the backend's included, comes through Cloudflare.
 
 ## Remove the server
 
