@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "env": ["TURBOPACK_STATS"]
+      "env": ["TURBOPACK_STATS", "NEXT_DEPLOYMENT_ID"]
     }
   }
 }

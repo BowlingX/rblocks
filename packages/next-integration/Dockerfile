@@ -25,6 +25,7 @@ COPY vite-config.blocks.ts ./vite-config.blocks.ts
 COPY formatjs-plugin.ts ./formatjs-plugin.ts
 COPY next-config.blocks.mjs ./next-config.blocks.mjs
 
+ARG NEXT_DEPLOYMENT_ID
 ENV TURBOPACK_STATS=1
 RUN npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
 
@@ -48,6 +49,8 @@ RUN --mount=type=bind,source=scripts,target=/tools \
     sh /tools/container-compliance.sh frontend
 
 FROM runner-base AS runner
+ARG NEXT_DEPLOYMENT_ID
+ENV NEXT_DEPLOYMENT_ID=$NEXT_DEPLOYMENT_ID
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV HOSTNAME=0.0.0.0
