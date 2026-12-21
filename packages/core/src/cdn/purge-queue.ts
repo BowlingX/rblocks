@@ -26,10 +26,10 @@ export interface PurgeBatch {
   nextMs?: number
 }
 
-/** Tags waiting for a purge, released at the pace Cloudflare accepts them, or as one purge of the whole site when that pace falls behind. `retry` puts tags back and holds every purge for `delayMs`; `spend` counts a purge sent around the queue. */
+/** Tags waiting for a purge, released at the pace Cloudflare accepts them, or as one purge of the whole site when that pace falls behind. `retry` puts tags back, returns the budget of the `unsent` requests it handed out but that were never sent, and holds every purge for `delayMs`; `spend` counts a purge sent around the queue. */
 export interface PurgeQueue {
   add(tags: string[]): Promise<void>
   take(): Promise<PurgeBatch>
-  retry(tags: string[], delayMs: number): Promise<void>
+  retry(tags: string[], delayMs: number, unsent: number): Promise<void>
   spend(): Promise<void>
 }

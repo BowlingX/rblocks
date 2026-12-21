@@ -17,6 +17,8 @@ import {
   TRAIL_MS,
 } from './purge-queue.js'
 
+const RETAKE_MS = 5000
+
 const earliest = (...delays: (number | undefined)[]) => {
   const known = delays.filter((delay) => delay !== undefined)
   return known.length > 0 ? Math.min(...known) : undefined
@@ -39,13 +41,14 @@ for i = 3, #ARGV do
 end
 return nil`)
 
-const RETRY = luaScript<null>(`${NOW_MS}
-local heldUntil = now + tonumber(ARGV[1])
-for i = 2, #ARGV do
+const RETRY = luaScript<null>(`${refilled('KEYS[2]')}
+local heldUntil = now + tonumber(ARGV[3])
+for i = 5, #ARGV do
   redis.call('ZADD', KEYS[1], 'NX', heldUntil, ARGV[i])
 end
 local held = tonumber(redis.call('HGET', KEYS[2], 'held') or 0)
-redis.call('HSET', KEYS[2], 'held', math.max(held, heldUntil))
+tokens = math.min(burst, tokens + tonumber(ARGV[4]))
+redis.call('HSET', KEYS[2], 'held', math.max(held, heldUntil), 'tokens', tostring(tokens), 'at', now)
 return nil`)
 
 const TAKE = luaScript<[number, ...string[]]>(`${refilled('KEYS[3]')}
@@ -144,16 +147,17 @@ export class RedisPurgeQueue implements PurgeQueue {
     )
   }
 
-  retry(tags: string[], delayMs: number) {
+  retry(tags: string[], delayMs: number, unsent: number) {
+    const { rate } = this.#limits
     return this.#shared(
       async (redis) => {
         await RETRY(
           redis,
           [this.#keys.due, this.#keys.budget],
-          [delayMs, ...tags],
+          [rate.burst, rate.refillMs, delayMs, unsent, ...tags],
         )
       },
-      () => this.#local.retry(tags, delayMs),
+      () => this.#local.retry(tags, delayMs, unsent),
     )
   }
 
@@ -183,7 +187,7 @@ export class RedisPurgeQueue implements PurgeQueue {
           nextMs: next < 0 ? undefined : next,
         }
       },
-      () => ({ requests: [] }),
+      () => ({ requests: [], nextMs: RETAKE_MS }),
     )
     return {
       requests: [...local.requests, ...shared.requests],

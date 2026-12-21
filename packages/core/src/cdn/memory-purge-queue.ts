@@ -27,8 +27,11 @@ export class MemoryPurgeQueue implements PurgeQueue {
     return Promise.resolve()
   }
 
-  retry(tags: string[], delayMs: number) {
-    this.#heldUntil = Math.max(this.#heldUntil, Date.now() + delayMs)
+  retry(tags: string[], delayMs: number, unsent: number) {
+    const now = Date.now()
+    this.#heldUntil = Math.max(this.#heldUntil, now + delayMs)
+    this.#refill(now)
+    this.#tokens = Math.min(this.#limits.rate.burst, this.#tokens + unsent)
     return this.add(tags)
   }
 
