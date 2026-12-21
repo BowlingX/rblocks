@@ -2,14 +2,16 @@ import type { Metadata } from 'next'
 
 import { EditorDemo } from '@/components/demo/editor-demo'
 
+const title = 'Try the rblocks editor'
+const description =
+  'Edit a page alongside two simulated collaborators and see how React components look in the canvas.'
+
 export const metadata: Metadata = {
-  title: 'Demo — rblocks builds its own page',
-  description:
-    'Schema-first, real-time block editing for React. Typed components, Yjs collaboration, and agents as first-class editors — watch one build this page live.',
+  title,
+  description,
   openGraph: {
-    title: 'Demo — rblocks builds its own page',
-    description:
-      'Schema-first, real-time block editing for React. Typed components, Yjs collaboration, and agents as first-class editors.',
+    title,
+    description,
     type: 'website',
   },
 }

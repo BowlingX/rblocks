@@ -1,51 +1,51 @@
 export const demoCopy = {
   hero: {
     eyebrow: 'OPEN SOURCE · REACT · YJS',
-    title: 'This page is building itself.',
+    title: 'Try editing this page.',
     subtitle:
-      "rblocks is a schema-first block editor for React. You're looking at the real thing: an agent is composing this page right now, and every block on it is yours to edit.",
+      'Two scripted collaborators are building a page in the rblocks editor. Select a block and change the text or color while they work.',
     primaryCta: 'Read the docs',
     secondaryCta: 'View on GitHub',
   },
   features: {
-    title: 'One editor. Humans, agents, and your components.',
+    title: 'How the page comes together',
     intro:
-      'Describe blocks as typed React components. rblocks generates the inspector, syncs every keystroke as a CRDT, and hands models the same typed operations your UI uses.',
+      'Each block on this page is a React component. Its schema tells the editor which fields you can change and which blocks can go inside it.',
     items: [
       {
         icon: 'zap',
         name: 'Schema-first',
-        title: 'Schema-first blocks',
-        body: 'Declare props once with field builders. You get a typed component, a generated inspector form, and validation on every write.',
+        title: 'Editable fields',
+        body: 'Select this card to see its fields in the inspector. The same schema defines the TypeScript props and validates edits.',
       },
       {
         icon: 'users',
-        name: 'Multiplayer',
-        title: 'Multiplayer, for real',
-        body: 'Documents are Yjs CRDTs. Presence, remote cursors and per-user undo hold up while three people edit the same heading.',
+        name: 'Collaboration',
+        title: 'Shared drafts',
+        body: 'Watch the other cursors as you type. Yjs syncs changes so you can undo your own edits without undoing someone else’s work.',
       },
       {
         icon: 'bot',
         name: 'Agents',
-        title: 'Agents are just another editor',
-        body: 'The MCP server exposes the same operations as the UI, with editing markers so you can watch what a model touches — and undo it.',
+        title: 'Editing with an agent',
+        body: 'On your own site, connect an agent through MCP. It can read component schemas, add blocks and edit the draft alongside you.',
       },
       {
         icon: 'component',
         name: 'Your components',
-        title: 'Your React, your breakpoints',
-        body: 'The canvas renders your real components in real iframes at real widths. Ship the same tree straight to Next.js.',
+        title: 'Responsive layouts',
+        body: 'The canvas renders your components at different widths. Compare how the cards wrap on a phone and a desktop.',
       },
     ],
   },
   quote: {
-    text: 'Every block on this page is a typed React component. Select one and change it — the document is as much yours as ours.',
+    text: 'What would you say here? Select this quote and replace it with your own words.',
     author: 'You',
     role: 'Third editor in this room',
   },
   cta: {
-    headline: 'Build your first block in five minutes.',
+    headline: 'Create your own rblocks site.',
     command: 'pnpm create @rblocks my-site',
-    buttonLabel: 'Start the quickstart',
+    buttonLabel: 'Follow the quick start',
   },
 } as const
