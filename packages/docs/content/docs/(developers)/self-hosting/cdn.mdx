@@ -12,6 +12,8 @@ You need a [Cloudflare account](https://dash.cloudflare.com/sign-up) with the do
 - One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain. It is not stored.
 - One for the site, with only Cache Purge for the domain. Set it as `BLOCKS_CLOUDFLARE_API_TOKEN` in `.env.docker`.
 
+Cloudflare's free certificate covers the domain and the names one level below it, such as `www.example.com`. For a site on a subdomain, set `SITE_DOMAIN` and `MEDIA_DOMAIN` in `.env.docker` to names one level below the zone, like `shop.example.com` and `shop-media.example.com`; deeper names need [Advanced Certificate Manager](https://developers.cloudflare.com/ssl/edge-certificates/advanced-certificate-manager/). `CMS_DOMAIN` can be any name, since it bypasses Cloudflare.
+
 Then run the setup with the server's address:
 
 ```sh
