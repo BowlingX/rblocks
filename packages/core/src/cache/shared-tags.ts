@@ -30,35 +30,27 @@ const STALE = 'stale'
 
 const PUBLISH = luaScript<number>(`
 local epoch = redis.call('INCR', KEYS[1])
-for i = 2, #ARGV, 2 do
-  redis.call('ZADD', KEYS[2], epoch, ARGV[i])
-  redis.call('HSET', KEYS[3], ARGV[i], ARGV[i + 1])
-end
+for i = 2, #ARGV do redis.call('ZADD', KEYS[2], epoch, ARGV[i]) end
 local excess = redis.call('ZCARD', KEYS[2]) - ${LOGGED_TAGS}
 if excess > 0 then
   local dropped = redis.call('ZRANGE', KEYS[2], 0, excess - 1, 'WITHSCORES')
-  for i = 1, #dropped, 2 do redis.call('HDEL', KEYS[3], dropped[i]) end
   redis.call('ZREMRANGEBYRANK', KEYS[2], 0, excess - 1)
-  redis.call('SET', KEYS[4], dropped[#dropped])
+  redis.call('SET', KEYS[3], dropped[#dropped])
 end
-redis.call('PUBLISH', KEYS[5], ARGV[1])
+redis.call('PUBLISH', KEYS[4], ARGV[1])
 return epoch`)
 
 const CHANGES = luaScript<[number, string, number, ...string[]]>(`
-redis.call('SET', KEYS[6], ARGV[2], 'NX')
-local generation = redis.call('GET', KEYS[6])
+redis.call('SET', KEYS[5], ARGV[2], 'NX')
+local generation = redis.call('GET', KEYS[5])
 local epoch = tonumber(redis.call('GET', KEYS[1]) or '0')
 local since = tonumber(ARGV[1])
 if since < 0 or epoch == since then return {epoch, generation, 0} end
-local floor = tonumber(redis.call('GET', KEYS[4]) or '0')
+local floor = tonumber(redis.call('GET', KEYS[3]) or '0')
 if epoch < since or floor > since then return {epoch, generation, 1} end
 local result = {epoch, generation, 0}
 local changed = redis.call('ZRANGEBYSCORE', KEYS[2], '(' .. since, '+inf', 'WITHSCORES')
-for i = 1, #changed, 2 do
-  table.insert(result, changed[i])
-  table.insert(result, changed[i + 1])
-  table.insert(result, redis.call('HGET', KEYS[3], changed[i]) or '${EXPIRED}')
-end
+for i = 1, #changed do table.insert(result, changed[i]) end
 return result`)
 
 function keysOf(site: string) {
@@ -66,14 +58,7 @@ function keysOf(site: string) {
   const channel = key('changed')
   return {
     channel,
-    all: [
-      key('epoch'),
-      key('log'),
-      key('state'),
-      key('floor'),
-      channel,
-      key('generation'),
-    ],
+    all: [key('epoch'), key('log'), key('floor'), channel, key('generation')],
   }
 }
 
@@ -87,6 +72,10 @@ function decodeDurations(encoded: string): Durations | undefined {
   return encoded === STALE ? {} : { expire: Number(encoded) }
 }
 
+function expiresIn(durations?: Durations) {
+  return durations ? (durations.expire ?? Number.MAX_VALUE) : 0
+}
+
 function firstForeignEpoch(since: number, own: Set<number>) {
   let epoch = since + 1
   while (own.has(epoch)) epoch += 1
@@ -95,19 +84,20 @@ function firstForeignEpoch(since: number, own: Set<number>) {
 
 function changesByDuration(changes: string[], foreignFrom: number) {
   const byDurations = new Map<string, string[]>()
-  for (let index = 0; index < changes.length; index += 3) {
-    const [tag, epoch, durations] = changes.slice(index, index + 3) as [
-      string,
-      string,
-      string,
-    ]
-    if (Number(epoch) >= foreignFrom)
-      getOrCreate(byDurations, durations, () => []).push(tag)
+  for (let index = 0; index < changes.length; index += 2) {
+    const [change, epoch] = changes.slice(index, index + 2) as [string, string]
+    if (Number(epoch) < foreignFrom) continue
+    const separator = change.indexOf(' ')
+    getOrCreate(byDurations, change.slice(0, separator), () => []).push(
+      change.slice(separator + 1),
+    )
   }
-  return [...byDurations].map(([durations, tags]) => ({
-    tags,
-    durations: decodeDurations(durations),
-  }))
+  return [...byDurations]
+    .map(([durations, tags]) => ({
+      tags,
+      durations: decodeDurations(durations),
+    }))
+    .toSorted((a, b) => expiresIn(b.durations) - expiresIn(a.durations))
 }
 
 /** The tags the site's instances revalidated, shared through Redis: each instance applies the others' revalidations to its own caches as they happen, so a revalidation on one instance holds on all of them. */
@@ -155,7 +145,7 @@ export class SharedTags {
         withSpan('rblocks.cache.share', attributes, async (span) => {
           const epoch = await PUBLISH(await this.#redis, this.#keys.all, [
             `${this.#instance} ${activeTraceparent()}`,
-            ...tags.flatMap((tag) => [tag, encoded]),
+            ...tags.map((tag) => `${encoded} ${tag}`),
           ])
           span.setAttribute('rblocks.cache.epoch', epoch)
           this.#own.add(epoch)

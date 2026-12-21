@@ -157,6 +157,20 @@ describe('cache changes', () => {
       })
     }))
 
+  test('dates a change to the end of its transaction, so a replay finds one that committed late', () =>
+    withRootDb(async (client) => {
+      await client.query('select app_private.finish_document_reindex()')
+      const { rows } = await client.query<{ disconnected: string }>(
+        'select clock_timestamp()::text as disconnected',
+      )
+      await client.query('set constraints all immediate')
+      const { rows: missed } = await client.query<{ topic: string }>(
+        'select topic from app_public.cache_changes_since($1)',
+        [rows[0]!.disconnected],
+      )
+      expect(missed).toEqual([{ topic: 'document_index:changed' }])
+    }))
+
   test('shows nothing to a reader without content access', () =>
     withRootDb(async (client) => {
       await client.query('select app_private.finish_document_reindex()')
@@ -170,10 +184,15 @@ describe('cache changes', () => {
   test('prunes changes older than a day', async () => {
     await using owner = await openOwnerClient()
     const { rows } = await owner.client.query<{ id: string }>(
-      `insert into app_public.cache_change (topic, event, created_at)
-       values ('document_index:changed', 'reindex', now() - interval '2 days'),
-              ('document_index:changed', 'reindex', now())
+      `insert into app_public.cache_change (topic, event)
+       values ('document_index:changed', 'reindex'),
+              ('document_index:changed', 'reindex')
        returning id`,
+    )
+    await owner.client.query(
+      `update app_public.cache_change set created_at = now() - interval '2 days'
+       where id = $1`,
+      [rows[0]!.id],
     )
     await pruneCacheChanges({}, buildPoolHelpers(getDbPool()))
     const { rows: kept } = await owner.client.query<{ id: string }>(

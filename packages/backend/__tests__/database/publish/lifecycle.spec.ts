@@ -377,3 +377,18 @@ test('publishes_finished_since lists finished publishes after the given time and
     expect(await since('1 second')).toEqual([publishId])
     expect(await since('0 seconds')).toEqual([])
   }))
+
+test('dates a finished publish to the end of its transaction, so a replay finds one that committed late', () =>
+  withPublisher(async (client) => {
+    await addTreeNode(client, null, 'finished-late')
+    const { publishId } = await submitAndApplyDraft(client)
+    const { rows } = await client.query<{ disconnected: string }>(
+      'select clock_timestamp()::text as disconnected',
+    )
+    await client.query('set constraints all immediate')
+    const { rows: missed } = await client.query<{ id: string }>(
+      'select id from app_public.publishes_finished_since($1)',
+      [rows[0]!.disconnected],
+    )
+    expect(missed).toEqual([{ id: publishId }])
+  }))

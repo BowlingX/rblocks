@@ -213,7 +213,12 @@ describe('createSubscriber close handling', () => {
       closed: CloseHandler
       connected: ConnectedHandler
     }
-    return { url, closed: on.closed, connected: on.connected }
+    return {
+      url,
+      closed: on.closed,
+      connected: on.connected,
+      message: () => options.on?.message?.({ type: 'pong' } as never),
+    }
   }
 
   test('1006 before the handshake completes invalidates the token (upgrade rejection)', async () => {
@@ -237,9 +242,9 @@ describe('createSubscriber close handling', () => {
     expect(invalidate).not.toHaveBeenCalled()
   })
 
-  test('reports when the connection was first lost once it connects again', async () => {
+  test('reports when it last heard from the server once it connects again', async () => {
     const onReconnect = vi.fn()
-    const { url, closed, connected } = handlersFor(
+    const { url, closed, connected, message } = handlersFor(
       spyingTokenClient().client,
       onReconnect,
     )
@@ -248,8 +253,29 @@ describe('createSubscriber close handling', () => {
     connected()
     expect(onReconnect).not.toHaveBeenCalled()
     vi.setSystemTime(new Date('2026-10-16T10:00:00Z'))
+    message()
+    vi.setSystemTime(new Date('2026-10-16T10:15:00Z'))
     closed({ code: 1006 })
-    vi.setSystemTime(new Date('2026-10-16T10:00:05Z'))
+    vi.setSystemTime(new Date('2026-10-16T10:15:05Z'))
+    closed({ code: 1006 })
+    connected()
+
+    expect(onReconnect).toHaveBeenCalledExactlyOnceWith(
+      new Date('2026-10-16T10:00:00Z'),
+    )
+    vi.useRealTimers()
+  })
+
+  test('reports the time it started when the first attempt to connect fails', async () => {
+    vi.setSystemTime(new Date('2026-10-16T10:00:00Z'))
+    const onReconnect = vi.fn()
+    const { url, closed, connected } = handlersFor(
+      spyingTokenClient().client,
+      onReconnect,
+    )
+
+    await url()
+    vi.setSystemTime(new Date('2026-10-16T10:05:00Z'))
     closed({ code: 1006 })
     connected()
 
@@ -281,6 +307,38 @@ describe('createSubscriber close handling', () => {
   })
 })
 
+describe('createSubscriber keep-alive', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  test('drops a connection whose server leaves a ping unanswered, and no other', async () => {
+    const terminate = vi.fn()
+    let on: ClientOptions['on']
+    createSubscriber({
+      wsEndpoint: WS_ENDPOINT,
+      tokenClient: resolvingTokenClient(),
+      createWsClient: (options) => {
+        on = options.on
+        return { terminate } as unknown as Client
+      },
+    })
+
+    on?.ping?.(false, {})
+    await vi.advanceTimersByTimeAsync(1000)
+    on?.message?.({ type: 'pong' } as never)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(terminate).not.toHaveBeenCalled()
+
+    on?.ping?.(false, {})
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(terminate).toHaveBeenCalledOnce()
+  })
+})
+
 describe('createSubscriber operation errors', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -304,11 +362,14 @@ describe('createSubscriber operation errors', () => {
       on: () => () => {},
     } as unknown as Client
     const { client, invalidate } = spyingTokenClient()
+    const onReconnect = vi.fn()
     const subscriber = createSubscriber({
       wsEndpoint: WS_ENDPOINT,
       tokenClient: client,
       createWsClient: () => stubClient,
+      onReconnect,
     })
+    const failedAt = new Date()
     const sink = { next: vi.fn(), error: vi.fn(), complete: vi.fn() }
     const unsubscribe = subscriber.subscribe(
       { kind: 'Document', definitions: [] } as never,
@@ -325,8 +386,10 @@ describe('createSubscriber operation errors', () => {
     expect(invalidate).toHaveBeenCalledOnce()
     expect(terminate).toHaveBeenCalledOnce()
 
+    expect(onReconnect).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(2000)
     expect(stubClient.subscribe).toHaveBeenCalledTimes(3)
+    expect(onReconnect).toHaveBeenCalledWith(failedAt)
 
     unsubscribe()
     sinks[1]!.error(new Error('lost'))
