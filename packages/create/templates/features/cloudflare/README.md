@@ -4,15 +4,19 @@
 
 You need the domain in Cloudflare (Add a domain, then switch its nameservers to the ones Cloudflare shows) and two API tokens from [your profile](https://dash.cloudflare.com/profile/api-tokens):
 
-- One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain. It is not stored.
+- One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain, and Cloudflare Tunnel Edit for the account. It is not stored.
 - One for the site, with only Cache Purge for the domain. Set it as `BLOCKS_CLOUDFLARE_API_TOKEN` in `.env.docker`.
 
-Then:
+`SITE_DOMAIN`, `CMS_DOMAIN` and `MEDIA_DOMAIN` must be one level below the domain in Cloudflare, like the defaults, since its free certificate covers no deeper names. Then:
 
-```sh
-CLOUDFLARE_API_TOKEN=<setup token> {{PM_RUN}} cdn:setup <address of the server>
-```
+1. Create the tunnel and the cache rules:
 
-It points `www`, `media` and the domain itself at the server through Cloudflare, and `cms` directly, replacing other A, AAAA and CNAME records of these names. The backend stays out of Cloudflare, so large uploads and the editor's live connection are unaffected. It adds cache rules for the site and the images, sets `BLOCKS_CDN` and `BLOCKS_CLOUDFLARE_ZONE_ID` in `.env.docker`, and makes Cloudflare check the server's certificate on the site's hosts. Without an address, it leaves DNS to you. Run `server:setup` and deploy again afterwards.
+   ```sh
+   CLOUDFLARE_API_TOKEN=<setup token> {{PM_RUN}} cdn:setup
+   ```
 
-The site clears Cloudflare's copy of every page when it starts and again two minutes later, so a new release never mixes with pages from the old one. To leave Cloudflare, set `BLOCKS_CDN=off`, deploy, and switch the DNS records to DNS only.
+2. Run `server:setup` and deploy. The server connects to the tunnel and still answers at its address.
+3. Run `cdn:setup` again. It points the domains at the tunnel, replacing their other A, AAAA and CNAME records, and sets `INGRESS=tunnel` in `.env.docker`.
+4. Run `server:setup` and deploy again. The server closes its web ports; every request, the backend's included, comes through Cloudflare.
+
+The site clears Cloudflare's copy of every page when it starts and again two minutes later, so a new release never mixes with pages from the old one. To leave Cloudflare, set `INGRESS=public` and `BLOCKS_CDN=off`, run `server:setup` and deploy, then point the domains at the server's address, DNS only, and delete `compose.cloudflare.yaml`.
