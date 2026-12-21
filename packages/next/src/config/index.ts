@@ -14,6 +14,28 @@ export interface NextConfigOptions {
 
 type RewriteResult = Awaited<ReturnType<NonNullable<NextConfig['rewrites']>>>
 type Rewrite = Extract<RewriteResult, unknown[]>[number]
+type HeaderRule = Awaited<
+  ReturnType<NonNullable<NextConfig['headers']>>
+>[number]
+
+function securityHeaders(paths: Paths): HeaderRule[] {
+  return [
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ],
+    },
+    {
+      source: `${paths.editor}/:path*`,
+      headers: [
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      ],
+    },
+  ]
+}
 
 interface RewriteRules {
   beforeFiles: Rewrite[]
@@ -65,6 +87,7 @@ export function createNextConfig(
   const paths = resolvePaths(options.paths)
   return {
     partialPrefetching: true,
+    poweredByHeader: false,
     ...config,
     cacheComponents: true,
     cacheHandler: config.cacheHandler ?? cdnCacheHandler(),
@@ -81,6 +104,10 @@ export function createNextConfig(
       ],
     },
     cacheLife: { ...CACHE_LIFE, ...config.cacheLife },
+    headers: async () => [
+      ...securityHeaders(paths),
+      ...((await config.headers?.()) ?? []),
+    ],
     rewrites: async () => {
       const user = await userRewrites(config)
       return {

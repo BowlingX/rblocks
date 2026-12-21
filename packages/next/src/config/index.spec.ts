@@ -90,6 +90,40 @@ test('createNextConfig lets the app turn partial prefetching off', () => {
   ).toBe(false)
 })
 
+test('createNextConfig hides the framework and sends security headers before the app headers', async () => {
+  const config = createNextConfig(
+    {
+      headers: () =>
+        Promise.resolve([
+          { source: '/app', headers: [{ key: 'X-App', value: '1' }] },
+        ]),
+    },
+    { paths: { pages: '/cms' } },
+  )
+  expect(config.poweredByHeader).toBe(false)
+  expect(await config.headers?.()).toEqual([
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ],
+    },
+    {
+      source: '/cms/editor/:path*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      ],
+    },
+    { source: '/app', headers: [{ key: 'X-App', value: '1' }] },
+  ])
+})
+
+test('createNextConfig lets the app send the framework header', () => {
+  expect(createNextConfig({ poweredByHeader: true }).poweredByHeader).toBe(true)
+})
+
 test('createNextConfig prepends to grouped app rewrites', async () => {
   const config = createNextConfig({
     rewrites: () =>
