@@ -1,0 +1,76 @@
+---
+title: OAuth clients
+description: How scripts, apps and your MCP endpoint get tokens, through machine clients, application clients and resource servers.
+---
+
+The **OAuth clients** tab lists four kinds of client:
+
+| Kind              | Origin                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| `machine`         | `client_credentials` clients that act for themselves, for example your app's service client. |
+| `app`             | Authorization-code clients that sign people in.                                              |
+| `self_registered` | Dynamically registered [MCP connectors](/docs/mcp-connectors).                               |
+| `resource_server` | Your app's MCP endpoint, which exchanges its callers' tokens for backend tokens.             |
+
+Admins create the first two kinds, in the editor or with the CLI; resource servers come from the CLI only. Secrets are shown exactly once, at creation or on rotation ([`rblocks oauth-client rotate-secret`](/docs/self-hosting/cli#rblocks-oauth-client-rotate-secret) rotates one from the shell). Disabling a client refuses its tokens; deleting it also revokes consents, so a connector has to register again. Every client can be edited afterwards, which never touches its secret.
+
+## Machine clients
+
+A machine client acts for itself, without a user. It can be granted any scope except `user:manage`, including `content:write` for collaborative editing. The grant is checked on every request, so narrowing the scopes or disabling the client takes effect before its tokens expire; an open collaboration connection keeps its rights until it reconnects. A token request that asks for more than the grant receives the granted subset.
+
+The client authenticates at the token endpoint in one of two ways:
+
+- **Client secret** (the default), sent as HTTP Basic (`client_secret_basic`).
+- **Private key JWT** (`private_key_jwt`). The client signs a short-lived assertion (at most 6 minutes) with its private key instead of sending a secret. Register its public JWK Set in one of two ways:
+  - **JWKS** (`--jwks-file`) stores the set. Rotate with [`oauth-client update --jwks-file`](/docs/self-hosting/cli#rblocks-oauth-client), and keep the old key in the set until the client has switched.
+  - **URL** (`--jwks-uri`) names an https URL serving the set, on a public host whose origin is listed in `TRUSTED_ORIGINS`. The server caches the set for five minutes and fetches it again when a signature does not match, so publishing a new key there rotates it.
+
+Each machine client has its own service identity: a user with the client's id and name and the `service` role. It cannot sign in and does not appear under **Users**, but it owns what the client creates. The audit log and editor presence show it under the client's name with a machine badge, and the **Activity** row action on the client opens its audit trail. Deleting the client keeps the identity as a banned record, so its history keeps its name.
+
+When a person works through a connector or app client, the audit log shows them together with **via** the client name.
+
+## Application clients
+
+An application client runs the authorization-code flow: a person signs in at rblocks, approves the request and the app receives a token that acts on their behalf. PKCE with `S256` is mandatory and the client can never exceed the permissions of the person who consented.
+
+Creating one asks for:
+
+- **Redirect URIs.** Where the flow returns to. They are matched exactly, apart from the port of a loopback URI, and none of them may carry a fragment or credentials.
+- **Application.** `Web` requires `https` on a non-loopback host. `Native or desktop` allows `http://localhost`, `http://127.0.0.1`, `http://[::1]` or a reverse-domain private-use scheme such as `com.example.app:/callback`, and refuses `file:`, `javascript:` and `data:`.
+- **Session handoff.** Native or desktop apps only. Lets the app trade its access token for a session in the web views it opens, as the [native editor](/docs/self-hosting/native-app#the-web-views-session) does.
+- **Client secret.** On issues one and the client authenticates with it. Off makes a public client that authenticates with PKCE alone, which is what a single-page or mobile app needs; a public client has no secret to rotate.
+- **Scopes.** The identity scopes below, any permission scope a person can hold (every one but `schema:sync`, which belongs to machine clients), and `offline_access` for a refresh token. A client that asks for more, as MCP clients do, is granted only these.
+- **Consent.** Skipping the consent screen signs people in without asking what the app may read. Only do that for apps you run yourself.
+
+[`rblocks create-oauth-client`](/docs/self-hosting/cli#rblocks-create-oauth-client) creates both kinds from the shell, with a flag for each of these choices.
+
+## Resource servers
+
+```mermaid
+sequenceDiagram
+  participant agent as AI agent
+  participant mcp as Your app's MCP endpoint
+  participant backend as rblocks backend
+
+  agent->>backend: Registers as a connector, the person signs in and consents
+  backend-->>agent: Token for the MCP endpoint
+  agent->>mcp: Tool call with that token
+  mcp->>backend: Token exchange, authenticated as the resource server
+  backend-->>mcp: Token for the same person and scopes, bound to the app's key
+  mcp->>backend: GraphQL request with that token
+  backend-->>mcp: Result
+  mcp-->>agent: Tool result
+```
+
+The MCP endpoint never forwards a caller's token. It trades it at the token endpoint ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693) token exchange) for a token on the same user, agent and scopes, audience-bound to `AUTH_AUDIENCE` and DPoP-bound to a key the app process holds in memory; the result names the MCP endpoint in its `act` claim. A resource-server client authenticates that exchange with its secret, and only tokens issued for the `MCP_RESOURCES` it lists are exchanged; without `--resource` it follows whatever `MCP_RESOURCES` holds:
+
+```sh
+docker compose run --rm -T backend create-oauth-client \
+  --kind resource-server --client-id my-app-mcp --json
+```
+
+Put the result into the app's `BLOCKS_MCP_CLIENT_ID` and `BLOCKS_MCP_CLIENT_SECRET`. When both are set on the backend as well, [`provision`](/docs/self-hosting/cli#rblocks-provision) creates the client from them, which is how scaffolded deployments get theirs. A resource server takes no scopes and only takes a new name afterwards. Only provisioned resource servers can exchange tokens; a dynamically registered client that lists the grant is refused at the token endpoint. The exchange answers `invalid_grant` once the user or agent can no longer act, and `insufficient_user_authentication` while the account must set up a second factor. MCP tools then tell the user to set one up instead of asking them to reconnect, and work again right after.
+
+DPoP proofs name the backend's public URL. A request through a host outside `ALLOWED_HOSTS`, such as an internal hostname, is checked against `AUTH_AUDIENCE`, so the MCP endpoint signs its proofs for `BLOCKS_BASE_URL` while it calls `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL` and `BLOCKS_AUTH_URL`.
+
+The GraphQL endpoint answers a refused access token with `401`, the `UNAUTHENTICATED` error and a `Bearer` and a `DPoP` challenge in `WWW-Authenticate`. The challenges name `invalid_token` for an invalid, expired or revoked token, `invalid_dpop_proof` (in the DPoP challenge) for a proof that does not check out, and `insufficient_user_authentication` ([RFC 9470](https://www.rfc-editor.org/rfc/rfc9470)) while a second factor is required and the account has none yet. The cookie of an ended session gets the `401` with plain `Bearer` and `DPoP` challenges that name no error.
