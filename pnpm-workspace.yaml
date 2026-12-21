@@ -197,7 +197,7 @@ catalog:
   tsx: ^4.21.0
   turbo: ^2.10.5
   type-fest: ^5.8.0
-  typescript: ^7.0.2
+  typescript: ^7.1.2
   typescript-plugin-css-modules: ^5.2.0
   uuid: ^14.0.0
   v8-to-istanbul: ^9.3.0
