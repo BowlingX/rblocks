@@ -1,0 +1,28 @@
+---
+title: Login settings
+description: Turn password, passkey and second-factor sign-in on or off, and when the editor asks people to confirm who they are.
+---
+
+The **Login settings** tab holds three switches.
+
+**Allow email and password sign-in.** Switching it off hides the credentials form on the login page and refuses password sign-in, password reset and password changes on the server; passkeys and identity providers keep working, and the account settings hide the email and password forms. It can only be switched off when at least one provider is enabled and at least one active admin has connected an account through an enabled provider. The same rule protects those prerequisites afterwards: disabling or deleting the last such provider, or demoting or banning the last such admin, is refused with `ADMIN_LOCKOUT`.
+
+**Allow passkeys.** Switching it off refuses passkey registration and sign-in on the server and hides the passkey button on the login page; existing passkeys are kept and come back when the switch is turned on again.
+
+**Require a second factor.** When on, every account that has a password must set up an authenticator app or, while passkeys are allowed, a passkey before it can use the editor: the session carries no permissions until then and the editor shows a setup screen instead of the workspace. Accounts that only sign in through an identity provider are exempt, since the provider owns multi-factor authentication for them, though they may still enrol an authenticator app themselves. The switch can only be turned on by an admin who already has a factor themselves (`SECOND_FACTOR_SELF_REQUIRED` otherwise), and passkeys cannot be switched off while they are that admin's only factor.
+
+## If you lock yourself out
+
+[`rblocks auth-settings`](/docs/self-hosting/cli#rblocks-auth-settings) changes any of the three settings from the shell, without the editor's checks.
+
+## Confirming a sensitive action
+
+Adding a passkey, disconnecting a provider, setting a password and turning two-factor authentication on or off all need a session that was started recently. When it is older than `SESSION_FRESH_AGE` seconds (default a day; `0` turns the check off) the server answers `SESSION_NOT_FRESH` and the editor asks the person to confirm who they are, then retries the action on its own.
+
+Viewing the active sessions under **Settings › Sessions** needs the same confirmation. Their last activity moves forward at most every `SESSION_UPDATE_AGE` seconds (default an hour), and any sign-in from a browser ends the session that browser held before.
+
+The prompt offers whatever the account can actually produce: its password, one of its registered passkeys, or a fresh sign-in with a provider it has already connected. The provider round trip runs in a pop-up so the editor stays open, so pop-ups must not be blocked for the app's own address. Do not serve the editor with a `Cross-Origin-Opener-Policy: same-origin` header either, since it cuts the pop-up off from the page that opened it.
+
+A provider sign-in only counts as recent when the provider proves it: the pop-up asks for a new login (`prompt=login`, `max_age=0`), and the ID token's `auth_time` has to fall within `SESSION_FRESH_AGE`. A provider that leaves `auth_time` out opens a session that is not fresh, so its users cannot confirm through it. Dex supports this from v2.46 with `DEX_SESSIONS_ENABLED=true`; check other providers for `max_age` and `auth_time` support before relying on them for this step.
+
+An account that signs in only through a provider can add a password under **Settings › Account** while password sign-in is enabled, which the server refuses outright when the switch is off.

@@ -98,7 +98,7 @@ The endpoint accepts bearer tokens and [DPoP](https://www.rfc-editor.org/rfc/rfc
 ## Machine clients
 
 Scripts and automations connect without a user through the [client credentials extension](https://modelcontextprotocol.io/extensions/auth/oauth-client-credentials).
-Create a [machine client](/docs/self-hosting/auth#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
+Create a [machine client](/docs/self-hosting/auth/oauth-clients#machine-clients) with at least `content:read` and `asset:read`, and add the scopes of the tools it needs.
 It works under its own name, and the audit log and editor presence show that name with a machine badge.
 The SDK starts with the read scopes and steps up within the client's grant when a tool needs more.
 

@@ -1,0 +1,10 @@
+{
+  "title": "Authentication & Permissions",
+  "pages": [
+    "index",
+    "identity-providers",
+    "login-settings",
+    "oauth-clients",
+    "sign-in-with-rblocks"
+  ]
+}

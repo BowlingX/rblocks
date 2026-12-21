@@ -1,0 +1,23 @@
+---
+title: Identity providers
+description: Sign in with Google or any OpenID Connect provider, limited to your domains and mapped to roles.
+---
+
+The **Identity providers** tab registers OpenID Connect providers. Google is a preset (issuer `https://accounts.google.com`); any other OIDC provider works with its issuer URL, client id and client secret. Endpoints are read from the issuer's discovery document when the provider is saved, so a provider on a private network must be listed in `TRUSTED_ORIGINS`; public hosts need nothing.
+
+Register this callback URL at the provider (it is shown in the provider dialog):
+
+```text
+<AUTH_ISSUER>/sso/callback/<providerId>
+```
+
+With the default compose stack that is `http://localhost:9005/api/auth/sso/callback/google`.
+
+Provider sign-in never creates accounts. The identity is matched against existing users by the linked account and then by email; anyone else is refused with `NO_MATCHING_ACCOUNT`. Two optional settings narrow this further:
+
+- **Allowed email domains** refuses identities whose email domain is not listed.
+- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping. The mapped role is saved to the account on every provider sign-in, so a password sign-in afterwards keeps it until the next provider sign-in or an admin changes it.
+
+[`rblocks identity-provider`](/docs/self-hosting/cli#rblocks-identity-provider) makes the same registrations from the shell, which is how a deployment configures single sign-on before anyone signs in.
+
+Users connect and disconnect providers themselves under **Settings › Linked accounts**; the only remaining sign-in method cannot be disconnected.
