@@ -19,6 +19,8 @@ interface Durations {
 type Expire = (tags: string[], durations?: Durations) => Promise<void>
 
 const LOGGED_TAGS = 20_000
+const FIRST_RETRY_MS = 1000
+const MAX_RETRY_MS = 30_000
 const ignore = () => {}
 const EXPIRED = 'expired'
 const STALE = 'stale'
@@ -82,7 +84,13 @@ function decodeDurations(encoded: string): Durations | undefined {
   return encoded === STALE ? {} : { expire: Number(encoded) }
 }
 
-function changesByDuration(changes: string[], own: Set<number>) {
+function firstForeignEpoch(since: number, own: Set<number>) {
+  let epoch = since + 1
+  while (own.has(epoch)) epoch += 1
+  return epoch
+}
+
+function changesByDuration(changes: string[], foreignFrom: number) {
   const byDurations = new Map<string, string[]>()
   for (let index = 0; index < changes.length; index += 3) {
     const [tag, epoch, durations] = changes.slice(index, index + 3) as [
@@ -90,7 +98,7 @@ function changesByDuration(changes: string[], own: Set<number>) {
       string,
       string,
     ]
-    if (!own.has(Number(epoch)))
+    if (Number(epoch) >= foreignFrom)
       getOrCreate(byDurations, durations, () => []).push(tag)
   }
   return [...byDurations].map(([durations, tags]) => ({
@@ -114,6 +122,9 @@ export class SharedTags {
   )
   #since: number | undefined
   #generation: string | undefined
+  #missedFirstSync = false
+  #retry: NodeJS.Timeout | undefined
+  #retryMs = FIRST_RETRY_MS
   #expire: Expire | undefined
   #last: Promise<void> = Promise.resolve()
   #next: Promise<void> | undefined
@@ -182,27 +193,54 @@ export class SharedTags {
   }
 
   #pull() {
-    return this.#outage.guard(async () => {
-      const [epoch, generation, lost, ...changes] = await CHANGES(
-        await this.#redis,
-        this.#keys.all,
-        [this.#since ?? -1, randomUUID()],
-      )
-      const links = this.#links.take()
-      if (this.#generation !== undefined) {
-        const forgotten = lost === 1 || generation !== this.#generation
-        await this.#catchUp(epoch, forgotten ? undefined : changes, links)
-      }
-      this.#since = epoch
-      this.#generation = generation
-      for (const own of this.#own) if (own <= epoch) this.#own.delete(own)
-    }, ignore)
+    return this.#outage.guard(
+      async () => {
+        const [epoch, generation, lost, ...changes] = await CHANGES(
+          await this.#redis,
+          this.#keys.all,
+          [this.#since ?? -1, randomUUID()],
+        )
+        const links = this.#links.take()
+        if (this.#generation !== undefined || this.#missedFirstSync) {
+          const forgotten =
+            this.#missedFirstSync ||
+            lost === 1 ||
+            generation !== this.#generation
+          await this.#catchUp(epoch, forgotten ? undefined : changes, links)
+        }
+        this.#since = epoch
+        this.#generation = generation
+        this.#missedFirstSync = false
+        for (const own of this.#own) if (own <= epoch) this.#own.delete(own)
+        this.#retryMs = FIRST_RETRY_MS
+        clearTimeout(this.#retry)
+        this.#retry = undefined
+      },
+      () => this.#retryLater(),
+    )
+  }
+
+  #retryLater() {
+    if (this.#generation === undefined) this.#missedFirstSync = true
+    if (this.#retry) return
+    this.#retry = setTimeout(
+      context.bind(ROOT_CONTEXT, () => {
+        this.#retry = undefined
+        void this.sync()
+      }),
+      this.#retryMs,
+    )
+    this.#retry.unref()
+    this.#retryMs = Math.min(this.#retryMs * 2, MAX_RETRY_MS)
   }
 
   async #catchUp(epoch: number, changes: string[] | undefined, links: Link[]) {
     if (!changes) this.#own.clear()
     const changed = changes
-      ? changesByDuration(changes, this.#own)
+      ? changesByDuration(
+          changes,
+          firstForeignEpoch(this.#since ?? 0, this.#own),
+        )
       : [{ tags: [this.#siteTag], durations: undefined }]
     if (changed.length === 0) return
     const tags = changed.flatMap((change) => change.tags)
