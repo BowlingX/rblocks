@@ -1,0 +1,4 @@
+{
+  "title": "Content API",
+  "pages": ["index", "collections", "rendering-items", "documents", "clients"]
+}

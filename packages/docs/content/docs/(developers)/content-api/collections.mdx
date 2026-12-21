@@ -1,0 +1,207 @@
+---
+title: Reading collections in Next.js
+description: Query collection items from a Next.js app by their indexed fields, page through them, read trees and cache the results until a publish changes them.
+---
+
+Create the API once from your app, next to `defineApp`:
+
+```ts title="content.ts"
+import { createContentApi } from '@rblocks/next/content'
+
+import { app } from './rblocks'
+
+export const content = createContentApi(app)
+```
+
+Modules the app imports, such as an [external resolver](/docs/external-data) that lists posts, would
+import `app` in a cycle. They create the API from the collections alone, and it finds the app when
+it reads: `createContentApi({ collections })`, plus `id` for an app with one. With a
+[collections factory](/docs/schema/localization#collections), pass the resolved collections.
+
+Every registered [collection](/docs/schema/collections) appears under `content.collections`, typed by
+its schema:
+
+```ts title="app/blog/page.tsx"
+const today = new Date().toISOString().slice(0, 10)
+const { items, nextCursor } = await content.collections.posts.find({
+  where: { category: categoryId, publishedAt: { lte: today } },
+  orderBy: 'publishedAt',
+  direction: 'desc',
+  first: 20,
+})
+```
+
+| Method          | Returns                                                                          |
+| --------------- | -------------------------------------------------------------------------------- |
+| `find(args)`    | One page: `{ items, nextCursor }`. Pass `nextCursor` as `after` for the next.    |
+| `findOne(args)` | The first match, or `null`.                                                      |
+| `get(id)`       | The item with this id, or `null`.                                                |
+| `count(args)`   | How many items match, up to `cap` (10,000 by default) plus one.                  |
+| `iterate(args)` | Every match, page by page, for sitemaps and `generateStaticParams`.              |
+| `for await`     | Every item, page by page: `for await (const post of content.collections.posts)`. |
+
+Reads return live items: the published state of a [publishable](/docs/schema/collections) collection,
+the saved state otherwise. Each item carries `id`, `data`, `revision`, `status`, `orderIndex`, its
+timestamps and, in [trees](#trees), `tree`. `data` is parsed with the collection's schema, so
+defaults apply and its type is the schema's output; items whose stored data no longer fits are
+left out with a warning.
+
+## Filters and order
+
+`where` takes the fields marked `index`, the item id `$id` and the item timestamps. Nested fields
+use their dot path (`seo.slug`). A value means equality; an object combines conditions that must all
+hold:
+
+| Condition        | Single-valued field             | List field                      |
+| ---------------- | ------------------------------- | ------------------------------- |
+| `v`, `{ eq: v }` | the value is `v`                | some value is `v`               |
+| `in`             | the value is listed (up to 500) | some value is listed            |
+| `gt`, `gte`, ... | the value is in range           | one value is in the whole range |
+| `ne`, `notIn`    | another value, or none          | no value is `v` or listed       |
+| `exists`         | there is a value, or none       | there are values, or none       |
+| `all`            |                                 | every listed value is there     |
+| `null`           | there is no value               |                                 |
+
+`$or` takes 2 to 8 objects of conditions and matches items that fit any of them; `$not` takes one
+and matches exactly the items it does not, including items without a value. Neither nests further.
+Each object, the top level with `$or` and `$not` included, holds at most 8 conditions, and one filter
+combines at most 16.
+
+```ts twoslash
+import { defineCollection, field } from '@rblocks/core/schema'
+import type { CollectionWhere } from '@rblocks/core/content'
+
+const posts = defineCollection({
+  name: 'posts',
+  titleField: 'title',
+  fields: field.object({
+    title: field.string(),
+    status: field.enum({ options: ['draft', 'review', 'final'], index: true }),
+    views: field.number({ index: true }),
+    featured: field.boolean({ index: true }),
+    tags: field.array(field.string({ index: true })),
+  }),
+})
+
+const where: CollectionWhere<typeof posts> = {
+  status: { in: ['review', 'final'] },
+  tags: { all: ['travel', 'food'], ne: 'draft' },
+  $or: [{ featured: true }, { views: { gte: 100 } }],
+}
+```
+
+Only indexed fields are part of the type, booleans compare with `eq` and `in` only, and `all` is
+offered for list fields only.
+
+The timestamps take ISO strings or dates:
+
+- `$createdAt`: when the item was created.
+- `$updatedAt`: when its draft was last saved; publishing leaves it unchanged.
+- `$publishedAt`: in publishable collections, when the live item last changed, for "changed since"
+  reads, sitemap `lastmod` and date archives. Drafts that were never published have none.
+
+Draft reads of a publishable collection also filter by `$status`: `draft` until an item is first
+published, `published` while its draft and live data agree, `changed` otherwise. It takes a value,
+`ne`, `in` or `notIn`; live reads refuse it, as it would tell which live items have changes pending.
+
+`orderBy` takes an indexed single-valued field that is not a boolean, or a system order: `$id`
+(creation order, the default), `$createdAt`, `$updatedAt`, `$publishedAt` in publishable
+collections and, in [sortable](/docs/schema/collections) collections, `$order`, the order editors
+arrange. Items without a value come last when ascending.
+
+`search` runs a fulltext search over the searchable fields. Without `orderBy` the results come by
+relevance as a single page; with it, they page like any other listing.
+
+## Numbered pages
+
+`offset` skips up to 10,000 items instead of `after`, for numbered pages such as `/blog/page/3`.
+`count` with the same `where` gives the number of pages up to its cap; a result above the cap means
+there are more, and readers continue with `nextCursor`, which offset pages return too.
+
+```ts
+const perPage = 20
+const where = { category: categoryId }
+const [{ items }, total] = await Promise.all([
+  content.collections.posts.find({
+    where,
+    orderBy: 'date',
+    direction: 'desc',
+    first: perPage,
+    offset: (page - 1) * perPage,
+  }),
+  content.collections.posts.count({ where }),
+])
+const pages = Math.ceil(Math.min(total, 10_000) / perPage)
+```
+
+The cost of a page grows with its offset, so long or endless lists page with `after`. A search
+ordered by relevance ranks its first 5,000 matches, so offsets beyond them return empty pages.
+
+## Trees
+
+In a [tree collection](/docs/schema/collections#trees):
+
+- `orderBy: '$tree'`, the default, lists every item right before the items below it, siblings in
+  their order.
+- `$within` keeps an item and every item below it; `$notWithin` keeps every other item. Both take
+  an id or a list of up to 50. A reference into a tree takes `within` for the same.
+- `$slugPath` finds items by slug path, with a `slugField`.
+
+```ts
+const { categories, posts } = content.collections
+const islands = await categories.findOne({
+  where: { $slugPath: 'travel/islands' },
+  expand: ['$ancestors'],
+})
+const below = await categories.find({ where: { $within: islands!.id } })
+const stories = await posts.find({
+  where: { category: { within: islands!.id } },
+})
+```
+
+Each tree item carries `tree`: the ids from the root down to the item (`tree.ids.length - 1` is its
+depth) and its slug path, `null` when the item or one above it has no valid slug. Live reads follow
+the [live tree](/docs/schema/collections#trees).
+
+`$ancestors` in `expand` reads the items above, root first, under `ancestors`: alone for the items
+of a tree, or after a reference path into one, such as `category.$ancestors` for the breadcrumbs of
+a post's category. They read the same fields as the item they sit above.
+
+## Fields
+
+`fields` reads only the named top-level fields, for example to leave the body out of a teaser
+list. `data` then holds just those, typed accordingly:
+
+```ts
+const { items } = await content.collections.posts.find({
+  orderBy: 'date',
+  direction: 'desc',
+  fields: ['title', 'slug', 'cover'],
+})
+```
+
+## Caching
+
+The Next.js reads run in `'use cache'` and tag their entries with `collection:<name>` for the
+collection, the collections they `expand` and those of their `referencedBy` entries, plus the trees
+of their `within` conditions, since a move changes what lies below an item. A cached function that
+calls them takes those tags over.
+
+A read naming one item, such as `get(id)` or `findOne` by `$id`, `$slugPath` or a unique field
+alone (a value or `{ eq }`, no `search`), is tagged by what it found instead:
+`collection-item:<id>` for the item, the items above it in its tree, and the items its `expand`
+reaches, found or not, plus `collection-items:<name>` of those collections. Publishing another post
+then keeps a cached `/blog/[slug]` page. A read finding nothing keeps the collection tag, so an
+item published under that key ends the miss.
+
+- Arguments are part of the cache key, so pass dates at the precision you need (a day above, never
+  `new Date()` itself).
+- Publishing an item, or saving one in a collection without a publish flow, revalidates the tag
+  through the app's [cache invalidation](/docs/architecture/publish-flow#cache-invalidation).
+- When the backend is unreachable during `next build`, reads return empty results with a short
+  cache life, and the build goes on.
+
+`createNextConfig` sets the `default` cache profile to the lifetimes of `max`, since tags refresh
+published content. Leave `cacheLife` out of your own cached functions that wrap these reads: they
+keep entries long, and a shorter nested lifetime, such as the empty result of an unreachable
+backend, shortens them too. An explicit `cacheLife` keeps its own lifetime.

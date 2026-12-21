@@ -1,0 +1,206 @@
+---
+title: Rendering and referencing items
+description: Turn item data into component props, read referenced items in the same request and list the items that refer to one.
+---
+
+## Rendering items
+
+Item data holds field values as stored: richtext as ProseMirror JSON, assets and references as
+markers. `resolve(items)` shapes them the way a component receives its props, under `props`:
+richtext rendered with its `nodeClasses`, assets and links; asset and external fields resolved.
+
+- It takes every item in one request per resolver.
+- Name `fields` to resolve only those, such as the cover of a teaser list, or dot paths into
+  expanded items, such as `author.avatar`.
+- Call it in a cached function together with the read, so the result is cached with the items:
+
+```tsx title="app/blog/[slug]/page.tsx"
+const { posts } = content.collections
+
+async function blogPost(slug: string) {
+  'use cache'
+  const post = await posts.findOne({ where: { slug } })
+  if (!post) return null
+  const [resolved] = await posts.resolve([post], ['cover', 'content'])
+  return resolved
+}
+
+async function BlogArticle({ slug }: { slug: string }) {
+  const post = await blogPost(slug)
+  if (!post) notFound()
+  const cover = post.props.cover?.data
+  return (
+    <article>
+      <h1>{post.data.title}</h1>
+      {cover ? <AssetImage delivery={cover} /> : null}
+      {post.props.content}
+    </article>
+  )
+}
+```
+
+Route params arrive URL-encoded: encode a slug when building its link and decode it before the
+lookup, `blogPost(decodeURIComponent((await params).slug))`.
+
+A resolver that fails leaves its field in the `error` state and reports the read as degraded, like
+a page. For richtext without assets, `renderStaticRichText(value, path, fieldSchema)` from
+`@rblocks/core/cms` renders the stored JSON directly.
+
+The example app in `packages/next-integration` shows a "Blog posts" section listing the newest
+posts of a category, a `/blog/[slug]` route for one post, and a `/blog/category/[...path]` route
+that finds a category by slug path and shows its breadcrumbs, subcategories and the posts of its
+subtree.
+
+### Keys for array items
+
+Items are saved as plain field values, so the items of their object arrays carry no id. Their type
+still includes the optional `__id` that block props carry, so `key={entry.__id ?? index}` works for
+both; for item data, it is the index.
+
+Under `props`, `resolve` gives each object array item an `__id` from its path, such as `links.1`
+for the second entry of a `links` field. It names the position, not the entry, so it moves when
+the entries are reordered, while a block's array items keep the ids the editor assigned them. When
+a client-side list has to keep each entry's state across a reorder, give the array item an id
+field of its own and key by that.
+
+## Referencing items
+
+A [`reference`](/docs/schema/fields/reference) field stores items of another collection, for example a
+post's category. Mark it with `index: true` to query by the referenced item id:
+
+```ts
+const news = await content.collections.posts.find({
+  where: { category: categoryId },
+})
+```
+
+`expand` reads the referenced items in the same request, under each reference's `item`: the live
+item, or `null` when it is not live. The item is typed by its collection's schema, and the read is
+tagged with that collection too, so publishing a category refreshes the posts that show it:
+
+```ts
+const { items } = await content.collections.posts.find({
+  where: { category: categoryId },
+  expand: ['category'],
+})
+const label = items[0]?.data.category?.item?.data.name
+```
+
+Dot paths reach references inside objects, lists and union branches, such as `sections.author`,
+and follow references of the expanded items, still in one request, up to three hops and 16 paths:
+`expand: ['category.parent', 'author']` also reads each category's parent, under
+`category.item.data.parent.item`. A path expands the references it passes through as well, and each
+level reads at most 500 items.
+
+An entry `{ path, fields }` reads only those top-level fields of the items it reaches, typed
+accordingly; a deeper path adds the field it continues through. An item reached by several entries
+carries the fields of all of them:
+
+```ts
+const { items } = await content.collections.posts.find({
+  fields: ['title', 'author'],
+  expand: [{ path: 'author', fields: ['name', 'avatar'] }],
+})
+```
+
+`resolve` takes the same paths to read fields, so `['cover', 'author.avatar']` shapes the avatar
+under `props` of the expanded author item.
+
+GraphQL clients select `referencedItemsList` on a collection item, in the same query as the page.
+`pExpand` lists entries: a `path` of field names leading to item references through objects, lists
+and union branches, optionally the `fields` to read from the items it reaches, and `expand` entries
+continuing from those items, three levels deep. Each item comes once, with the fields of every entry
+that reached it. Items the token may not read are left out, with the items below them. It cannot be
+selected below another `referencedItemsList`; nested entries reach deeper references:
+
+```graphql
+query Posts {
+  collectionItemsList(pCollection: "posts", pPublished: true) {
+    rowId
+    liveData(pFields: ["title", "category"])
+    category: referencedItemsList(
+      pExpand: [
+        {
+          path: ["category"]
+          fields: ["name", "parent"]
+          expand: [{ path: ["parent"], fields: ["name"] }]
+        }
+      ]
+      pPublished: true
+    ) {
+      rowId
+      liveData
+    }
+  }
+}
+```
+
+Tree items have `ancestorsList(pPublished)` (root first), `treePath(pPublished)` and
+`slugPath(pPublished)`; without `pPublished` they read the draft tree and need a token that reads
+drafts. `ancestorsList` may sit below `referencedItemsList`, but not below another `ancestorsList`.
+
+### Referring items
+
+`referencedBy` reads the other direction in the same request: per alias, the items whose indexed
+reference field (nested ones by dot path, such as `hero.author`) points at each listed item, such as
+the newest posts of every category.
+
+- Each entry names the referencing `collection` and its `field`, and takes `fields`, `orderBy`,
+  `direction` and `first` (at most 50, 10 by default).
+- In a tree, `within: true` also reads the items pointing at an item below the listed one.
+- A read takes up to four entries.
+
+```ts
+const { categories, posts } = content.collections
+const { items } = await categories.find({
+  where: { parent: travelId },
+  referencedBy: {
+    latest: {
+      collection: posts.collection,
+      field: 'category',
+      within: true,
+      fields: ['title', 'slug'],
+      orderBy: 'date',
+      direction: 'desc',
+      first: 3,
+    },
+  },
+})
+const titles = items[0]?.referencedBy.latest.map((post) => post.data.title)
+```
+
+The referring items are typed by their collection and the entry's `fields`, are not paged and carry
+no expanded references. Batched reads and collection fields do not take `referencedBy`.
+
+GraphQL clients select `referencedBy(reads, published)` on the items of a listing: one entry per
+read, in read order, each referring item with the `data` its read's `fields` project. It cannot be
+selected below `referencedItemsList`, `ancestorsList`, `collectionItemsBatch` or another
+`referencedBy`, and the items it returns do not expand further:
+
+```graphql
+query Categories {
+  collectionItemsList(pCollection: "categories", pPublished: true) {
+    rowId
+    referencedBy(
+      reads: [
+        {
+          collection: "posts"
+          field: "category"
+          sort: "date"
+          desc: true
+          first: 3
+          fields: ["title", "slug"]
+        }
+      ]
+      published: true
+    ) {
+      referrers {
+        item {
+          rowId
+        }
+        data
+      }
+    }
+  }
+}
+```
