@@ -2,13 +2,7 @@ import { expect, test } from 'vitest'
 
 import { withRootDb } from '../helpers/pg-session.js'
 
-/**
- * `pg_dump` orders functions by their recorded dependencies, and Postgres
- * records none for the text body of a SQL function. A table whose column or
- * constraint runs such a function is then created before the functions it calls,
- * and the backup cannot be restored. A `begin atomic` body records them.
- */
-test('SQL functions that tables run declare the functions they call', () =>
+test('SQL functions that tables run use begin atomic, so pg_dump creates the functions they call first', () =>
   withRootDb(async (client) => {
     const { rows } = await client.query<{ name: string; tracked: boolean }>(
       `with recursive needed as (
