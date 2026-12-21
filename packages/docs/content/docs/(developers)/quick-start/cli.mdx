@@ -133,3 +133,5 @@ pnpm create @rblocks my-site --with railway --no-interaction \
 ```
 
 `--admin-email` also names the production admin that the first deploy creates, with the password from `.env.railway`.
+
+`--with cloudflare` puts [Cloudflare CDN](/docs/self-hosting/cdn) in front of a site that runs with Docker or on your own server: it stores pages and images, purges them when content changes, and connects the server through a tunnel.

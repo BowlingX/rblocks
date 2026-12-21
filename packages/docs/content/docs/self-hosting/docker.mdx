@@ -28,7 +28,7 @@ On the server itself, only Docker with the Compose plugin is needed.
 ## Requirements
 
 - A domain with DNS records for `www`, `cms` and `media`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
-- An [S3-compatible bucket](/docs/self-hosting/storage) for uploads. `provision` sets its CORS rules; if the access key may not do that, allow `PUT` from the site's origin yourself and set `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
+- An [S3-compatible bucket](/docs/self-hosting/storage) for uploads. `provision` sets its CORS rules; if the access key may not do that, set [the rule](/docs/self-hosting/storage#cors) yourself and `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
 - An SMTP provider for invitations and password resets.
 - A reverse proxy that terminates HTTPS.
 - While the rblocks packages and the backend image are private: `NPM_TOKEN` in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
