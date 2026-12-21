@@ -2,21 +2,20 @@ import { readFileSync, writeFileSync } from 'node:fs'
 
 const ENV_LINE = /^(#\s*)?([A-Z][A-Z0-9_]*)=/u
 
-function keyOf(line: string) {
+function parseLine(line: string) {
   const [, comment, key = ''] = ENV_LINE.exec(line) ?? []
-  return { key, active: key !== '' && comment === undefined }
+  return { line, key, active: key !== '' && comment === undefined }
 }
 
 export function renderEnv(template: string, values: Record<string, string>) {
-  const lines = template.trimEnd().split('\n')
+  const lines = template
+    .trimEnd()
+    .split('\n')
+    .map((line) => parseLine(line))
   const assigned = new Set(
-    lines
-      .map((line) => keyOf(line))
-      .filter(({ active }) => active)
-      .map(({ key }) => key),
+    lines.filter(({ active }) => active).map(({ key }) => key),
   )
-  const rendered = lines.map((line) => {
-    const { key, active } = keyOf(line)
+  const rendered = lines.map(({ line, key, active }) => {
     if (!(key in values) || (!active && assigned.has(key))) return line
     assigned.add(key)
     return `${key}=${values[key]}`
