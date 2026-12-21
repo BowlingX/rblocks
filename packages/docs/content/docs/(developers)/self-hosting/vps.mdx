@@ -5,13 +5,13 @@ description: Deploy a scaffolded site to a server at Hetzner, DigitalOcean or an
 
 `pnpm create @rblocks my-site --with vps` adds everything to run the site on one Ubuntu server: GitHub Actions builds the site's image and deploys it with every push to `main`. In an existing site, run [`pnpm create @rblocks add vps`](/docs/quick-start/cli#add-features-later) instead.
 
-| File                              | Purpose                                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------- |
-| `deploy/server/cloud-config.yaml` | Describes the server: Docker, firewall, automatic updates and nightly backups           |
-| `compose.production.yaml`         | Runs the site, the backend, PostgreSQL and imgproxy                                     |
-| `compose.vps.yaml`                | Adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates and sends HSTS |
-| `.github/workflows/`              | Builds the image and deploys it                                                         |
-| `.env.docker`                     | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe |
+| File                              | Purpose                                                                                                                                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `deploy/server/cloud-config.yaml` | Describes the server: Docker, firewall, automatic updates and nightly backups                                                                                                             |
+| `compose.production.yaml`         | Runs the site, the backend, PostgreSQL and imgproxy                                                                                                                                       |
+| `compose.vps.yaml`                | Adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates and sends HSTS; behind [Cloudflare Tunnel](/docs/self-hosting/cdn#cloudflare-tunnel), it answers only the tunnel |
+| `.github/workflows/`              | Builds the image and deploys it                                                                                                                                                           |
+| `.env.docker`                     | Domains, storage, mail and generated secrets; gitignored, so keep a copy somewhere safe                                                                                                   |
 
 Step-by-step guides with the provider's CLI: [Hetzner Cloud](/docs/self-hosting/hetzner) and [DigitalOcean Droplet](/docs/self-hosting/digitalocean). This page covers any provider, and what all of them share.
 
