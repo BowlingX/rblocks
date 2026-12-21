@@ -22,6 +22,12 @@ quietly() {
   fi
 }
 
+wait_for_apt() {
+  while fuser /var/lib/dpkg/lock-frontend /var/lib/apt/lists/lock > /dev/null 2>&1; do
+    sleep 2
+  done
+}
+
 . /etc/os-release
 if [[ $ID != ubuntu || ${VERSION_ID%%.*} -lt 24 ]]; then
   echo "This setup needs Ubuntu 24.04 or newer, not $PRETTY_NAME"
@@ -37,6 +43,7 @@ step 'Configuring the server, which takes a few minutes the first time'
 if ! command -v cloud-init > /dev/null; then
   mkdir -p /etc/cloud
   touch /etc/cloud/cloud-init.disabled
+  wait_for_apt
   quietly apt-get update
   quietly apt-get install --yes cloud-init
 fi
@@ -75,6 +82,7 @@ if [[ $tailscale == tailscale ]]; then
   if ! command -v tailscale > /dev/null; then
     curl --fail --silent --show-error --location https://tailscale.com/install.sh \
       --output "$files/tailscale.sh"
+    wait_for_apt
     quietly sh "$files/tailscale.sh"
   fi
   tailscale up --advertise-tags=tag:server
