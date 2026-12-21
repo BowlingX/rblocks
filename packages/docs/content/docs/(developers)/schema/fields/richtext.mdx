@@ -1,14 +1,14 @@
 ---
 title: richtext
-description: Rich text editor field type
+description: Control formatting, links and placeholders in the rich text editor.
 ---
 
 import { RichtextBodyExample } from '@/components/examples/fields/richtext-body'
 import { RichtextSingleLineExample } from '@/components/examples/fields/richtext-headline'
 import { RichtextPlaceholderExample } from '@/components/examples/fields/richtext-placeholder'
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-body-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -17,14 +17,7 @@ import { RichtextPlaceholderExample } from '@/components/examples/fields/richtex
 
 </Tabs>
 
-Our richtext field type is powered by [Tiptap](https://tiptap.dev/). You can configure the editor's capabilities via the `features` prop.
-
-<Callout>
-  The `features` prop is an allowlist that drives **both** the toolbar and the
-  editor's underlying schema.
-</Callout>
-
-You can further configure multiple `singleBlock` versions:
+The `features` allowlist controls both the toolbar and the underlying [Tiptap](https://tiptap.dev/) schema. Use `singleBlock` to limit the field to a heading, paragraph or inline text.
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -49,10 +42,10 @@ field.richtext({
 })
 ```
 
-Single block `headline` example:
+### Editable headline
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-headline-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -72,22 +65,12 @@ one of three destinations:
 - **asset** - a library asset, offered only where the field also declares
   `assets`
 
-Further, links can have additional query parameters and an anchor.
+Links can also include query parameters and an anchor.
 
 Document and asset links store the same references the
 [`link`](/docs/schema/fields/link) and [`asset`](/docs/schema/fields/asset) fields store.
 
-<Callout type="warn">
-  An asset resolves by `id`, so moving it in the library is safe. A document's
-  `slugPath` is a snapshot and carries the same staleness caveat as the `link`
-  field: it is not rewritten when the target moves or is renamed.
-</Callout>
-
-Leave `link` out of `features` for text that already sits inside a link or a
-button, such as the title of a card that is one big anchor. The field then offers
-no links, creates none through autolink, pasting or dropping, and renders links it
-already stores (from before the change, or written through the API) as their text,
-so an anchor never ends up inside another:
+For text inside a button or an existing anchor, omit `link` from `features`. The editor disables link creation and renders previously stored links as plain text. This prevents nested anchors.
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -99,16 +82,14 @@ field.richtext({
 })
 ```
 
-To control how a link is generated, use `resolveDocumentHref` (supported both on the canvas via `<Main />` and the static renderer).
-
-`resolveDocumentHref` is used for other internal link resolution as well (e.g. generating previews etc.)
+Use `resolveDocumentHref` to customize page URLs on the canvas and in the static renderer. The [link field](/docs/schema/fields/link) explains what happens when the target moves.
 
 ## Placeholder
 
 `placeholder` shows while the field is empty:
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-placeholder-snippet.ts</include>
     </Tab>
     <Tab value="Preview">

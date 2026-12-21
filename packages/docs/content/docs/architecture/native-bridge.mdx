@@ -1,0 +1,172 @@
+---
+title: Native bridge
+description: How the native editor exchanges messages with a site's components in a web view.
+---
+
+The [native app](/docs/self-hosting/native-app) draws the navigator, inspector, toolbars and canvas background. The web page renders the site's React components, measures them and applies edits to the collaborative document.
+
+For a local setup, see [native app development](/docs/architecture/native-app-development). For the message definitions, start with `packages/native-bridge/src/protocol`.
+
+## Protocol
+
+### Opening a session
+
+1. The page sends `hello` with its protocol version, capabilities, surface, frame presets and languages.
+2. The app replies with its version, capabilities, input mode, safe area insets, read-only state, locale and time zone.
+3. The app can send `configure` again to replace that configuration.
+
+Requests that arrive before the surface has mounted wait for its handlers. If the document fails to load, waiting requests without handlers receive `unsupported`.
+
+### Envelopes
+
+Messages are events, requests with an ID, replies or errors. The transport depends on the direction.
+
+| Sender | WebKit call                                                                                                               |
+| ------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Page   | `webkit.messageHandlers.rblocks.postMessage(JSON.stringify(envelope))`. The reply is JSON text too, preserving key order. |
+| App    | `window.__rblocks.dispatch(envelope)`. The app awaits the result with `callAsyncJavaScript`.                              |
+
+Accept messages only from the main frame at the instance's origin.
+
+A malformed envelope or payload returns `invalid_envelope` or `invalid_payload`. An unrecognized message type returns `unknown_type`. A known message without a handler returns `unsupported`. Other errors include `not_found`, `rejected`, `read_only` and `internal`.
+
+### Versions and capabilities
+
+Different major versions require read-only mode until the older side updates. A minor version can add messages, optional fields or enum values. Since payloads are strict, use additions only when the peer supports them. Ignore unknown capability names.
+
+| Capability   | Effect                                                                        |
+| ------------ | ----------------------------------------------------------------------------- |
+| `navigation` | The page accepts [in-place navigation](#navigation).                          |
+| `camera`     | The app supplies the canvas transform.                                        |
+| `outline`    | The page sends tree snapshots, icons and reveal requests.                     |
+| `presence`   | The page reports collaborators and remote edits and shares the local pointer. |
+| `pointers`   | The page reports other users' pointer positions.                              |
+| `richtext`   | Double-click or long-press opens inline text editing.                         |
+
+## Surfaces
+
+Open `/rblocks/native` with the parameters for the task. Draft preview runs on the site's own page.
+
+| Parameter                                            | Meaning                                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `node=<treeRowId>`                                   | Tree row to open on the canvas                                                                         |
+| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                          |
+| `variant=<variantId>`                                | The variant to open; the default variant without it                                                    |
+| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                       |
+| `surface=site`                                       | The site page: no document and no collaboration connection; see [Site page](#site-page)                |
+| `surface=richtextValue`                              | The value page: richtext fields of collection items, without a document; see [Value page](#value-page) |
+| `group=<id>`                                         | Groups web views from one editor so they hide each other’s presence                                    |
+
+Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
+
+## Canvas and camera
+
+`frames.layout` reports frame positions in a 100,000 CSS pixel world centered at the origin. Measurements arrive at most once per animation frame. Panning and zooming leave these coordinates unchanged. The app draws the background beneath the transparent web view.
+
+By default, the web view scrolls and zooms the document. With the `camera` capability, use the following messages.
+
+- `camera.fit` and `camera.reveal` calculate a camera for the supplied viewport.
+- `camera.show` applies the transform. Its generation is an integer from 0 to 1,000,000. A 7 × 3 pixel marker encodes it as `translateX(<generation>px)` so the app can identify the displayed layers.
+- While moving, the page can reuse frame layers drawn at 100%. Set `sharp` at rest to redraw frames at the camera's scale.
+- `frames.move` changes a frame's origin in world coordinates.
+
+## Navigation
+
+When the page advertises `navigation`, send `route.open` with `treeRowId`, `kind`, `variantId` and `richtext`. The page updates the URL while keeping the session, connection, registry and unrelated parameters such as `group`. Otherwise, load the destination URL.
+
+```mermaid
+sequenceDiagram
+  participant A as Native app
+  participant P as Web page
+  A->>P: route.open
+  P-->>A: Final reports for old document
+  P-->>A: route.opened
+  Note over A: Clear selection, frames and outline
+  P-->>A: Reports for new document
+  P-->>A: Reply may arrive later
+```
+
+Use **`route.opened`** as the boundary between documents. WebKit may deliver the request's reply after reports for the next document have arrived.
+
+A canvas route must stay on the canvas and a full-screen rich text route must stay in that editor. Changing surfaces in place returns `rejected`. If another route supersedes a pending one, both requests complete with the later navigation. Unmounting before completion returns `internal`.
+
+## Outline
+
+`outline.snapshot` lists nodes in document order, with localized labels. `outline.icons` supplies new icons by key. `outline.reveal` asks the app to expand ancestors and scroll to a node.
+
+For a drag, request `node.dropTargets` once to find destinations that accept the entire selection. Use `node.dropTarget` to test a specific point. Send `node.move` to commit the move as one undo step.
+
+## Inspector
+
+1. Request `inspector.describe` for the localized JSON Schema, UI schema, props and external field state. After `inspector.invalidated`, request the visible forms again.
+2. Send `inspector.watch` to receive `inspector.value` updates.
+3. Send `inspector.update` with an increasing `seq`. Check each incoming `updateSeq` against the latest edit before replacing local values.
+
+An invalid edit appears as `pending: true`. The document retains its last valid props until the next valid update merges with concurrent edits.
+
+### Field values
+
+| Field                                     | Handling                                                                                                                                                                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Rich text](/docs/schema/fields/richtext) | Display the placeholder's `text` excerpt. Return the placeholder and list item `__id` values unchanged. Use rich text messages for editing.                                     |
+| [Lookup](/docs/schema/fields/lookup)      | `lookup.search` returns up to 50 options. `lookup.resolve` labels saved values. Pass the configured mode. A newer search for the same lookup supersedes the earlier one.        |
+| [Color](/docs/schema/fields/color)        | Presets include a `swatch`. `colors.resolve` evaluates CSS colors in the page and returns RGB, RGBA or null. `colors.changed` reports changes after styles or the theme change. |
+| [External data](/docs/external-data)      | `inspector.external` reports loading, resolved, failed or stale fields. `inScope` indicates whether a field in the active union options has input.                              |
+
+Refresh one external field by passing its path to `inspector.refreshExternal`, or pass null for all. Paths use array indices. Match the accompanying `items` by `__id` if an item moved after the page read the props.
+
+## Site page
+
+The app keeps one hidden `?surface=site` page per signed-in session. It needs no document or collaboration connection.
+
+| Message                                              | Result                                                                                                                            |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `site.describe`                                      | Schema revision, collections, columns, sort and filter keys, upsert keys, deletion rules, asset metadata and preview availability |
+| `collections.describeForm`, `collections.defaults`   | Form definition and initial values for an existing or new item                                                                    |
+| `collections.parse`                                  | Validated data to save or validation issues                                                                                       |
+| `csv.read`, `csv.write`                              | Import a chunk or export items. Pass the unfinished input and header back with the next read.                                     |
+| `assets.describeMetadata`, `assets.validateMetadata` | Site-specific [asset metadata](/docs/schema/assets) and validation                                                                |
+| `site.preview`, `site.endPreview`                    | Open a document or item preview, or end draft preview                                                                             |
+
+`site.changed` signals a language or revision change or a development refresh. A full reload starts with `hello` again. After deployment, `siteSchemaChanged` tells the app to reload its site and canvas pages.
+
+## Value page
+
+Use `?surface=richtextValue` for collection item rich text. This page works without a document connection. Each value has independent undo history.
+
+1. Send `richtext.load` with a higher `seq` for each value. Editable fields place the caret at the end and announce `richtext.activated`.
+2. Match `richtext.valueChanged` to its load sequence. The first edit arrives immediately, later edits at most once every 250 ms.
+3. Await `richtext.flush` before saving. Loading another value or sending `richtext.unload` also flushes pending edits. Unloading a superseded sequence leaves the newer value open.
+
+`richtext.activated` and `richtext.deactivated` identify a document field by node ID and field path, or a collection field by collection, item ID and field path.
+
+## Preview page
+
+In a native draft preview, `NativePreviewControls` replaces the browser toolbar. The page announces the `preview` surface and sends `preview.state` on navigation. The app can display the rendered variant, date selection and pins for other documents.
+
+`preview.apply` submits the selection. The page renews an expired session if necessary, replies and reloads. Discard old state when navigation commits. A refused apply ends preview and returns `rejected`. Use the site page's `site.endPreview` to end it explicitly.
+
+## Presence
+
+Native and web editors share a collaboration room. Selecting a node leaves it editable by others. `presence.users` lists collaborators, `overlay.remote` identifies remote edits and `presence.pointers` reports pointer positions. The frame under the pointer provides the mapping between different canvas layouts.
+
+## Session renewal
+
+If the API or collaboration server rejects the session, the page requests `session.renew`. The app can obtain a [fresh web view session](/docs/self-hosting/native-app#the-web-views-session). A reply of `renewed: true` retries the operation once. With `renewed: false` the operation fails and the app can switch to read-only mode.
+
+## Package
+
+| Entry point                                                        | Contents                                                                                                                     |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `@rblocks/native-bridge/protocol`                                  | The Zod schemas of every message and envelope, with helpers to build and validate them; depends on Zod alone                 |
+| `@rblocks/native-bridge`                                           | The transport: the web view channel, an in-process channel for tests, the dispatcher, the client and a per-frame scheduler   |
+| `@rblocks/native-bridge/version`                                   | The version and the page descriptor that `hello` and the discovery document announce; safe on the server                     |
+| `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                         |
+| `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site and value surfaces without one      |
+| `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, for a component form without an open document                                                     |
+| `@rblocks/native-bridge/site`                                      | `describeSite()`, the item form helpers and the CSV parts                                                                    |
+| `@rblocks/native-bridge/preview`                                   | `NativePreviewControls`, which `@rblocks/next`'s `PreviewToolbar` shows in the native app's web view in place of the toolbar |
+| `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                             |
+| `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One sample envelope per message, for the native side's contract tests                                                        |
+
+The Zod schemas generate the JSON Schema and fixtures. Retain fixtures for earlier minor versions of the current major so native clients can test compatibility.

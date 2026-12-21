@@ -3,7 +3,9 @@ title: Authentication & Permissions
 description: How people and software sign in, what each of them may do, and where admins manage it.
 ---
 
-rblocks has no self-registration. Every account starts as an invitation from an admin (or from the `create-user` CLI), and people sign in with a password, a passkey or an external identity provider. Admins manage all of this in the editor under **Administration** in the top bar; the same operations are available through GraphQL (permission `user_manage`, OAuth scope `user:manage`) and a few of them through the [CLI](/docs/self-hosting/cli).
+An admin invites people from **Administration** in the editor. You can also create accounts with the [CLI](/docs/self-hosting/cli#rblocks-create-user). There is no self-registration.
+
+The administration API requires the `user_manage` permission (`user:manage` for OAuth).
 
 ## Signing in
 
@@ -27,7 +29,19 @@ flowchart LR
 
 ## Roles and permissions
 
-Three roles exist: `user`, `publisher` and `admin`. The [permission matrix](/docs/architecture/database/auth#permissions-and-roles) lists what each role may do; only admins manage users, identity providers, OAuth clients and login settings.
+Choose a role based on what the person needs to do.
+
+| Role        | What it allows                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `user`      | Read and edit content, manage assets and queue changes for a publisher.                                                         |
+| `publisher` | Everything a user can do, plus [publish changes](/docs/editors/publishing) and manage the order and schedules of live variants. |
+| `admin`     | Everything a publisher can do, plus read the audit log and manage users, identity providers, OAuth clients and login settings.  |
+
+For a copywriter who needs someone else to approve changes, choose `user`. Give the person who reviews and publishes the work the `publisher` role.
+
+### Sessions and tokens
+
+An [OAuth client](/docs/self-hosting/auth/oauth-clients) can request a subset of permissions through scopes. For example, a publisher using a token with just `content:read` can read drafts through that token but cannot publish them.
 
 ```mermaid
 flowchart LR
@@ -38,7 +52,7 @@ flowchart LR
   grant --> allowed
 ```
 
-Both caps are read on every request, so a demotion, a narrower grant or a disabled client takes effect before a token expires.
+The backend checks the current role or grant on each request. Reducing a role, narrowing a grant or disabling a client takes effect before the token expires. See [how the backend enforces permissions](/docs/architecture/database/auth#permissions-and-roles).
 
 ## Users
 
@@ -51,12 +65,14 @@ The **Users** tab lists every account with its status:
 | `active`         | The account can sign in.                                                                               |
 | `banned`         | Sign-in is refused, open sessions were ended and delegated tokens revoked; unban restores the account. |
 
-Row actions cover changing the role, banning, ending all sessions, resending or revoking an invitation and deleting the account. Two guards apply everywhere: you cannot act on your own account, and the last active admin cannot be demoted, banned or deleted.
+From a user's row you can change their role, ban them, end all sessions, resend or revoke an invitation, or delete the account. The editor prevents changes to your own account and protects the last active admin. For account recovery, see [`rblocks set-role`](/docs/self-hosting/cli#rblocks-set-role).
 
 ### Invitations
 
-An invitation creates the account without a password and emails a link. The link opens a setup screen that offers whatever login settings allow: choosing a password, setting up a passkey, or continuing with an identity provider. For a provider, the invited email must match what the provider reports, and the provider has to mark it as verified. The first of these that succeeds spends the invitation, so the link cannot be used again.
+An invitation creates an account without a password. The email link lets the recipient choose a password, register a passkey or sign in with a provider, depending on [login settings](/docs/self-hosting/auth/login-settings).
+
+A provider must return a verified email matching the invitation. Once setup succeeds, the link expires.
 
 ## Audit
 
-Every administrative change (invitations, role changes, bans, provider and client edits, consents, login-settings updates) is written to `audit_log` as an `admin` entry with the acting user and the target. Administrators read it in the **Audit log** tab of the Administration dialog, agents through the MCP `list_audit_log` tool ([MCP connectors](/docs/mcp-connectors)); see [History & restore](/docs/architecture/history-restore#the-unified-timeline) for the timeline and its retention.
+Open **Administration › Audit log** to see who changed a role, invited a user or edited a provider. Admins can also query the log with the [`list_audit_log` MCP tool](/docs/mcp-connectors#scopes-by-tool). See [History and restore](/docs/architecture/history-restore#the-unified-timeline) for retention and timeline details.

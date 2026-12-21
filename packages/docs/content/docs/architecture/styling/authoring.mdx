@@ -3,7 +3,7 @@ title: Component authoring
 description: Folder layout, layer discipline, and cva conventions for components inside @rblocks/core.
 ---
 
-This page is the internal contract for components inside `@rblocks/core`. Read it when working on core itself, or when building UI that must match core's conventions closely. For the token system, cascade layers, and theming model, see [Styling architecture](/docs/architecture/styling).
+Use these conventions when adding components to `packages/core/src/ui`. For application styles, see [styling and theming](/docs/architecture/styling).
 
 ## Folder layout
 
@@ -45,18 +45,7 @@ src/ui/panel/
 
 ## Layer discipline
 
-The cascade order is declared in `src/preamble.css` (and repeated in `ui/theme/blocks.module.css`):
-
-```css
-@layer blocks;
-@layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
-```
-
-This preamble is exactly what ships as `@rblocks/core/style.css`: the `development` export condition resolves it to `src/preamble.css`, and the production build emits `dist/style.css` containing only the preamble plus a license banner.
-
-Component CSS is never concatenated into it. The build code-splits it per chunk (`cssCodeSplit: true`) into `dist/assets/<name>-<hash>.css` and injects `import './….css'` statements into each JS chunk, so importing a component loads its own stylesheet (`sideEffects: ["**/*.css"]` keeps those imports alive). Consumers import `style.css` once, before any component, to lock the layer order by first sighting.
-
-That build shape is why `blocks.modifiers` exists. Within one layer, equal-specificity conflicts resolve by stylesheet source order, and source order differs between dev (per-module style injection) and production (per-chunk stylesheets loaded in module-graph order). The rules:
+`src/preamble.css` defines the [layer order](/docs/architecture/styling#cascade-layers). Styles load per module in development and per chunk in production. At equal specificity, source order can differ between builds. Use a stronger layer when one component overrides another.
 
 - Every CSS module declares its layer. A component's own elements are styled in `@layer blocks.components`; variant overrides live in the same file, same layer.
 - Any class that lands on an element already carrying another in-repo component's class goes in `@layer blocks.modifiers`, even if it only adds properties the target doesn't set today. This covers every channel: `className` pass-through props, the `class:` argument of shared cva helpers (`popupSurface({ class: styles['popup'] })`), and base-over-base composition.
@@ -111,23 +100,9 @@ Public custom properties are `--blocks-`-prefixed kebab-case tokens; component-i
 
 ## Multi-part surfaces
 
-Three public API shapes coexist; which one a component ships is the author's call:
+Use [namespaced parts](/docs/architecture/styling#composition-shapes) when callers need to arrange children, an `items` array for repeated rows, and typed part props for a fixed layout. For instance, Tooltip forwards `positionerProps` to `BaseTooltip.Positioner`.
 
-| Shape                  | Components                                  | Contract                                                                                             |
-| ---------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Namespaced parts       | Panel, Menu, ContextMenu, Tabs, ToggleGroup | `export * as X from './namespace.js'`, never `Object.assign`; parts share one `styles.module.css`    |
-| Data-driven shells     | Accordion, Breadcrumb                       | Single component rendering a uniform list from an `items` array                                      |
-| Fixed-layout prop bags | Tooltip, Popover                            | One component renders the whole Base UI tree; a typed `ComponentProps<typeof BasePart>` bag per part |
-
-Prop bags are added only when a real consumer needs one. Tooltip ships `triggerProps`/`portalProps`/`popupProps` but deliberately no `positionerProps` (its Positioner hardcodes `sideOffset={10}`). Adding a bag later is non-breaking; start lean.
-
-Polymorphism is Base UI's `render` prop (element form and `(props, state) =>` function form); there is no `as=` and no `asChild`. Components wrapping a Base UI primitive inherit `render` for free through `ComponentProps<typeof BasePart>`. Custom plumbing uses `useRender` + `mergeProps` from `@base-ui/react/use-render` and `@base-ui/react/merge-props` (reference implementations: `ui/text/text.tsx`, `ui/panel/panel-root.tsx`).
-
-`render` support is a convention where it comes free or a consumer needs it, not a universal guarantee:
-
-- Panel.Header/Body/Footer take plain div props.
-- Tabs.Item is config-only and renders null.
-- Accordion items are data objects.
+Forward Base UI's `render` through `ComponentProps<typeof BasePart>` where the primitive supports it. For custom elements, see `useRender` and `mergeProps` in `ui/text/text.tsx` and `ui/panel/panel-root.tsx`.
 
 ## Authoring checklist
 

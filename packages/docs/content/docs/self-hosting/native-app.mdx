@@ -1,28 +1,38 @@
 ---
 title: Native app
-description: What the native rblocks editor needs from an instance, how it signs in, and how to run it against a local stack.
+description: Configure site discovery, sign-in and preview for the native editor.
 ---
 
-The native rblocks editor for iPhone, iPad and Mac edits an instance's documents in a web view of the site. It needs no extra service: the site serves the page the app shows, and the backend signs the app in.
+The native editor for iPhone, iPad and Mac opens your site's components in a web view. Your existing app serves the page and the backend handles sign-in. For local testing, see [native app development](/docs/architecture/native-app-development).
 
 ## What the app needs
 
-- **The native page** at `/rblocks/native`. The app loads it in its web view to render and edit a document; in a normal browser it renders nothing. The [native bridge](/docs/architecture/native-bridge) describes what it speaks.
-- **The discovery document** at `/.well-known/rblocks`. The app reads it before it signs in: the versions and protocol range, the page's capabilities, frame presets and languages, the backend's URLs, and the issuer, resource, client id, redirect URI and scopes to sign in with. The server caches it for five minutes, except for `schemaRevision`, the revision of the site's code, which the app compares when it returns to the foreground; responses carry `cache-control: no-cache`, so a CDN in front of the site asks again each time and never serves an older revision. Its issuer is `BLOCKS_AUTH_ISSUER`, which must match the backend's `AUTH_ISSUER` exactly.
-- **Preview**, for draft and live pages of items and documents in the app: `preview: true` in `defineApp` and the site's origin in the backend's `PREVIEW_ORIGINS`, as for the web editor. The app starts draft preview from the site page in its web view, which runs on the site's origin.
-- **The schema push at boot**, so the app notices a deploy right away: register the app module in `instrumentation.ts` as described in [Syncing the schema](/docs/schema/collections#syncing-the-schema). The backend announces each new revision to signed-in apps, which reload their forms.
+| Check                  | Expected behavior                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/.well-known/rblocks` | `createNextConfig` routes discovery to the API. It returns the protocol range, capabilities, languages, frame presets, backend URLs and OAuth settings. |
+| `/rblocks/native`      | The [native bridge](/docs/architecture/native-bridge) renders the editor surface in the app. A normal browser shows an empty page.                      |
+| Draft preview          | Set `preview: true` in `defineApp` and add the site's origin to `PREVIEW_ORIGINS` on the backend.                                                       |
+| Schema updates         | [Register the app at startup](/docs/schema/collections#syncing-the-schema) so the backend can notify clients to reload their forms.                     |
 
-Sites built on `@rblocks/next` serve both: `createNextConfig` rewrites `/.well-known/rblocks` to the API route, and the `[[...rblocks]]` page mounts the native page next to the editor and the MCP app. Each of the three loads only when its route renders it.
+Match `BLOCKS_AUTH_ISSUER` to the backend's `AUTH_ISSUER` exactly. The site revalidates discovery settings after five minutes and adds the current `schemaRevision` on each response. The app checks it when returning to the foreground.
+
+### Mount the native page
+
+The generated Next.js project exposes the editor, MCP app and native page from one client module.
 
 ```tsx title="src/rblocks.client.tsx"
 'use client'
 
 import { createClient } from '@rblocks/next/client'
 
+import { assetMetadataSchema } from '@/lib/cms/asset-metadata'
+import { documentTypeRegistry } from '@/lib/cms/document-types'
 import { componentRegistry } from '@/lib/cms/registry'
 
 export const { Editor, McpApp, NativeBridge } = createClient({
   componentRegistry,
+  documentTypeRegistry,
+  assetMetadataSchema,
 })
 ```
 
@@ -60,9 +70,15 @@ The app signs in with the authorization code flow and PKCE, through the public c
 
 [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing, publishing and assets only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
 
-An app built under its own name signs in through its own client. Create it under **Administration › OAuth clients** as a **Native or desktop** app with **Session handoff**, or with `create-oauth-client --kind app --application-type native --public --session-handoff`, and set `BLOCKS_NATIVE_CLIENT_ID` to its id on the app and the backend. The discovery document then names that client with its first redirect URI and its scopes, and `rblocks provision` only checks that the client exists. Until the backend has such a client, `/.well-known/rblocks` answers 503.
+### Custom clients
 
-The client asks for consent by default. `rblocks provision --native-app-skip-consent` (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`) signs people in without it. That is only safe once the app uses a claimed HTTPS callback; the [CLI reference](/docs/self-hosting/cli#rblocks-provision) explains why.
+1. Under **Administration › OAuth clients**, create a **Native or desktop** app with **Session handoff**. Register the callback URI your app handles and grant the scopes it needs.
+2. Set `BLOCKS_NATIVE_CLIENT_ID` to its ID on both the app and backend.
+3. Check `/.well-known/rblocks` for the first redirect URI and scopes. A missing client or disabled session handoff results in HTTP `503`.
+
+[Provisioning](/docs/self-hosting/cli#provisioned-clients) checks a custom client but leaves its configuration to you.
+
+For the built-in client, leave the consent screen enabled while it uses a custom URI scheme. See the [CLI reference](/docs/self-hosting/cli#provisioned-clients) for details.
 
 ### Origins
 
@@ -71,13 +87,23 @@ The client asks for consent by default. `rblocks provision --native-app-skip-con
 
 ## The web view's session
 
-The web view signs in without a second login. The app trades its access token for a single-use code that is valid for 60 seconds, and the web view redeems it for a normal session cookie. Only a native app client with **Session handoff** switched on may do this; `rblocks provision` turns it on for the built-in client. That session:
+The native app signs in once. **Session handoff** lets the web view continue that session without asking for the password again.
 
-- holds no more than the token's scopes, even for an admin, and cannot reach the account routes;
-- mints draft preview tokens while the token's scopes include `content:read`, for the site in `PREVIEW_ORIGINS`;
-- ends with the app's grant: when the app signs out, when its refresh token is revoked, replayed or expires, and when the user revokes the app's access.
+```mermaid
+sequenceDiagram
+  participant App as Native app
+  participant Auth as Backend
+  participant Web as Web view
+  App->>Auth: Request handoff with access token
+  Auth-->>App: Single-use code valid for 60 seconds
+  App->>Web: Pass code
+  Web->>Auth: Redeem code
+  Auth-->>Web: Session cookie
+```
 
-When the page's session ends, it asks the app to renew it instead of showing the web editor's reload dialog, and retries what failed once.
+The session inherits the token's scopes, even for an admin, and cannot access account routes. It can issue draft preview tokens for sites in `PREVIEW_ORIGINS` if it has `content:read`.
+
+Signing out or revoking the grant ends the session. Refresh token expiry, revocation or replay also ends it. The [native bridge](/docs/architecture/native-bridge#session-renewal) can request a new session and retry the failed action once.
 
 ## Signing in again
 

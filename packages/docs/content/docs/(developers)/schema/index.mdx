@@ -1,20 +1,15 @@
 ---
 title: Schemas
-description: Schemas and supported Field builders
+description: Choose a schema and configure fields for the editor.
 ---
 
-Schemas describe your content model in code. They are [Zod](https://zod.dev) object schemas whose
-fields are built with `field.*()` helpers. Each helper is a regular Zod type carrying extra
-metadata (label, widget, constraints) that rblocks uses to generate the matching editor control and
-to validate content.
-
-See also: [Default Values](/docs/default-values), [Validation](/docs/validation) and [Localization](/docs/schema/localization).
+Build your content model with [Zod](https://zod.dev) and `field.*()` helpers. Each helper adds editor settings, such as a label or widget, to a Zod type. The editor uses those settings to build a form and the schema to validate its values.
 
 ## Supported schema types
 
 <Cards>
   <Card title="Components" href="/docs/schema/components">
-    Core definitions to define react component schemas (`props` and `slots`)
+    Editable React props and slots for child components.
   </Card>
   <Card title="Documents" href="/docs/schema/documents">
     Document types with meta fields like SEO title.
@@ -30,8 +25,18 @@ See also: [Default Values](/docs/default-values), [Validation](/docs/validation)
 
 ## Common field options
 
-Every `field.*()` helper accepts these options:
+Use these shared options to configure the generated controls.
 
 <AutoTypeTable path="./src/types/schema.ts" name="BaseFieldMeta" />
 
-Find out more about every field within the interactive [field reference](/docs/schema/fields/string).
+## Choosing a field
+
+| Editors need to…                                | Use                                                                                                              |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Enter a title or format a paragraph             | [string](/docs/schema/fields/string) or [richtext](/docs/schema/fields/richtext)                                 |
+| Choose from a fixed set or a searchable catalog | [enum](/docs/schema/fields/enum) or [lookup](/docs/schema/fields/lookup)                                         |
+| Group known fields, repeat entries or name keys | [object](/docs/schema/fields/object), [array](/docs/schema/fields/array) or [record](/docs/schema/fields/record) |
+| Link to a page or a collection item             | [link](/docs/schema/fields/link) or [reference](/docs/schema/fields/reference)                                   |
+| Curate a list or let a filter select items      | [collectionPick](/docs/schema/fields/collection-pick) or [collectionQuery](/docs/schema/fields/collection-query) |
+
+You can also configure [defaults](/docs/default-values), [validation](/docs/validation) and [translated labels](/docs/schema/localization).

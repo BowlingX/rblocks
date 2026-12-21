@@ -5,11 +5,10 @@ description: Let editors pick collection items for a component.
 
 import { CollectionPickExample } from '@/components/examples/fields/query-field-examples'
 
-The `collectionPick` field lists the [collection](/docs/schema/collections) items editors pick, in
-their order, such as featured posts. It is built on [`external`](/docs/schema/fields/external).
+Use `collectionPick` for a curated list such as featured posts. The component receives the items in the editor's chosen order. For an automatically updated list, use [collectionQuery](/docs/schema/fields/collection-query).
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/collection-pick-snippet.ts</include>
     </Tab>
     <Tab value="Preview">

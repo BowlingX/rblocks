@@ -1,0 +1,77 @@
+---
+title: Variants
+description: How rblocks selects a variant, stores its draft and updates cached pages at schedule boundaries.
+---
+
+A variant holds a document's content, metadata and publication state. All variants of a page share its URL. The page's position in the [tree](/docs/architecture/database/trees) determines the path.
+
+## Resolution at render time
+
+`document_variant_pick` selects one variant per document. A page and each symbol it embeds use the same context but make independent selections.
+
+```mermaid
+flowchart TD
+  R[Read one document] --> L{Live read?}
+  L -->|Yes| P[Keep published snapshots]
+  L -->|No| D[Consider all drafts]
+  P --> Q{Any eligible pins?}
+  D --> Q
+  Q -->|Yes| I[Use pinned candidates]
+  Q -->|No| T[Keep matching windows]
+  T --> H{Any matches?}
+  H -->|No| N[Return null]
+  H -->|Yes| O[Choose highest order key]
+  I --> O
+```
+
+A GraphQL `DocumentVariantContextInput` accepts `at` (defaults to now) and `variants` (up to 100 pinned IDs). Pins bypass the time window for their own document. A live read still requires `published_data` and a status of `published` or `changed`.
+
+Overlaps are allowed. For equal order keys, the latest start wins, with missing starts last. The final tie-breaker is the lowest ID.
+
+- `resolvePublishedPage` and `resolvePublishedSymbol` look up live paths. Use `resolvePage` and `resolveSymbol` for the draft trees.
+- `resolvedDocument` returns the selected content. Draft reads require `content_read`. Set `publishedSymbols` to use published symbols under a draft root.
+- `Document.resolvedVariant` returns the selected variant itself. The editor's `defaultVariant` falls back to the baseline when nothing is live.
+
+### Overlapping schedules
+
+In the [weekend sale example](/docs/editors/publishing#schedule-a-campaign), both variants are published. The regular page has no time limits. The sale starts on Saturday at 00:00 and ends on Monday at 00:00.
+
+| Published variant | Order key | Friday         | Saturday and Sunday | Monday         |
+| ----------------- | --------- | -------------- | ------------------- | -------------- |
+| Regular page      | `a0`      | Shown          | Eligible            | Shown          |
+| Weekend sale      | `a1`      | Outside window | Shown               | Outside window |
+
+The sale wins while both match because it has the higher order key. The start is inclusive and the end exclusive. Either date can be open. When you set both, the end must follow the start.
+
+The variant with the lowest order key is the baseline. Its schedule still applies. If no published variant matches, the query returns no page.
+
+## Editing variants
+
+Each variant has a Hocuspocus room named after its ID. The initial variant shares the document ID. Reordering can change which variant is the baseline, so use the variant ID when opening a room.
+
+`create_document_variant` copies the baseline's **draft** Yjs data, content, metadata and [references](/docs/architecture/database/content#content_ref-references). The copy starts unpublished, even if the baseline is live. A document can have up to 100 variants and must keep at least one.
+
+In the editor, the `v` query parameter selects a variant. The switcher appears once there are two or more.
+
+| Action                                                                                            | Permission         |
+| ------------------------------------------------------------------------------------------------- | ------------------ |
+| List and switch                                                                                   | `content_read`     |
+| Append, edit a draft's schedule or name, queue publication or unpublication                       | `content_write`    |
+| Change a live variant's name or schedule, reorder, delete, or create at or below the baseline key | `document_publish` |
+| Submit changes                                                                                    | `document_publish` |
+
+When creating a variant, omit `pOrderIndex` to append it. For updates, `pClearStart` and `pClearEnd` remove dates. Omitting a date leaves it unchanged. The [MCP tools](/docs/mcp-connectors) append new variants and restrict settings updates to drafts.
+
+## Publishing and unpublishing a variant
+
+Editing published content changes the variant's status to `changed`. Visitors still see the previous snapshot. Publishing and unpublishing a variant both create [queued operations](/docs/architecture/publish-flow#how-edits-enter-the-queue).
+
+Saving a live variant's schedule or priority can immediately change what visitors see. These settings apply independently of any unpublished content edits.
+
+## Cache invalidation
+
+Reads evaluate the schedule directly. A worker also wakes up at each boundary so cached pages reflect the change.
+
+1. When a live window changes, the backend replaces its `flipVariantWindow` job with one for the next boundary. It removes the job if the variant goes offline or has no future boundary.
+2. The job announces the change and schedules the following boundary. The [cache subscriber](/docs/architecture/publish-flow#cache-invalidation) expires affected entries.
+3. `reconcileVariantWindows` runs at worker startup and hourly to replace missing jobs, for example after a database restore.

@@ -1,0 +1,84 @@
+---
+title: Database overview
+description: Find the PostgreSQL tables, permissions and GraphQL types behind each feature.
+---
+
+Start with the data you need to inspect. PostGraphile exposes the public schema through GraphQL. In `packages/backend/migrations`, numbered files in `current/` define the tables and include SQL from `fixtures/functions/`. SQL comments supply GraphQL descriptions.
+
+| Question                                                                    | Tables and views                                                                       |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| [Which version of a document is live?](/docs/architecture/database/content) | `document`, `document_variant`, `content_ref`, `document_publish_history`              |
+| [Where does a page appear?](/docs/architecture/database/trees)              | `document_tree`, `symbol_tree`, `template_tree`, `asset_tree`                          |
+| [What changed in a publish?](/docs/architecture/database/publishing)        | `publish`, `publish_operation`, `published_tree`, `published_symbol_tree`, `audit_log` |
+| [How are records indexed?](/docs/architecture/database/collections)         | `collection`, `collection_item` and related index tables                               |
+| [Where is an uploaded file tracked?](/docs/architecture/database/assets)    | `asset`, `asset_tree`, `app_private.asset_upload`                                      |
+| [Who can sign in?](/docs/architecture/database/auth)                        | `app_auth` tables, `user_profile`, `oauth_client_profile`                              |
+
+## Schemas and roles
+
+| Schema        | Contents                                                                            | Accessed by                                                                                    |
+| ------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `app_public`  | All GraphQL-exposed tables and functions; row-level security (RLS) controls access. | `DB_ROLE_USER` (app queries); `DB_ROLE_ANON` (usage plus a few auth-introspection functions)   |
+| `app_auth`    | Better Auth tables: users, sessions, accounts, OAuth provider state.                | `DB_ROLE_CLIENT` (the Kysely client used by Better Auth; full CRUD)                            |
+| `app_private` | Internal helpers, pipeline functions, and bookkeeping (e.g. `asset_upload`).        | `DB_ROLE_USER` has usage so RLS predicates and triggers can call in; never exposed via GraphQL |
+
+Role names are `:DB_ROLE_*` placeholders substituted per deployment (see [authentication](/docs/self-hosting/auth)).
+
+## Conventions
+
+- Most content tables generate UUIDv7 IDs. Published trees reuse the draft node ID. Better Auth uses text IDs and `cache_change` uses a numeric identity.
+- Fractional order keys use `text collate "C"` so the database and clients sort them in the same byte order.
+- Trees use `path` (`ltree`) for traversal and `slug_path` (text) for [path lookups](/docs/architecture/database/trees).
+
+## Permissions and RLS
+
+Policies check the `app_public.permission` enum, parsed from the space-separated JWT claim `jwt.claims.permissions` by `current_user_permissions()`.
+
+| Permission               | Grants                                                                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `content_read`           | Read draft content and trees.                                                                                                 |
+| `content_write`          | Create and edit documents, variants, and content-tree nodes (document, symbol, template); contribute publish operations.      |
+| `content_read_published` | Published-only read access (renderer, cache invalidation). Draft page and symbol nodes require a matching live row.           |
+| `document_publish`       | Submit publishes; variant re-ordering, deletion, and other changes that affect published output.                              |
+| `publish_read`           | Read `publish` rows. Held by every authenticated app role and by OAuth clients with the `publish:read` scope.                 |
+| `audit_read`             | Read the audit log.                                                                                                           |
+| `asset_read`             | Read assets.                                                                                                                  |
+| `asset_write`            | Update asset editorial fields (`alt_text`, `tags`, `custom_metadata`), mutate the asset tree, and drive the upload lifecycle. |
+| `user_manage`            | Manage users, invitations, identity providers, OAuth clients and login settings.                                              |
+| `schema_sync`            | Sync the site schema and search indexes from the host application.                                                            |
+
+`app_private.can_read_content()` (true for `content_read` or `content_read_published`) is the shared select predicate for tables both the editor and the public renderer read.
+
+<Callout>
+  Wrap `has_permission` in a scalar subquery in RLS policies, for example
+  `using ((select app_public.has_permission('content_read')))`. This lets
+  PostgreSQL evaluate it once per statement.
+
+</Callout>
+
+## GraphQL naming
+
+Smart-tag comments turn discriminator columns into single-table polymorphism (`@interface mode:single`) and hide server-only columns (`data`, `current_content`, `payload`, …) via `@behavior`:
+
+| Table               | GraphQL types                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `document_tree`     | `DocumentFolder`, `PageNode`                                                                                 |
+| `symbol_tree`       | `SymbolFolder`, `Symbol`                                                                                     |
+| `template_tree`     | `TemplateFolder`, `Template`                                                                                 |
+| `asset_tree`        | `AssetFolder`, `AssetNode`                                                                                   |
+| `asset`             | `ImageAsset`, `VideoAsset`, `FileAsset`                                                                      |
+| `publish_operation` | `PublishOperationAdd`, `…Move`, `…RenameSlug`, `…UpdateMetadata`, `…Delete`, `…PublishContent`, `…Unpublish` |
+
+## How a page goes live
+
+```mermaid
+flowchart TD
+  N[Draft page node] -->|document_id| D[Document]
+  D --> V[Variants]
+  N -->|tree operations| P[Published page node]
+  V -->|publish content| S[Published snapshot on variant]
+  P -->|look up path| R[Page read]
+  S -->|choose active variant| R
+```
+
+A [publish](/docs/architecture/publish-flow) updates the live tree and the content snapshots separately. This is why a draft rename can leave the live URL intact, and why the same URL can serve different [variants](/docs/architecture/variants).

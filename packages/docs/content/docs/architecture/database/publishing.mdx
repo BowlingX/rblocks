@@ -1,0 +1,98 @@
+---
+title: Publishing
+description: The tables that record publish intent, apply it, and audit the result.
+---
+
+A `publish` groups the changes a publisher submits. Each `publish_operation` records the result for one target. The two live trees store the paths visitors can resolve. The [publish flow](/docs/architecture/publish-flow) explains how the worker updates them.
+
+```mermaid
+erDiagram
+  publish ||--o{ publish_operation : contains
+  publish |o..o| audit_publish_detail : "publish_id"
+  audit_log ||--o| audit_publish_detail : describes
+  audit_log ||--o{ audit_publish_change : records
+  audit_publish_change }o--o| document_publish_history : compares
+  audit_publish_change }o--o| collection_item_history : compares
+```
+
+## `publish`
+
+The partial unique index `publish_only_one_draft` allows at most one shared draft. A submitted publish can contain both successful and failed operations.
+
+| Column                        | Notes                                                                       |
+| ----------------------------- | --------------------------------------------------------------------------- |
+| `status`                      | `publish_status`: `draft → pending → applying`, then `applied` or `failed`. |
+| `comment`                     | Optional human description ("Q3 release", "Fix typo on /about").            |
+| `submitted_at` / `applied_at` | Stamped on submit and on finish.                                            |
+| `error_reason`                | Set by `finish_publish` on failure, e.g. `2 op(s) failed`.                  |
+| `created_by`                  | Informational only: the first author who touched the draft.                 |
+| `submitted_by`                | Who called `submit_publish`.                                                |
+| `contributors`                | `text[]`: every editor who queued an op, including ops later deduped away.  |
+
+## `publish_operation`
+
+A unique index on `(publish_id, tree, target_id, operation)` groups repeated edits. The GraphQL `PublishOperation` interface exposes fields specific to each operation, such as `PublishOperationRenameSlug.newSlug`.
+
+| Column                      | Meaning                                                                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tree`                      | `document`, `symbol` or `collection`                                                                                                            |
+| `target_id`                 | Tree node for a structural edit, variant for a content change, or item for a collection operation. No foreign key, since targets can disappear. |
+| `payload`                   | Internal input for the operation                                                                                                                |
+| `status`                    | `pending`, `applied`, `failed` or `skipped`                                                                                                     |
+| `attempt_count`             | Number of times the operation has returned to the draft after failure                                                                           |
+| `created_by`, `created_via` | Author and OAuth client that queued the operation                                                                                               |
+| `applied_by`, `applied_via` | Submitter and client for the applied operation                                                                                                  |
+
+### Snapshot columns
+
+Three columns capture different moments. Keeping them separate lets the worker detect concurrent edits and preserve the original state for [recovery](/docs/architecture/history-restore).
+
+| Column                     | When written                                    | Contents                                                                  |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------- |
+| `expected_prior_state`     | When queuing tree changes or submitting content | Expected tree state, variant content hash, or item revision and order key |
+| `before_tree_state`        | When the worker starts                          | Live node before a move, rename, metadata change or deletion              |
+| `deleted_subtree_snapshot` | Just before deleting a live page subtree        | Tree rows and baseline snapshots used by `deletedNode`                    |
+
+`snapshot_document_ids` identifies snapshots that need content removed during a permanent deletion.
+
+## `published_tree` and `published_symbol_tree`
+
+The published trees share IDs with their respective [draft trees](/docs/architecture/database/trees). They have no foreign key to the draft node. An unpublished page can exist only in the draft tree. After an editor deletes a live page, its published row survives until the deletion goes live.
+
+- `published_tree` resolves page URLs. Folders have no slug. Missing folder ancestors can be created as a child goes live.
+- `published_symbol_tree` resolves symbol paths, including folder slugs. A draft rename leaves the published path unchanged.
+- Both enforce unique slug paths and at most one placement per document. Content lives in the variant's [published snapshot](/docs/architecture/database/content#document_variant-content).
+
+Readers with `content_read_published` alone can read a draft page or symbol node only when its ID exists in the corresponding live tree. They see only [references](/docs/architecture/database/content#content_ref-references) marked `in_published`.
+
+## Audit tables
+
+Reading audit tables requires `audit_read`. The [unified timeline](/docs/architecture/history-restore#the-unified-timeline) combines logged events with changes recorded in publish operations.
+
+### `audit_log`
+
+Each row identifies an action, an entity type and ID, and the actor. Actions include completed and failed publishes, direct edits to templates, assets and variant settings, collection item changes, permanent deletions and administrative changes.
+
+The entity type determines which detail table to join. Detail rows use `audit_id` as a foreign key and disappear with the log entry.
+
+### `audit_publish_detail`
+
+Each finished publish has one detail row with the comment, contributors, operation counts, affected documents and a summary of tree changes. Read the latter through `treeChangesDetail`.
+
+A unique index on `publish_id` prevents duplicate audit records on retry. There is no foreign key to `publish`, so the detail can survive removal of the publish.
+
+### `audit_publish_change`
+
+A change records a variant or collection item going live or offline. It includes a label, the operation and pointers to the history entries before and after the change. Use `AuditPublishDetail.changes(pSearch)` to page through changes by label.
+
+Reading the versions also requires `content_read`. [Retention](/docs/architecture/history-restore#retention) protects referenced versions. Purging the underlying item or document removes them and clears the pointers.
+
+### Other detail tables
+
+| Table                                         | What it preserves                                                                                                              |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `audit_variant_detail`                        | Name, schedule and order, including previous values for updates                                                                |
+| `audit_admin_detail`                          | Target user, client or provider IDs and action details                                                                         |
+| `audit_template_detail`, `audit_asset_detail` | Tree position, names and linked IDs for edits and [trash recovery](/docs/architecture/history-restore#restoring-deleted-nodes) |
+| `audit_content_node_detail`                   | Last known position and identity of a permanently deleted page or symbol node                                                  |
+| `audit_collection_item_detail`                | Collection and item title for item lifecycle events                                                                            |

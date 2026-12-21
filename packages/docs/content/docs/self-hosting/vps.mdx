@@ -30,7 +30,7 @@ Step-by-step guides with the provider's CLI: [Hetzner Cloud](/docs/self-hosting/
 - A server with Ubuntu 24.04 or newer, 4 GB of memory and an x86 processor, for example at [Hetzner](https://www.hetzner.com/cloud) or [DigitalOcean](https://www.digitalocean.com/products/droplets). Use it for nothing else.
 - A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
 - A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, for example Hetzner Object Storage or DigitalOcean Spaces.
-- An SMTP provider for invitations and password resets. Hetzner and DigitalOcean [block the usual mail ports](/docs/self-hosting/docker#mail).
+- An SMTP provider for invitations and password resets. Check [outbound mail ports](/docs/self-hosting/docker#mail) with your provider.
 - Admin rights on the GitHub repository, for `gh`.
 - While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
 
@@ -96,11 +96,20 @@ After changing `.env.docker` or `cloud-config.yaml`, run `server:setup` and depl
 
 Going back does not undo migrations. To return to an older release, run the "Deploy" workflow of that push again. A deployment keeps running on the server when the connection to GitHub drops; `/srv/site/deploy.log` has its output.
 
-Whoever can push to `main` controls the server. `server:setup` stores the deploy key in the `production` environment of the GitHub repository, which only workflows on `main` can use. For a private repository, that needs GitHub Pro, Team or Enterprise; on the free plan, everyone who can push to any branch can deploy, and the command says so. Anyone with write access to the repository can still publish a site image, so give it only to people you trust. To approve deployments first, add required reviewers to that environment; for a private repository, only GitHub Enterprise has them.
+### Who can deploy
+
+Check the output of `server:setup`. When the repository supports a protected `production` environment, the setup script restricts the deploy key to workflows on `main`. Otherwise it warns that anyone who can push a branch can deploy.
+
+Limit repository write access to people you trust. Writers can publish a site image even when the deployment environment is protected.
 
 ## Backups
 
-Every night the database is saved to `/srv/site/backups` on the server and to `backups/` in the bucket, where every server has a folder of its own. Seven daily and twelve monthly backups are kept. Before every backend upgrade there is another one, which stays on the server for 90 days and in the bucket until you delete it. Uploads are only in the bucket.
+The nightly job saves the database to `/srv/site/backups` and uploads a copy to the server's folder under `backups/` in the bucket. Check the job logs for upload failures. The database backup does **not** contain the uploaded files.
+
+| Backup                   | On the server          | In the bucket          |
+| ------------------------ | ---------------------- | ---------------------- |
+| Scheduled                | 7 daily and 12 monthly | 7 daily and 12 monthly |
+| Before a backend upgrade | About 90 days          | Until you delete it    |
 
 ```sh
 site backup before-cleanup
@@ -118,7 +127,7 @@ To move to a new server, set it up with the same `.env.docker`, deploy, and rest
 
 Ubuntu, Docker and Tailscale update themselves, and the server restarts at 04:30 when an update needs it. Container images change with your repository: Dependabot opens pull requests for them.
 
-SSH takes no passwords, and only connections with a post-quantum key exchange, which OpenSSH 9.0 and newer have. Nobody can decrypt recorded traffic later with a quantum computer. The deploy key itself is Ed25519, because Ubuntu's OpenSSH has no post-quantum keys yet.
+The cloud config disables SSH password login and restricts key exchange to supported `mlkem` or `sntrup` algorithms. Use a compatible SSH client. The deployment key is Ed25519.
 
 ## Close SSH with Tailscale
 

@@ -1,0 +1,46 @@
+---
+title: Content API reads
+description: How the database follows references, batches reads and notifies caches about collection changes.
+---
+
+The [Content API](/docs/content-api/collections) reads `liveData` for visitors. In a publishable collection this is the last published snapshot. Otherwise it is the saved item data. The per-item `draft_is_live` flag selects the source. A reindex updates the flag after a change to `publishable`.
+
+## Following references
+
+Suppose a post references a category. Use `expand` to fetch the category with the post. Use `referencedBy` to start at a category and list its posts.
+
+| Direction         | GraphQL field         | Limit                                    |
+| ----------------- | --------------------- | ---------------------------------------- |
+| Post to category  | `referencedItemsList` | Three levels, up to 16 entries per level |
+| Category to posts | `referencedBy`        | Four reads of up to 50 items each        |
+
+### Forward reads
+
+The server translates field paths into quoted JSONPath expressions. It follows markers in the original data through objects, lists and union branches before projecting the requested fields.
+
+If multiple paths reach the same item, it appears once with the combined fields. A path that requests all fields wins. Row-level security omits unreadable items and their descendants. Validation prevents recursive expansion through nested GraphQL selections.
+
+### Reverse reads
+
+`collection_referrer_ids` looks up all targets for a read together using the indexed reference field. It pages each target's results separately. For `within`, it probes individual IDs for subtrees of up to 200 items and uses a sort path range for larger ones.
+
+The result passes through the usual item permissions. Reverse reads cannot nest under expanded items, ancestors or batches.
+
+### Blog routes in the reference app
+
+The [reference app](https://github.com/BowlingX/rblocks/tree/develop/packages/next-integration/src/lib/cms/blog) uses both directions of the post–category relationship.
+
+- `/blog/[slug]` calls `blogPost` in `posts.ts`. It expands the category and author, then [resolves](/docs/content-api/rendering-items) the cover, author avatar and post body.
+- `/blog/category/[...path]` calls `blogCategory` in `categories.ts`. It loads the category's ancestors for breadcrumbs and uses `referencedBy` to find the newest posts under each child category.
+
+## Batched reads
+
+`collectionItemsBatch` executes up to 100 list queries across collections in one statement, returning pages in request order. The field resolver batches queries from a render or editor update. Next.js caches the batch under the tags of every collection it reads.
+
+A single invalid cursor can fail the SQL statement. The Content API then retries queries individually so the other results remain available.
+
+## Cache invalidation
+
+`collectionChanged` reports writes and reindexes. The subscriber ignores draft events and handles publishable items through [publish results](/docs/architecture/publish-flow#cache-invalidation).
+
+For immediate writes, the notification includes up to 100 item IDs. The subscriber expires the collection listing and the named item reads. With more changes, or after a reindex, it expires all item reads for that collection.

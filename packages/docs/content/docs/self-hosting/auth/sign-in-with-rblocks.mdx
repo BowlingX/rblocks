@@ -3,7 +3,7 @@ title: Sign in with rblocks
 description: Use rblocks as the OpenID Connect provider of your other apps.
 ---
 
-With an application client in place, rblocks is an OpenID Connect provider for your other apps. Point the app's OIDC library at the discovery document:
+Register an [application client](/docs/self-hosting/auth/oauth-clients#application-clients) for your app. Configure its OpenID Connect library with this discovery URL.
 
 ```text
 <AUTH_ISSUER>/.well-known/openid-configuration
@@ -19,6 +19,6 @@ Three scopes describe the identity, and each one adds claims:
 | `profile` | `name`, `given_name`, `family_name`, `picture` |
 | `email`   | `email`, `email_verified`                      |
 
-The claims are served at `<AUTH_ISSUER>/oauth2/userinfo` against the access token, not inside the ID token, so read them there once the code is exchanged.
+After exchanging the code, send the access token to `<AUTH_ISSUER>/oauth2/userinfo` to retrieve the requested profile and email claims.
 
-Identity scopes convey no authority: a token holding nothing but `openid profile email` is refused by the GraphQL API. Ask for permission scopes as well if the app should also read or write content.
+To read or write content through GraphQL, also request [permission scopes](/docs/self-hosting/auth#roles-and-permissions). Identity scopes alone do not grant API access.

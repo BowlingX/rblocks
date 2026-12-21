@@ -1,20 +1,13 @@
 ---
 title: External Data
-description: Fetch data from external sources with type-safe resolvers that integrate into the schema-first model.
+description: Fetch product data from an external API and display it in a component.
 ---
 
-Components often need data from elsewhere: a product catalog, a weather API, a
-headless CMS. The resolver system keeps this declarative and typed, with three
-parts:
+Suppose an editor picks a product by ID and your component needs its current name. Define the ID and result type once, implement the fetch in a resolver, then add an [external field](/docs/schema/fields/external) to the component.
 
-- A **resolver input**: the shared contract (input shape and return type).
-- A **resolver**: the fetch implementation.
-- An **external field**: a component's declared dependency.
+rblocks batches requests by resolver and caches results by input. The component can show a loading state while the name arrives.
 
-At runtime the framework collects the external fields, batches requests per
-resolver, caches results by input, and tracks loading and stale state.
-
-## The contract: defineResolverInput
+## Define the input and result
 
 ```ts twoslash
 import { defineResolverInput, field } from '@rblocks/core/schema'
@@ -39,7 +32,7 @@ modules.
   return type, the second infers the input schema.
 </Callout>
 
-## The implementation: defineResolver
+## Fetch products in a resolver
 
 `defineResolver` pairs the contract with fetch logic. Use `resolve` when the
 backing API handles single items (with optional `concurrency`), or `load` when
@@ -109,7 +102,7 @@ Both receive `{ signal, refresh }` as their third argument:
 - `refresh` is set when an editor asks for fresh data; a resolver that caches
   should bypass its cache.
 
-## The dependency: field.external
+## Add the product field
 
 ```ts twoslash
 import {
@@ -157,32 +150,22 @@ fields are fetched. Switching variants fetches just the newly active ones.
 
 ## Registering resolvers
 
-Pass the resolvers to `createResolveAction`; each is registered under its
-`name`, and a name registered twice is refused. In Next.js, make this a server
-action so fetch logic, API keys, and tokens stay out of the client bundle. Keep
-`createBuiltinResolvers` in the list; it provides the resolvers built-in fields
-(like [`asset`](/docs/schema/fields/asset)) depend on:
+In a generated Next.js project, add your resolver in `src/lib/cms/resolve.ts`. Keep `createResolvers` so [assets](/docs/schema/fields/asset), [collection queries](/docs/schema/fields/collection-query) and [document queries](/docs/schema/fields/document-query) still resolve.
 
-```ts
+```ts title="src/lib/cms/resolve.ts"
 'use server'
 
-import { createBuiltinResolvers } from '@rblocks/core/cms/resolvers'
 import { createResolveAction } from '@rblocks/core/cms/static'
+import { createResolvers } from '@rblocks/next'
 
 import { productsResolver } from './products'
 
-export const resolve = createResolveAction([
-  ...createBuiltinResolvers({ tokenClient, endpoint }),
-  productsResolver,
-])
+export const resolve = createResolveAction(createResolvers([productsResolver]))
 ```
 
-With `@rblocks/next`, `createResolvers([productsResolver])` adds the built-in
-resolvers for you, including the one for
-[`collectionQuery`](/docs/schema/fields/collection-query) fields; an app with an `id`
-passes it as `createResolvers([...], { appId })`. Each resolver exposes an
-`adapter`, a normalized interface the runtime calls regardless of whether the
-resolver uses `resolve` or `load`.
+If the app has an `id`, pass it as `createResolvers([productsResolver], { appId })`. Each resolver name must be unique.
+
+Outside Next.js, import `createBuiltinResolvers` from `@rblocks/core/cms/resolvers` and include `...createBuiltinResolvers({ tokenClient, endpoint })` alongside your resolvers in the array passed to `createResolveAction`.
 
 A server action is a public endpoint: anyone can call your resolvers with
 inputs of their choosing. `defineResolver` validates each input against the

@@ -13,16 +13,10 @@
     "...schema",
     "default-values",
     "validation",
-    "---Rendering---",
-    "rendering",
-    "static-rendering",
     "---Data---",
     "content-api",
     "external-data",
     "---AI---",
-    "agents",
-    "mcp-connectors",
-    "---Architecture---",
-    "...architecture"
+    "mcp-connectors"
   ]
 }

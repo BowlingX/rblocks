@@ -3,11 +3,11 @@ title: Managing Assets
 description: Upload and organize images, videos, and files.
 ---
 
-The asset library holds every image, video and file your content uses. It opens on its own to manage the library, and as a picker whenever a field asks for an asset.
+Open the asset library to organize images, videos and files. You can also [choose or upload files](#working-from-a-field) while editing a page.
 
 ## Folders
 
-The folder tree on the left organizes the library. Type into its search box to narrow the tree to the folders whose name matches; clearing the box brings the whole tree back. Folders can be created, renamed, moved and deleted from there.
+Use the tree on the left to create, rename, move or delete folders. Search by folder name and clear the search box to see the full tree again.
 
 ## Uploading
 
@@ -19,9 +19,9 @@ Press **Upload** or drop files onto the library. Each file shows its progress an
 
 ### Replacing the file
 
-**Replace file** swaps the file behind an asset and keeps everything else: its name, its place in the library, alternative text, caption, tags and crops. Every page that uses the asset shows the new file, published pages included, without publishing again.
+**Replace file** changes the file everywhere the asset appears, **including published pages**. You do not need to publish again. The asset keeps its name, folder, alternative text, caption, tags and crops.
 
-- The new file has to be of the same kind: an image replaces an image, a video a video, a file a file. The format may change, a JPEG can become a WebP.
+- Choose a file of the same kind. For example, you can replace a JPEG with a WebP image.
 - The asset keeps serving its current file until the new one is uploaded and checked. A replacement that fails leaves the asset as it was.
 - The upload keeps running while you look at the other tabs. Closing the dialog before the file is uploaded cancels the replacement.
 - One replacement runs per asset at a time. When you open an asset that someone else is replacing, you see that a replacement is under way and can cancel it while it is still uploading.
@@ -30,7 +30,7 @@ Links to an image that were copied elsewhere, into a newsletter for example, kee
 
 ### Versions
 
-The **Versions** tab lists every file the asset has had, with who uploaded it and when. An asset whose file was never replaced has no versions.
+After a replacement, open **Versions** to see earlier files, who uploaded each one and when.
 
 - **Download** saves that file.
 - **Restore** makes an earlier file the current one again. The file it replaces stays in the list, so restoring can be undone the same way.
@@ -44,13 +44,15 @@ Replaced files are kept for 30 days unless your project sets another period, the
 - **Restore** returns an item to its previous location.
 - **Delete permanently** removes an item and everything in the trash below it. **Empty trash** does the same for the whole trash.
 
-Deleting permanently cannot be undone: the files are gone, and content that still uses them loses the asset. An asset whose new file is still uploading stays in the trash until that upload has finished or was cancelled. Items left in the trash are removed the same way after 30 days unless your project sets another period.
+**Permanent deletion cannot be undone.** Content that still uses the asset loses the file. By default, the system empties items from the trash after 30 days. Your project can change this period.
+
+If a replacement is uploading, wait for the upload to finish or cancel it before deleting the asset permanently.
 
 ## Working from a field
 
 The picker of an asset field offers everything the library does: upload, organize folders, and edit or delete assets from the menu at the end of each row.
 
-- A field that takes one asset lists an uploaded file and leaves the choice to you: edit it first if you like, then click the row to pick it.
+- For a single asset, click the uploaded file to select it. You can edit it first.
 - A field that takes several assets ticks every uploaded file, up to the number the field allows.
 - Only the kinds the field accepts can be uploaded; an image field refuses a PDF.
 - An asset you delete while it is ticked is unticked.

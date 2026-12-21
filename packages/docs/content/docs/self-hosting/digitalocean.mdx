@@ -3,27 +3,13 @@ title: DigitalOcean Droplet
 description: Run a scaffolded site on one DigitalOcean Droplet that GitHub Actions deploys to with every push.
 ---
 
-The site, the rblocks backend, PostgreSQL, imgproxy and [Caddy](https://caddyserver.com) run on one Droplet in Docker Compose. GitHub Actions builds the site's image and deploys it with every push to `main`. This page covers what is specific to DigitalOcean; [your own server](/docs/self-hosting/vps) explains what a deployment does, backups, and the server itself. For managed containers instead of a server, see [App Platform](/docs/self-hosting/digitalocean-app-platform).
+Use the [VPS setup](/docs/self-hosting/vps) to run the site, backend, database, imgproxy and Caddy on one Droplet. GitHub Actions deploys pushes to `main`. For managed containers, see [App Platform](/docs/self-hosting/digitalocean-app-platform).
 
-## Tools
+## Before you start
 
-| Tool                                            | Install on macOS                    | Other systems                                                                         |
-| ----------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------- |
-| Node.js 22.18 or newer                          | `brew install node`                 | [nodejs.org/en/download](https://nodejs.org/en/download)                              |
-| pnpm                                            | `brew install pnpm`                 | [pnpm.io/installation](https://pnpm.io/installation)                                  |
-| GitHub CLI, signed in with `gh auth login`      | `brew install gh`                   | [cli.github.com](https://cli.github.com)                                              |
-| DigitalOcean CLI `doctl`                        | `brew install doctl`                | [How to install doctl](https://docs.digitalocean.com/reference/doctl/how-to/install/) |
-| OpenSSH 9.0 or newer                            | included                            | included in Linux and Windows 10 or newer                                             |
-| [Tailscale](https://tailscale.com), if you want | `brew install --cask tailscale-app` | [tailscale.com/download](https://tailscale.com/download)                              |
-
-## Accounts
-
-- A [DigitalOcean](https://cloud.digitalocean.com) team, and a personal access token for `doctl`.
-- A GitHub account. For a private repository, GitHub Pro or higher keeps deployments to `main`; see [who controls the server](/docs/self-hosting/vps#what-a-deployment-does).
-- A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain.
-- A private [S3-compatible bucket](/docs/self-hosting/storage) without versioning, for uploads and backups, see [Storage](#storage).
-- An SMTP provider for invitations and password resets, see [Mail](#mail).
-- While the rblocks packages and the backend image are private: the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions), and `GHCR_USERNAME` and `GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.docker`.
+- Check the shared [tools](/docs/self-hosting/vps#tools) and [server requirements](/docs/self-hosting/vps#requirements), including GitHub access, [storage](#storage) and [mail](#mail).
+- Create a [DigitalOcean team](https://cloud.digitalocean.com) and a personal access token.
+- [Install the DigitalOcean CLI](https://docs.digitalocean.com/reference/doctl/how-to/install/). On macOS, run `brew install doctl`.
 
 ## Deploy
 
@@ -104,7 +90,7 @@ Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` wit
 
 ## Mail
 
-DigitalOcean blocks outgoing connections to ports 25, 465 and 587 on every Droplet. Use a provider that also listens on another port, like Resend on 2587.
+Check the outbound SMTP ports available to your Droplet. If ports 25, 465 and 587 are blocked, use a provider that listens on another port. See the [Docker mail settings](/docs/self-hosting/docker#mail).
 
 ## Remove the Droplet
 

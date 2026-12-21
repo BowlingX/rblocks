@@ -11,14 +11,14 @@ shows the fields of the active branch.
 
 <Callout>
   If your variants share a key like `type`, prefer
-  [`discriminatedUnion`](./discriminated-union); it is friendlier to typing and
-  validation.
+  [`discriminatedUnion`](/docs/schema/fields/discriminated-union). TypeScript
+  can then narrow the value by that key.
 </Callout>
 
 ## Internal or external link
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/union-link-snippet.ts</include>
     </Tab>
     <Tab value="Preview">

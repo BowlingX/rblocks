@@ -1,0 +1,100 @@
+---
+title: Content
+description: The content tables for document identity, variants, and publish history snapshots.
+---
+
+A tree node points to a document. Each variant holds its own draft and published content, and each published version can leave a history entry.
+
+```mermaid
+erDiagram
+  document ||--o{ document_variant : "cascade"
+  document ||--o{ document_publish_history : "cascade"
+  document_variant |o--o{ document_publish_history : "set null"
+```
+
+## `document` identity
+
+The table holds `id` (UUIDv7), `deleted_at`, `created_at` and `updated_at`. Variants supply the content. Tree nodes hold the name, type and slug.
+
+Removing the last reference from the page, symbol or template tree sets `deleted_at`. Reattaching the document clears it. See [restoring deleted nodes](/docs/architecture/history-restore#restoring-deleted-nodes).
+
+Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`); real mutations go through functions such as `create_document_with_content`.
+
+## `document_variant` content
+
+`create_document_with_content` creates a document and its first variant (`Default`, order key `a0`) with the same ID. The lowest order key identifies the baseline. See [variants](/docs/architecture/variants) for scheduling and selection.
+
+| Column                                  | Notes                                                                                                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`                           | FK → `document`, cascade delete.                                                                                                                                                      |
+| `start_at` / `end_at`                   | Optional schedule window; `end_at` is exclusive and a check enforces `start_at < end_at`. Resolution is render-time: no worker promotion.                                             |
+| `order_index`                           | `text collate "C"` fractional index, default `'a0'`. Lowest key = baseline; higher key = higher priority at resolution time.                                                          |
+| `data`                                  | GC-compacted Yjs binary of the live editing state. Hidden from GraphQL; Hocuspocus reads it via direct SQL.                                                                           |
+| `current_content` / `current_metadata`  | Draft projections (`@behavior -attribute:select`); content and metadata are served only through the gated `resolvedDocument` resolver and `draftMetadata` field, never as raw fields. |
+| `content_hash`                          | sha256 of canonical JSON of `current_content` + `current_metadata`; drives the [publish pipeline](/docs/architecture/publish-flow). Hidden.                                           |
+| `published_data` / `published_metadata` | The published mirror, copied from the `current_*` columns on apply.                                                                                                                   |
+| `published_at` / `published_by`         | Publish stamp; `published_by` → `app_auth."user"`, set null on user deletion.                                                                                                         |
+| `status`                                | `draft \| published \| changed` (enum `document_status`).                                                                                                                             |
+| `search_text`                           | Trigger-built tsvector of [searchable](/docs/architecture/database/collections#document-search) meta (weight C) and props (weight D); GIN, server-side only.                          |
+
+A content hash change moves a published variant to `changed`. The document-specific subscription reports status and settings changes. The global channel reports live settings and schedule changes. The [cache subscriber](/docs/architecture/publish-flow#cache-invalidation) handles publish results separately.
+
+The baseline index orders variants by `document_id`, `order_index` and `id`. The partial resolver index covers published and changed variants in serving order.
+
+## `content_ref` references
+
+Each row identifies one source, one target and whether the draft, live content or both use that target. For example, after an editor replaces an image in a draft, the old image can still have `in_published` set while the new image has only `in_draft`.
+
+| Column                           | Meaning                                                       |
+| -------------------------------- | ------------------------------------------------------------- |
+| `variant_id` or `source_item_id` | The document variant or collection item holding the reference |
+| `kind`                           | `symbol`, `link`, `asset` or `item`                           |
+| `document_id`                    | Embedded symbol or linked document                            |
+| `asset_id`                       | Placed asset                                                  |
+| `item_id`                        | Referenced collection item                                    |
+| `in_draft`, `in_published`       | At least one flag must be true                                |
+
+The unique key covers both source columns, the kind and all target columns, treating nulls as equal. Partial indexes on target IDs support usage lookups. A separate index serves references from collection items.
+
+### When references change
+
+- Hocuspocus calls `sync_variant_refs` when storing a snapshot. It writes the differences inside a savepoint. If reference sync fails, the document still saves and the next store retries.
+- Publishing copies draft flags to published flags and records the references in history. Unpublishing or deleting a live symbol clears its published flags.
+- Restoring content restores the snapshot's references. New variants copy the baseline's draft references. Pages created from templates copy the template's references.
+
+### Finding usages
+
+Read the GraphQL `ContentRef` interface through `DocumentVariant.references` or `CollectionItem.references`. To look in the other direction, query `usages` on an asset, document or collection item.
+
+Select target fields with fragments on `AssetReference`, `SymbolReference`, `DocumentLinkReference` or `ItemReference`. For published asset dependencies, `variantsPublishingAssets(pAssetIds)` finds the variants even for a renderer without general asset access.
+
+## `document_publish_history` snapshots
+
+One row per applied publish or unpublish, written by the apply pipeline (see [publish flow](/docs/architecture/publish-flow)). `apply_publish_content` writes `publish` rows carrying the published content, metadata, and binary snapshot; `apply_unpublish` and the symbol-tree delete path write `unpublish` rows with null payloads.
+
+| Column                  | Notes                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `document_id`           | FK → `document`, cascade, not null.                                                                                                                |
+| `variant_id`            | FK → `document_variant`, nullable, set null: history outlives deleted variants. Also null for unpublish rows that don't target a specific variant. |
+| `publish_id`            | The publish that produced the row, if any. No FK.                                                                                                  |
+| `content` / `metadata`  | The published static content and metadata snapshot (jsonb).                                                                                        |
+| `data`                  | Binary snapshot at publish time, used to restore the variant to this state. Null for unpublish entries.                                            |
+| `ref_kinds` / `ref_ids` | Parallel arrays of the references the published content held. Restored with the content; hidden from GraphQL.                                      |
+| `action`                | `publish \| unpublish` (enum `publish_history_action`).                                                                                            |
+| `created_by`            | FK → `app_auth."user"`, set null. Who made the change: the author of the publish or unpublish operation, or of the symbol delete.                  |
+| `published_by`          | FK → `app_auth."user"`, set null on user deletion. Who submitted the publish.                                                                      |
+
+The table is select-only: no insert/update/delete grants exist.
+
+See [restore a version](/docs/architecture/history-restore#restoring-a-published-version) for the restore procedure and [retention](/docs/architecture/history-restore#retention) for pruning rules.
+
+## Access control
+
+| Table                      | Select                                                                              | Writes             |
+| -------------------------- | ----------------------------------------------------------------------------------- | ------------------ |
+| `document`                 | `content_read` or `content_read_published`                                          | `content_write`    |
+| `document_variant`         | `content_read`; `published`/`changed` rows also visible to `content_read_published` | `content_write`    |
+| `content_ref`              | `content_read`; `in_published` rows also visible to `content_read_published`        | None (select-only) |
+| `document_publish_history` | `content_read`                                                                      | None (select-only) |
+
+GraphQL CRUD on `document_variant` is disabled (`@behavior -insert -update -delete`); all mutations go through the variant functions described on [variants](/docs/architecture/variants).

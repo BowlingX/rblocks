@@ -1,0 +1,70 @@
+---
+title: Collection queries
+description: How PostgreSQL filters and orders collection items, and why some pages cost more to fetch.
+---
+
+For application examples, see [querying collections](/docs/content-api/collections). The GraphQL field `collectionItemsList` returns a single page of up to 500 items.
+
+## Filters
+
+`content-filter.sql` breaks conditions into reusable SQL expressions. `collection-query.sql` supplies the item rows, joins to the [value index](/docs/architecture/database/collections#the-value-index) and chooses the sort plan.
+
+| Filter                                  | How it works                                                                                                 |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Indexed field                           | Single values join their index row. Lists test for matching rows.                                            |
+| `null` or `exists`                      | A missing single value has an empty row. An empty list has no rows.                                          |
+| `ne` and `notIn`                        | Also match missing values. For lists, none of the entries may match.                                         |
+| `$or` and `$not`                        | Combine conditions one level deep. `$or` accepts two to eight branches. A filter allows up to 16 conditions. |
+| `$status`                               | Draft reads of publishable collections only. Live readers cannot infer pending changes.                      |
+| `$within`, `$notWithin` and `$slugPath` | Use [tree paths](/docs/architecture/database/collections/trees).                                             |
+
+## Sorting and pagination
+
+Use `after` to continue from the last item of a page. If it leaves the result set, the cursor fails with `BL014`. Restart the listing. Alternatively, `offset` skips up to 10,000 items. Larger offsets make the database read more rows.
+
+An indexed single-value sort reads populated and empty values separately. Empty values come last ascending and first descending. For `$publishedAt`, a draft that has never been live sorts last ascending.
+
+`collection_sort_pushdown` applies conditions on the sort field while walking its index. With other filters, a bounded scan can inspect up to `max(1000, (first + offset) × 20)` rows per branch. If fewer than one in 300 rows match, the query can sort up to 2,000 matching items directly. Larger or incomplete results fall back to the general plan.
+
+## Search and counts
+
+Search without an explicit sort ranks the first 5,000 matches. `collectionItemsCount` stops at a configurable cap, by default 10,000. A broad `$or` may still need to read multiple fields for each candidate.
+
+## Benchmark examples
+
+These measurements describe specific datasets. Use them to compare query shapes. The results depend on the data distribution, indexes and hardware.
+
+Measured on 1M redirects, 1M submissions and 50k posts with 5 KB of richtext each:
+
+| Case                                       | Time               |
+| ------------------------------------------ | ------------------ |
+| Key lookup (unique field)                  | 0.5 ms             |
+| Keyset page at 90 % (by id, by field)      | 0.5 ms / 0.9 ms    |
+| Selective filter (1 %) + sort              | 0.7 ms             |
+| 90 % boolean filter + text sort            | 1.1 ms             |
+| Range filter on the sort field             | 2.2 ms             |
+| `$publishedAt` page (live / draft)         | 0.5 ms / 93 ms     |
+| Offset 1,000 / 10,000, filtered field sort | 14 ms / 150 ms     |
+| Rare / common term search                  | 0.4 ms / 100 ms    |
+| Capped count                               | 13 ms              |
+| Single save                                | 2 ms               |
+| Import                                     | about 8.5k items/s |
+
+Upserts on 100k redirects, key lookup plus write:
+
+| Case                               | Time               |
+| ---------------------------------- | ------------------ |
+| 10k new / changed / unchanged keys | 2.1 / 1.2 / 0.15 s |
+| 1k reparents in a 10k-item tree    | 0.2 s              |
+
+For combinations of filters and sorts on one million redirects and one million posts, the cost depended on how far the index scan had to go to fill a page.
+
+| Case                                                    | Time         |
+| ------------------------------------------------------- | ------------ |
+| Live boolean filter (14 %) sorted by a number field     | 1.8 ms       |
+| `$or` over two fields, by id / by a date field          | 0.9 / 1.8 ms |
+| `ne` and `$not` with a range on the sort field          | 0.7 / 0.6 ms |
+| `notIn` / `all` (three values) on a list                | 0.5 / 1.8 ms |
+| `within` one / ten subtrees, sorted by date             | 5.5 / 9 ms   |
+| Selective filter (0.04 %) beyond the initial index scan | 144 ms       |
+| Capped count (10,000) of a broad `$or`                  | 384 ms       |

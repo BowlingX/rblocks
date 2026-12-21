@@ -1,6 +1,6 @@
 ---
-title: CLI Options
-description: Arguments and envs you may pass to the scaffolding command
+title: CLI options
+description: Flags and environment variables for creating a site or adding features.
 ---
 
 <Tabs items={['pnpm', 'npm', 'yarn']}>
@@ -52,11 +52,11 @@ Missing values are asked for interactively.
 
 `package.json` records the package manager and version that installed the dependencies in `packageManager`, so Corepack and Docker builds install the lockfile with the same one.
 
-pnpm 11 and newer only install releases older than a day ([`minimumReleaseAge`](https://pnpm.io/settings#minimumreleaseage)), so on the day of a release `pnpm create @rblocks` still runs the previous one. Each release pins the `@rblocks/*` versions it was built with, so with pnpm 10.16 or newer a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from that check. Inside a workspace, add `minimumReleaseAgeExclude: ["@rblocks/*"]` to its `pnpm-workspace.yaml` yourself.
+If your pnpm workspace uses `minimumReleaseAge`, it may delay installation of new releases. For standalone projects using pnpm 10.16 or later, the generator exempts the pinned `@rblocks/*` packages. Inside an existing workspace, manage that setting in your own `pnpm-workspace.yaml`.
 
 Unless the directory is already inside a git repository, the scaffold becomes the first commit of a new repository on `main`, after the dependencies are installed. Without git installed, this step is skipped.
 
-## Non-Interactive usage
+## Non-interactive usage
 
 ```sh
 RBLOCKS_ADMIN_PASSWORD="$ADMIN_PASSWORD" pnpm create @rblocks my-site \
@@ -102,7 +102,9 @@ Your own changes stay:
 
 A `Dockerfile` needs a few things that a site from an older version may not have. The command adds the `/healthz` route, the `watermarks` directory and the `packageManager` field if they are missing, and tells you if `next.config.ts` doesn't set `output: 'standalone'`.
 
-The app name, the OAuth client id and the backend image come from `.env` and `.env.example`, the package manager from `package.json` or the lockfile. `--oauth-client-id`, `--backend-image`, `--package-manager`, `--admin-email`, `--input`, `--skip-install` and `--no-interaction` work as above. Without a terminal, `--admin-email` is required for a feature that creates production secrets. `pnpm create @rblocks add --help` lists the features.
+The command reads the app name, OAuth client ID and backend image from `.env` and `.env.example`. It detects the package manager from `package.json` or the lockfile.
+
+`--oauth-client-id`, `--backend-image`, `--package-manager`, `--admin-email`, `--input`, `--skip-install` and `--no-interaction` work as above. Without a terminal, `--admin-email` is required for a feature that creates production secrets. `pnpm create @rblocks add --help` lists the features.
 
 ## Optional features
 
@@ -114,7 +116,11 @@ The app name, the OAuth client id and the backend image come from `.env` and `.e
 
 `--with vps` adds what you need to [run the site on your own server](/docs/self-hosting/vps) at Hetzner, DigitalOcean or any other provider, and to deploy it with every push.
 
-`--with railway` adds the configuration to [deploy on Railway](/docs/self-hosting/railway). It asks for these inputs:
+`--with cloudflare` adds a tunnel, caching and automatic purges for [Cloudflare CDN](/docs/self-hosting/cdn).
+
+### Railway inputs
+
+`--with railway` adds the [Railway deployment files](/docs/self-hosting/railway) and prompts for the following values.
 
 | Input            | Meaning                                                                                      |
 | ---------------- | -------------------------------------------------------------------------------------------- |
@@ -133,5 +139,3 @@ pnpm create @rblocks my-site --with railway --no-interaction \
 ```
 
 `--admin-email` also names the production admin that the first deploy creates, with the password from `.env.railway`.
-
-`--with cloudflare` puts [Cloudflare CDN](/docs/self-hosting/cdn) in front of a site that runs with Docker or on your own server: it stores pages and images, purges them when content changes, and connects the server through a tunnel.

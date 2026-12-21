@@ -1,0 +1,48 @@
+---
+title: Contributing to rblocks
+description: Report a bug, reproduce it locally and run the tests for the affected package.
+---
+
+The project welcomes bug reports, feature requests and feedback through [GitHub issues](https://github.com/BowlingX/rblocks/issues). The maintainer [doesn’t currently accept pull requests](https://github.com/BowlingX/rblocks/blob/develop/CONTRIBUTING.md).
+
+For a bug, name the affected component and include the steps to reproduce it, what you expected and what happened. Report vulnerabilities privately using the [security policy](https://github.com/BowlingX/rblocks/blob/develop/SECURITY.md).
+
+## The reference app
+
+Use `packages/next-integration` to reproduce a problem in the editor or on the public site. Follow the [local setup instructions](https://github.com/BowlingX/rblocks/blob/develop/README.md#development) to install dependencies, start the Docker services, migrate the database and import the local accounts.
+
+From the repository root, start the backend and the reference app in separate terminals.
+
+```bash title="Terminal 1"
+pnpm --filter @rblocks/backend dev
+```
+
+```bash title="Terminal 2"
+pnpm --filter @rblocks/next-integration dev
+```
+
+Sign in to the [local editor](http://localhost:3000/rblocks/editor) with the account from the setup instructions. Compare the result with the [public site](http://localhost:3000/). The app registers its components, document types, collections and resolvers in [`src/rblocks.ts`](https://github.com/BowlingX/rblocks/blob/develop/packages/next-integration/src/rblocks.ts).
+
+## Where to make a change
+
+Each package lives under `packages/`. If a problem spans the editor, backend and public site, use the [architecture overview](/docs/architecture/overview) to trace it across packages.
+
+| Area                                                | Package           | Where to look                                                                                                                                           |
+| --------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor controls and component styles                | `core`            | [Component authoring](/docs/architecture/styling/authoring) and [theming](/docs/architecture/styling)                                                   |
+| GraphQL fields, permissions and storage             | `backend`         | [Database overview](/docs/architecture/database)                                                                                                        |
+| Public pages and cache updates                      | `next` and `core` | [Variant selection](/docs/architecture/variants#resolution-at-render-time) and [cache invalidation](/docs/architecture/publish-flow#cache-invalidation) |
+| Tools available to agents                           | `mcp`             | [MCP tools and scopes](/docs/mcp-connectors#scopes-by-tool)                                                                                             |
+| Messages between the native editor and the web view | `native-bridge`   | [Bridge protocol](/docs/architecture/native-bridge) and [device setup](/docs/architecture/native-app-development)                                       |
+| Files generated for a new site                      | `create`          | [Scaffolding options](/docs/quick-start/cli)                                                                                                            |
+| This documentation                                  | `docs`            | [Running and checking the docs](https://github.com/BowlingX/rblocks/blob/develop/packages/docs/README.md)                                               |
+
+## Run the tests
+
+To check a single behavior, run the relevant spec from the repository root. For example, this command tests how Next.js caches document queries.
+
+```bash
+pnpm --filter @rblocks/next test run src/content/documents.spec.ts
+```
+
+Use `pnpm qa` for repository-wide type, lint and formatting checks. The backend has a separate database suite. With the local database services running, use `pnpm test-db`.

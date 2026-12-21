@@ -8,10 +8,10 @@ import {
   LookupModesExample,
 } from '@/components/examples/fields/lookup-examples'
 
-Stores a value picked from a catalog, such as a product.
+Use a lookup when options come from a catalog. For a fixed list defined in code, use [enum](/docs/schema/fields/enum).
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/lookup-snippet.ts#snippet</include>
     </Tab>
     <Tab value="Preview">
@@ -30,8 +30,8 @@ Stores a value picked from a catalog, such as a product.
 
 `search` (default) queries the resolver while typing. `list` loads every option once and filters locally; `tree` does the same for options with a `parent`, picked from a tree.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/lookup-modes-snippet.ts#snippet</include>
     </Tab>
     <Tab value="Preview">
@@ -55,10 +55,6 @@ export const app = defineApp({
 })
 ```
 
-The lookup route only works for requests that carry a session token from the logged-in user, so
-data is not exposed publicly.
+The Next.js lookup route checks the editor session before running a resolver.
 
-<Callout>
-  If you have more complex requirements, like object values, those need a [custom
-  control](/docs/schema/fields/custom/), e.g. `customField.lookup(contract, {control: 'your-control' })`
-</Callout>
+For object values, bind a [custom control](/docs/schema/fields/custom) with `customField.lookup(contract, { control: 'your-control' })`.

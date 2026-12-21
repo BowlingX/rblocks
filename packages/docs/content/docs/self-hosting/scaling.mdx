@@ -3,7 +3,12 @@ title: Scaling
 description: Run several instances of the backend or your app, and what they share through Redis or Valkey.
 ---
 
-One backend and one app instance serve most sites. Either one can run as several instances behind a load balancer, independently of the other. Sessions, OAuth state, jobs and GraphQL subscriptions live in PostgreSQL, so requests may reach any instance and no sticky sessions are needed. The little state that lives in memory moves to one Redis or Valkey that every instance shares.
+You can scale the backend and the app independently. Sessions and jobs live in PostgreSQL. Use a shared Redis or Valkey instance for the following state.
+
+| Service | Set on each replica | Shared state                                                       |
+| ------- | ------------------- | ------------------------------------------------------------------ |
+| Backend | `REDIS_URL`         | Collaboration rooms and sign-in rate limits                        |
+| App     | `BLOCKS_REDIS_URL`  | Cache invalidations, CDN purges, MCP replay checks and screenshots |
 
 ```mermaid
 flowchart TB
@@ -30,20 +35,28 @@ On [Railway](/docs/self-hosting/railway#scaling), `BACKEND_REPLICAS` and `APP_RE
 
 Set `REDIS_URL` on every backend instance to one Redis or Valkey, for example `redis://default:<password>@valkey.internal:6379`. The instances then share:
 
-- Collaboration rooms, through Hocuspocus's [Redis extension](https://tiptap.dev/docs/hocuspocus/server/extensions/redis): an edit reaches the editors connected to every instance, and only one instance stores a document at a time. While Redis is unreachable, each instance stores its documents without that lock, so no edits are dropped.
+- Collaboration rooms, through Hocuspocus's [Redis extension](https://tiptap.dev/docs/hocuspocus/server/extensions/redis): an edit reaches the editors connected to every instance, and only one instance stores a document at a time. While Redis is unreachable, each instance stores its documents without that lock.
 - Auth rate limits, which otherwise count per instance. While Redis is unreachable, each instance counts on its own until it answers again.
 
 Nothing has to persist: after a Redis restart, editors reconnect and rebuild their rooms. On a private network that resolves to IPv6 only, such as Railway's, add `?family=0` to the URL so the client looks up both address families.
 
 ## App instances
 
-Run the same build on every instance: the image from the GitHub Actions workflow, Railway and `docker compose` set `NEXT_DEPLOYMENT_ID` to the commit when they build it. Next.js then tells a browser that still runs the previous release to load the page again instead of requesting files the new one no longer has. Where each instance builds the site itself, set the same `NEXT_DEPLOYMENT_ID` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on all of them, or a Server Action rendered by one instance fails on another.
+Run the same build on every instance. Set `NEXT_DEPLOYMENT_ID` to the release ID at build time. Browsers can then reload after a deploy if they request files from an older release.
 
-Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only. After its subscription was interrupted, an instance also invalidates what changed while it was away.
+If each instance builds independently, give all builds the same `NEXT_DEPLOYMENT_ID` and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` so a Server Action rendered by one instance works on another.
+
+### Cache invalidation
+
+Each instance subscribes to [publish events](/docs/architecture/publish-flow#cache-invalidation) and invalidates tags through its own server at `http://127.0.0.1:$PORT`. Set `BLOCKS_INSTANCE_URL` if that instance listens elsewhere. After a disconnect, it checks for missed changes.
 
 With `BLOCKS_REDIS_URL` set, each instance also shares the tags it revalidates, and the others expire them too. Without it, a `revalidateTag` or `revalidatePath` that your own code runs, for example in a Server Action, only reaches the instance that ran it.
 
-The MCP endpoint keeps state that one request writes and another reads: the DPoP proofs and preview nonces it accepted, so that neither works twice, and the screenshots the preview app submits for `read_preview_screenshot`. Set `BLOCKS_REDIS_URL` to a Redis or Valkey that all app instances share, which can be the backend's, and the instances keep this state there. Without it, a screenshot taken through one instance is unknown to the others, and a proof could be replayed against another instance. While Redis is unreachable, proofs and nonces are checked per instance. The tokens the endpoint exchanges for backend access stay in each instance, because they are bound to a key that never leaves it.
+### MCP requests
+
+A preview screenshot may arrive on one instance and be requested on another. Set `BLOCKS_REDIS_URL` on all replicas so they can find it. The backend and app can use the same Redis instance.
+
+Replicas also share which DPoP proofs and preview nonces they have accepted. Without Redis, or during an outage, replay checks apply per instance. Exchanged access tokens stay on the instance that holds their key.
 
 A `dpopReplayStore` passed to `defineApp({ mcp })` still takes precedence for DPoP proofs.
 

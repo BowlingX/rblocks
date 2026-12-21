@@ -10,10 +10,10 @@ import { SizeRadioExample } from '@/components/examples/fields/enum-size-radio'
 import { PositionRadioWithIconsExample } from '@/components/examples/fields/enum-position-radio'
 import { TagsMultiselectExample } from '@/components/examples/fields/enum-tags-multiselect'
 
-Accepts plain strings or objects with `value` and `label` for display names:
+Use plain strings when the stored values also make good labels.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-size-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -51,10 +51,10 @@ field.enum({
 
 ### Optional
 
-If a schema type is e.g. `optional()`, the value can be cleared.
+Chain `.optional()` to let editors clear the selection.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-optional-size-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -67,10 +67,10 @@ If a schema type is e.g. `optional()`, the value can be cleared.
 
 #### Combobox
 
-For larger sets of options, will let you search and select from a list.
+Use a combobox to search a long list. For options loaded on demand, use a [lookup](/docs/schema/fields/lookup).
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/enum-country-combobox-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -81,10 +81,10 @@ For larger sets of options, will let you search and select from a list.
 
 #### Radio
 
-Use when you have a small set of options.
+Use radio buttons to show a few options at once.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/enum-size-radio-snippet.ts
     </include>
@@ -96,8 +96,8 @@ Use when you have a small set of options.
 
 You can also use icons within labels. Make sure you add `aria-label` for accessibility.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="tsx" cwd meta="twoslash">src/components/examples/fields/enum-position-radio-snippet.tsx</include>
     </Tab>
     <Tab value="Preview">
@@ -108,10 +108,10 @@ You can also use icons within labels. Make sure you add `aria-label` for accessi
 
 ### Multiselect
 
-You can combine `field.array()`, using `{ uniqueItems: true }` with `field.enum()` to create a multiselect.
+Wrap `field.enum()` in an [array](/docs/schema/fields/array) with `uniqueItems: true` to allow multiple selections.
 
-<Tabs items={['Preview', 'Typescript']}>
-  <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+  <Tab value="TypeScript">
     <include lang="ts" cwd meta="twoslash">
       src/components/examples/fields/enum-tags-multiselect-snippet.ts
     </include>

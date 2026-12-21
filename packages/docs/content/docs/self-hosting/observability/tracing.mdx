@@ -3,22 +3,31 @@ title: Tracing
 description: How the backend and your app start OpenTelemetry, and the settings that send their traces to a collector.
 ---
 
-Logging and tracing settings share a validated environment schema, exposed through the backend's `config` and Next.js `parseEnv()`. The backend parses these settings before loading application modules so auto instrumentation can register first.
+Set the collector endpoint on both the backend and your Next.js app. Restart each process after changing [log](/docs/self-hosting/observability/logging) or trace settings.
 
-The backend initializes the Node SDK before HTTP, fetch, Redis and PostgreSQL modules load, in both development and the production server/CLI entries. It enables HTTP, Undici, ioredis and pg instrumentation. It starts exporting when an OTLP endpoint or `OTEL_TRACES_EXPORTER` is configured. Without one, or with `OTEL_SDK_DISABLED=true` or `OTEL_TRACES_EXPORTER=none`, it loads no SDK and patches no modules; structured logging stays available. When enabled, its module hook only wraps the modules these instrumentations patch.
+## Backend
 
-Next.js uses `@vercel/otel` through its Node `instrumentation.ts` hook:
+The backend starts the Node SDK before loading HTTP, Undici, ioredis and PostgreSQL modules. It needs an OTLP endpoint or `OTEL_TRACES_EXPORTER`. With no exporter, `OTEL_SDK_DISABLED=true` or `OTEL_TRACES_EXPORTER=none`, structured logging still works.
+
+## Next.js
+
+Register `@vercel/otel` in the Node.js branch of `instrumentation.ts`. Keep the [app import for schema sync](/docs/schema/collections#syncing-the-schema) if your site uses it.
 
 ```ts
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
     const { registerRblocks } = await import('@rblocks/next/instrumentation')
-    await registerRblocks({ tracing: { serviceName: 'my-site' } })
+    await registerRblocks({
+      app: () => import('./rblocks'),
+      tracing: { serviceName: 'my-site' },
+    })
   }
 }
 ```
 
-`tracing` accepts `@vercel/otel` configuration. Next.js registers the SDK only when traces have somewhere to go: an OTLP endpoint, `OTEL_TRACES_EXPORTER`, Vercel's collector, or a `traceExporter` or `spanProcessors` passed in `tracing`. Otherwise it loads no SDK. If your application already owns its SDK, pass `tracing: false` and initialize that SDK before calling `registerRblocks`. Next.js owns the SDK lifecycle; the backend retains its SDK across HMR and flushes it on process shutdown. Restart processes after changing logging or telemetry settings.
+The integration registers the SDK when it finds an OTLP endpoint, `OTEL_TRACES_EXPORTER`, Vercel's collector, or an explicit `traceExporter` or `spanProcessors` in `tracing`. If your app initializes its own SDK, do so before `registerRblocks` and pass `tracing: false`.
+
+## Exporter settings
 
 | Variable                             | Meaning                                                                                   |
 | ------------------------------------ | ----------------------------------------------------------------------------------------- |
@@ -31,4 +40,8 @@ export async function register() {
 | `OTEL_SDK_DISABLED`                  | `true` disables SDK registration                                                          |
 | `RBLOCKS_TRACE_PROPAGATION_ORIGINS`  | Comma-separated additional HTTP(S) origins allowed to receive Next.js fetch trace context |
 
-Next.js uses the Vercel SDK with HTTP server, Undici and ioredis instrumentation. Next.js supplies its own fetch spans, while Undici carries W3C context to configured backend/auth and local application origins. These transport hooks survive Turbopack replacing `fetch` during hot reload. Additional origins are explicit to avoid sending trace context to unrelated APIs. The `instrumentationConfig.fetch` URL allow/deny lists also control Undici instrumentation; custom `instrumentations` replace these defaults. Backend HTTP/fetch instrumentation propagates W3C context automatically. The Next integration traces the server side of the frontend; it does not install a browser SDK.
+## Trace propagation
+
+Next.js supplies fetch spans. Undici carries W3C trace context to the configured backend, auth and local app origins. Add other trusted destinations to `RBLOCKS_TRACE_PROPAGATION_ORIGINS`.
+
+The `instrumentationConfig.fetch` URL lists also apply to Undici. Custom `instrumentations` replace the defaults for HTTP, Undici and ioredis. This integration runs on the server.

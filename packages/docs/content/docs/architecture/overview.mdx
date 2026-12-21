@@ -1,0 +1,24 @@
+---
+title: Architecture overview
+description: How the editor, backend and Next.js site share drafts and serve published content.
+---
+
+The editor in `@rblocks/core` and the public site use the same React components. They read different versions of the content. The editor works on a shared draft, while the site renders a published snapshot from PostgreSQL.
+
+## Follow an edit
+
+Suppose an editor changes a headline. Other editors see the change as the draft syncs. Visitors keep seeing the old headline until someone [publishes the change](/docs/architecture/publish-flow) and the site [refreshes its cached page](/docs/architecture/publish-flow#cache-invalidation).
+
+```mermaid
+sequenceDiagram
+  participant Editor as Editor (core)
+  participant API as Backend
+  participant Site as Next.js site
+  Editor->>API: Sync draft edits
+  Editor->>API: Submit selected changes
+  API->>API: Write published snapshots in PostgreSQL
+  API-->>Site: Notify subscribers
+  Site->>Site: Expire affected cache entries
+  Site->>API: Read the page on the next render
+  API-->>Site: Return the active published variant
+```

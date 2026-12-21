@@ -11,17 +11,21 @@ The site and the backend must share a registrable domain, such as `www.example.c
 
 ### Backend
 
-The Backend is a self-contained application, that can be hosted on any docker compatible hosting platform.
-The same applies to [imgproxy](https://imgproxy.net/).
-Set `IMGPROXY_MAX_ANIMATION_FRAMES` above 1 (the compose file uses 100) so animated GIFs and WebPs, including profile pictures, keep their animation; imgproxy's default renders only the first frame.
-Set `IMGPROXY_MAX_SRC_FILE_SIZE` to the image upload limit (`ASSET_MAX_BYTES_IMAGE`, 50 MiB by default) so imgproxy never downloads a larger source.
-Set `IMGPROXY_S3_ALLOWED_BUCKETS` to the backend's `S3_BUCKET` so imgproxy reads from no other bucket.
+Run the backend and [imgproxy](https://imgproxy.net/) as containers. The [Docker template](/docs/self-hosting/docker) sets these imgproxy options.
+
+| Variable                        | Template value    | Purpose                                                   |
+| ------------------------------- | ----------------- | --------------------------------------------------------- |
+| `IMGPROXY_MAX_ANIMATION_FRAMES` | `100`             | Preserve animation in GIFs and WebPs                      |
+| `IMGPROXY_MAX_SRC_FILE_SIZE`    | `52428800`        | Match the default `ASSET_MAX_BYTES_IMAGE` limit of 50 MiB |
+| `IMGPROXY_S3_ALLOWED_BUCKETS`   | `S3_BUCKET` value | Restrict reads to the uploads bucket                      |
 
 To run several instances of the backend or your app, see [Scaling](/docs/self-hosting/scaling).
 
 ### Your app
 
-The editor runs inside your app, and the browser opens its live-editing connection to the backend, not to the app. Run the app as a long-running Node.js server, such as the `Dockerfile` that `--with dockerfile` scaffolds (see also [Next.js's Docker guide](https://nextjs.org/docs/app/getting-started/deploying#docker)): each instance keeps a subscription to publish events to clear its cache, which a serverless function would drop whenever it stops.
+Run the app as a long-lived Node.js server. Each instance subscribes to [publish events](/docs/architecture/publish-flow#cache-invalidation) to clear its cache. Use `--with dockerfile` to generate a suitable image.
+
+The editor loads from the app, then opens a WebSocket directly to the backend.
 
 ## Backend image
 
@@ -36,31 +40,40 @@ The editor runs inside your app, and the browser opens its live-editing connecti
 
 Pin the exact tag in production and move it together with `@rblocks/core` and `@rblocks/next`; the three are released together.
 
-## Important ENVs
+## Environment variables
 
-The browser talks to the backend directly and the backend validates what the app sends, so these values must match. The scaffolded compose file derives the backend side from `.env`.
+Use the same public origins in your app and backend settings. The Docker template derives them from `.env.docker`.
 
-| App (`BLOCKS_*`)                                             | Backend setting                  | Rule                                                                                                                                         |
-| ------------------------------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BLOCKS_BASE_URL`                                            | `AUTH_AUDIENCE`, `ALLOWED_HOSTS` | The public origin of the backend; `ALLOWED_HOSTS` lists its host                                                                             |
-| `BLOCKS_AUTH_ISSUER`                                         | `AUTH_ISSUER`                    | Identical URL, `<backend origin>/api/auth`                                                                                                   |
-| `BLOCKS_SELF_URL`                                            | `TRUSTED_ORIGINS`, `APP_URL`     | The public origin of the app; `APP_URL` points at `/rblocks/editor`                                                                          |
-| `BLOCKS_MCP_RESOURCE`                                        | `MCP_RESOURCES`                  | The app's MCP URL, listed verbatim                                                                                                           |
-| `BLOCKS_MCP_CLIENT_ID`, `BLOCKS_MCP_CLIENT_SECRET`           | a `resource_server` client       | The [resource server](/docs/self-hosting/auth/oauth-clients#resource-servers) the MCP endpoint exchanges tokens with; required in production |
-| `BLOCKS_NATIVE_CLIENT_ID`                                    | `BLOCKS_NATIVE_CLIENT_ID`        | The [native app's client](/docs/self-hosting/native-app#signing-in), a native app with Session handoff; default `dev.rblocks.editor`         |
-| `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`) | Server-side endpoints; may use an internal hostname under the public paths                                                                   |
+| App (`BLOCKS_*`)                                             | Backend setting                                                           | Rule                                                                                                                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BLOCKS_BASE_URL`                                            | `AUTH_AUDIENCE`, `ALLOWED_HOSTS`                                          | The public origin of the backend; `ALLOWED_HOSTS` lists its host                                                                             |
+| `BLOCKS_AUTH_ISSUER`                                         | `AUTH_ISSUER`                                                             | Identical URL, `<backend origin>/api/auth`                                                                                                   |
+| `BLOCKS_SELF_URL`                                            | `TRUSTED_ORIGINS`, `APP_URL`                                              | The public origin of the app; `APP_URL` points at `/rblocks/editor`                                                                          |
+| `BLOCKS_MCP_RESOURCE`                                        | `MCP_RESOURCES`                                                           | The app's MCP URL, listed verbatim                                                                                                           |
+| `BLOCKS_MCP_CLIENT_ID`, `BLOCKS_MCP_CLIENT_SECRET`           | a `resource_server` client                                                | The [resource server](/docs/self-hosting/auth/oauth-clients#resource-servers) the MCP endpoint exchanges tokens with; required in production |
+| `BLOCKS_OAUTH_CLIENT_ID`, `BLOCKS_OAUTH_CLIENT_SECRET`       | A [machine client](/docs/self-hosting/auth/oauth-clients#machine-clients) | Credentials the site uses to read content and sync schemas                                                                                   |
+| `BLOCKS_NATIVE_CLIENT_ID`                                    | `BLOCKS_NATIVE_CLIENT_ID`                                                 | The [native app's client](/docs/self-hosting/native-app#signing-in), a native app with Session handoff; default `dev.rblocks.editor`         |
+| `BLOCKS_GRAPHQL_URL`, `BLOCKS_COLLAB_URL`, `BLOCKS_AUTH_URL` | (derived from `BLOCKS_BASE_URL`)                                          | Server-side endpoints; may use an internal hostname under the public paths                                                                   |
 
-`S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone. Set `IMGPROXY_INTERNAL_URL` to an internal address of imgproxy, for example `http://imgproxy.internal:8080`, and the backend fetches the renditions it relays (asset previews, downloads and avatars) there instead of through `IMGPROXY_URL`.
+### Storage and image URLs
 
-### Reverse Proxy configuration
+Browsers receive presigned upload URLs and image URLs as generated. Use public hostnames for `S3_ENDPOINT` and `IMGPROXY_URL`. The backend also needs access to storage.
 
-Auth requests are rate-limited per client IP. The backend reads it from the headers in `CLIENT_IP_HEADERS` (default `x-forwarded-for`) and otherwise uses the connection's peer address, so the local stack needs no configuration.
+For previews, downloads and avatars, set `IMGPROXY_INTERNAL_URL` to an address the backend can reach, such as `http://imgproxy:8080`. Locally, the services share the `pod` network namespace. Restart the stack with `docker compose up -d`.
 
-The backend appends the connection's address to the `x-forwarded-for` chain, so behind a reverse proxy set `TRUSTED_PROXIES` to its CIDR ranges, e.g. `["10.0.0.0/8"]`: the chain is then resolved past the proxy to the real client, and a direct client cannot spoof its address. The proxy must add `x-forwarded-for` and the ranges must cover the address it connects from, otherwise every user shares one rate-limit bucket. Without `TRUSTED_PROXIES`, the connection address replaces any forwarded header. `AUTH_RATE_LIMIT: 'false'` turns the limits off, e.g. for load tests.
+### Reverse proxy configuration
+
+The backend uses the client IP for sign-in rate limits. By default it checks `x-forwarded-for` (`CLIENT_IP_HEADERS`).
+
+1. Configure your proxy to add the client address to `x-forwarded-for`.
+2. Set `TRUSTED_PROXIES` to the addresses or CIDR ranges the proxy connects from.
+3. Check that requests from different clients reach the backend with distinct client IPs.
+
+With no trusted proxies, the backend replaces `x-forwarded-for` with the peer address. Behind a proxy, this can put all users in one rate-limit bucket.
 
 ## Rolling out a new version
 
-`@rblocks/core`, `@rblocks/next` and the backend image are released together, so move all three at once. The page of each [hosting option](/docs/self-hosting#where-to-host) shows these steps with its own commands; Railway, App Platform and your own server run `provision` before every deployment on their own.
+Use the [guide for your host](/docs/self-hosting#where-to-host) for the exact commands. The generated Railway and VPS configurations run provisioning automatically.
 
 <Steps>
 
@@ -81,8 +94,9 @@ Bump `@rblocks/core` and `@rblocks/next` in the app and the backend image tag to
 Run [`provision`](/docs/self-hosting/cli#rblocks-provision) with the new image while the running version keeps serving. It applies the migrations.
 
 ```sh
-docker compose pull
-docker compose run --rm -T backend provision
+# For a site generated with --with docker
+docker compose --env-file .env.docker pull provision
+docker compose --env-file .env.docker run --rm -T provision
 ```
 
 </Step>

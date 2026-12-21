@@ -8,10 +8,10 @@ import {
   WeatherStaleExample,
 } from '@/components/examples/fields/external-examples'
 
-Declares a dependency on data from an external resolver. See [External Data](/docs/external-data) for the full guide.
+Try changing the weather lookup below. The editor uses the input schema to build the form and the resolver to fetch the result.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/external/input-examples.ts#snippet</include>
     </Tab>
     <Tab value="Preview">
@@ -22,10 +22,9 @@ Declares a dependency on data from an external resolver. See [External Data](/do
 
 <AutoTypeTable path="./src/types/schema.ts" name="ExternalFieldMeta" />
 
-## Refresh / Reload data
+## Refresh data
 
-You can refetch external fields by clicking the refresh button in the form.
-A `stale` indicator will appear on the field in case the input is out of sync.
+With `refetch: 'initial'`, changing the input marks the result as stale. Choose refresh to fetch it again. Use `refetch: 'always'` for automatic updates.
 
 <WeatherStaleExample />
 

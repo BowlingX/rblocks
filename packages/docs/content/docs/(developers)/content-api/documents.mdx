@@ -1,11 +1,9 @@
 ---
 title: Reading documents in Next.js
-description: List and find published pages by type, place in the page tree and indexed meta fields, typed by your document types.
+description: Find published pages by document type, location in the tree or indexed metadata.
 ---
 
-`content.documents` reads published pages the way
-[`content.collections`](/docs/content-api/collections) reads items, typed by the app's
-[document types](/docs/schema/documents):
+Use `content.documents` to query published pages by [document type](/docs/schema/documents). This example finds the ten most recently published posts directly under the blog page.
 
 ```ts title="app/blog/page.tsx"
 const { items } = await content.documents.find({
@@ -16,32 +14,27 @@ const { items } = await content.documents.find({
 })
 ```
 
-It has the methods of a collection: `find`, `findOne`, `get`, `count`, `iterate`, `for await` and
-`resolve`. Each item carries:
+Use the same [read methods as collections](/docs/content-api/collections), including `findOne`, `get`, `count` and `iterate`. Each result describes a page and its selected variant.
 
-- `id`: the document id, as page links store it;
-- `type` and `name`;
-- `data`: the meta fields of the variant shown, parsed with its type's schema, `defaultMeta` applied;
-- `variant` and `status`;
-- `createdAt` (the document's), `updatedAt` and `publishedAt` (the variant's);
-- `tree`: the document ids from the top down to the page, and its `slugPath`.
+| Field                      | Value                                                           |
+| -------------------------- | --------------------------------------------------------------- |
+| `id`, `type`, `name`       | Document ID, type and display name                              |
+| `data`                     | Metadata parsed with the type's schema, including `defaultMeta` |
+| `variant`, `status`        | Selected variant and its status                                 |
+| `createdAt`                | Document creation time                                          |
+| `updatedAt`, `publishedAt` | Times for the selected variant                                  |
+| `tree`                     | IDs from the root to the page and its `slugPath`                |
 
-`$type` narrows `type` and `data`. `documentLink(item)` turns an item into a page link, for
-`documentHref` or your own link component.
+Filtering by `$type` narrows the types of `type` and `data`. Use `documentLink(item)` to create a [page link](/docs/schema/fields/link).
 
 ## Filters and order
 
-`where` takes `$id`, `$type`, `$slugPath` (slashes around it are ignored), the three timestamps and
-two structural keys:
+Use `where` to filter by `$id`, `$type`, `$slugPath` or the three timestamps. Leading and trailing slashes in `$slugPath` are optional. To narrow the search to part of the tree, use one of these filters.
 
-- `$parent`: the document id of the page directly above, several in `{ in: [...] }`, or `null` for
-  the top level;
-- `$within` and `$notWithin`: a page, or up to 50, and every page below them.
+- `$parent` selects direct children. Pass a page ID, `{ in: [...] }` for several parents, or `null` for top-level pages.
+- `$within` includes the given page and all its descendants. `$notWithin` excludes the same subtree. Both accept up to 50 page IDs.
 
-They combine with the operators, `$or` and `$not` of
-[collection filters](/docs/content-api/collections#filters-and-order). With a single `$type`, the
-type's [indexed meta fields](/docs/schema/documents#indexing-meta-fields) take the same conditions
-and orders:
+You can combine filters with the same [operators as collections](/docs/content-api/collections#filters-and-order), including `$or` and `$not`. Specify a single `$type` to filter and sort by its [indexed metadata](/docs/schema/documents#indexing-meta-fields).
 
 ```ts
 const { items } = await content.documents.find({
@@ -51,20 +44,17 @@ const { items } = await content.documents.find({
 })
 ```
 
-`orderBy` takes `$tree` (depth-first, the default), `$name`, `$createdAt`, `$updatedAt`,
-`$publishedAt` or an indexed meta field; pages without a value come last ascending. Timestamp and
-meta orders look at every match first, so on large sites they read best narrowed by `$type`,
-`$parent` or `$within`.
+The default order is `$tree` (depth-first). You can sort by `$name`, `$createdAt`, `$updatedAt`, `$publishedAt` or a sortable metadata field. Missing values come last in ascending order.
+
+Sorting by time or metadata examines every match first. On large sites, narrow the query by `$type`, `$parent` or `$within`.
 
 ## Trees
 
-Folders never appear: `tree.ids` and `$parent` skip them, so a page inside a top-level folder is a
-top-level page. `toTree` and `ancestorsOf` work on pages as on tree items. `$ancestors` in `expand`
-reads the pages above each page under `ancestors`, topmost first, with the same variant and fields.
+`tree.ids` and `$parent` skip folders. A page inside a top-level folder counts as a top-level page. You can use `toTree` and `ancestorsOf` with pages just as you would with tree items.
 
-Blocks never learn which page they render in, so page-aware UI such as a breadcrumb reads the page
-by its URL in a layout, here with the homepage in front, which sits beside the other top-level
-pages:
+Add `$ancestors` to `expand` to include the pages above each result in `ancestors`, topmost first. The same variant selection rules and field list apply to those pages.
+
+To build breadcrumbs, look up the current URL in your layout. The homepage sits alongside the other top-level pages, so the example adds it separately.
 
 ```tsx title="app/(public)/[...slug]/layout.tsx"
 import { Suspense } from 'react'
@@ -93,7 +83,9 @@ async function Breadcrumb({ segments }: { segments: Promise<string[]> }) {
       <ol>
         {trail.map((above) => (
           <li key={above.id}>
-            <a href={documentHref(documentLink(above))}>{above.name}</a>
+            <a href={documentHref(documentLink(above)) ?? undefined}>
+              {above.name}
+            </a>
           </li>
         ))}
         <li aria-current="page">{page.name}</li>
@@ -119,25 +111,16 @@ export default function PageLayout({
 
 ## Variants and fields
 
-Each page shows the variant serving now, or at `context: { at }`, for example to render next
-week's campaign ahead of time; a page without a variant serving then is left out. `fields` narrows
-`data` to meta fields every listed type has, and `fields: []` reads none, for navigation.
+Each page shows the variant active now. Pass `context: { at }` to preview a scheduled campaign at a specific time. If no published variant matches, the query omits that page. See [variant selection](/docs/architecture/variants#resolution-at-render-time) for the rules.
+
+Use `fields` to select metadata shared by all requested document types. For a navigation menu that only needs names and paths, use `fields: []`.
+
+Use `resolve(items, paths)` to turn meta fields into [component props](/docs/content-api/rendering-items) with each page's schema. To let editors configure a list of pages, add a [`documentQuery` field](/docs/schema/fields/document-query).
 
 ## Caching
 
-Listings, counts and misses are tagged `documents`. Publishes that change the page tree or page
-content, window flips and settings changes of page variants, deleted variants and asset changes on
-pages invalidate it.
+Lists, counts and empty results share the `documents` tag. Publishing changes to page content or structure invalidates that tag. Changes to a page's assets or live variants also invalidate it, including the start and end of a scheduled variant.
 
-A read naming one page by `$id` or `$slugPath` (a value or `{ eq }`, optionally with `$type`) is
-tagged like the page itself instead: `page:` of its path, `subtree:` of every path above it,
-`variant:` of the variant shown and, with `$ancestors`, the same for the pages above. Publishing
-another page then keeps it. The notes on
-[collection caching](/docs/content-api/collections#caching) apply, so pass `at` at the precision
-you need.
+A lookup by `$id` or `$slugPath` can stay cached when an unrelated page changes. Use a single value or `{ eq }`, optionally with `$type`. A match tracks the page path, its parent paths and the selected variant. Expanding `$ancestors` also tracks the pages above it.
 
-`resolve(items, paths)` shapes meta fields like component props under `props`, each page with its
-own type's schema.
-
-Components list pages with [`documentQuery`](/docs/schema/fields/document-query), whose parent, filters
-and order editors can change.
+As with [collection caching](/docs/content-api/collections#cache-lifetime), pass `at` only at the precision you need. See [cache invalidation](/docs/architecture/publish-flow#cache-invalidation) for the tags affected by a publish.

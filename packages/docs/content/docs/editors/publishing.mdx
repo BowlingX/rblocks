@@ -1,6 +1,34 @@
 ---
-title: Publishing
-description: Publish, schedule, and revert changes.
+title: Publishing changes
+description: Review the shared queue, publish selected edits and schedule a different version of a page.
 ---
 
-_This page is not written yet._
+Your edits join a shared queue with changes from everyone on the site. Until a publisher submits your changes, visitors see the previous version.
+
+## Publish selected changes
+
+You need the [publisher or admin role](/docs/self-hosting/auth#roles-and-permissions) to submit changes. With the user role, you can review the list and ask a publisher to submit your edits.
+
+1. Open **Publish changes**. All pending changes start selected, including rows you haven't loaded yet.
+2. Clear the selection and tick the changes you want to publish. Check the target and author of each change. A page rename and an edit to its text can appear on separate rows.
+3. Add an optional comment and choose **Publish now**.
+4. Check the public page. Anything you left out stays in the queue.
+
+If you see **Last publish failed**, check what went live before trying again. Successful changes stay live even when another change fails. Review the remaining changes with your team.
+
+## Schedule a campaign
+
+A variant lets you show different content at the same URL. For a weekend sale, start with the regular version of the page published without dates.
+
+1. Open the page's **Settings**. Add a variant after the regular version and name it **Weekend sale**.
+2. Set **Active from** to the start of Saturday and **Active until** to the start of Monday. Save the variant.
+3. Select **Weekend sale** and edit its content. Check the whole page because the new variant starts as a copy of the first variant's draft, including any unpublished edits.
+4. Check the shared queue. If the variant isn't queued, choose **Publish variant** in **Settings**. This adds it to the queue.
+5. [Publish the selected changes](#publish-selected-changes) before Saturday.
+
+Visitors see the sale over the weekend. At the start of Monday, the regular page returns automatically. Keep a version published without dates so the page remains available between campaigns.
+
+## Change or end a campaign
+
+- **Change the dates.** Saving a new schedule for a published variant can change what visitors see immediately. Unpublished edits to its content stay in draft.
+- **Take it offline early.** Select the variant in **Settings**, choose **Unpublish variant**, then submit that change through **Publish changes**. Check that another version will be active.

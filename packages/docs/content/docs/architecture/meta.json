@@ -1,0 +1,21 @@
+{
+  "title": "Contributors",
+  "description": "Work on rblocks itself",
+  "icon": "GitPullRequest",
+  "root": true,
+  "pages": [
+    "index",
+    "overview",
+    "---Content lifecycle---",
+    "variants",
+    "publish-flow",
+    "history-restore",
+    "---Database---",
+    "...database",
+    "---UI & styling---",
+    "...styling",
+    "---Native editor---",
+    "native-bridge",
+    "native-app-development"
+  ]
+}

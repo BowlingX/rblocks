@@ -8,8 +8,8 @@ import { LinkExample } from '@/components/examples/fields/link-examples'
 The `link` field lets editors pick one or many documents from the document
 tree.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/link-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -17,8 +17,6 @@ tree.
     </Tab>
 
 </Tabs>
-
-In the editor the field renders as a tree select over the document tree. `multiple` values are also supported.
 
 <Accordions>
   <Accordion title="Stored value">
@@ -37,9 +35,10 @@ If a linked document is later deleted, the value is kept and shown as
 `"{slugPath} (missing)"` in the editor, where it can be removed explicitly.
 
 <Callout type="warn">
-  `slugPath` is not rewritten when the linked document is moved or renamed; the
-  stored path goes stale until the referencing page is republished. Read-time
-  re-resolution via the stable `id` is planned as a follow-up.
+  A move or rename can leave `slugPath` pointing to the old URL. If your app
+  builds links from this snapshot, select the destination again and republish
+  the referring page. You can also [look up the page by
+  ID](/docs/content-api/documents) to get its current path.
 </Callout>
 
   </Accordion>
@@ -47,10 +46,7 @@ If a linked document is later deleted, the value is kept and shown as
 
 ## Rendering
 
-As every application has different routing requirements (prefixes, multilang etc.),
-turning `slugPath` into a URL should be done within the components.
-
-You should apply the same logic via `resolveDocumentHref` for editor canvas and [richtext fields](/docs/schema/fields/richtext/#links).
+Use `documentHref` for the default URL. If your routes include a prefix or locale, use the same mapping in your components and in `resolveDocumentHref` for [rich text links](/docs/schema/fields/richtext#links).
 
 ```tsx twoslash title="cta.tsx"
 // @filename: cta.schema.ts
@@ -69,26 +65,19 @@ export type CtaProps = PropsOf<typeof ctaSchema>
 
 // @filename: cta.tsx
 // ---cut---
-import type { LinkFieldValue } from '@rblocks/core/fields'
 import type { CtaProps } from './cta.schema'
 
-/** Provide a mapper to resolve the correct url,
- * make sure to use the same logic for `resolveDocumentHref`
- */
-function linkHref(value: LinkFieldValue | null | undefined) {
-  if (!value) return null
-  return `/${value.slugPath}`
-}
+import { documentHref } from '@rblocks/core/fields'
 
 const NO_PAGES: CtaProps['relatedPages'] = []
 
 export function Cta({ buttonLink, relatedPages = NO_PAGES }: CtaProps) {
-  const href = linkHref(buttonLink)
+  const href = buttonLink && documentHref(buttonLink)
   return (
     <nav>
       {href && <a href={href}>Read more</a>}
       {relatedPages.map((page) => (
-        <a key={page.__id} href={linkHref(page) ?? '#'}>
+        <a key={page.__id} href={documentHref(page) ?? '#'}>
           {page.slugPath}
         </a>
       ))}
@@ -98,9 +87,3 @@ export function Cta({ buttonLink, relatedPages = NO_PAGES }: CtaProps) {
 ```
 
 <AutoTypeTable path="./src/types/schema.ts" name="LinkFieldOptions" />
-
-<Callout>
-  Richtext carries links too. A [`richtext`](/docs/schema/fields/richtext) field with
-  `link` in its `features` stores the same `{ $link: true, id, slugPath }`
-  marker on the text itself, so both surfaces resolve the same way.
-</Callout>

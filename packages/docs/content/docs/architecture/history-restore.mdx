@@ -1,0 +1,121 @@
+---
+title: History and restore
+description: Recover a published version, undo a tree change or restore a deleted item.
+---
+
+Choose a recovery method based on what changed. Restoring a page's content leaves its current name, slug and location in place. Restoring a node from the trash recovers its place in the tree.
+
+| What you need                                   | Where to start                                                |
+| ----------------------------------------------- | ------------------------------------------------------------- |
+| Earlier text, blocks or metadata                | [Restore a published version](#restoring-a-published-version) |
+| Previous values of a collection item            | [Collection item versions](#collection-item-versions)         |
+| Previous slug, parent or name                   | [Revert a tree operation](#reverting-applied-tree-ops)        |
+| Deleted page, symbol, template, asset or folder | [Restore from the trash](#restoring-deleted-nodes)            |
+| Earlier file for an existing asset              | [Asset versions](/docs/editors/assets#versions)               |
+| Who changed what and when                       | [Audit timeline](#the-unified-timeline)                       |
+
+Content restores require `content_write`. Asset restores require `asset_write`. For pages, symbols and publishable collection items, review the restored draft and [publish it](/docs/architecture/publish-flow) when it's ready.
+
+## Restoring a published version
+
+`restore_document_content(historyId, variantId?)` replaces the target variant's current draft. Check for unpublished work before restoring. An unpublish entry records when content went offline and has no restorable snapshot.
+
+```mermaid
+flowchart TD
+  H[Published version in history] -->|restore| D[Replace variant draft]
+  D --> R[Reload open editing sessions]
+  D --> Q[Queue content change]
+  Q -->|submit and apply| L[Replace live snapshot]
+```
+
+The function copies the saved Yjs data, content, metadata and references, clears `content_hash` and queues `publish_content`. The `forceReloadRoom` job reloads open sessions.
+
+Deleting a variant leaves its [history rows](/docs/architecture/database/content#document_publish_history-snapshots) with a null `variant_id`. In that case, pass an existing variant ID from the same document. Permanently deleting the document removes its history.
+
+## Collection item versions
+
+For a publishable collection, `CollectionItem.histories` lists versions newest first. Compare a version with `previous` to see what changed. Unpublishing or publishing a deletion records an entry without data.
+
+To restore a version, pass its data to `updateCollectionItem` with the item's **current** revision. The current schema and uniqueness rules apply. If the original parent in a [tree collection](/docs/architecture/database/collections/trees) has gone, choose a new location after `COLLECTION_PARENT_INVALID`.
+
+## Reverting applied tree ops
+
+Use `revert_publish_operation(opId)` for a page or `revert_symbol_publish_operation(opId)` for a symbol. They support applied `move`, `rename_slug` and `update_metadata` operations with a recorded `before_tree_state`.
+
+The function reads the previous live state and performs the inverse edit through the normal tree mutations. The result appears in the shared draft.
+
+## Restoring deleted nodes
+
+`orphaned_documents(trees?)` lists trashed entries with their last known names, paths, parents and deleting users. Use the returned `nodeId` to restore an entry. Reading requires `content_read` for content or `asset_read` for assets.
+
+| Tree      | Restore function                | Source of the deleted state       |
+| --------- | ------------------------------- | --------------------------------- |
+| Pages     | `restore_deleted_tree_node`     | Delete operation or cancelled add |
+| Symbols   | `restore_deleted_symbol_node`   | Delete operation or cancelled add |
+| Templates | `restore_deleted_template_node` | `TEMPLATE_DELETED` audit entry    |
+| Assets    | `restore_deleted_asset_node`    | `ASSET_DELETED` audit entry       |
+
+`restore_deleted_node_impl` rebuilds the subtree from the parent down, preserving node IDs. It includes children deleted at the same time as the folder. A child trashed separately stays in the trash. Purged assets cannot be recovered with their folder.
+
+- If the original parent is gone, supply `targetParentId` or set `restoreToRoot`.
+- If the slug or folder name is taken, supply `newSlug` or `newName`.
+- If the page or symbol still has a pending delete, restoring it skips that operation. You can also undo a pending deletion in **Publish changes**.
+- A restored symbol queues its baseline content if it has synced. Publishing its deletion cleared the live snapshots, so check any additional [variants](/docs/architecture/variants) you need.
+
+A page deleted outside a user session can appear without a recorded node ID. The trash cannot restore that entry by ID. `Document.deletedName` supplies the last known name for references to trashed documents.
+
+## Deleting from the trash
+
+<Callout type="warn">
+  Permanent deletion removes content and history, even when other content still
+  references the item. Deleting a folder permanently also removes children
+  trashed separately beneath it.
+</Callout>
+
+| Tree      | One entry                             | Whole trash              | Permission      |
+| --------- | ------------------------------------- | ------------------------ | --------------- |
+| Pages     | `purge_deleted_tree_node(nodeId)`     | `empty_document_trash()` | `content_write` |
+| Symbols   | `purge_deleted_symbol_node(nodeId)`   | `empty_symbol_trash()`   | `content_write` |
+| Templates | `purge_deleted_template_node(nodeId)` | `empty_template_trash()` | `content_write` |
+| Assets    | `purge_deleted_asset_node(nodeId)`    | `empty_asset_trash()`    | `asset_write`   |
+
+A single purge fails if any entry in the subtree is protected. Emptying the trash keeps protected entries and their ancestors and removes the rest.
+
+- **Content (`BL029`).** A live node, a symbol with published content or an entry involved in a submitted publish must wait. Publish outstanding deletions first.
+- **Assets (`BL028`).** Wait for an upload or replacement to finish or cancel it.
+
+A purge records the node in `app_private.purged_tree_node` so it cannot reappear in the trash. It also removes document content from stored deletion snapshots. Manual purges write audit entries.
+
+## Retention
+
+The worker prunes audit entries before history because an audit comparison can keep an older version in use.
+
+| Task                  | Daily schedule | Default setting                                                                      |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------ |
+| `pruneAuditLog`       | 03:00          | `AUDIT_LOG_RETENTION_DAYS` = 365                                                     |
+| `prunePublishHistory` | 03:15          | `PUBLISH_HISTORY_KEEP_RECENT` = 20 and `PUBLISH_HISTORY_KEEP_MONTHLY_FOR_DAYS` = 365 |
+| `purgeDeletedContent` | 03:50          | `CONTENT_TRASH_RETENTION_DAYS` = 30                                                  |
+
+History retention applies per document and per collection item. It keeps the newest entries and one older entry per calendar month within the configured period. The latest entry for each variant, pending restores and snapshots referenced by audit changes are protected.
+
+Trashed pages, symbols and templates remain protected while live. Automatic purges omit individual audit rows. [Assets](/docs/architecture/database/assets#soft-delete-restore-and-retention-purge) and [collection items](/docs/architecture/database/collections#publishing) have separate retention settings.
+
+## The audit record
+
+Each finished publish records `PUBLISH_APPLIED` or `PUBLISH_FAILED`. The [audit tables](/docs/architecture/database/publishing#audit-tables) store contributors, operation counts, tree changes and links to the versions before and after each content change.
+
+Reading the log requires `audit_read`. The editor's **Administration › Audit log** and the [MCP tool](/docs/mcp-connectors) `list_audit_log` use the same timeline.
+
+### The unified timeline
+
+`auditEvents` combines several sources. For example, deleting a live collection item can produce two events. One records the editor moving it to the trash. The other records the publish taking it offline.
+
+| Source                        | Events                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `audit_log`                   | Publishes, template and asset edits, variant settings, administration, collection item changes and permanent deletions |
+| Page and symbol operations    | Tree edits at queue time, marked as draft until applied, plus content changes at apply time                            |
+| Applied collection operations | Items going live or offline, with a link to the publish                                                                |
+
+Filter by actor, target, action, document, publish or time range. `auditEventsCount` counts the same matching events separately. The `AuditEvent` interface exposes `actor` and `viaClient` across all kinds. Use a fragment for fields specific to a page, asset or other target.
+
+Audit pruning preserves the template and asset deletion records needed for restore. Page and symbol operations can outlive the publish's audit entry. Their `auditId` then becomes null.

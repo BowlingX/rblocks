@@ -3,7 +3,7 @@ title: Railway
 description: Deploy a scaffolded site with its backend, database, storage and imgproxy to Railway.
 ---
 
-`pnpm create @rblocks my-site --with railway` adds the configuration to run the whole stack on [Railway](https://railway.com). The stack is described as code in `.railway/railway.ts` ([Railway Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)), which lives in your repository: add your own services there. In an existing site, run [`pnpm create @rblocks add railway`](/docs/quick-start/cli#add-features-later) instead.
+Create a site with `pnpm create @rblocks my-site --with railway` or [add Railway to an existing project](/docs/quick-start/cli#add-features-later). Edit `.railway/railway.ts` to customize the [stack](https://docs.railway.com/infrastructure-as-code).
 
 | Service    | Source                                                      | Public domain  | Purpose                                                       |
 | ---------- | ----------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
@@ -94,15 +94,24 @@ Change the stack in `.railway/railway.ts` and apply it again; an apply reverts c
 
 ## Secrets
 
-`@rblocks/create` writes the production secrets to `.env.railway`, which is gitignored. They seed the first apply; Railway keeps them afterwards. An apply without the file, for example from a fresh clone, leaves the values Railway already has, so keep a copy somewhere safe and rotate secrets in the Railway dashboard. While the file is there, every plan lists its secrets as updates; the apply still keeps the values Railway has.
+Keep a secure copy of the generated `.env.railway` file. Git ignores it. The first apply uses these secrets to initialize the services.
+
+Rotate secrets in the Railway dashboard. Subsequent applies keep the stored values even when the plan lists secrets as updates or a fresh checkout lacks the file.
 
 ## Provisioning
 
-Before every backend deploy, Railway runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision). It creates the database roles and the database, applies the migrations, creates the admin, provisions the app's OAuth clients from their environment secrets and allows uploads from `SITE_DOMAIN` to the bucket. A failed provision keeps the running version online.
+Railway runs [`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) before each backend deployment. If provisioning fails, the previous version keeps serving requests.
 
 ## Scaling
 
-Each service runs one replica. To run more, set `BACKEND_REPLICAS` or `APP_REPLICAS` in `.railway/railway.ts` and apply. Railway spreads requests over the replicas at random and has no sticky sessions, so as soon as either count is above 1, the apply adds a `valkey` service on the private network. A backend with more than one replica gets `REDIS_URL` and shares collaboration rooms and auth rate limits through it; an app with more than one replica gets `BLOCKS_REDIS_URL` and shares the MCP endpoint's state, its revalidations and its CDN purges; see [Scaling](/docs/self-hosting/scaling).
+Start with one replica per service. To add replicas, edit `.railway/railway.ts` and run `pnpm railway:apply`.
+
+| Setting above 1    | Variable added     | Shared state                                  |
+| ------------------ | ------------------ | --------------------------------------------- |
+| `BACKEND_REPLICAS` | `REDIS_URL`        | Collaboration rooms and auth rate limits      |
+| `APP_REPLICAS`     | `BLOCKS_REDIS_URL` | MCP state, cache invalidations and CDN purges |
+
+Either setting adds a private Valkey service. See [Scaling](/docs/self-hosting/scaling) for how instances share state.
 
 Valkey keeps nothing on disk: after a restart, editors reconnect and rebuild their rooms. Its password is `VALKEY_PASSWORD` from `.env.railway`. Projects scaffolded before this setting existed add a `VALKEY_PASSWORD` of letters and digits to the file before the apply that adds Valkey. Setting both counts back to 1 removes the service.
 

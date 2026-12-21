@@ -20,8 +20,8 @@ focus handlers (`onBlur` / `onFocus`), and the field `id`. `createCustomField`
 then binds it to a field with a typed builder that only accepts controls whose
 value type matches:
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="tsx" cwd meta="twoslash">src/components/examples/custom-fields/star-rating-control-snippet.tsx</include>
         <include lang="ts" cwd meta="twoslash">src/components/examples/custom-fields/star-rating-binding-snippet.ts</include>
     </Tab>
@@ -35,7 +35,7 @@ value type matches:
 
 Pass the controls to `Main`. Component and document-metadata schemas resolve
 them in the inspector. Built-in `blocks:*` controls (like the
-[`link`](./link) field's tree picker) are always available and win on name
+[`link`](/docs/schema/fields/link) field's tree picker) are always available and win on name
 collision.
 
 ```tsx
@@ -60,21 +60,18 @@ library, for example `AsyncCombobox` from `@rblocks/core/ui/form/combobox`
 for searchable pickers backed by your own data. Forward `id`, `onFocus`, and
 `onBlur` so navigation and label-association keep working.
 
-Before reaching for a custom control, check [`field.external`](/docs/schema/fields/external); it
-already covers the fetch-on-input case at the schema level.
+Use the editor's [design tokens](/docs/architecture/styling#design-tokens) to match its colors and spacing in light and dark mode.
+
+If editors only need to choose a catalog value, try a [lookup](/docs/schema/fields/lookup). For data fetched from other inputs, use an [external field](/docs/schema/fields/external).
 
 ## Complex UI in a popover
 
-When the control needs more space than an inline input (multi-step pickers,
-calendars, previews), keep the trigger inline and render the heavy UI in a
-[`Popover`](https://base-ui.com/react/components/popover). Pass the result of
-`useFormAnchorPositioner(triggerRef)` as `positionerProps` so the popup anchors
-against the form's bounds (flying out the side of a narrow editor column).
-Where the form leaves no room beside it, the popup opens below or above its
-trigger and scrolls within the available height.
+For a picker, calendar or preview, keep the trigger inline and render the control in a [`Popover`](https://base-ui.com/react/components/popover).
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+Pass `useFormAnchorPositioner(triggerRef)` as `positionerProps`. The popover opens beside the form when space allows. Otherwise it opens above or below the trigger and scrolls within the available height.
+
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="tsx" cwd meta="twoslash">src/components/examples/custom-fields/fruit-picker-snippet.tsx</include>
     </Tab>
     <Tab value="Preview">

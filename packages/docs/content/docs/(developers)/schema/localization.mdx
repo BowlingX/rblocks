@@ -1,11 +1,9 @@
 ---
 title: Localization
-description: Translate schema labels with registry factories
+description: Translate schema labels with registry factories.
 ---
 
-The editors UI is shipping in different languages.
-To provide your users with the best editor experience, you can provide translations with a
-**factory** instead of a registry object.
+To translate labels, pass a factory that builds the component registry for the current locale. Use the same message IDs in the editor and server catalogs.
 
 ```tsx twoslash
 import type { ReactNode } from 'react'
@@ -42,7 +40,7 @@ explicit `schemaRegistry` and [`collections`](#collections) accept a factory too
   server components, where the `react-intl` entry fails to load.
 </Callout>
 
-The client loads one per locale with `loadMessages`:
+The client loads a message catalog for each locale with `loadMessages`:
 
 ```tsx title="src/rblocks.client.tsx"
 export const { Editor, McpApp, NativeBridge } = createClient({
@@ -123,8 +121,7 @@ export function createCollections({ intl }: RegistryFactoryContext) {
 }
 ```
 
-- Pass `createCollections` as `collections` to `createClient` and `defineApp`. References work by
-  schema or by name (`reference('categories', …)`).
+- Pass `createCollections` as `collections` to `createClient` and `defineApp`. Pass the target schema to [`reference`](/docs/schema/fields/reference). Reserve a string name for a collection that references itself.
 - The app resolves the factory in the default locale; the synced collection schema keeps those
   labels as titles and descriptions. A changed label only updates that schema; nothing is
   reindexed.

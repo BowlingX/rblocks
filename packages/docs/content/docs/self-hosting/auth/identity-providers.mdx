@@ -3,7 +3,9 @@ title: Identity providers
 description: Sign in with Google or any OpenID Connect provider, limited to your domains and mapped to roles.
 ---
 
-The **Identity providers** tab registers OpenID Connect providers. Google is a preset (issuer `https://accounts.google.com`); any other OIDC provider works with its issuer URL, client id and client secret. Endpoints are read from the issuer's discovery document when the provider is saved, so a provider on a private network must be listed in `TRUSTED_ORIGINS`; public hosts need nothing.
+In **Administration › Identity providers**, select the Google preset or enter an OpenID Connect issuer URL, client ID and secret. The Google preset uses `https://accounts.google.com`.
+
+When you save a provider, rblocks reads the issuer's discovery document. For a provider on a private network, include its origin in `TRUSTED_ORIGINS`.
 
 Register this callback URL at the provider (it is shown in the provider dialog):
 
@@ -13,10 +15,14 @@ Register this callback URL at the provider (it is shown in the provider dialog):
 
 With the default compose stack that is `http://localhost:9005/api/auth/sso/callback/google`.
 
-Provider sign-in never creates accounts. The identity is matched against existing users by the linked account and then by email; anyone else is refused with `NO_MATCHING_ACCOUNT`. Two optional settings narrow this further:
+## Matching accounts
+
+rblocks looks for a linked account first, then matches by verified email. If neither matches, sign-in fails with `NO_MATCHING_ACCOUNT`. [Invite the user](/docs/self-hosting/auth#invitations) before their first sign-in.
 
 - **Allowed email domains** refuses identities whose email domain is not listed.
-- **Role mapping** reads a claim of the ID token (for example `groups`) and maps its values to roles; the highest matching role wins and the optional default applies when nothing matches. Accounts keep their role when no mapping is configured. The last active admin is never demoted by a mapping. The mapped role is saved to the account on every provider sign-in, so a password sign-in afterwards keeps it until the next provider sign-in or an admin changes it.
+- **Role mapping** maps values from an ID token claim, such as `groups`, to roles. The highest matching role wins. You can set a default for users without a match.
+
+The account keeps its existing role if you leave mapping off. Otherwise each provider sign-in saves the mapped role, which also applies to later password sign-ins. A mapping cannot demote the last active admin.
 
 [`rblocks identity-provider`](/docs/self-hosting/cli#rblocks-identity-provider) makes the same registrations from the shell, which is how a deployment configures single sign-on before anyone signs in.
 

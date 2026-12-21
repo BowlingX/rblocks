@@ -5,12 +5,10 @@ description: List collection items as a component prop.
 
 import { CollectionQueryExample } from '@/components/examples/fields/query-field-examples'
 
-The `collectionQuery` field puts a page of [collection](/docs/schema/collections) items into a
-component, such as the newest posts of a category. It is built on
-[`external`](/docs/schema/fields/external).
+Use `collectionQuery` for a list that follows a filter, such as the latest posts in a category. Use [collectionPick](/docs/schema/fields/collection-pick) when editors choose each item.
 
-<Tabs items={['Preview', 'Typescript']}>
-    <Tab value="Typescript">
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
         <include lang="ts" cwd meta="twoslash">src/components/examples/fields/collection-query-snippet.ts</include>
     </Tab>
     <Tab value="Preview">
@@ -44,7 +42,7 @@ export function LatestPosts({ latestPosts }: LatestPostsProps) {
 }
 ```
 
-The page carries `nextCursor`. `refetch` reads the next one, keeping the editor's choices:
+When `nextCursor` is present, pass it to [`refetch`](/docs/external-data#in-the-component) with the existing input to load the next page.
 
 ```tsx
 const next = await refetch('latestPosts', {

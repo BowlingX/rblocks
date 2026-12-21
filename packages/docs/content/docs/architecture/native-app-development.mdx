@@ -3,7 +3,7 @@ title: Native app development
 description: Run the native editor against a local checkout of rblocks, in the simulator or on a device.
 ---
 
-In a checkout of the rblocks repository, run the backend and the reference site as for the web editor, then connect the [native editor](/docs/self-hosting/native-app) to them.
+Follow the [contributor setup](/docs/architecture) to start the backend and reference app, then connect the [native editor](/docs/self-hosting/native-app) to them.
 
 ## Simulator
 
@@ -11,7 +11,7 @@ The simulator reaches the Mac's `localhost`, so the local defaults work. Turn on
 
 ## A device on the network
 
-A phone or tablet reaches the Mac by its Bonjour name, `<name>.local` (`scutil --get LocalHostName` prints it), and signs in over https only. The `dev-device` scripts serve the backend and the site there with a certificate from [mkcert](https://github.com/FiloSottile/mkcert), a local certificate authority.
+A phone or tablet reaches the Mac by its Bonjour name, `<name>.local` (`scutil --get LocalHostName` prints it), and signs in over HTTPS only. The `dev-device` scripts serve the backend and the site there with a certificate from [mkcert](https://github.com/FiloSottile/mkcert), a local certificate authority.
 
 1. Install mkcert and its root certificate on the Mac, once:
 
@@ -50,11 +50,13 @@ The device must be on the Mac's network, and `DEVICE_HOST` overrides the name in
 | `AUTH_ISSUER`                                                                    | `https://<name>.local:9005/api/auth`              |
 | `AUTH_AUDIENCE`                                                                  | `https://<name>.local:9005`                       |
 | `ALLOWED_HOSTS`                                                                  | adds `<name>.local` and `<name>.local:9005`       |
-| `TRUSTED_ORIGINS`                                                                | adds `https://<name>.local:3000`                  |
+| `TRUSTED_ORIGINS`, `PREVIEW_ORIGINS`                                             | adds `https://<name>.local:3000`                  |
 | `APP_URL`                                                                        | `https://<name>.local:3000/rblocks/editor`        |
 | `BLOCKS_BASE_URL`, `BLOCKS_AUTH_ISSUER`, `BLOCKS_AUTH_URL`, `BLOCKS_GRAPHQL_URL` | the backend's URLs on `https://<name>.local:9005` |
 | `BLOCKS_COLLAB_URL`                                                              | `wss://<name>.local:9005/api/collaboration`       |
 | `BLOCKS_SELF_URL`                                                                | `https://<name>.local:3000`                       |
 | `BLOCKS_INSTANCE_URL`                                                            | `https://localhost:3000`                          |
 
-The backend serves https with `HTTPS_KEY_FILE` and `HTTPS_CERT_FILE`, and the site with `next dev --experimental-https`. Node ignores the system keychain, so the site trusts the mkcert root through `NODE_EXTRA_CA_CERTS`, and `next.config.ts` adds the name to `allowedDevOrigins`. `S3_ENDPOINT` and `IMGPROXY_URL` stay on http at ports 9010 and 9020. A site of your own needs the same variables; the rules of [Important ENVs](/docs/self-hosting/deployment#important-envs) still apply.
+The backend uses `HTTPS_KEY_FILE` and `HTTPS_CERT_FILE`. The site runs `next dev --experimental-https`, trusts the mkcert root through `NODE_EXTRA_CA_CERTS` and adds the hostname to `allowedDevOrigins` in `next.config.ts`.
+
+`S3_ENDPOINT` and `IMGPROXY_URL` stay on HTTP at ports 9010 and 9020. For your own site, check the [deployment variables](/docs/self-hosting/deployment#environment-variables).

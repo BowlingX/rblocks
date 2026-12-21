@@ -1,0 +1,103 @@
+---
+title: Publish flow
+description: How rblocks groups edits into operations, applies a publish and retries failed changes.
+---
+
+The backend groups pending operations in a shared draft. When a publisher [submits selected changes](/docs/editors/publishing#publish-selected-changes), a worker applies them to the live site. If one operation fails, the publish ends as `failed` and successful operations stay live.
+
+```mermaid
+flowchart TD
+  A[Page and symbol edits] --> D[Shared draft]
+  B[Publishable collection edits] --> D
+  D -->|selected changes| P[Pending publish]
+  P --> W[Worker applies changes]
+  W -->|no failures| S[Applied]
+  W -->|any failure| F[Failed]
+  F -.->|copy eligible failures| D
+```
+
+Reading the queue requires `publish_read`. Writers with `content_write` can queue changes. Only users with `document_publish` can submit them. See [permissions](/docs/architecture/database#permissions-and-rls).
+
+## How edits enter the queue
+
+Database triggers add operations to a single draft [publish](/docs/architecture/database/publishing). The same page can have separate operations for its location, slug, display name and content.
+
+| Edit                                  | Operation         | Target                     |
+| ------------------------------------- | ----------------- | -------------------------- |
+| Create a page, symbol or folder       | `add`             | Tree node                  |
+| Change its parent or order            | `move`            | Tree node                  |
+| Change a slug                         | `rename_slug`     | Tree node                  |
+| Change a name, type or icon           | `update_metadata` | Tree node                  |
+| Remove a node                         | `delete`          | Tree node                  |
+| Change content or request publication | `publish_content` | Variant or collection item |
+| Request removal from the live site    | `unpublish`       | Variant or collection item |
+| Delete a live collection item         | `delete`          | Collection item            |
+
+A new page queues its baseline content if that content has already synced. A new symbol normally queues content on its first sync. Subsequent saves queue content when `content_hash` changes. Rewriting the Yjs binary alone leaves the queue unchanged.
+
+For explicit requests, use `queue_variant_publish_content`, `queue_publish_content` (the baseline) or `queue_variant_unpublish`. [Collections](/docs/architecture/database/collections#publishing) have their own rules for which edits need publishing.
+
+### Repeated and conflicting edits
+
+`append_to_current_publish` updates an existing operation for the same tree, target and action. For example, renaming `about` to `company` and then to `team` leaves one rename. The expected old slug stays `about`.
+
+- **Add, then edit.** Applying an add reads the current tree row. A separate move, rename or metadata update would repeat that work, so the queue marks it `skipped`.
+- **Add, then delete.** For a node that never went live, the two cancel. The skipped add retains the final state for [restore](/docs/architecture/history-restore#restoring-deleted-nodes). A node already in the live tree still needs a delete.
+- **Delete an existing node.** Earlier pending edits to that node and pending content publishes for its variants are skipped. Applying the deletion also skips conflicting operations in other pending or applying publishes.
+- **Publish, then unpublish a variant.** The last request wins in either order. Deleting the variant skips outstanding content operations.
+
+## Submit all or part of the draft
+
+`submit_publish` locks the draft and removes obsolete operations from the pending selection. `p_op_ids` limits the selection to specific IDs. `p_exclude_op_ids` subtracts IDs from it. An empty selection fails.
+
+The editor initially selects all pending operations, including unloaded rows. `useOpsSelection` in `packages/core/src/editor/publish/use-ops-selection.ts` tracks exclusions until the publisher clears the selection. It then tracks only the IDs explicitly selected.
+
+Selecting everything moves the draft to `pending`. A partial selection moves just those operations into a new pending publish. The remaining operations stay in the shared draft.
+
+Submission records the content hash of each selected variant and the revision and order key of each selected collection item for `publish_content`. If a value changes before the worker copies the content, that operation fails. Review the newer draft before resubmitting.
+
+## What the worker applies
+
+The `applyPublish` job starts or resumes an `applying` publish. It captures the previous live state of affected tree nodes once, so a retry preserves the information needed to [revert a move or rename](/docs/architecture/history-restore#reverting-applied-tree-ops).
+
+1. **Collection items.** `apply_collection_ops` processes up to 10,000 operations at a time.
+2. **Pages and symbols.** `apply_tree_ops` applies adds, moves, renames, metadata changes and deletes in one transaction. It checks path uniqueness at the end so two pages can swap slugs. If paths still collide, it rolls back that batch and retries each operation separately.
+3. **Variant content.** The worker applies remaining operations in groups of 50. If a group throws, it retries those operations individually. Publishing copies draft JSON and metadata into the live snapshot and records its references. Unpublishing clears the live snapshot.
+4. **Completion.** A final transaction sets the publish status, compacts the Yjs history snapshots and writes the [audit record](/docs/architecture/history-restore#the-audit-record).
+
+A move checks the previous live parent and a rename checks the previous live slug. The worker can create missing folder ancestors. A partial selection can still fail, for example when it would create a parent cycle or reuse a slug whose deletion stayed in draft.
+
+`publish_document(documentId, variantId?)` is a separate, synchronous path. It applies one variant, updates the relevant live tree and writes the audit in one transaction. Omitting the variant selects the baseline. Unpublishing always goes through the queue.
+
+## Failure and retries
+
+| Outcome                       | What happens next                                                                                                                                                                                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An operation becomes obsolete | The worker skips it. A variant with no synced content can queue a fresh change on its first sync.                                                                                                                                  |
+| An operation fails            | Other operations continue. The publish ends as `failed`. The failure trigger copies eligible operations with `attempt_count < 3` back into the draft and increments the count. A newer pending collection change takes precedence. |
+| The worker crashes            | Graphile Worker can attempt the job up to three times. It resumes with pending operations. Every five minutes, `reapStuckPublishes` requeues publishes stuck in `applying` for over 15 minutes without a live job.                 |
+
+A failed publish stays in history. Copying an operation into the draft leaves it for a publisher to review and submit again.
+
+## Cache invalidation
+
+Each Next.js instance subscribes to changes through `registerRblocks` in `src/instrumentation.ts`. Both `applied` and `failed` publishes can change the live site. The subscriber reads `affectedTargets` for the operations that succeeded and sends up to 400 tags per request to the instance's revalidation route.
+
+| Change                                                           | What expires                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Page content                                                     | The page and variant, plus document listings                                 |
+| Page URL                                                         | Old and new paths, including descendants and cached misses                   |
+| Symbol                                                           | Lookups by slug and pages that embed the symbol, including nested placements |
+| [Variant window](/docs/architecture/variants#cache-invalidation) | Reads that depend on the affected page or symbol                             |
+| Asset                                                            | Live variants and collections that use the asset                             |
+| Collection item                                                  | Collection listings and affected item reads                                  |
+
+When rendering `/products/shoes`, the page renderer registers `page:products/shoes` and `subtree:products` even if the page is missing. Editing the parent page's copy leaves the child cached. Renaming the parent expires the subtree.
+
+The [Content API](/docs/content-api/documents#caching) uses the broader `documents` tag for empty results. A lookup by ID or slug path that finds a page registers its page and subtree tags plus `variant:<id>` for the selected variant.
+
+### After a disconnect
+
+On reconnect the subscriber queries finished publishes and replays other changes through `cacheChangesSinceList`. It includes a one-minute overlap to allow for clock differences. The backend keeps `cache_change` events for one day.
+
+For longer gaps, check the [cache traces](/docs/self-hosting/observability/spans) and revalidate any stale entries. See [scaling](/docs/self-hosting/scaling) for multi-instance deployments.
