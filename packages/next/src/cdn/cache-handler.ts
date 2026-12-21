@@ -10,9 +10,11 @@ import { fileSystemCache } from './next-internals.js'
 import { cdnPurger } from './purge.js'
 import { cacheTagHeader } from './tags.js'
 
+type WrappedHandler = Omit<CacheHandler, 'resetRequestCache'> &
+  Partial<Pick<CacheHandler, 'resetRequestCache'>>
 type CacheHandlerClass<Context extends CacheHandlerContext> = new (
   ctx: Context,
-) => CacheHandler
+) => WrappedHandler
 
 const NEXT_CACHE_TAGS = 'x-next-cache-tags'
 
@@ -22,15 +24,16 @@ function hasHeaders<T extends object>(
   return Boolean(value && 'headers' in value && value.headers)
 }
 
-function tagged(headers: OutgoingHttpHeaders) {
+function tagged(site: string, headers: OutgoingHttpHeaders) {
   const tags = headers[NEXT_CACHE_TAGS]
-  const value = typeof tags === 'string' ? cacheTagHeader(tags) : undefined
+  const value =
+    typeof tags === 'string' ? cacheTagHeader(site, tags) : undefined
   return value
     ? { ...headers, 'cache-tag': value, [CDN_MARKER]: CDN_MARKER_VALUE }
     : headers
 }
 
-/** Wraps a Next.js cache handler class for a CDN in front of the site: responses from its entries carry their Next.js cache tags in Cloudflare's `Cache-Tag` header, and every tag Next.js revalidates is purged from the zone after `Handler` expired it. Returns `Handler` itself when `BLOCKS_CDN` is off. */
+/** Tags cached responses with Cloudflare's `Cache-Tag` and purges revalidated tags. Returns `Handler` when `BLOCKS_CDN` is off. */
 export function withCdnTags<Context extends CacheHandlerContext>(
   Handler: CacheHandlerClass<Context>,
   zone: CloudflareZone | undefined = cloudflareZone(),
@@ -38,7 +41,7 @@ export function withCdnTags<Context extends CacheHandlerContext>(
   if (!zone) return Handler
   const purger = cdnPurger(zone)
   return class CdnTaggedCacheHandler implements CacheHandler {
-    readonly #handler: CacheHandler
+    readonly #handler: WrappedHandler
 
     constructor(ctx: Context) {
       this.#handler = new Handler(ctx)
@@ -48,13 +51,14 @@ export function withCdnTags<Context extends CacheHandlerContext>(
       const entry = await this.#handler.get(...args)
       const value = entry?.value
       if (!entry || !hasHeaders(value)) return entry
-      return { ...entry, value: { ...value, headers: tagged(value.headers) } }
+      const headers = tagged(zone.site, value.headers)
+      return { ...entry, value: { ...value, headers } }
     }
 
     set(...[key, data, ctx]: Parameters<CacheHandler['set']>) {
       if (!hasHeaders(data)) return this.#handler.set(key, data, ctx)
       const stored = { ...data }
-      data.headers = tagged(data.headers)
+      data.headers = tagged(zone.site, data.headers)
       return this.#handler.set(key, stored, ctx)
     }
 
@@ -64,7 +68,7 @@ export function withCdnTags<Context extends CacheHandlerContext>(
     }
 
     resetRequestCache() {
-      this.#handler.resetRequestCache()
+      this.#handler.resetRequestCache?.()
     }
   }
 }

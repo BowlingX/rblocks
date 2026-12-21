@@ -12,7 +12,6 @@ import { encodeCacheTag, fitsCacheTag } from './tags.js'
 
 /** The root layout's implicit tag: every page has it, so purging it clears every response the CDN stored. */
 export const SITE_TAG = '_N_T_/layout'
-const SITE = encodeCacheTag(SITE_TAG)
 const TAGS_PER_REQUEST = 100
 const COLLECT_MS = 250
 const BURST = 25
@@ -20,6 +19,7 @@ const REFILL_MS = 12_000
 const FIRST_RETRY_MS = 5000
 const MAX_RETRY_MS = 300_000
 const DEPLOY_DRAIN_MS = 120_000
+const START_TIMEOUT_MS = 5000
 const REFUSED =
   'Cloudflare refused the cache purge; check BLOCKS_CLOUDFLARE_ZONE_ID and that the token may purge the zone'
 
@@ -37,9 +37,10 @@ function failureOf(error: unknown) {
   }
 }
 
-/** Purges tags from a Cloudflare zone within the free plan's limits: it collects tags for a moment, sends up to 100 per request, waits for the rate limit, retries failures and purges the whole site instead when the queue outgrows the limit. */
+/** Batches tag purges for a zone within Cloudflare's free-plan rate limit, purging the whole site when the queue outgrows it. */
 export class CloudflarePurger {
   readonly #zone: CloudflareZone
+  readonly #siteTag: string
   readonly #pending = new Set<string>()
   #client: Promise<Cloudflare> | undefined
   #tokens = BURST
@@ -49,9 +50,9 @@ export class CloudflarePurger {
 
   constructor(zone: CloudflareZone) {
     this.#zone = zone
+    this.#siteTag = encodeCacheTag(zone.site, SITE_TAG)
   }
 
-  /** Resolves once the Cloudflare SDK loaded; rejects when the site lacks it. */
   connect() {
     this.#client ??= cloudflareClient(this.#zone.apiToken)
     return this.#client
@@ -59,7 +60,7 @@ export class CloudflarePurger {
 
   purge(tags: readonly string[]) {
     for (const tag of tags) {
-      const encoded = encodeCacheTag(tag)
+      const encoded = encodeCacheTag(this.#zone.site, tag)
       if (fitsCacheTag(encoded)) this.#pending.add(encoded)
     }
     this.#schedule()
@@ -88,9 +89,11 @@ export class CloudflarePurger {
     const tags = [...this.#pending]
     this.#pending.clear()
     const escalate =
-      tags.includes(SITE) ||
+      tags.includes(this.#siteTag) ||
       Math.ceil(tags.length / TAGS_PER_REQUEST) > this.#tokens
-    return this.#send(escalate ? [[SITE]] : chunks(tags, TAGS_PER_REQUEST))
+    return this.#send(
+      escalate ? [[this.#siteTag]] : chunks(tags, TAGS_PER_REQUEST),
+    )
   }
 
   async #send(batches: string[][]): Promise<number> {
@@ -103,21 +106,22 @@ export class CloudflarePurger {
     return retryMs
   }
 
-  /** Purges every stored page right away. Rejects when Cloudflare refuses the token or the zone, and retries later after other failures. */
+  /** Purges every stored page right away. Rejects when the site lacks the Cloudflare SDK or Cloudflare refuses the token, and retries later after other failures. */
   async purgeSite() {
+    await this.connect()
     this.#tokens--
     try {
-      await this.#call([SITE])
+      await this.#call([this.#siteTag], { timeout: START_TIMEOUT_MS })
     } catch (error) {
       if (failureOf(error).refused) throw new Error(REFUSED, { cause: error })
-      this.#pending.add(SITE)
+      this.#pending.add(this.#siteTag)
       this.#schedule()
     }
   }
 
-  async #call(tags: string[]) {
+  async #call(tags: string[], options?: { timeout: number }) {
     const client = await this.connect()
-    await client.cache.purge({ zone_id: this.#zone.zoneId, tags })
+    await client.cache.purge({ zone_id: this.#zone.zoneId, tags }, options)
   }
 
   async #request(tags: string[]) {
@@ -147,7 +151,7 @@ export class CloudflarePurger {
 export const cdnPurger = (zone: CloudflareZone) =>
   processShared('cdn-purger', zone, (config) => new CloudflarePurger(config))
 
-/** Purges every stored page when the server starts, and again once instances of the previous release stopped answering, so pages they rendered meanwhile do not stay. Rejects when the site lacks the Cloudflare SDK or Cloudflare refuses the token, since the site could purge none of the pages Cloudflare stores. */
+/** Purges the whole site at start and again once the previous release drained. Rejects when the site could purge nothing. */
 export async function purgeAfterStart(zone: CloudflareZone) {
   const purger = cdnPurger(zone)
   await purger.purgeSite()

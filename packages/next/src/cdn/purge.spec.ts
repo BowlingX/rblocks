@@ -7,8 +7,9 @@ vi.mock('@rblocks/core/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn() },
 }))
 
-const zone = { zoneId: 'zone-1', apiToken: 'purge-token' }
-const SITE = [encodeURIComponent(SITE_TAG)]
+const zone = { zoneId: 'zone-1', apiToken: 'purge-token', site: 'example.com' }
+const SITE = [`example.com/${encodeURIComponent(SITE_TAG)}`]
+const startZone = (zoneId: string) => ({ ...zone, zoneId })
 
 const json = (body: object, init?: ResponseInit) =>
   new Response(JSON.stringify(body), {
@@ -63,7 +64,7 @@ describe('CloudflarePurger', () => {
       'Bearer purge-token',
     )
     expect(sentTags(send)).toEqual([
-      ['page%3A%2F', 'symbol-slug%3Alayout%2Fheader'],
+      ['example.com/page%3A%2F', 'example.com/symbol-slug%3Alayout%2Fheader'],
     ])
   })
 
@@ -71,7 +72,7 @@ describe('CloudflarePurger', () => {
     const { queue, send } = await setup()
     queue.purge([
       ...Array.from({ length: 250 }, (_, index) => `tag-${index}`),
-      'x'.repeat(1025),
+      'x'.repeat(1013),
     ])
     await vi.advanceTimersByTimeAsync(250)
     expect(sentTags(send).map((tags) => tags.length)).toEqual([100, 100, 50])
@@ -92,7 +93,7 @@ describe('CloudflarePurger', () => {
     await vi.advanceTimersByTimeAsync(250)
     expect(send).toHaveBeenCalledTimes(25)
     await vi.advanceTimersByTimeAsync(12_000)
-    expect(sentTags(send).at(-1)).toEqual(['late'])
+    expect(sentTags(send).at(-1)).toEqual(['example.com/late'])
   })
 
   it('retries failed purges with backoff, honoring Retry-After', async () => {
@@ -116,7 +117,7 @@ describe('CloudflarePurger', () => {
     expect(send).toHaveBeenCalledTimes(3)
     await vi.advanceTimersByTimeAsync(1)
     expect(sentTags(send)).toEqual(
-      Array.from({ length: 4 }, () => ['page%3A%2F']),
+      Array.from({ length: 4 }, () => ['example.com/page%3A%2F']),
     )
     expect(logger.warn).toHaveBeenCalledTimes(3)
   })
@@ -144,7 +145,7 @@ describe('CloudflarePurger', () => {
 describe('purgeAfterStart', () => {
   it('purges the site at start and again after the previous release drained', async () => {
     const send = stubFetch()
-    await purgeAfterStart({ zoneId: 'start-zone', apiToken: 'token' })
+    await purgeAfterStart(startZone('start-zone'))
     await vi.advanceTimersByTimeAsync(250)
     await vi.advanceTimersByTimeAsync(120_000)
     expect(sentTags(send)).toEqual([SITE, SITE])
@@ -160,14 +161,47 @@ describe('purgeAfterStart', () => {
         { status: 403 },
       ),
     )
-    await expect(
-      purgeAfterStart({ zoneId: 'refused-zone', apiToken: 'token' }),
-    ).rejects.toThrow('Cloudflare refused the cache purge')
+    await expect(purgeAfterStart(startZone('refused-zone'))).rejects.toThrow(
+      'Cloudflare refused the cache purge',
+    )
+  })
+
+  it('refuses to start when the site lacks the Cloudflare SDK', async () => {
+    vi.doMock('cloudflare', () => {
+      throw new Error("Cannot find package 'cloudflare'")
+    })
+    vi.resetModules()
+    const fresh = await import('./purge.js')
+    await expect(fresh.purgeAfterStart(startZone('sdk-zone'))).rejects.toThrow(
+      'cloudflare package',
+    )
+    vi.doUnmock('cloudflare')
+  })
+
+  it('starts when Cloudflare does not answer in time and purges later', async () => {
+    const send = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'))
+          })
+        }),
+    )
+    vi.stubGlobal('fetch', send)
+    const starting = purgeAfterStart(startZone('slow-zone'))
+    await vi.waitFor(() => {
+      expect(send).toHaveBeenCalledOnce()
+    })
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(starting).resolves.toBeUndefined()
+    send.mockImplementation(async () => ok())
+    await vi.advanceTimersByTimeAsync(250)
+    expect(sentTags(send)).toEqual([SITE, SITE])
   })
 
   it('starts while Cloudflare is unavailable and purges once it answers', async () => {
     const send = stubFetch(() => json({ success: false }, { status: 503 }))
-    await purgeAfterStart({ zoneId: 'unavailable-zone', apiToken: 'token' })
+    await purgeAfterStart(startZone('unavailable-zone'))
     await vi.advanceTimersByTimeAsync(250)
     expect(sentTags(send)).toEqual([SITE, SITE])
   })

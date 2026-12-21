@@ -65,6 +65,7 @@ export async function registerRblocks(options: RegisterOptions = {}) {
       new URL(revalidate, instanceUrl(env)).href,
     )
   }
-  if (!isProductionBuild()) await purgeCdnAfterStart()
+  const purging = isProductionBuild() ? undefined : purgeCdnAfterStart()
   void loadApp(options.app)
+  await purging
 }

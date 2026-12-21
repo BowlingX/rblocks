@@ -109,6 +109,7 @@ describe('registerRblocks', () => {
     expect(purgeAfterStart).toHaveBeenCalledExactlyOnceWith({
       zoneId: 'zone',
       apiToken: 'token',
+      site: 'localhost',
     })
   })
 
