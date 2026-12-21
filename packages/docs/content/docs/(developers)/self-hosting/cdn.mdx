@@ -9,8 +9,8 @@ With Cloudflare in front of the site, most visitors get pages and images from Cl
 
 You need a [Cloudflare account](https://dash.cloudflare.com/sign-up) with the domain in it (Add a domain, then switch its nameservers to the ones Cloudflare shows), and two API tokens from [your profile](https://dash.cloudflare.com/profile/api-tokens):
 
-- One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain. It is not stored.
-- One for the site, with only Cache Purge for the domain. Set it as `BLOCKS_CLOUDFLARE_API_TOKEN` in `.env.docker`.
+- One for setting up, with Zone Read, DNS Edit, Cache Rules Edit and Config Rules Edit for the domain. It is not stored. Its DNS Edit covers every record of the domain, so give it a short TTL or delete it after the setup.
+- One for the site, with only Cache Purge for the domain. Set it as `BLOCKS_CLOUDFLARE_API_TOKEN` in `.env.docker`. Client IP Address Filtering can limit it to the server's addresses.
 
 Cloudflare's free certificate covers the domain and the names one level below it, such as `www.example.com`. For a site on a subdomain, set `SITE_DOMAIN` and `MEDIA_DOMAIN` in `.env.docker` to names one level below the zone, like `shop.example.com` and `shop-media.example.com`; deeper names need [Advanced Certificate Manager](https://developers.cloudflare.com/ssl/edge-certificates/advanced-certificate-manager/). `CMS_DOMAIN` can be any name, since it bypasses Cloudflare.
 
