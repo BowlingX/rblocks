@@ -1,26 +1,17 @@
 ---
 title: Asset storage
-description: Requirements and configuration
+description: The S3-compatible bucket that holds uploads, and how browsers and imgproxy reach it.
 ---
 
-Amazon S3 compatible storage is currently the only supported storage backend.
-We use [Uppy](https://uppy.io/) under the hood, so in general you can follow [this guide](https://uppy.io/docs/aws-s3/#setting-up-your-s3-bucket) to review the required setup.
+Uploads go to an S3-compatible bucket. Browsers send files straight to it through presigned URLs, using [Uppy](https://uppy.io/), so the backend never relays upload bytes.
 
-If you don't want to use Amazon S3 directly, we recommend [DigitalOcean's](https://www.digitalocean.com/products/spaces) spaces, which
-provides S3 compatible storage.
+## Visibility
 
-You just have to make sure to configure the [CORS](#cors) settings properly so signed uploads work from your origin.
+Files are never served from the bucket's own URL. Images go through imgproxy and everything else through the backend's download API, so the bucket needs no public access. Put a CDN in front of imgproxy to cache its renditions; [Cloudflare CDN](/docs/self-hosting/cdn) does that for the media host.
 
-### Visibility
+## Configuration
 
-Note that your files are never exposed directly through the bucket's URL, but always proxied either through the image proxy OR
-the local download API (for everything else but images). That means the bucket can be configured without public access.
-
-Make sure you use a CDN in front of the image-proxy and the backend application, to cache managed assets.
-
-### Configuration
-
-You have to configure the following env variables on the backend container.
+Set these on the backend:
 
 ```bash
 S3_ENDPOINT
@@ -32,10 +23,13 @@ S3_FORCE_PATH_STYLE
 S3_PUBLIC_URL
 ```
 
-#### CORS
+`S3_ENDPOINT` must be reachable under the same host from browsers and from the backend, see [Important ENVs](/docs/self-hosting/deployment#important-envs).
 
-Besides the envs, you have to configure CORS so we can upload the files directly to the bucket with a presigned URL.
-Single-part uploads send `If-None-Match`, so a presigned URL can create its object only once; allow that header too.
+## CORS
+
+Browsers can only upload when the bucket's CORS rules allow the app's origin. [`provision`](/docs/self-hosting/cli#rblocks-provision) replaces them with this rule for every origin in `TRUSTED_ORIGINS`. Single-part uploads send `If-None-Match`, so a presigned URL can create its object only once, and the rule allows that header too.
+
+When the access key may not change CORS rules, or your provider manages them, run `provision` with `--skip-cors` (`PROVISION_FLAGS=--skip-cors` in `.env.docker`) and set the same rule yourself:
 
 ```bash
 aws s3api put-bucket-cors \
@@ -61,19 +55,16 @@ aws s3api put-bucket-cors \
   }'
 ```
 
-### Other providers
+## Providers
 
-Most cloud providers have some kind of support of S3 compatible APIs
-(or through external storage gateways). Here is an (incomplete) list.
+Most cloud providers offer an S3-compatible API, directly or through a gateway. An incomplete list:
 
-- [DigitalOcean](https://www.digitalocean.com/products/spaces)
+- [DigitalOcean Spaces](https://www.digitalocean.com/products/spaces)
 - [STACKIT](https://stackit.com/en/products/storage/stackit-object-storage)
-- [Cloudflare R2](https://www.cloudflare.com/products/r2/): an R2 API token with Object Read & Write keeps the S3 credentials to one bucket, while Admin Read & Write also creates, deletes and opens up buckets. Such a token may not change the bucket's CORS rules, so add them in the bucket's settings and set `PROVISION_FLAGS=--skip-cors`, as described for [Docker](/docs/self-hosting/docker)
+- [Cloudflare R2](https://www.cloudflare.com/products/r2/): an R2 API token with Object Read & Write keeps the S3 credentials to one bucket, while Admin Read & Write also creates, deletes and opens up buckets. Such a token may not change the bucket's CORS rules, so add them in the bucket's settings and [skip them in `provision`](#cors).
 - [Google Cloud Storage](https://docs.cloud.google.com/storage/docs/interoperability)
 
-#### Self hosting
+To run the storage yourself:
 
-You may also self-host your storage solution:
-
-- [RustFS](https://rustfs.com/), used by us for the example projects
+- [RustFS](https://rustfs.com/), which the example projects use
 - [Ceph Object Gateway](https://docs.ceph.com/en/latest/radosgw/)
