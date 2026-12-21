@@ -7,6 +7,8 @@ The [overview](/docs/self-hosting) shows how the services fit together and where
 
 ## Requirements
 
+The site and the backend must share a registrable domain, such as `www.example.com` and `cms.example.com`, because the editor's session cookie is `SameSite=Lax`.
+
 ### Backend
 
 The Backend is a self-contained application, that can be hosted on any docker compatible hosting platform.
@@ -15,22 +17,11 @@ Set `IMGPROXY_MAX_ANIMATION_FRAMES` above 1 (the compose file uses 100) so anima
 Set `IMGPROXY_MAX_SRC_FILE_SIZE` to the image upload limit (`ASSET_MAX_BYTES_IMAGE`, 50 MiB by default) so imgproxy never downloads a larger source.
 Set `IMGPROXY_S3_ALLOWED_BUCKETS` to the backend's `S3_BUCKET` so imgproxy reads from no other bucket.
 
-To run several backend instances, see [Several backend instances](#several-backend-instances).
+To run several instances of the backend or your app, see [Scaling](/docs/self-hosting/scaling).
 
-### Frontend
+### Your app
 
-The editor itself lives inside your application. The only requirement we have from the editor's perspective is
-websocket support, so serverless providers might be supported.
-
-I did not personally try it on vercel,
-however they recently shipped [experimental websocket support](https://vercel.com/docs/functions/websockets), so it might work.
-
-### Providers
-
-There are some good options for docker based deployments, like [DigitalOcean App Platform](https://www.digitalocean.com/products/app-platform).
-Further, you can containerize your app and run it on any docker compatible orchestrator like [Kubernetes](https://kubernetes.io/), [Cloud Foundry](https://www.cloudfoundry.org/), [Docker Compose](https://docs.docker.com/compose/) etc.
-
-`--with dockerfile` scaffolds a `Dockerfile` for your app. Also, checkout the [official next.js documentation](https://nextjs.org/docs/app/getting-started/deploying#docker).
+The editor runs inside your app, and the browser opens its live-editing connection to the backend, not to the app. Run the app as a long-running Node.js server, such as the `Dockerfile` that `--with dockerfile` scaffolds (see also [Next.js's Docker guide](https://nextjs.org/docs/app/getting-started/deploying#docker)): each instance keeps a subscription to publish events to clear its cache, which a serverless function would drop whenever it stops.
 
 ## Backend image
 
@@ -61,34 +52,23 @@ The browser talks to the backend directly and the backend validates what the app
 
 `S3_ENDPOINT` and `IMGPROXY_URL` must be reachable under the same host and port from browsers and from the backend container, because presigned upload URLs and image URLs are handed to the browser as-is. In production that means public hostnames; locally the compose file shares one network namespace (the `pod` service), so restart it with `docker compose up -d` rather than restarting `pod` alone. Set `IMGPROXY_INTERNAL_URL` to an internal address of imgproxy, for example `http://imgproxy.internal:8080`, and the backend fetches the renditions it relays (asset previews, downloads and avatars) there instead of through `IMGPROXY_URL`.
 
-### Several backend instances
-
-Set `REDIS_URL` on every backend instance to one Redis or Valkey, for example `redis://default:<password>@valkey.internal:6379`. The instances then share:
-
-- Collaboration rooms, through Hocuspocus's [Redis extension](https://tiptap.dev/docs/hocuspocus/server/extensions/redis): an edit reaches the editors connected to every instance, and only one instance stores a document at a time. While Redis is unreachable, each instance stores its documents without that lock, so no edits are dropped.
-- Auth rate limits, which otherwise count per instance. While Redis is unreachable, each instance counts on its own until it answers again.
-
-Sessions, OAuth state, jobs and GraphQL subscriptions are in PostgreSQL and need no Redis. Nothing has to persist: after a Redis restart, editors reconnect and rebuild their rooms. On a private network that resolves to IPv6 only, such as Railway's, add `?family=0` to the URL so the client looks up both address families.
-
-### Several app instances
-
-Each app instance subscribes to publish events on its own and posts the tags to invalidate to its own server at `http://127.0.0.1:$PORT`, the port Next.js listens on, because `revalidateTag` only clears the cache of the instance that runs it. Set `BLOCKS_INSTANCE_URL` to the instance's own origin when its server listens elsewhere, for example a custom server or HTTPS only.
-
-The MCP endpoint keeps state that one request writes and another reads: the DPoP proofs and preview nonces it accepted, so that neither works twice, and the screenshots the preview app submits for `read_preview_screenshot`. Set `BLOCKS_REDIS_URL` to a Redis or Valkey that all app instances share, which can be the backend's, and the instances keep this state there. Without it, a screenshot taken through one instance is unknown to the others, and a proof could be replayed against another instance. While Redis is unreachable, proofs and nonces are checked per instance. The tokens the endpoint exchanges for backend access stay in each instance, because they are bound to a key that never leaves it.
-
-A `dpopReplayStore` passed to `defineApp({ mcp })` still takes precedence for DPoP proofs.
-
 ### Reverse Proxy configuration
 
 Auth requests are rate-limited per client IP. The backend reads it from the headers in `CLIENT_IP_HEADERS` (default `x-forwarded-for`) and otherwise uses the connection's peer address, so the local stack needs no configuration.
 
 The backend appends the connection's address to the `x-forwarded-for` chain, so behind a reverse proxy set `TRUSTED_PROXIES` to its CIDR ranges, e.g. `["10.0.0.0/8"]`: the chain is then resolved past the proxy to the real client, and a direct client cannot spoof its address. The proxy must add `x-forwarded-for` and the ranges must cover the address it connects from, otherwise every user shares one rate-limit bucket. Without `TRUSTED_PROXIES`, the connection address replaces any forwarded header. `AUTH_RATE_LIMIT: 'false'` turns the limits off, e.g. for load tests.
 
-The remaining backend settings are on the [configuration page](/docs/self-hosting/configuration).
-
 ## Rolling out a new version
 
+`@rblocks/core`, `@rblocks/next` and the backend image are released together, so move all three at once. The page of each [hosting option](/docs/self-hosting#where-to-host) shows these steps with its own commands; Railway, App Platform and your own server run `provision` before every deployment on their own.
+
 <Steps>
+
+<Step>
+
+Back up the database.
+
+</Step>
 
 <Step>
 
@@ -98,29 +78,27 @@ Bump `@rblocks/core` and `@rblocks/next` in the app and the backend image tag to
 
 <Step>
 
-Pull the image and migrate before starting the new backend:
+Run [`provision`](/docs/self-hosting/cli#rblocks-provision) with the new image while the running version keeps serving. It applies the migrations.
 
 ```sh
 docker compose pull
-docker compose run --rm -T backend migrate --current
-docker compose up -d
+docker compose run --rm -T backend provision
 ```
-
-A platform with pre-deploy commands can run [`provision`](/docs/self-hosting/cli#rblocks-provision) instead, which refuses to reset the schemas.
 
 </Step>
 
 <Step>
 
-Build and deploy the app.
+Only if that succeeds, start the new backend and deploy the app.
 
 </Step>
 
 </Steps>
 
-`migrate` applies committed migrations only. Until rblocks ships committed migrations, `--current` is required and re-runs the current migration whenever it changed between releases.
-
 <Callout type="warn">
-  `migrate --current` recreates the content schema and removes all content when
-  the migration changed. Back up your data before running it.
+  Until rblocks ships committed migrations, a release that changes the current
+  migration fails at `provision` with "The current migration changed since it
+  was applied". Set the image back to stay on the running version.
+  `--allow-schema-reset` (or `PROVISION_ALLOW_SCHEMA_RESET=true`) runs it anyway
+  and deletes all content, users and OAuth clients.
 </Callout>

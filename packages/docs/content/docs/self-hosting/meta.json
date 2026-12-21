@@ -18,13 +18,13 @@
     "cdn",
     "tailscale",
     "---Configuration---",
-    "configuration",
     "storage",
     "auth",
     "observability",
     "watermarks",
     "native-app",
     "---Operations---",
+    "scaling",
     "cli"
   ]
 }

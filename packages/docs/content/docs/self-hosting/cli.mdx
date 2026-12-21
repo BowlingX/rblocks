@@ -21,7 +21,7 @@ Prints the version the image was built from; needs no database.
 
 Applies un-executed committed migrations (if you want to learn more checkout [graphile-migrate](https://github.com/graphile/migrate))
 
-`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas (use only during development).
+`--current` also applies the uncommitted migration in `migrations/current`. Whenever its content changed since the last run, it runs again and starts by dropping the app schemas, which deletes all content, users and OAuth clients (use only during development).
 
 ## `rblocks provision`
 

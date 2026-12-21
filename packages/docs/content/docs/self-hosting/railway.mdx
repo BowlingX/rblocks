@@ -102,7 +102,7 @@ Before every backend deploy, Railway runs [`rblocks provision`](/docs/self-hosti
 
 ## Scaling
 
-Each service runs one replica. To run more, set `BACKEND_REPLICAS` or `APP_REPLICAS` in `.railway/railway.ts` and apply. Railway spreads requests over the replicas at random and has no sticky sessions, so as soon as either count is above 1, the apply adds a `valkey` service on the private network. A backend with more than one replica gets `REDIS_URL` and shares collaboration rooms and auth rate limits through it; an app with more than one replica gets `BLOCKS_REDIS_URL` and shares the MCP endpoint's state; see [Several backend instances](/docs/self-hosting/deployment#several-backend-instances) and [Several app instances](/docs/self-hosting/deployment#several-app-instances).
+Each service runs one replica. To run more, set `BACKEND_REPLICAS` or `APP_REPLICAS` in `.railway/railway.ts` and apply. Railway spreads requests over the replicas at random and has no sticky sessions, so as soon as either count is above 1, the apply adds a `valkey` service on the private network. A backend with more than one replica gets `REDIS_URL` and shares collaboration rooms and auth rate limits through it; an app with more than one replica gets `BLOCKS_REDIS_URL` and shares the MCP endpoint's state; see [Scaling](/docs/self-hosting/scaling).
 
 Valkey keeps nothing on disk: after a restart, editors reconnect and rebuild their rooms. Its password is `VALKEY_PASSWORD` from `.env.railway`. Projects scaffolded before this setting existed add a `VALKEY_PASSWORD` of letters and digits to the file before the apply that adds Valkey. Setting both counts back to 1 removes the service.
 
@@ -133,10 +133,10 @@ The backend and the app have no CDN: the backend serves images behind the sessio
 Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `BACKEND_IMAGE` in `.railway/railway.ts` to the same release. Run `pnpm install` to update the lockfile, then `pnpm railway:apply`, and push.
 
 <Callout type="warn">
-  Until rblocks ships committed migrations, a release that changes the current
-  migration stops at the pre-deploy with "The current migration changed since it
-  was applied", and the running version keeps serving. Running it anyway deletes
-  all content, users and OAuth clients: back up the database, set
-  `PROVISION_ALLOW_SCHEMA_RESET=true` on the backend for one deploy, and remove
-  it afterwards.
+  A release that changes the current migration stops at the pre-deploy, and the
+  running version keeps serving; see [Rolling out a new
+  version](/docs/self-hosting/deployment#rolling-out-a-new-version). To run it
+  anyway, which deletes all content, users and OAuth clients, back up the
+  database, set `PROVISION_ALLOW_SCHEMA_RESET=true` on the backend for one
+  deploy, and remove it afterwards.
 </Callout>
