@@ -234,13 +234,6 @@ const nativeAppClient = createAuthEndpoint(
   {
     method: 'GET',
     query: z.object({ client_id: z.string() }),
-    metadata: {
-      openapi: {
-        summary: 'Native app client for discovery',
-        description:
-          'The redirect URI and scopes of a native app client with session handoff, which a site advertises to its native app. 404 for any other client.',
-      },
-    },
   },
   async (ctx) => {
     const client = advertisedClient.safeParse(

@@ -18,13 +18,6 @@ export const reauthenticate = () =>
           method: 'POST',
           body: z.object({ password: z.string() }),
           use: [sessionMiddleware],
-          metadata: {
-            openapi: {
-              summary: 'Re-authenticate the current session',
-              description:
-                'Verifies the password of the signed-in user and replaces the current session with a fresh one, so endpoints requiring a fresh session can be called again.',
-            },
-          },
         },
         async (ctx) => {
           const { session, user } = ctx.context.session

@@ -19,13 +19,6 @@ export const clientScopes = (providerOptions: OAuthOptions<Scope[]>) =>
           method: 'GET',
           query: z.object({ client_id: z.string() }),
           use: [sessionMiddleware],
-          metadata: {
-            openapi: {
-              summary: 'Scopes an OAuth client may be granted',
-              description:
-                'The scopes the client may be granted, so the consent screen can offer more than it requested. Empty for an unknown or disabled client.',
-            },
-          },
         },
         async (ctx) => {
           const client = await getOAuthProviderApi(
