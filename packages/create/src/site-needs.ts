@@ -17,6 +17,7 @@ const NEXT_CONFIGS = ['ts', 'mts', 'mjs', 'js'].map(
 )
 const HEALTH_ROUTE = /^(?:\([^/]+\)\/)*healthz\/route\.[jt]s$/u
 const WATERMARK = 'watermarks/ai-white.svg'
+const COMPOSE = 'compose.production.yaml'
 
 const existingOf = (dir: string, names: string[]) =>
   names.find((name) => existsSync(path.join(dir, name)))
@@ -39,7 +40,18 @@ function standaloneOutput(dir: string): Gap {
   }
 }
 
+function cdnSettings(dir: string): Gap {
+  const compose = path.join(dir, COMPOSE)
+  if (!existsSync(compose)) return {}
+  return readFileSync(compose, 'utf8').includes('BLOCKS_CLOUDFLARE_API_TOKEN')
+    ? {}
+    : {
+        manual: `Pass BLOCKS_CDN, BLOCKS_CLOUDFLARE_ZONE_ID and BLOCKS_CLOUDFLARE_API_TOKEN to the site in ${COMPOSE}, as the template does; without them, Cloudflare stores no pages`,
+      }
+}
+
 const CHECKS: Record<SiteNeed, (dir: string) => Gap> = {
+  'cdn-settings': cdnSettings,
   'health-route': healthRoute,
   'standalone-output': standaloneOutput,
   watermarks: (dir) =>

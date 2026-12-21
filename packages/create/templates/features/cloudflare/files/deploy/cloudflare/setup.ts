@@ -160,12 +160,19 @@ export function configRules({ DOMAIN, SITE_DOMAIN, MEDIA_DOMAIN }: Settings) {
   ] satisfies Rules
 }
 
-async function zoneOf(client: Cloudflare, domain: string) {
-  const { result } = await client.zones.list({ name: domain })
-  const [zone] = result
+/** The zone that holds `domain`: the domain itself or the nearest parent that is a zone. */
+export async function zoneOf(client: Cloudflare, domain: string) {
+  const labels = domain.split('.')
+  const candidates = labels
+    .slice(0, -1)
+    .map((_, index) => labels.slice(index).join('.'))
+  const found = await Promise.all(
+    candidates.map(async (name) => (await client.zones.list({ name })).result),
+  )
+  const zone = found.flat()[0]
   if (!zone) {
     throw new Error(
-      `${domain} is not a zone this token can read. Add the domain to Cloudflare first, and give the token Zone Read for it.`,
+      `No zone this token can read holds ${domain}. Add the domain to Cloudflare first, and give the token Zone Read for it.`,
     )
   }
   return zone.id
