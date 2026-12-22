@@ -74,17 +74,19 @@ describe.skipIf(!url)('SharedTags', () => {
   it('applies a revalidation of one instance to the others, with its durations', async () => {
     const { pair } = await instances()
     const [first, second] = pair
-    await first.tags.publish(['page:/'], { expire: 0 })
-    await first.tags.publish(['symbol:header'])
-    await first.tags.publish(['layout:/'], {})
-    await vi.waitFor(() => {
-      expect(second.expire).toHaveBeenCalledTimes(3)
-    })
-    expect(second.expire.mock.calls).toEqual([
-      [['page:/'], { expire: 0 }],
-      [['symbol:header'], undefined],
-      [['layout:/'], {}],
-    ])
+    const revalidate = async (
+      tags: string[],
+      durations?: { expire?: number },
+    ) => {
+      await first.tags.publish(tags, durations)
+      await vi.waitFor(() => {
+        expect(second.expire.mock.lastCall).toEqual([tags, durations])
+      })
+    }
+    await revalidate(['page:/'], { expire: 0 })
+    await revalidate(['symbol:header'])
+    await revalidate(['layout:/'], {})
+    expect(second.expire).toHaveBeenCalledTimes(3)
     await first.tags.sync()
     expect(first.expire).not.toHaveBeenCalled()
   })
