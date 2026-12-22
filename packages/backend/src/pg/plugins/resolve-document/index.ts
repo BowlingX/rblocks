@@ -1,6 +1,5 @@
 import type {
   PgClient,
-  PgCodecWithAttributes,
   PgExecutor,
   PgResource,
 } from 'postgraphile/@dataplan/pg'
@@ -91,9 +90,9 @@ function documentPlans(executor: PgExecutor, attr: RecordAttr) {
   }
 }
 
-function resolveBySlugPath<R extends PgResource<string, PgCodecWithAttributes>>(
+function resolveBySlugPath(
   executor: PgExecutor,
-  resource: R | undefined,
+  resource: PgResource | undefined,
   fieldName: string,
   resolveFunction: string,
 ) {

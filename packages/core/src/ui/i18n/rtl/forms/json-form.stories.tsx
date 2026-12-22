@@ -12,7 +12,7 @@ const meta = preview.meta({
     layout: 'padded',
   },
   globals: {
-    addonRtl: 'rtl',
+    direction: 'rtl',
   },
 })
 

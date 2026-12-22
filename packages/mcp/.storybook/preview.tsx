@@ -7,6 +7,7 @@ import {
 } from '@rblocks/core/internal/app/decorators.story-fixtures.jsx'
 import {
   storyGlobalTypes,
+  storyInitialGlobals,
   storyParameters,
   withMsw,
 } from '@rblocks/fixtures/storybook'
@@ -26,5 +27,6 @@ export default definePreview({
   decorators: [withIntl({ en, de }), withThemeProvider],
   tags: ['autodocs'],
   globalTypes: storyGlobalTypes,
+  initialGlobals: storyInitialGlobals,
   parameters: storyParameters,
 })

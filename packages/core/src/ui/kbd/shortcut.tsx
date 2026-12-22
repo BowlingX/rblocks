@@ -9,7 +9,7 @@ import {
 import {
   detectPlatform,
   formatForDisplay,
-  type Hotkey,
+  type HotkeyChord,
 } from '@tanstack/react-hotkeys'
 import {
   ArrowBigUp,
@@ -80,7 +80,7 @@ function usePlatform() {
 
 export interface ShortcutProps extends ComponentProps<'kbd'> {
   /** Key combination in TanStack Hotkeys syntax; `Mod` is ⌘ on macOS and Ctrl elsewhere */
-  keys: Hotkey
+  keys: HotkeyChord
 }
 
 /** A key combination drawn with the symbols (macOS) or key names (Windows, Linux) of the viewer's platform; symbol keys render as icons. */

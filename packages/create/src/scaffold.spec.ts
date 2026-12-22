@@ -101,7 +101,9 @@ test('scaffold applies the service worker overlay', () => {
   expect(manifest.scripts['build']).toBe(
     'next build && serwist build serwist.config.mts',
   )
-  expect(manifest.devDependencies['serwist']).toBe('^9.5.12')
+  expect(manifest.devDependencies).toMatchObject(
+    manifestOf('service-worker').packageJson!['devDependencies']!,
+  )
   expect(existsSync(path.join(dir, 'src/sw.ts'))).toBe(true)
   expect(readFile(dir, '.env')).toContain('BLOCKS_EDITOR_SW=production')
   const icon = 'public/rblocks/editor/icon-192.png'

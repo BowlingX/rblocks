@@ -10,7 +10,7 @@
       "railway:domains": "node .railway/domains.ts && railway config apply"
     },
     "devDependencies": {
-      "railway": "3.16.0"
+      "railway": "3.26.0"
     }
   },
   "inputs": [

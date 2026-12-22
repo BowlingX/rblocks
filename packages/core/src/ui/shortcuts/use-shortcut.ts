@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  type Hotkey,
+  type HotkeyChord,
   matchesKeyboardEvent,
   useHotkeys,
 } from '@tanstack/react-hotkeys'
@@ -11,10 +11,9 @@ import { isTypeaheadFocus } from '#utils/is-editing-text.js'
 import type { ShortcutDefinition } from './catalog.js'
 
 /** The shortcut's primary binding followed by its alternates. */
-export const bindingsOf = (shortcut: ShortcutDefinition): readonly Hotkey[] => [
-  shortcut.keys,
-  ...(shortcut.alternates ?? []),
-]
+export const bindingsOf = (
+  shortcut: ShortcutDefinition,
+): readonly HotkeyChord[] => [shortcut.keys, ...(shortcut.alternates ?? [])]
 
 /** Whether `event` presses one of the shortcut's bindings, for listeners TanStack cannot own (e.g. inside iframes). */
 export function matchesShortcut(

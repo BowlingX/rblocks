@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactElement, ReactNode } from 'react'
 
-import type { Hotkey } from '@tanstack/react-hotkeys'
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 
 import { WithTooltip } from '#ui/tooltip'
 
@@ -18,7 +18,7 @@ interface TooltipIconButtonProps extends Pick<
   /** Richer tooltip content, e.g. the label with a hint */
   tooltip?: ReactNode
   /** Keys shown next to the label in the tooltip */
-  shortcut?: Hotkey
+  shortcut?: HotkeyChord
   /** Wraps the button in a composition parent such as `Toolbar.Button` */
   wrapTrigger?: (button: ReactElement) => ReactElement
 }

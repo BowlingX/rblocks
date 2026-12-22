@@ -11,7 +11,7 @@ RUN ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm
 FROM base AS pruner
 WORKDIR /app
 COPY . .
-RUN npx turbo@2.10.5 prune @rblocks/next-integration --docker
+RUN npx turbo@2.11.17 prune @rblocks/next-integration --docker
 
 FROM base AS builder
 WORKDIR /app
@@ -28,7 +28,7 @@ COPY next-config.blocks.mjs ./next-config.blocks.mjs
 
 ARG NEXT_DEPLOYMENT_ID
 ENV TURBOPACK_STATS=1
-RUN npx turbo@2.10.5 run build --filter=@rblocks/next-integration...
+RUN npx turbo@2.11.17 run build --filter=@rblocks/next-integration...
 
 FROM scratch AS stats
 COPY --from=builder /app/packages/next-integration/.next/diagnostics/ /.next/diagnostics/

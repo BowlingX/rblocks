@@ -2,7 +2,7 @@
 
 import type { ComponentProps, ReactNode } from 'react'
 
-import type { Hotkey } from '@tanstack/react-hotkeys'
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 
 import { Menu as BaseMenu } from '@base-ui/react/menu'
 import { ChevronRight } from 'lucide-react'
@@ -84,7 +84,7 @@ function ItemLabel({
 
 export interface ItemProps extends ComponentProps<typeof BaseMenu.Item> {
   /** Keyboard shortcut to display, e.g. `Mod+Shift+Z` */
-  shortcut?: Hotkey
+  shortcut?: HotkeyChord
   /** Leading icon, sized to the text */
   icon?: ReactNode
   /** `destructive` colors the item for delete-like actions. */

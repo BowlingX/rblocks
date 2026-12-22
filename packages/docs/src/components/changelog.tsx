@@ -66,7 +66,7 @@ function PackageNote({
   const Heading = filtered ? 'h3' : 'h4'
   const label = (
     <span className="inline-flex items-center gap-2">
-      <span className="group-focus-visible:release-link hover:in-[a]:release-link">
+      <span className="group-focus-visible:release-link in-[a]:hover:release-link">
         {packages[name]}
       </span>
       <code className="rounded-md border bg-fd-secondary px-1.5 py-1 text-xs font-normal text-fd-muted-foreground tabular-nums">

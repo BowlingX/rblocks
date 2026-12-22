@@ -296,7 +296,6 @@
     "playwright": "catalog:",
     "remark-gfm": "catalog:",
     "storybook": "catalog:",
-    "storybook-addon-rtl": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

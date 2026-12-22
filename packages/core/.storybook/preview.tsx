@@ -5,6 +5,7 @@ import '@rblocks/fixtures/storybook.css'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
 import {
   storyGlobalTypes,
+  storyInitialGlobals,
   storyParameters,
   withMsw,
 } from '@rblocks/fixtures/storybook'
@@ -14,7 +15,6 @@ import addonVitest from '@storybook/addon-vitest'
 import { definePreview } from '@storybook/react-vite'
 import { graphql } from 'msw/graphql'
 import { HttpResponse, http } from 'msw/http'
-import addonRtl from 'storybook-addon-rtl'
 import { configure } from 'storybook/test'
 
 import '#ui/theme/color-schemes/all.css'
@@ -55,7 +55,6 @@ export default definePreview({
     ),
     addonA11y(),
     addonDocs(),
-    addonRtl(),
     addonVitest(),
     addonPerformance(),
   ],
@@ -65,7 +64,6 @@ export default definePreview({
     ...storyGlobalTypes,
     colorScheme: {
       description: 'Color scheme for components',
-      defaultValue: 'default',
       toolbar: {
         title: 'Colors (default)',
         icon: 'category',
@@ -79,6 +77,23 @@ export default definePreview({
         dynamicTitle: true,
       },
     },
+    direction: {
+      description: 'Text direction for components',
+      toolbar: {
+        title: 'Direction',
+        icon: 'transfer',
+        items: [
+          { value: 'ltr', title: 'Left to right' },
+          { value: 'rtl', title: 'Right to left' },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: {
+    ...storyInitialGlobals,
+    colorScheme: 'default',
+    direction: 'ltr',
   },
   parameters: storyParameters,
 })

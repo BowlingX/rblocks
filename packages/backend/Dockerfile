@@ -8,7 +8,7 @@ RUN ln -s /opt/pnpm/pnpm /usr/local/bin/pnpm && apk add --no-cache libc6-compat
 FROM base AS pruner
 WORKDIR /app
 COPY . .
-RUN npx turbo@2.10.5 prune @rblocks/backend --docker
+RUN npx turbo@2.11.17 prune @rblocks/backend --docker
 
 FROM base AS installer
 WORKDIR /app
@@ -21,7 +21,7 @@ COPY tsconfig.lib.json ./tsconfig.lib.json
 COPY tsconfig.css-modules.json ./tsconfig.css-modules.json
 COPY vite-config.blocks.ts ./vite-config.blocks.ts
 COPY formatjs-plugin.ts ./formatjs-plugin.ts
-RUN npx turbo@2.10.5 run build --filter=@rblocks/backend...
+RUN npx turbo@2.11.17 run build --filter=@rblocks/backend...
 
 
 FROM base AS pruned-deps

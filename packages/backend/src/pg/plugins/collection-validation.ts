@@ -26,7 +26,7 @@ export const CollectionValidationPlugin = wrapPlans(
     if (!collection) throw new Error('pgResource missing for collection')
 
     const validated = (
-      plan: () => Step,
+      plan: () => Step | null,
       _$source: Step,
       fieldArgs: TypedFieldArgs<{ input: WriteInput }>,
     ) => {

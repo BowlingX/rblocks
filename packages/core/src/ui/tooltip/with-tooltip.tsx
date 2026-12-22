@@ -2,7 +2,7 @@
 
 import { type ReactElement, type ReactNode, useMemo } from 'react'
 
-import type { Hotkey } from '@tanstack/react-hotkeys'
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 
@@ -19,7 +19,7 @@ interface WithTooltipProps extends Pick<
   /** Tooltip text, usually the element's accessible name */
   label: ReactNode
   /** Keys shown next to the label */
-  shortcut?: Hotkey
+  shortcut?: HotkeyChord
   /** The interactive element the tooltip describes; it keeps its own children */
   render: ReactElement
 }
@@ -30,7 +30,7 @@ export function TooltipShortcutHint({
   shortcut,
 }: {
   label: ReactNode
-  shortcut: Hotkey
+  shortcut: HotkeyChord
 }) {
   return (
     <span className={styles['hint']}>
