@@ -1,9 +1,8 @@
 import { LogoLockup } from '@rblocks/core/ui/layout/logo'
 
-import styles from './intro.module.css'
+import { tagline } from '@/lib/metadata'
 
-export const tagline =
-  'A self-hosted CMS where editors build pages together using your React components.'
+import styles from './intro.module.css'
 
 /** The logo and tagline, shown on the empty canvas before the first component is added. */
 export function Intro() {

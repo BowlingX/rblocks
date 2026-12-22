@@ -2,42 +2,40 @@ import type { Metadata } from 'next'
 
 import { Package } from 'lucide-react'
 import { notFound } from 'next/navigation'
-import { join } from 'node:path'
 
 import { ActionMenu } from '@/components/action-menu'
 import { ChangelogPagination, ChangelogTimeline } from '@/components/changelog'
-import { changelogPages } from '@/lib/changelog'
-import { readReleases } from '@/lib/release-files'
-
-const pages = changelogPages(
-  readReleases(join(process.cwd(), 'content/releases')).map(({ data }) => data),
-)
+import { changelog } from '@/lib/changelog-source'
+import { pageMetadata } from '@/lib/metadata'
 
 type Props = PageProps<'/changelog/[[...slug]]'>
 
 export function generateStaticParams() {
-  return pages.map(({ slug }) => ({ slug }))
+  return changelog.map(({ slug }) => ({ slug }))
 }
 
 async function getPage({ params }: Props) {
   const { slug = [] } = await params
   return (
-    pages.find((page) => page.slug.join('/') === slug.join('/')) ?? notFound()
+    changelog.find((page) => page.slug.join('/') === slug.join('/')) ??
+    notFound()
   )
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { name, label, page } = await getPage(props)
+  const { name, label, page, canonical } = await getPage(props)
   const title = name ? `${label} changelog` : 'Changelog'
-  return {
+  return pageMetadata({
     title: page ? `${title} · Page ${page}` : title,
-    description:
-      'New features and fixes in each rblocks release, grouped by package.',
-  }
+    description: name
+      ? `New features and fixes in each release of the rblocks ${label} package.`
+      : 'New features and fixes in each rblocks release, grouped by package.',
+    path: canonical,
+  })
 }
 
 function packageFilters(name: string) {
-  return pages
+  return changelog
     .filter((item) => !item.page)
     .map((item) => ({
       title: item.label,

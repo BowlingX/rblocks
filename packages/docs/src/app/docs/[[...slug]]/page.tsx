@@ -11,6 +11,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx'
 import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
+import { pageMetadata } from '@/lib/metadata'
 import { gitConfig, githubUrl } from '@/lib/site'
 import { getMarkdownUrl, getPageImage, getPageUrl, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
@@ -62,11 +63,10 @@ export async function generateMetadata(
   const page = source.getPage(params.slug)
   if (!page) notFound()
 
-  return {
+  return pageMetadata({
     title: page.data.title,
     description: page.data.description,
-    openGraph: {
-      images: getPageImage(page).url,
-    },
-  }
+    path: page.url,
+    image: getPageImage(page).url,
+  })
 }

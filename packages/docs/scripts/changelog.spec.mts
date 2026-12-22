@@ -226,6 +226,13 @@ test('the changelog opens with the latest builds and numbers its pages from the 
   assert.equal(pageAt(21, '/changelog').older, '/changelog/2')
 })
 
+test('the newest numbered page points search engines to the latest builds', () => {
+  assert.equal(pageAt(11, '/changelog').canonical, '/changelog')
+  assert.equal(pageAt(11, '/changelog/2').canonical, '/changelog')
+  assert.equal(pageAt(11, '/changelog/1').canonical, '/changelog/1')
+  assert.equal(pageAt(11, '/changelog/core/2').canonical, '/changelog/core')
+})
+
 test('each package has its own pages', () => {
   const { entries, older } = pageAt(11, '/changelog/next')
   assert.equal(older, undefined)

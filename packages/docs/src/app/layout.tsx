@@ -4,6 +4,7 @@ import './global.css'
 import '@rblocks/core/style.css'
 import { Inter } from 'next/font/google'
 
+import { siteName } from '@/lib/metadata'
 import { siteUrl } from '@/lib/site'
 
 import { Provider } from './provider'
@@ -14,6 +15,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
+  title: { default: siteName, template: `%s · ${siteName}` },
 }
 
 export default function Layout({ children }: LayoutProps<'/'>) {
