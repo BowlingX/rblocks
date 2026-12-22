@@ -47,7 +47,7 @@ async function processVideoContent(
     SNIFF_BYTES - 1,
   )
   const contentType = await sniffContentType(head, asset.content_type)
-  if (!contentType) return null
+  if (!contentType) return { rejected: 'mime_mismatch' as const }
   const object = await getStorage().getObjectStream(asset.storage_key, {
     ifMatch: asset.etag,
   })
@@ -76,7 +76,7 @@ async function processContent(asset: AssetProcessingRow) {
   // extraction itself rejects content sharp cannot parse as the type.
   if (assetMimeEntry(declaredMime)?.sniffable !== false) {
     const detected = await sniffContentType(bytes, declaredMime)
-    if (!detected) return null
+    if (!detected) return { rejected: 'mime_mismatch' as const }
     contentType = detected
   }
 
@@ -84,6 +84,7 @@ async function processContent(asset: AssetProcessingRow) {
     category === 'other'
       ? await extractFileMetadata(bytes, extension)
       : await extractImageMetadata(bytes, extension)
+  if (!metadata) return { rejected: 'too_large' as const }
   return { metadata, contentType }
 }
 
@@ -134,13 +135,13 @@ export const processAsset: Task<'processAsset'> = async (
 
   try {
     const content = await processContent(asset)
-    if (!content) {
+    if ('rejected' in content) {
       await helpers.query(
-        `select app_private.fail_asset_upload_internal($1, 'mime_mismatch', true)`,
-        [assetId],
+        `select app_private.fail_asset_upload_internal($1, $2, true)`,
+        [assetId, content.rejected],
       )
       helpers.logger.warn(
-        `processAsset: ${assetId} failed content sniffing (declared ${asset.content_type})`,
+        `processAsset: ${assetId} rejected as ${content.rejected} (declared ${asset.content_type})`,
       )
       return
     }

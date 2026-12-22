@@ -60,7 +60,7 @@ The function reads the previous live state and performs the inverse edit through
 - If the original parent is gone, supply `targetParentId` or set `restoreToRoot`.
 - If the slug or folder name is taken, supply `newSlug` or `newName`.
 - If the page or symbol still has a pending delete, restoring it skips that operation. You can also undo a pending deletion in **Publish changes**.
-- A restored symbol queues its baseline content if it has synced. Publishing its deletion cleared the live snapshots, so check any additional [variants](/docs/architecture/variants) you need.
+- Publishing a deletion takes every [variant](/docs/architecture/variants) of a page or symbol offline. Restoring it queues the content of those variants, so the next publish brings them back. A variant you unpublished before the deletion stays offline.
 
 A page deleted outside a user session can appear without a recorded node ID. The trash cannot restore that entry by ID. `Document.deletedName` supplies the last known name for references to trashed documents.
 

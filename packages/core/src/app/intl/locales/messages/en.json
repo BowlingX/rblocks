@@ -1069,6 +1069,12 @@
       "value": "Copy"
     }
   ],
+  "4mZsHR": [
+    {
+      "type": 0,
+      "value": "Your password alone is not enough. Sign in with your passkey."
+    }
+  ],
   "4oi1hj": [
     {
       "type": 0,
@@ -2776,6 +2782,12 @@
     {
       "type": 0,
       "value": "Select previous sibling"
+    }
+  ],
+  "I4uCu0": [
+    {
+      "type": 0,
+      "value": "Sign out on other devices and in connected apps"
     }
   ],
   "I7jgKq": [
@@ -4869,6 +4881,20 @@
       "value": "Open site preview"
     }
   ],
+  "W/QSsV": [
+    {
+      "type": 0,
+      "value": "Hands access to the app on your device that opens \""
+    },
+    {
+      "type": 1,
+      "value": "scheme"
+    },
+    {
+      "type": 0,
+      "value": "\" links. Continue only if you started this request yourself."
+    }
+  ],
   "W/V6+Y": [
     {
       "type": 0,
@@ -6678,12 +6704,6 @@
     {
       "type": 0,
       "value": "Uploading"
-    }
-  ],
-  "huWCKu": [
-    {
-      "type": 0,
-      "value": "Sign out on other devices"
     }
   ],
   "hx0Rwq": [

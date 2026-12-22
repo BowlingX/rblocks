@@ -200,6 +200,17 @@ describe('prefix_search_query', () => {
       expect(miss.rows[0]!.m).toBe(false)
     }))
 
+  test('reads a bounded part of a long input, each term once', () =>
+    withRootDb(async (client) => {
+      const terms = Array.from({ length: 40 }, (_, index) => `t${index}`)
+      const { rows } = await client.query<{ terms: number; repeated: string }>(
+        `select numnode(app_private.prefix_search_query($1)) as terms,
+                app_private.prefix_search_query('hero hero hero')::text as repeated`,
+        [terms.join(' ')],
+      )
+      expect(rows).toEqual([{ terms: 31, repeated: "'hero':*" }])
+    }))
+
   test('treats tsquery syntax in the input as plain tokens', () =>
     withRootDb(async (client) => {
       const inputs = [

@@ -58,7 +58,7 @@ The unique key covers both source columns, the kind and all target columns, trea
 
 ### When references change
 
-- Hocuspocus calls `sync_variant_refs` when storing a snapshot. It writes the differences inside a savepoint. If reference sync fails, the document still saves and the next store retries.
+- Hocuspocus calls `sync_variant_refs` when storing a snapshot. It writes the differences inside a savepoint. If reference sync fails, the document still saves and `stale_variant_refs` records the variant. The next content change or the publish of the variant writes its references.
 - Publishing copies draft flags to published flags and records the references in history. Unpublishing or deleting a live symbol clears its published flags.
 - Restoring content restores the snapshot's references. New variants copy the baseline's draft references. Pages created from templates copy the template's references.
 

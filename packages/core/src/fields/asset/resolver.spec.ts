@@ -8,13 +8,11 @@ import { NO_ASSET_RECORDS } from '#cms/assets/asset-records-context.js'
 
 import type { AssetDeliveryRaw, AssetFieldValue } from './types.js'
 
-import { ASSET_RESOLVER_NAME } from './control-names.js'
 import {
   createAssetResolver,
   createEditorAssetPreview,
   createEditorAssetResolver,
   type FetchAssetDelivery,
-  withoutWatermarkOverrides,
 } from './resolver.js'
 
 const record: AssetRecord = {
@@ -390,24 +388,5 @@ describe('createEditorAssetPreview', () => {
       height: 3024,
     })
     expect(unknown).toMatchObject({ altText: null, customMetadata: null })
-  })
-})
-
-describe('withoutWatermarkOverrides', () => {
-  it('drops the watermark overrides of markers and the shared transform', () => {
-    const lifted = { ...marker('a'), watermark: false, watermarkPosition: 'nw' }
-    expect(
-      withoutWatermarkOverrides({
-        resolver: ASSET_RESOLVER_NAME,
-        inputs: [
-          {
-            value: [lifted as AssetFieldValue],
-            config: { image: { transform: 'q:80/wmp:off/rot:90' } },
-          },
-        ],
-      }).inputs,
-    ).toEqual([
-      { value: [marker('a')], config: { image: { transform: 'q:80/rot:90' } } },
-    ])
   })
 })

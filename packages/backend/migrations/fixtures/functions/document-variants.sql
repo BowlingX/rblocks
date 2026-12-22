@@ -53,7 +53,7 @@ begin
 
   return v_variant;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.create_document_variant(uuid, text, uuid, timestamptz, timestamptz, text) is 'Creates a new variant of a document, seeded from the baseline variant. Pass `pVariantId` to pre-allocate the ID client-side. `pOrderIndex` is a fractional key among the document''s variants: null places the variant last, and a key above the baseline''s that another variant holds places it right after that variant. A key at or below the baseline''s makes the new variant the baseline and needs `document_publish`, like any reorder; with `content_write` alone the key must sort above the baseline''s. An optional `pStartAt`/`pEndAt` schedule window may be set at creation; the variant stays an unpublished draft either way. A document holds at most 100 variants (`BL018`).';
 
@@ -123,7 +123,7 @@ begin
 
   return v_variant;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.update_document_variant_settings(uuid, text, timestamptz, timestamptz, boolean, boolean, text) is 'Updates `displayName` / `startAt` / `endAt` / `orderIndex` for a variant. Use `pClearStart` / `pClearEnd` to set null (omitting the field keeps the existing value). `pOrderIndex` null means "leave unchanged"; a key after the baseline key that another variant holds lands right after that variant. Renaming or rescheduling an unpublished draft needs `content_write`; any order change, or touching a published variant, needs `document_publish`.';
 
@@ -161,7 +161,7 @@ begin
 
   delete from app_public.document_variant where id = p_variant_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.delete_document_variant(uuid) is 'Deletes a variant; refuses to remove a document''s last remaining variant.';
 

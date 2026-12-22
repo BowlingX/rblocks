@@ -1,7 +1,7 @@
 -- Templates and assets have no publish flow, so their tree edits are audited
 -- directly. TG_ARGV[0] is the tree kind.
 create or replace function app_private.audit_tree_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   audit_id uuid := uuidv7();
   v_tree text := TG_ARGV[0];

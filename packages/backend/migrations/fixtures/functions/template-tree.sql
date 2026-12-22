@@ -124,7 +124,7 @@ begin
   select * into result from app_public.template_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile strict security definer;
+$$ language plpgsql volatile strict security definer set search_path = pg_catalog, public;
 
 comment on function app_public.rename_template_node_name(uuid, text) is 'Updates the display name of a template tree node (folder or template) without affecting its slug.';
 

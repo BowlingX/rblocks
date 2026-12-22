@@ -5,5 +5,7 @@ export const messages = defineMessages({
   currentPasswordRequired: {
     defaultMessage: 'Please enter your current password.',
   },
-  revokeOtherSessionsLabel: { defaultMessage: 'Sign out on other devices' },
+  revokeOtherSessionsLabel: {
+    defaultMessage: 'Sign out on other devices and in connected apps',
+  },
 })

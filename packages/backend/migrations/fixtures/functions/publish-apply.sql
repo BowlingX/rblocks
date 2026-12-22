@@ -101,7 +101,7 @@ begin
     on conflict (id) do nothing;
   end loop;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.ensure_published_folder_ancestors(uuid) to ":DB_ROLE_USER";
 
@@ -147,7 +147,7 @@ begin
     and (pt.path, pt.sort_path, pt.slug_path)
       is distinct from (s.np, s.nsp, case when s.node_type = 'folder' then null else s.accum end);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.recompute_published_subtree(uuid) to ":DB_ROLE_USER";
 
@@ -169,7 +169,7 @@ create or replace function app_private.recompute_published_symbol_subtree(
   set slug_path = s.slug_path, updated_at = now()
   from subtree s
   where ps.id = s.id and ps.slug_path is distinct from s.slug_path;
-$$ language sql volatile security definer;
+$$ language sql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.upsert_published_symbol_node(
@@ -210,7 +210,7 @@ begin
 
   perform app_private.recompute_published_symbol_subtree(v_st.id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.upsert_published_symbol_node(uuid) is 'Mirrors a draft symbol tree node, and the unpublished folders above it, into the live symbol tree; its published subtree follows a changed slug.';
 
@@ -239,6 +239,39 @@ end;
 $$ language plpgsql stable;
 
 comment on function app_private.assert_live_move_acyclic(app_public.publish_tree_kind, uuid, uuid) is 'Raises when moving a live node under `p_new_parent_id` would make it its own ancestor, which a partial publish of the draft moves can reach.';
+
+
+create or replace function app_private.take_document_offline(
+  p_op app_public.publish_operation,
+  p_document_id uuid
+) returns void as $$
+begin
+  with offline as (
+    update app_public.document_variant
+    set published_data        = null,
+        published_metadata    = null,
+        published_at          = null,
+        published_by          = null,
+        status                = 'draft',
+        updated_at            = now()
+    where document_id = p_document_id
+      and published_data is not null
+    returning id, document_id
+  )
+  insert into app_public.document_publish_history
+    (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
+  select o.document_id, o.id, p_op.publish_id,
+         null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
+  from offline o;
+
+  -- After the variant update: every writer locks the variant before its refs.
+  perform app_private.unpublish_variant_refs(v.id)
+  from app_public.document_variant v
+  where v.document_id = p_document_id;
+end;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
+
+comment on function app_private.take_document_offline(app_public.publish_operation, uuid) is 'Clears the published content and references of every variant of a document whose node a publish deletes, so a published-content token cannot read it by id anymore.';
 
 
 create or replace function app_private.apply_symbol_tree_op(
@@ -283,31 +316,7 @@ begin
     when 'delete' then
       delete from app_public.published_symbol_tree where id = p_op.target_id;
       if v_document_id is null then return; end if;
-      -- The symbol's variants still carry published_data; clear it so the
-      -- public renderer no longer inlines the deleted symbol.
-      with offline as (
-        update app_public.document_variant
-        set published_data        = null,
-            published_metadata    = null,
-            published_at          = null,
-            published_by          = null,
-            status                = 'draft',
-            updated_at            = now()
-        where document_id = v_document_id
-          and published_data is not null
-        returning id, document_id
-      )
-      insert into app_public.document_publish_history
-        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
-      select o.document_id, o.id, p_op.publish_id,
-             null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
-      from offline o;
-
-      -- After the variant update: every writer locks the variant before its refs.
-      perform app_private.unpublish_variant_refs(v.id)
-      from app_public.document_variant v
-      where v.document_id = v_document_id;
-
+      perform app_private.take_document_offline(p_op, v_document_id);
       perform app_private.cascade_published_delete(
         p_op.tree, p_op.target_id, v_document_id, p_op.publish_id
       );
@@ -315,7 +324,7 @@ begin
       raise exception 'Unknown op: %', p_op.operation;
   end case;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.apply_symbol_tree_op(app_public.publish_operation) is 'Applies one symbol tree operation to the live symbol tree; slug paths below the node are recomputed only when a rename or a parent change can move them.';
 
@@ -373,7 +382,7 @@ begin
     published_by = excluded.published_by,
     updated_at = now();
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_op_move(
@@ -417,7 +426,7 @@ begin
 
   perform app_private.recompute_published_subtree(p_op.target_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_op_rename_slug(
@@ -436,7 +445,7 @@ begin
 
   perform app_private.recompute_published_subtree(p_op.target_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_op_update_metadata(
@@ -454,7 +463,7 @@ begin
       updated_at = now()
   where id = p_op.target_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 -- Serialises a published_tree subtree (rooted at p_root_id) + each wrapped
@@ -494,7 +503,7 @@ begin
     where pt.path operator(public.<@) v_root_path
   );
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_op_delete(
@@ -518,11 +527,16 @@ begin
 
   delete from app_public.published_tree where id = p_op.target_id;
 
+  if v_document_id is not null
+     and not exists (select 1 from app_public.published_tree where document_id = v_document_id) then
+    perform app_private.take_document_offline(p_op, v_document_id);
+  end if;
+
   perform app_private.cascade_published_delete(
     p_op.tree, p_op.target_id, v_document_id, p_op.publish_id
   );
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 -- Called by apply_op_delete after a published_tree row is removed. Skips
@@ -576,7 +590,7 @@ begin
       and v.document_id = p_document_id;
   end if;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.check_op_prior_state(
@@ -600,7 +614,7 @@ begin
   end if;
   return v_live.parent_id is not distinct from nullif(v_expected->>'parent_id', '')::uuid;
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_tree_op(p_op_id uuid) returns void as $$
@@ -649,7 +663,7 @@ begin
     where id = v_op.id;
   end;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.apply_tree_op(uuid) to ":DB_ROLE_USER";
 
@@ -679,7 +693,7 @@ begin
     end loop;
   end;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.apply_tree_ops(uuid) is 'Applies every pending tree op of a publish together, checking URL uniqueness only for the final state (see `published_tree_slug_path_unique`). When that state still collides, the batch is rolled back and the ops apply one by one, so only the op that breaks uniqueness fails.';
 
@@ -704,7 +718,7 @@ create or replace function app_private.list_pending_publish_ops(
     -- `id` is uuidv7 so per-row insertion order is stable;
     -- `created_at` collides because now() is constant within a transaction.
     id;
-$$ language sql stable security definer;
+$$ language sql stable security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.list_pending_publish_ops(uuid) to ":DB_ROLE_USER";
 
@@ -758,7 +772,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.start_applying_publish(uuid) to ":DB_ROLE_USER";
 
@@ -791,7 +805,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.finish_publish(uuid) to ":DB_ROLE_USER";
 
@@ -803,7 +817,7 @@ create or replace function app_private.mark_op_applied(
   set status = 'applied', applied_at = now(), applied_by = app_private.publish_submitter(publish_id),
       applied_via = app_private.publish_submitter_via(publish_id), updated_at = now()
   where id = p_op_id;
-$$ language sql volatile security definer;
+$$ language sql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.mark_op_applied(uuid) to ":DB_ROLE_USER";
 
@@ -814,7 +828,7 @@ create or replace function app_private.mark_op_failed(
   update app_public.publish_operation
   set status = 'failed', applied_at = now(), error_reason = p_reason, updated_at = now()
   where id = p_op_id;
-$$ language sql volatile security definer;
+$$ language sql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.mark_op_failed(uuid, text) to ":DB_ROLE_USER";
 
@@ -871,7 +885,7 @@ begin
     perform app_private.recompute_published_subtree(v_tree_row.id);
   end loop;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.upsert_published_tree_for_document(uuid) to ":DB_ROLE_USER";
 
@@ -882,7 +896,7 @@ create or replace function app_private.upsert_published_symbol_for_document(
   select app_private.upsert_published_symbol_node(st.id)
   from app_public.symbol_tree st
   where st.document_id = p_document_id;
-$$ language sql volatile security definer;
+$$ language sql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.apply_publish_content(
@@ -966,7 +980,7 @@ begin
     where id = v_op.id;
   end;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.apply_publish_content(uuid) to ":DB_ROLE_USER";
 
@@ -1028,7 +1042,7 @@ begin
     where id = v_op.id;
   end;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.apply_unpublish(uuid) to ":DB_ROLE_USER";
 
@@ -1047,7 +1061,7 @@ begin
   set status = 'failed', error_reason = 'Was not applied', applied_at = now(), updated_at = now()
   where id = p_op_id and status = 'pending';
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.apply_publish_op(uuid) is 'Applies one pending document or symbol operation; an operation that fails or stays pending is marked failed.';
 
@@ -1066,7 +1080,7 @@ begin
     perform app_private.apply_publish_op(v_id);
   end loop;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.apply_publish_ops(uuid[]) is 'Applies the given pending operations in order, in one transaction.';
 
@@ -1133,7 +1147,7 @@ begin
 
   return v_audit_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.write_publish_audit(uuid) is 'Writes the audit row of a finished publish from its operations: counts, tree changes and one change row per variant and item that went live or offline.';
 

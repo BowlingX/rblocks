@@ -5,6 +5,7 @@ import { permissionsForRole } from '#lib/permissions.js'
 import { applyPublish } from '#worker/tasks/apply-publish.js'
 
 import {
+  asOwner,
   becomeOwner,
   becomeUser,
   openTestClient,
@@ -215,12 +216,14 @@ export async function simulateFailedPublish(
 }
 
 export async function publishVariant(client: PoolClient, variantId: string) {
-  await client.query(
-    `update app_public.document_variant
-     set status = 'published', published_at = now(),
-         published_data = coalesce(current_content, '{}'::jsonb),
-         published_metadata = coalesce(current_metadata, '{}'::jsonb)
-     where id = $1`,
-    [variantId],
+  await asOwner(client, () =>
+    client.query(
+      `update app_public.document_variant
+       set status = 'published', published_at = now(),
+           published_data = coalesce(current_content, '{}'::jsonb),
+           published_metadata = coalesce(current_metadata, '{}'::jsonb)
+       where id = $1`,
+      [variantId],
+    ),
   )
 }

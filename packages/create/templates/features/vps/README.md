@@ -73,5 +73,3 @@ With [Tailscale](https://tailscale.com), only your own devices and the deploy wo
 ### Upgrading
 
 Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `rblocks-backend` image at the top of `compose.production.yaml` to the same release, run `{{PM}} install` to update the lockfile, and push.
-
-Until rblocks ships committed migrations, a release that changes the current migration stops the deployment with "The current migration changed since it was applied", and the running version keeps serving. Set the image back to stay on it.

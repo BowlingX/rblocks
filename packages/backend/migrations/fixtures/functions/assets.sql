@@ -74,7 +74,7 @@ begin
   select * into strict result from app_public.asset where id = v_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.begin_asset_upload(uuid, text, text, text, text, app_public.asset_category, text, bigint, text, int, int) is 'Registers a pending asset with a server-minted storage key, its upload bookkeeping row and its tree node. Called by the upload mutations before presigning.';
 
@@ -130,7 +130,7 @@ begin
   select * into strict result from app_public.asset where id = v_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.begin_asset_replacement(uuid, text, text, app_public.asset_category, text, bigint, int, int) is 'Registers the pending upload of a replacement file for a `ready` asset that is not in the trash: an asset row of its own with `replaces_asset_id` set and no tree node, so the upload, finalize and processing steps treat it like any upload. The file must be of the asset''s category (`BL027`) and only one replacement per asset may be in flight (`BL028`). Called by the replacement upload mutations before presigning.';
 
@@ -179,7 +179,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.update_asset_metadata(uuid, text, text[], jsonb, text, boolean, app_public.asset_anchor, integer) is 'Replaces the user-editable metadata of an asset: alt text and caption (null clears them), tags, custom fields, whether it carries the watermark (null means no) and the watermark position (null uses the default position). Fails with `BL021` (current revision in the detail) when the asset moved past `pRevision`; a null revision skips that check.';
 
@@ -197,7 +197,7 @@ begin
       using errcode = 'BL002';
   end if;
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 comment on function app_private.assert_asset_linkable(uuid) is 'Raises unless the asset exists and is `ready`. Guards tree linking so expired or failed uploads cannot be re-attached as nodes without bytes.';
 
@@ -221,7 +221,7 @@ begin
     left join app_private.asset_upload u on u.asset_id = a.id
     where a.id = p_asset_id;
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 comment on function app_private.get_asset_upload_info(uuid) is 'Internal lookup joining the asset with its in-flight upload bookkeeping. Empty when the asset does not exist.';
 
@@ -255,7 +255,7 @@ begin
       and a.deleted_at is null
       and a.state in ('uploaded', 'processing', 'ready');
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 comment on function app_private.get_asset_download_info(uuid, boolean) is 'Delivery lookup backing the download endpoint: storage key, headers (content type, filename, size, etag) and the columns that decide on a watermarked rendition (watermark, its position, category, state) for a non-deleted, downloadable asset. Empty when the asset does not exist or is not downloadable. The endpoint is public and serves a watermarked rendition of watermarked images; `p_require_read` backs its unmarked-original variant and requires the `asset_read` permission (raises otherwise).';
 
@@ -283,7 +283,7 @@ begin
       using errcode = 'BL002';
   end if;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.set_asset_multipart_id(uuid, text) is 'Records the storage multipart upload id for a pending asset. One-shot: raises when the asset is not pending or already has a multipart upload.';
 
@@ -327,7 +327,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.mark_asset_uploaded(uuid, bigint, text) is 'Moves a verified upload from `pending` to `uploaded` and enqueues metadata processing. Idempotent: repeated calls return the current row once the upload left `pending`; raises for failed or expired uploads.';
 
@@ -370,7 +370,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.fail_asset_upload_internal(uuid, app_public.asset_error_reason, boolean) is 'Marks an in-flight asset as failed with a machine-readable reason, optionally enqueueing deletion of the stored object (rejected bytes). The object of a replacement upload always goes, as such an upload cannot be retried. Worker/owner variant without a permission check.';
 
@@ -384,7 +384,7 @@ begin
   perform app_private.assert_permission('asset_write');
   return app_private.fail_asset_upload_internal(p_asset_id, p_reason, p_delete_object);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.fail_asset_upload(uuid, app_public.asset_error_reason, boolean) is 'Marks an in-flight asset as failed with a machine-readable reason. Requires asset_write.';
 
@@ -420,7 +420,7 @@ begin
   select * into result from app_public.asset where id = p_asset_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.expire_asset_upload_internal(uuid) is 'Expires a pending upload: removes its bookkeeping row and tree node (which soft-deletes the asset) and enqueues deletion of any bytes that reached storage. Returns null when the asset already left `pending`, which makes it safe under races with finalization.';
 
@@ -432,7 +432,7 @@ begin
   perform app_private.assert_permission('asset_write');
   return app_private.expire_asset_upload_internal(p_asset_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.expire_asset_upload(uuid) is 'Expires a pending upload on behalf of the current user (abort/cancel). Requires asset_write.';
 
@@ -452,7 +452,7 @@ begin
   get diagnostics v_updated = row_count;
   return v_updated > 0;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.start_asset_processing(uuid) is 'Worker-only: claims an uploaded asset for metadata processing. Returns false when the asset is not in a processable state (job raced a deletion or failure).';
 
@@ -505,7 +505,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.finish_asset_processing(uuid, text, int, int, double precision, jsonb, text, text, boolean) is 'Worker-only: stores extracted metadata and moves the asset to `ready`. The detected content type replaces the declared one. When p_classify is true the classification job is enqueued atomically with the transition; otherwise classification is marked skipped. A replacement upload never becomes `ready`: its file is promoted onto the asset it replaces, which is returned. Returns null when the asset is no longer `processing`.';
 
@@ -533,7 +533,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.set_asset_classification(uuid, text, text[], text, text, app_public.asset_classification_status) is 'Worker-only: records classification results. Never overwrites user-provided alt text or tags. Returns null when the asset no longer exists or no longer awaits classification, as after its file was replaced.';
 
@@ -571,7 +571,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.retry_asset_processing(uuid) is 'Re-enqueues metadata processing for a failed asset whose bytes are still in storage (`processing_error`). Raises for validation failures whose bytes were deleted, for assets that never completed their upload and for replacement uploads, which are started again instead.';
 

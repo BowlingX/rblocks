@@ -1,3 +1,4 @@
+import { omit } from 'es-toolkit'
 import { expect, fn, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -94,12 +95,12 @@ export const PageReferences = meta.story({
 /** A collection item lists the pages and items that reference it. */
 export const ItemReferences = meta.story({
   args: {
-    nodeId: undefined,
-    impact: undefined,
-    itemIds: ['item-1'],
     title: 'Delete "News"?',
     description: 'The item goes offline with the next publish.',
   },
+  render: (args) => (
+    <UsageConfirm {...omit(args, ['nodeId', 'impact'])} itemIds={['item-1']} />
+  ),
   beforeEach({ msw }) {
     msw.use(
       itemUsagesHandler([

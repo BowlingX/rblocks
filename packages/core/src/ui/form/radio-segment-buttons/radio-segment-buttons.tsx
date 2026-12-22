@@ -77,7 +77,6 @@ function renderSegmentOption(
             <Radio.Root
               value={String(option.value)}
               disabled={option.disabled}
-              {...(groupDisabled ? { tabIndex: -1 } : {})}
             />
           }
         >

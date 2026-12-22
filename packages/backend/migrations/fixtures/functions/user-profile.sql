@@ -140,7 +140,7 @@ comment on function app_public.publish_submitted_by_user(app_public.publish) is 
 comment on function app_public.publish_operation_created_by_user(app_public.publish_operation) is 'The user who created this operation.';
 comment on function app_public.publish_contributor_profiles(app_public.publish) is 'All users who contributed to this publish.';
 comment on function app_public.audit_publish_detail_contributor_profiles(app_public.audit_publish_detail) is 'All users who contributed to this publish.';
-comment on function app_public.orphaned_document_deleted_by_user(app_public.orphaned_document) is 'The user who deleted this document.';
+comment on function app_public.orphaned_document_deleted_by_user(app_public.orphaned_document) is E'@behavior -queryField\nThe user who deleted this document.';
 
 grant execute on function app_public.document_variant_published_by_user(app_public.document_variant) to ":DB_ROLE_USER";
 grant execute on function app_public.document_publish_history_published_by_user(app_public.document_publish_history) to ":DB_ROLE_USER";

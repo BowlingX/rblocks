@@ -9,12 +9,29 @@ vi.mock('#config.js', async (importOriginal) => {
   return { config: { ...actual.config, GRAPHILE_ENV: 'production' } }
 })
 
+const { config } = await import('#config.js')
 const { createPreset } = await import('#pg/graphile-config.js')
+
+const preset = () => createPreset({} as Pool, {} as AppAuthInstance, {} as Pool)
 
 describe('createPreset in production', () => {
   test('serves no GraphQL IDE', () => {
-    const preset = createPreset({} as Pool, {} as AppAuthInstance, {} as Pool)
+    expect(preset().grafserv?.graphiql).toBe(false)
+  })
 
-    expect(preset.grafserv?.graphiql).toBe(false)
+  test('limits how long an operation may plan and run', () => {
+    expect(preset().grafast?.timeouts).toEqual({
+      planning: 500,
+      execution: 60_000,
+    })
+  })
+
+  test('turns a limit of 0 off', () => {
+    Object.assign(config, {
+      GRAPHQL_PLANNING_TIMEOUT: 0,
+      GRAPHQL_EXECUTION_TIMEOUT: 0,
+    })
+
+    expect(preset().grafast?.timeouts).toEqual({})
   })
 })

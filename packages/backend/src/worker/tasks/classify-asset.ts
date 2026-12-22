@@ -1,11 +1,10 @@
 import type { Task } from 'graphile-worker'
 
-import sharp from 'sharp'
-
 import {
   getClassifier,
   isPermanentClassificationError,
 } from '#lib/assets/classification/index.js'
+import { openImage } from '#lib/assets/open-image.js'
 import { getStorage } from '#lib/storage/index.js'
 
 interface ClassifiableAssetRow {
@@ -43,7 +42,7 @@ export const classifyAsset: Task<'classifyAsset'> = async (
 
   try {
     const bytes = await getStorage().getBytes(asset.storage_key, asset.etag)
-    const downscaled = await sharp(bytes)
+    const downscaled = await openImage(bytes)
       .rotate()
       .resize(CLASSIFIER_MAX_EDGE, CLASSIFIER_MAX_EDGE, {
         fit: 'inside',

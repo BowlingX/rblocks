@@ -37,7 +37,7 @@ Only `ready` assets have verified bytes and complete processing metadata. GraphQ
 | `fail_asset_upload` / `expire_asset_upload`          | Failure with a machine-readable reason / cancel of a `pending` upload                                                                   |
 | `retry_asset_processing`                             | `failed → uploaded` re-enqueue, only for `processing_error` with bytes still in storage                                                 |
 
-`error_reason` (`asset_error_reason`) explains a `failed` state: `too_large`, `mime_mismatch`, or `processing_error`. Only the last is retryable; the first two delete the rejected bytes.
+`error_reason` (`asset_error_reason`) explains a `failed` state: `too_large` (over the size limit or 120 megapixels), `mime_mismatch`, or `processing_error`. Only the last is retryable; the first two delete the rejected bytes.
 
 `app_private.asset_upload` holds the declared size and content type, the multipart upload id and `expires_at`, keyed by `asset_id` (cascade). It is deleted at finalize.
 

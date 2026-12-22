@@ -254,7 +254,7 @@ describe('apply_tree_op', () => {
           folderB.id,
         ])
         await client.query(
-          `update app_public.document_tree set name = 'Renamed' where id = $1`,
+          `select app_public.rename_tree_node_name($1, 'Renamed')`,
           [stays.id],
         )
         await client.query(`select app_public.move_tree_node($1, $2)`, [
@@ -433,7 +433,7 @@ describe('apply_tree_op', () => {
       withPublisher(async (client) => {
         const node = await addTreeNode(client, null, 'goodbye-page')
         await client.query(
-          `update app_public.document_tree set name = 'Goodbye Page' where id = $1`,
+          `select app_public.rename_tree_node_name($1, 'Goodbye Page')`,
           [node.id],
         )
         await applyCurrentDraft(client)

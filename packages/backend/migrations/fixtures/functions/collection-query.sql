@@ -855,7 +855,7 @@ grant execute on function app_public.collection_item_draft_title(app_public.coll
 
 
 -- Row-only, so the planner inlines it (a per-item collection lookup: 11 ms vs 0.8 ms per 500-item page).
-create or replace function app_public.collection_item_live_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
+create or replace function app_private.item_live_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
 language sql stable as $$
   select case
     when p_item.draft_is_live and p_item.deleted_at is not null then null
@@ -866,7 +866,26 @@ language sql stable as $$
   end
 $$;
 
-comment on function app_public.collection_item_live_data(app_public.collection_item, text[]) is 'The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live.';
+comment on function app_private.item_live_data(app_public.collection_item, text[]) is 'The live data of an item, without a permission check.';
+
+grant execute on function app_private.item_live_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";
+
+
+-- Row level security already decided what a reader sees. A write returns its row without it, so only
+-- a session that also writes pays for the lookup of public collections.
+create or replace function app_public.collection_item_live_data(p_item app_public.collection_item, p_fields text[] default null) returns jsonb
+language sql stable as $$
+  select case
+    when app_public.has_permission('content_read')
+      or (app_public.has_permission('content_read_published') and (
+        not app_public.has_permission('content_write')
+        or p_item.collection_id = any (app_private.public_collection_ids(not p_item.draft_is_live))
+      ))
+    then app_private.item_live_data(p_item, p_fields)
+  end
+$$;
+
+comment on function app_public.collection_item_live_data(app_public.collection_item, text[]) is 'The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live, and for a session that may not read the item.';
 
 grant execute on function app_public.collection_item_live_data(app_public.collection_item, text[]) to ":DB_ROLE_USER";
 

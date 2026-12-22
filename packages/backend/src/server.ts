@@ -16,6 +16,7 @@ import {
 import { registerCollaborationRoute } from '#hocuspocus/route.js'
 import { shutdownExiftool } from '#lib/assets/metadata/exiftool.js'
 import { createAuth } from '#lib/auth.js'
+import { MAX_SOCKET_MESSAGE_BYTES } from '#lib/body-limit.js'
 import { closeListener } from '#lib/close-listener.js'
 import { createRateLimitStorage } from '#lib/rate-limit-storage.js'
 import { shutdownTelemetry } from '#observability/instrumentation.js'
@@ -42,7 +43,10 @@ const hocuspocus = resources.adopt(
 
 const app = new Hono()
 app.use('*', requestLogging)
-const wss = new WebSocketServer({ noServer: true })
+const wss = new WebSocketServer({
+  noServer: true,
+  maxPayload: MAX_SOCKET_MESSAGE_BYTES,
+})
 
 registerCollaborationRoute(app, upgradeWebSocket, { auth, pool, hocuspocus })
 
@@ -122,6 +126,12 @@ const signals = import.meta.hot
 
 for (const signal of signals) process.on(signal, onShutdownSignal)
 
+function onUnhandledRejection(error: unknown) {
+  logger.error({ err: error, component: 'process' }, 'Unhandled rejection')
+}
+
+process.on('unhandledRejection', onUnhandledRejection)
+
 /**
  * vite-node awaits this listener before re-running the entry, so a teardown that
  * never settles leaves the process alive with nothing listening. Waiting for a
@@ -132,6 +142,7 @@ const HMR_TEARDOWN_TIMEOUT = 5_000
 
 import.meta.hot?.on('vite:beforeFullReload', async () => {
   for (const signal of signals) process.off(signal, onShutdownSignal)
+  process.off('unhandledRejection', onUnhandledRejection)
   const settled = shutdown().then(
     () => true,
     (error: unknown) => {

@@ -15,7 +15,7 @@ end;
 $$ language plpgsql;
 
 create or replace function app_private.mark_asset_orphan_on_tree_delete()
-returns trigger security definer language plpgsql as $$
+returns trigger security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   if OLD.asset_id is null then
     return OLD;
@@ -39,7 +39,7 @@ $$;
 comment on function app_private.mark_asset_orphan_on_tree_delete() is 'Soft-deletes an asset once its last tree node is removed. The retention worker purges soft-deleted assets together with their storage objects.';
 
 create or replace function app_private.clear_asset_orphan_on_tree_link()
-returns trigger security definer language plpgsql as $$
+returns trigger security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   if NEW.asset_id is not null then
     update app_public.asset

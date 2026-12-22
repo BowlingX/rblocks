@@ -48,6 +48,10 @@ export const messages = {
   extrasHint: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: "Tick more now so {name} won't have to ask again.",
   }),
+  appRedirect: defineMessage<{ readonly scheme: MessageValue }>({
+    defaultMessage:
+      'Hands access to the app on your device that opens "{scheme}" links. Continue only if you started this request yourself.',
+  }),
   redirectsTo: defineMessage<{ readonly host: MessageValue }>({
     defaultMessage: "After approval you'll continue on {host}.",
   }),

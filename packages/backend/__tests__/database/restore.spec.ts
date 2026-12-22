@@ -2,9 +2,11 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { withOwner, withUser } from '../helpers/pg-session.js'
+import { asOwner, withOwner, withUser } from '../helpers/pg-session.js'
 import {
+  baselineVariantId,
   currentDraftId,
+  publishVariant,
   submitAndApplyDraft,
   withPublisher,
 } from '../helpers/publish.js'
@@ -28,6 +30,7 @@ import {
   addTreeNode,
   addTypedTreeFolder,
   createDocumentWithContent,
+  createSyncedVariant,
   moveTreeNode,
   primeDefaultVariantCache,
 } from '../helpers/tree.js'
@@ -205,9 +208,11 @@ describe('add → mutate → delete (never published) folds final state onto ski
     withPublisher(async (client) => {
       const { nodeId } = await makePage(client, 'v1-slug', 'V1')
 
-      await client.query(
-        `update app_public.document_tree set name = 'V2', type = 'article' where id = $1`,
-        [nodeId],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_tree set name = 'V2', type = 'article' where id = $1`,
+          [nodeId],
+        ),
       )
       await client.query(
         `select app_public.rename_tree_node_slug($1, 'v2-slug')`,
@@ -229,7 +234,7 @@ describe('add → mutate → delete (never published) folds final state onto ski
       const { nodeId } = await makeSymbol(client, 'sym-v1', { name: 'Sym V1' })
 
       await client.query(
-        `update app_public.symbol_tree set name = 'Sym V2' where id = $1`,
+        `select app_public.rename_symbol_node_name($1, 'Sym V2')`,
         [nodeId],
       )
       await client.query(
@@ -391,6 +396,65 @@ describe('restore after a published delete', () => {
       await applyPendingTreeOps(client)
       expect(await publishedRow(client, nodeId)).not.toBeNull()
     }))
+
+  test('takes every variant of a page offline and brings those that were live back', () =>
+    withPublisher(async (client) => {
+      const { documentId, nodeId } = await makePage(client, 'seasonal')
+      await primeDefaultVariantCache(client, documentId)
+      const baseline = await baselineVariantId(client, documentId)
+      const winter = await createSyncedVariant(client, documentId, 'Winter')
+      const retired = await createSyncedVariant(client, documentId, 'Retired')
+      await publishVariant(client, winter)
+      await publishVariant(client, retired)
+      await submitAndApplyDraft(client)
+      await client.query(`select app_public.queue_variant_unpublish($1)`, [
+        retired,
+      ])
+      await submitAndApplyDraft(client)
+      const live = () =>
+        Promise.all(
+          [baseline, winter, retired].map(
+            async (id) => (await publishedData(client, id)) !== null,
+          ),
+        )
+      expect(await live()).toEqual([true, true, false])
+
+      await deleteTreeNode(client, nodeId)
+      await submitAndApplyDraft(client)
+      expect(await live()).toEqual([false, false, false])
+
+      await client.query(`select app_public.restore_deleted_tree_node($1)`, [
+        nodeId,
+      ])
+      await submitAndApplyDraft(client)
+      expect(await live()).toEqual([true, true, false])
+    }))
+
+  test.each([
+    ['page', makePage, 'delete_tree_node', 'restore_deleted_tree_node'],
+    ['symbol', makeSymbol, 'delete_symbol_node', 'restore_deleted_symbol_node'],
+  ] as const)(
+    'keeps a %s offline that was unpublished before its deletion',
+    (_, make, remove, restore) =>
+      withPublisher(async (client) => {
+        const { documentId, nodeId } = await make(client, 'retired')
+        await primeDefaultVariantCache(client, documentId)
+        const baseline = await baselineVariantId(client, documentId)
+        await publishVariant(client, baseline)
+        await submitAndApplyDraft(client)
+        await client.query(`select app_public.queue_variant_unpublish($1)`, [
+          baseline,
+        ])
+        await submitAndApplyDraft(client)
+
+        await client.query(`select app_public.${remove}($1)`, [nodeId])
+        await submitAndApplyDraft(client)
+        await client.query(`select app_public.${restore}($1)`, [nodeId])
+        await submitAndApplyDraft(client)
+
+        expect(await publishedData(client, baseline)).toBeNull()
+      }),
+  )
 
   test('republishes symbol content after a published delete + restore', () =>
     withPublisher(async (client) => {

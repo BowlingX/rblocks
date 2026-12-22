@@ -24,7 +24,7 @@ function withMessages(module: LocaleModule, messages?: Messages): LocaleModule {
 export const withThemeProvider: Decorator = (Story, context) => {
   const theme = context.globals['theme'] || 'system'
   const colorScheme = context.globals['colorScheme'] || 'default'
-  const dir = context.globals['addonRtl'] || 'ltr'
+  const dir = context.globals['direction'] || 'ltr'
   return (
     <ThemeProvider direction={dir} theme={theme} colorScheme={colorScheme}>
       <TooltipProvider>

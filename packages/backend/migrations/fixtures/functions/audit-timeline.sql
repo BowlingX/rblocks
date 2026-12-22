@@ -143,12 +143,6 @@ where (s.source <> 'tree' or (
 
 comment on view app_private.audit_event_core is 'The audit timeline before name resolution: `audit_log` rows plus the page and symbol events derived from publish operations and the collection item operations publishes applied, with `row_id` keying the source row.';
 
-create type app_private.audit_event_detail as (
-  audit_id uuid, target_id text, name text, slug_path text, node_type text, document_id uuid, node_id uuid,
-  variant_id uuid, asset_id uuid, publish_operation_id uuid, history_id uuid,
-  target_user_id text, target_client_id text, target_provider_id text, summary jsonb
-);
-
 -- One small lookup per event kind, so a call costs a few index probes. Called
 -- from the select list of `audit_events` and so only for the rows a page returns.
 create or replace function app_private.audit_event_detail_of(p_source text, p_target_kind app_public.audit_target_kind, p_row_id uuid)

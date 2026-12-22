@@ -72,7 +72,7 @@ begin
     uuidv7(), p_parent_id, p_slug, p_node_type, p_document_id, p_order_index, p_name, p_type, p_icon
   );
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.add_document_node_impl(uuid, text, app_public.document_tree_node_type, uuid, text, text, text, text) to ":DB_ROLE_USER";
 
@@ -126,7 +126,7 @@ begin
 
   return p_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.add_document_node_with_id_impl(uuid, uuid, text, app_public.document_tree_node_type, uuid, text, text, text, text) to ":DB_ROLE_USER";
 
@@ -227,7 +227,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.move_document_node_impl(uuid, uuid, text) to ":DB_ROLE_USER";
 
@@ -289,6 +289,6 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.rename_document_node_slug_impl(uuid, text) to ":DB_ROLE_USER";

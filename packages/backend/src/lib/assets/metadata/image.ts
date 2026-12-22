@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
-import sharp from 'sharp'
 import { rgbaToThumbHash } from 'thumbhash'
+
+import { openImage, readImageHeader } from '#lib/assets/open-image.js'
 
 import type { ImageMetadata } from './types.js'
 
@@ -9,7 +10,7 @@ import { sanitizeExifTags } from './tags.js'
 import { createTempFile } from './temp-file.js'
 
 async function computeThumbhash(bytes: Uint8Array): Promise<string> {
-  const { data, info } = await sharp(bytes)
+  const { data, info } = await openImage(bytes)
     .rotate()
     .resize(100, 100, { fit: 'inside' })
     .ensureAlpha()
@@ -25,12 +26,14 @@ async function readExifTags(bytes: Uint8Array, extension: string) {
   return await getExiftool().read(tempFile.path)
 }
 
+/** Null when the image declares more pixels than the server decodes. */
 export async function extractImageMetadata(
   bytes: Uint8Array,
   extension: string,
-): Promise<ImageMetadata> {
-  const [meta, thumbhash, tags] = await Promise.all([
-    sharp(bytes).metadata(),
+): Promise<ImageMetadata | null> {
+  const meta = await readImageHeader(bytes)
+  if (!meta) return null
+  const [thumbhash, tags] = await Promise.all([
     computeThumbhash(bytes),
     readExifTags(bytes, extension),
   ])

@@ -4,7 +4,11 @@ import {
   withIntl,
   withThemeProvider,
 } from '@rblocks/core/internal/app/decorators.story-fixtures.jsx'
-import { storyGlobalTypes, storyParameters } from '@rblocks/fixtures/storybook'
+import {
+  storyGlobalTypes,
+  storyInitialGlobals,
+  storyParameters,
+} from '@rblocks/fixtures/storybook'
 import addonA11y from '@storybook/addon-a11y'
 import addonDocs from '@storybook/addon-docs'
 import addonVitest from '@storybook/addon-vitest'
@@ -18,5 +22,6 @@ export default definePreview({
   decorators: [withIntl(), withThemeProvider],
   tags: ['autodocs'],
   globalTypes: storyGlobalTypes,
+  initialGlobals: storyInitialGlobals,
   parameters: storyParameters,
 })

@@ -13,9 +13,10 @@ parallel safe rows 50 as $$
 declare
   -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
   -- the planner keeps the tsvector statistics it needs to size the match set.
-  v_q tsquery := app_private.prefix_search_query(p_query);
+  v_q tsquery;
 begin
   perform app_private.assert_permission('content_read');
+  v_q := app_private.prefix_search_query(p_query);
 
   if nullif(btrim(p_query), '') is null then
     return query
@@ -72,9 +73,10 @@ parallel safe rows 50 as $$
 declare
   -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
   -- the planner keeps the tsvector statistics it needs to size the match set.
-  v_q tsquery := app_private.prefix_search_query(p_query);
+  v_q tsquery;
 begin
   perform app_private.assert_permission('content_read');
+  v_q := app_private.prefix_search_query(p_query);
 
   if nullif(btrim(p_query), '') is null then
     return query
@@ -129,9 +131,10 @@ parallel safe rows 50 as $$
 declare
   -- A local, not a CTE: a plpgsql variable folds into the plan as a constant, so
   -- the planner keeps the tsvector statistics it needs to size the match set.
-  v_q tsquery := app_private.prefix_search_query(p_query);
+  v_q tsquery;
 begin
   perform app_private.assert_permission('content_read');
+  v_q := app_private.prefix_search_query(p_query);
 
   if nullif(btrim(p_query), '') is null then
     return query

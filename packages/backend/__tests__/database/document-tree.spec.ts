@@ -109,13 +109,13 @@ describe('document_tree', () => {
         expect(node.node_type).toBe('document')
       }))
 
-    test('renames a node via direct update', () =>
+    test('rename_tree_node_name keeps the slug', () =>
       withUser(async (client) => {
         const node = await addTreeNode(client, null, 'about')
 
         await client.query(
-          `update app_public.document_tree set name = $1 where id = $2`,
-          ['About Us', node.id],
+          `select app_public.rename_tree_node_name($1, 'About Us')`,
+          [node.id],
         )
 
         const {

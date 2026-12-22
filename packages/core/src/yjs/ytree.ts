@@ -78,7 +78,7 @@ export class Ytree<T = unknown> {
     this.#values = values
     this.#rootId = rootId
 
-    if (!this.#structure.has(rootId)) {
+    if (!this.#entry(rootId)) {
       const rootNode = new Y.Map<string>()
       rootNode.set('parentKey', '')
       rootNode.set('orderIndex', generateKeyBetween(null, null))
@@ -87,8 +87,8 @@ export class Ytree<T = unknown> {
     }
 
     // This is critical for late-joining peers that receive synced data
-    this.#structure.forEach((nodeMap, nodeKey) => {
-      const parentKey = nodeMap.get('parentKey')
+    this.#structure.forEach((_, nodeKey) => {
+      const parentKey = this.#entry(nodeKey)?.get('parentKey')
       if (parentKey) {
         this.#parentCache.set(nodeKey, parentKey)
         addToSetMap(this.#childrenIndex, parentKey, nodeKey)
@@ -100,6 +100,16 @@ export class Ytree<T = unknown> {
 
     this.#repairCycles(this.#structure.keys())
     this.#removeOrphans(this.#childrenIndex.keys())
+  }
+
+  /** A peer can store anything under a key; whatever is no map is no node. */
+  #entry(key: string) {
+    const entry: unknown = this.#structure.get(key)
+    return entry instanceof Y.Map ? (entry as Y.Map<string>) : undefined
+  }
+
+  #hasEntry(key: string) {
+    return this.#entry(key) !== undefined
   }
 
   #assertLive() {
@@ -159,7 +169,7 @@ export class Ytree<T = unknown> {
     oldParent: string | undefined,
     affected: Set<string>,
   ) {
-    const newParent = this.#structure.get(nodeKey)?.get('parentKey')
+    const newParent = this.#entry(nodeKey)?.get('parentKey')
     if (oldParent === newParent) {
       if (newParent) affected.add(newParent)
       return
@@ -205,7 +215,7 @@ export class Ytree<T = unknown> {
       const [nodeKey, parentKey] = cycle.includes(this.#rootId)
         ? [this.#rootId, '']
         : [cycle.toSorted()[0]!, this.#rootId]
-      const nodeMap = this.#structure.get(nodeKey)
+      const nodeMap = this.#entry(nodeKey)
       if (!nodeMap || nodeMap.get('parentKey') === parentKey) continue
       this.#structure.doc?.transact(
         () => nodeMap.set('parentKey', parentKey),
@@ -305,7 +315,7 @@ export class Ytree<T = unknown> {
 
     const children: Array<{ key: string; order: string }> = []
     for (const childKey of childSet) {
-      const nodeMap = this.#structure.get(childKey)
+      const nodeMap = this.#entry(childKey)
       children.push({
         key: childKey,
         order: nodeMap?.get('orderIndex') ?? 'a0',
@@ -324,7 +334,7 @@ export class Ytree<T = unknown> {
   }
 
   getNodeParentFromKey(key: string) {
-    const nodeMap = this.#structure.get(key)
+    const nodeMap = this.#entry(key)
     const parentKey = nodeMap?.get('parentKey')
     return parentKey && parentKey !== '' ? parentKey : null
   }
@@ -349,7 +359,7 @@ export class Ytree<T = unknown> {
   }
 
   hasNode(key: string) {
-    return this.#structure.has(key)
+    return this.#hasEntry(key)
   }
 
   getRootId() {
@@ -358,11 +368,11 @@ export class Ytree<T = unknown> {
 
   createNode(parentKey: string, nodeKey: string, value: T | null) {
     this.#assertLive()
-    if (this.#structure.has(nodeKey)) {
+    if (this.#hasEntry(nodeKey)) {
       throw new Error(`Node ${nodeKey} already exists`)
     }
 
-    if (parentKey !== this.#rootId && !this.#structure.has(parentKey)) {
+    if (parentKey !== this.#rootId && !this.#hasEntry(parentKey)) {
       throw new Error(`Parent ${parentKey} does not exist`)
     }
 
@@ -386,7 +396,7 @@ export class Ytree<T = unknown> {
 
   updateNodeValue(key: string, value: T | null) {
     this.#assertLive()
-    if (!this.#structure.has(key)) {
+    if (!this.#hasEntry(key)) {
       throw new Error(`Node ${key} does not exist`)
     }
     this.#values.set(key, value)
@@ -399,7 +409,7 @@ export class Ytree<T = unknown> {
     }
 
     // Capture parent before deletion for observer notification
-    const nodeMap = this.#structure.get(key)
+    const nodeMap = this.#entry(key)
     const parentKey = nodeMap?.get('parentKey')
 
     this.#structure.delete(key)
@@ -418,7 +428,7 @@ export class Ytree<T = unknown> {
     }
 
     // Capture parent before deletion for observer notification
-    const nodeMap = this.#structure.get(key)
+    const nodeMap = this.#entry(key)
     const parentKey = nodeMap?.get('parentKey')
 
     const affectedParents = new Set<string>()
@@ -447,11 +457,11 @@ export class Ytree<T = unknown> {
       throw new Error('Cannot move root node')
     }
 
-    const childYMap = this.#structure.get(childKey)
+    const childYMap = this.#entry(childKey)
     if (!childYMap) {
       throw new Error(`Node ${childKey} does not exist`)
     }
-    if (newParentKey !== this.#rootId && !this.#structure.has(newParentKey)) {
+    if (newParentKey !== this.#rootId && !this.#hasEntry(newParentKey)) {
       throw new Error(`Parent ${newParentKey} does not exist`)
     }
 
@@ -477,7 +487,7 @@ export class Ytree<T = unknown> {
     let boundaryKey: string | null = null
     let boundaryOrder = ''
     for (const key of this.#childrenIndex.get(parentKey) ?? []) {
-      const order = this.#structure.get(key)?.get('orderIndex') ?? fallback
+      const order = this.#entry(key)?.get('orderIndex') ?? fallback
       if (order === undefined) continue
       if (boundaryKey === null || isBeyond(edge, order, boundaryOrder)) {
         boundaryKey = key
@@ -491,7 +501,7 @@ export class Ytree<T = unknown> {
 
   #moveToBoundary(key: string, edge: Edge) {
     this.#assertLive()
-    const nodeMap = this.#structure.get(key)
+    const nodeMap = this.#entry(key)
     if (!nodeMap) return
 
     const parentKey = nodeMap.get('parentKey')
@@ -520,7 +530,7 @@ export class Ytree<T = unknown> {
   #orderNextTo(parentKey: string, key: string, pivotOrder: string, edge: Edge) {
     let nearest: string | null = null
     for (const siblingKey of this.#childrenIndex.get(parentKey) ?? []) {
-      const order = this.#structure.get(siblingKey)?.get('orderIndex') ?? 'a0'
+      const order = this.#entry(siblingKey)?.get('orderIndex') ?? 'a0'
       if (siblingKey === key || !isBeyond(edge, order, pivotOrder)) continue
       if (nearest === null || isBeyond(edge, nearest, order)) nearest = order
     }
@@ -531,8 +541,8 @@ export class Ytree<T = unknown> {
 
   #moveAdjacent(key: string, pivotKey: string, side: 'after' | 'before') {
     this.#assertLive()
-    const nodeMap = this.#structure.get(key)
-    const pivotMap = this.#structure.get(pivotKey)
+    const nodeMap = this.#entry(key)
+    const pivotMap = this.#entry(pivotKey)
     if (!nodeMap || !pivotMap) return
 
     const nodeParent = nodeMap.get('parentKey')

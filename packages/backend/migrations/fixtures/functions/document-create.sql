@@ -28,7 +28,7 @@ begin
 
   return v_variant;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.create_document_with_content(uuid, bytea) is 'Creates a document and its baseline variant in one call. The baseline variant deliberately shares the document''s id, so a collaboration room keyed by that id resolves to it; later variants do not.';
 
@@ -85,7 +85,7 @@ begin
   v_result.type := v_type;
   return v_result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.create_document_from_template(uuid, uuid) is 'Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template''s page type.';
 

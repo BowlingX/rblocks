@@ -20,7 +20,7 @@ describe('pg_notify subscription triggers', () => {
         const folder = await addTreeFolder(client, null, 'Sub Trigger Test')
         treeId = folder.id
         await client.query(
-          `update app_public.document_tree set name = 'Renamed' where id = $1`,
+          `select app_public.rename_tree_node_name($1, 'Renamed')`,
           [treeId],
         )
         await client.query(`select * from app_public.delete_tree_node($1)`, [

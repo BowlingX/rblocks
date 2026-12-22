@@ -1,13 +1,13 @@
-import type { Hotkey } from '@tanstack/react-hotkeys'
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 import type { MessageDescriptor } from 'react-intl'
 
 import { messages } from './catalog.lang.js'
 
 export interface ShortcutDefinition {
   /** The binding shown in menus, tooltips and the help dialog */
-  keys: Hotkey
+  keys: HotkeyChord
   /** Further bindings for the same action */
-  alternates?: readonly Hotkey[]
+  alternates?: readonly HotkeyChord[]
   label: MessageDescriptor
 }
 

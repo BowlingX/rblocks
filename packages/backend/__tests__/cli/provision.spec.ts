@@ -3,7 +3,6 @@ import { randomBytes } from 'node:crypto'
 import { Client } from 'pg'
 import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 
-import { applyMigrations } from '#cli/migrate.js'
 import { run } from '#cli/provision.js'
 import { HOST_APP_CLIENT_SCOPES } from '#lib/oauth-scopes.js'
 import { databaseLayout, provisionDatabase } from '#lib/provision/database.js'
@@ -106,44 +105,6 @@ describe('provisionDatabase', () => {
         `select current_user as role, pg_has_role('${names.anon}', 'member') as anon`,
       ),
     ).resolves.toEqual([{ role: names.client, anon: true }])
-  })
-})
-
-describe('the current migration reset guard', () => {
-  const readCurrent = `select content from graphile_migrate.current where filename = 'current.sql'`
-
-  test('lets an unchanged current migration through', async () => {
-    await expect(
-      applyMigrations({ current: true, guardCurrentReset: true }),
-    ).resolves.toBeUndefined()
-  })
-
-  test('refuses to re-run a changed current migration and keeps the schemas', async () => {
-    await using owner = await openOwnerClient()
-    const [stored] = (
-      await owner.client.query<{ content: string }>(readCurrent)
-    ).rows
-    await owner.client.query(
-      `update graphile_migrate.current set content = 'select 1;' where filename = 'current.sql'`,
-    )
-    try {
-      await expect(
-        applyMigrations({ current: true, guardCurrentReset: true }),
-      ).rejects.toThrow('drops the app schemas')
-
-      expect((await owner.client.query(readCurrent)).rows).toEqual([
-        { content: 'select 1;' },
-      ])
-      const { rowCount } = await owner.client.query(
-        `select from pg_namespace where nspname = 'app_public'`,
-      )
-      expect(rowCount).toBe(1)
-    } finally {
-      await owner.client.query(
-        `update graphile_migrate.current set content = $1 where filename = 'current.sql'`,
-        [stored!.content],
-      )
-    }
   })
 })
 

@@ -83,7 +83,7 @@ export function HeaderMobileNav(props: HeaderMobileNavProps) {
         <MenuToggleIcon open={open} />
       </Collapsible.Trigger>
 
-      <Collapsible.Panel className="absolute inset-x-0 top-full h-(--collapsible-panel-height) overflow-hidden border-t border-navy/10 bg-sand transition-[height] duration-300 ease-out data-[ending-style]:h-0 data-[starting-style]:h-0">
+      <Collapsible.Panel className="absolute inset-x-0 top-full h-(--collapsible-panel-height) overflow-hidden border-t border-navy/10 bg-sand transition-[height] duration-300 ease-out data-ending-style:h-0 data-starting-style:h-0">
         <MobileNavLinks {...props} onNavigate={close} />
       </Collapsible.Panel>
     </Collapsible.Root>

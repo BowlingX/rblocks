@@ -20,11 +20,14 @@ Turning this off blocks registration and sign-in with passkeys. Existing passkey
 Set up a second factor on your own admin account first (`SECOND_FACTOR_SELF_REQUIRED`). If a passkey is your only factor, you cannot disable passkeys while this requirement is active.
 
 - Accounts with a password must enroll an authenticator app or an allowed passkey. Until then, the editor shows setup and the session has no permissions.
+- An account whose only second factor is a passkey signs in with that passkey; its password alone is refused (`PASSKEY_REQUIRED`).
 - Accounts that sign in only through a provider rely on that provider for multi-factor authentication. They can still enroll an authenticator app.
 
 ## If you lock yourself out
 
 [`rblocks auth-settings`](/docs/self-hosting/cli#rblocks-auth-settings) changes any of the three settings from the shell, without the editor's checks.
+
+Someone who loses the passkey that is their only second factor can't sign in with the password alone. Turn the second factor requirement off, let them sign in and set up an authenticator app or a new passkey, then turn it on again.
 
 ## Confirming a sensitive action
 

@@ -1,8 +1,5 @@
 import type { Permission } from '@rblocks/core/cms/static'
-import type {
-  PgCodecWithAttributes,
-  PgResource,
-} from 'postgraphile/@dataplan/pg'
+import type { PgResource } from 'postgraphile/@dataplan/pg'
 
 import { jsonParse, type JSONParseStep } from 'postgraphile/@dataplan/json'
 import { context, lambda, listen, type Step } from 'postgraphile/grafast'
@@ -77,10 +74,7 @@ function subscribeForArg<TArgs extends Record<string, string>>(
 
 const passthroughPlan = (e: JSONParseStep<Payload>) => e
 
-function makePayloadPlans<R extends PgResource<string, PgCodecWithAttributes>>(
-  resource: R | undefined,
-  fieldName: string,
-) {
+function makePayloadPlans(resource: PgResource | undefined, fieldName: string) {
   if (!resource) throw new Error(`pgResource missing for ${fieldName}`)
   return {
     event(event: JSONParseStep<Payload>) {

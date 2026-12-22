@@ -1,5 +1,5 @@
 create or replace function app_private.mark_document_orphan_on_tree_delete()
-returns trigger security definer language plpgsql as $$
+returns trigger security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   if OLD.document_id is null then
     return OLD;
@@ -22,7 +22,7 @@ end;
 $$;
 
 create or replace function app_private.clear_document_orphan_on_tree_link()
-returns trigger security definer language plpgsql as $$
+returns trigger security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   if NEW.document_id is not null then
     update app_public.document

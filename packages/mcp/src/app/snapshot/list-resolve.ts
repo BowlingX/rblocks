@@ -5,6 +5,7 @@ import { useMemo } from 'react'
 import type { ResolveAction } from '@rblocks/core/cms'
 import type { PropsResolverConfig } from '@rblocks/core/cms/static'
 import type { Page } from '@rblocks/core/content'
+import type { AssetDeliveryRaw, FetchAssetDelivery } from '@rblocks/core/fields'
 import type {
   CollectionRegistry,
   DocumentTypeRegistry,
@@ -15,10 +16,16 @@ import { composeResolveAction } from '@rblocks/core/cms'
 import {
   createCollectionResolver,
   createDocumentResolver,
+  deliveryByVariant,
 } from '@rblocks/core/cms/resolvers'
+import { ASSET_RESOLVER_NAME, createAssetResolver } from '@rblocks/core/fields'
 import { listsReadDrafts } from '@rblocks/core/internal/app/routes/preview/preview-resolution.js'
 
-import { ListPagesSchema, type SnapshotArgs } from '#tools/render/target.js'
+import {
+  DeliveredAssetsSchema,
+  ListPagesSchema,
+  type SnapshotArgs,
+} from '#tools/render/target.js'
 
 import type { HostBridge } from '../bridge/host-bridge.js'
 
@@ -70,6 +77,24 @@ async function readPages<I>(
   )
 }
 
+function hostAssetDelivery(bridge: HostBridge): FetchAssetDelivery {
+  return async (requests, config, signal) => {
+    if (requests.length === 0) return new Map()
+    const result = await bridge.callTool(
+      'read_render_assets',
+      { requests, image: config?.image },
+      signal,
+    )
+    if (result.isError) {
+      throw new TypeError(
+        textOfToolResult(result) ?? 'The assets could not be read',
+      )
+    }
+    const { assets } = DeliveredAssetsSchema.parse(result.structuredContent)
+    return deliveryByVariant(assets as unknown as AssetDeliveryRaw[])
+  }
+}
+
 const everyConfig = () => true
 
 interface ListResolveOptions extends Pick<
@@ -82,7 +107,7 @@ interface ListResolveOptions extends Pick<
   read: ListRead
 }
 
-/** Collection and document fields read through the host as the MCP caller, the way the editor reads them with its session; other resolvers go through the app's action. */
+/** Asset, collection and document fields read through the host as the MCP caller, the way the editor reads them with its session; other resolvers go through the app's action. */
 export function createListResolve({
   bridge,
   resolve,
@@ -96,6 +121,10 @@ export function createListResolve({
     resolveDocumentHref,
   }
   const local = composeResolveAction(resolve, [
+    {
+      name: ASSET_RESOLVER_NAME,
+      adapter: createAssetResolver(hostAssetDelivery(bridge)),
+    },
     createCollectionResolver({
       collection: (name) => collections[name],
       read: (queries, { signal }) =>

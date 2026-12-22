@@ -1065,6 +1065,12 @@
       "value": "Kopieren"
     }
   ],
+  "4mZsHR": [
+    {
+      "type": 0,
+      "value": "Dein Passwort allein reicht nicht aus. Melde dich mit deinem Passkey an."
+    }
+  ],
   "4oi1hj": [
     {
       "type": 0,
@@ -2780,6 +2786,12 @@
     {
       "type": 0,
       "value": "Vorherigen Geschwisterknoten auswählen"
+    }
+  ],
+  "I4uCu0": [
+    {
+      "type": 0,
+      "value": "Auf anderen Geräten und in verbundenen Apps abmelden"
     }
   ],
   "I7jgKq": [
@@ -4857,6 +4869,20 @@
       "value": "Website-Vorschau öffnen"
     }
   ],
+  "W/QSsV": [
+    {
+      "type": 0,
+      "value": "Übergibt den Zugriff an die App auf Ihrem Gerät, die „"
+    },
+    {
+      "type": 1,
+      "value": "scheme"
+    },
+    {
+      "type": 0,
+      "value": "“-Links öffnet. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
+    }
+  ],
   "W/V6+Y": [
     {
       "type": 0,
@@ -6650,12 +6676,6 @@
     {
       "type": 0,
       "value": "Wird hochgeladen"
-    }
-  ],
-  "huWCKu": [
-    {
-      "type": 0,
-      "value": "Auf anderen Geräten abmelden"
     }
   ],
   "hx0Rwq": [

@@ -32,6 +32,10 @@ jobs:
 
       - run: pnpm qa --concurrency=50%
 
+      - name: Every migration is committed
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @rblocks/backend migrate status --skipDatabase
+
       - uses: raven-actions/actionlint@v2.3.0
         if: ${{ !cancelled() }}
         with:

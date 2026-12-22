@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, Suspense, use } from 'react'
+import { type ReactNode, Suspense, use, useEffect, useState } from 'react'
 
 import { browser } from 'react-dom'
 
@@ -12,9 +12,22 @@ interface SessionGateProps {
   children: ReactNode
 }
 
+/** Caches, tokens and stores belong to the person who filled them, so a page never serves a second one. */
+function useReloadForAnotherUser() {
+  const userId = useSession().data?.user.id
+  const [owner, setOwner] = useState(userId)
+  if (!owner && userId) setOwner(userId)
+  const changed = Boolean(owner && userId && owner !== userId)
+  useEffect(() => {
+    if (changed) window.location.reload()
+  }, [changed])
+  return changed
+}
+
 function SessionReady({ fallback, children }: SessionGateProps) {
   use(browser())
-  return useSession().isInitialPending ? fallback : children
+  const reloading = useReloadForAnotherUser()
+  return useSession().isInitialPending || reloading ? fallback : children
 }
 
 /** Renders its children once the first session read on the client has settled. */

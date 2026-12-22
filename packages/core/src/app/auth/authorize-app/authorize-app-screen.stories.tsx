@@ -37,7 +37,7 @@ export const Default = meta.story({
       ['content:read', 'content:write'],
       ['content_read', 'content_write'],
     ),
-    redirect: { host: 'claude.ai', loopback: false },
+    redirect: { kind: 'web', host: 'claude.ai' },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -57,11 +57,24 @@ export const LoopbackRedirect = meta.story({
       ['content:read', 'content:write'],
       ['content_read', 'content_write'],
     ),
-    redirect: { host: 'localhost', loopback: true },
+    redirect: { kind: 'loopback' },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await canvas.findByText(/started this request yourself/iu)
+  },
+})
+
+/** An app that returns to its own link scheme: the screen names the scheme, since the rest of the address is the client's to choose. */
+export const AppRedirect = meta.story({
+  args: {
+    client: { clientId: 'abc123', clientName: 'Notes' },
+    grants: resolveScopeGrants(['content:read'], ['content_read']),
+    redirect: { kind: 'app', scheme: 'com.example.notes' },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText(/opens "com\.example\.notes" links/u)
   },
 })
 
@@ -139,7 +152,7 @@ export const SignInOnly = meta.story({
   args: {
     client: { clientId: 'intranet', clientName: 'Intranet' },
     grants: resolveScopeGrants(['openid', 'profile', 'email'], []),
-    redirect: { host: 'intranet.example.com', loopback: false },
+    redirect: { kind: 'web', host: 'intranet.example.com' },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

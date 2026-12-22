@@ -9,6 +9,7 @@ import * as z from 'zod'
 import {
   countItems,
   createItem,
+  deleteItem,
   listItems,
   readAsSite,
   redirect,
@@ -221,6 +222,25 @@ describe('collection items', () => {
         ['redirects'],
       )
       expect(redirectRows).toEqual([{ source: '/live' }])
+    })
+  })
+
+  test('a token that writes without reading gets no live data back from a write', async () => {
+    await withRootDb(async (client) => {
+      await begin(client)
+      const { id } = await createItem(client, 'submissions', {
+        email: 'someone@example.com',
+      })
+      await deleteItem(client, id)
+      await client.query(
+        `select set_config('jwt.claims.permissions', 'content_read_published content_write', true)`,
+      )
+      const { rows } = await client.query<{ id: string; live: unknown }>(
+        `select (i).id, app_public.collection_item_live_data(i) as live
+         from app_public.restore_collection_item($1, 2) i`,
+        [id],
+      )
+      expect(rows).toEqual([{ id, live: null }])
     })
   })
 

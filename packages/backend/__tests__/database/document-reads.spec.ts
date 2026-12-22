@@ -231,7 +231,7 @@ describe('document_items', () => {
     withUser(async (client) => {
       const { nodes, namesOf } = await seedSite(client)
       await client.query(
-        `update app_public.document_tree set name = 'renamed' where id = $1`,
+        `select app_public.rename_tree_node_name($1, 'renamed')`,
         [nodes.get('about')!.nodeId],
       )
 

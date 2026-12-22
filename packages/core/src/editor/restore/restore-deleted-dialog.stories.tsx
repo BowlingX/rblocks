@@ -1,7 +1,15 @@
 import { useCallback, useState } from 'react'
 
 import { HttpResponse } from 'msw/http'
-import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fn,
+  mocked,
+  screen,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
 
@@ -95,7 +103,7 @@ export const WithItems = meta.story({
       await screen.findByRole('menuitem', { name: 'Restore' }),
     )
     await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
-    const [restoredRow] = args.onRestore.mock.calls[0]!
+    const [restoredRow] = mocked(args.onRestore).mock.calls[0]!
     expect(restoredRow.lastKnownName).toBe('Winter Campaign')
   },
 })
@@ -178,7 +186,7 @@ export const WithDeletedFolder = meta.story({
       await screen.findByRole('menuitem', { name: 'Restore' }),
     )
     await waitFor(() => expect(args.onRestore).toHaveBeenCalled())
-    expect(args.onRestore.mock.calls[0]![0].nodeId).toBe('folder')
+    expect(mocked(args.onRestore).mock.calls[0]![0].nodeId).toBe('folder')
   },
 })
 

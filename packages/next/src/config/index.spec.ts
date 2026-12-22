@@ -1,3 +1,4 @@
+import { getPathMatch } from 'next/dist/shared/lib/router/utils/path-match.js'
 import { existsSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -116,9 +117,31 @@ test('createNextConfig hides the framework and sends security headers before the
         { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
       ],
     },
+    {
+      source: expect.stringContaining('%'),
+      headers: [
+        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      ],
+    },
     { source: '/app', headers: [{ key: 'X-App', value: '1' }] },
   ])
 })
+
+test.each([
+  ['/cms/%65ditor/page', true],
+  ['/%63ms/editor', true],
+  ['/cms/editor', false],
+  ['/caf%C3%A9/a%20b', false],
+])(
+  'the escaped path %s is covered by the frame rule: %s',
+  async (path, covered) => {
+    const headers = await createNextConfig({}, { paths: { pages: '/cms' } })
+      .headers!()
+    const { source } = headers.find((rule) => rule.source.includes('%'))!
+    expect(getPathMatch(source)(path) !== false).toBe(covered)
+  },
+)
 
 test('createNextConfig lets the app send the framework header', () => {
   expect(createNextConfig({ poweredByHeader: true }).poweredByHeader).toBe(true)

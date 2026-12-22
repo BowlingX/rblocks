@@ -155,7 +155,7 @@ export const UserAssetsPlugin = extendSchema((build) => {
   }
 }, 'UserAssetsPlugin')
 
-const pictureUrl = (plan: () => Step) =>
+const pictureUrl = (plan: () => Step | null) =>
   lambda(plan() as Step<string | null>, avatarUrl, true)
 
 /** Turns the picture id stored as a user's `image` into its public URL. */

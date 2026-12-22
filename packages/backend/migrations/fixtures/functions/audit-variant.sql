@@ -1,6 +1,6 @@
 -- Skips the implicit baseline variant of a new document and cascaded deletes.
 create or replace function app_private.audit_variant_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_audit_id uuid := uuidv7();
   v_row app_public.document_variant;

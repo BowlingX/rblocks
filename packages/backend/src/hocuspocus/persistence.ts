@@ -186,9 +186,12 @@ async function syncVariantRefs(
     await client.query('release savepoint refs')
   } catch (err) {
     await client.query('rollback to savepoint refs')
+    await client.query(`select app_private.mark_variant_refs_stale($1)`, [
+      variantId,
+    ])
     logger.warn(
       { err, variantId, component: 'collaboration' },
-      'Reference synchronization failed; retrying on the next content change',
+      'Reference synchronization failed; retrying on the next content change or publish',
     )
   }
 }

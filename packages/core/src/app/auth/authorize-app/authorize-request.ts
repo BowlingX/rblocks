@@ -1,10 +1,11 @@
 import { OAUTH_CLIENT_ID_PARAM, OAUTH_SIGNATURE_PARAM } from '#auth-actions'
 
-export interface RedirectTarget {
-  host: string
-  /** The redirect stays on the user's device (RFC 8252 loopback), where any local process can receive it. */
-  loopback: boolean
-}
+export type RedirectTarget =
+  | { kind: 'web'; host: string }
+  /** A port on the user's device (RFC 8252), where any local process can listen. */
+  | { kind: 'loopback' }
+  /** An app that registered `scheme` on the user's device; the rest of the address is the client's to choose. */
+  | { kind: 'app'; scheme: string }
 
 export interface AuthorizeRequest {
   clientId: string
@@ -23,12 +24,17 @@ export interface AuthorizeRequest {
 
 const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]'])
 
-function parseRedirectTarget(params: URLSearchParams) {
+function parseRedirectTarget(params: URLSearchParams): RedirectTarget | null {
   const raw = params.get('redirect_uri')
   if (!raw) return null
   try {
-    const { hostname } = new URL(raw)
-    return { host: hostname, loopback: LOOPBACK_HOSTNAMES.has(hostname) }
+    const { protocol, hostname } = new URL(raw)
+    if (protocol !== 'https:' && protocol !== 'http:') {
+      return { kind: 'app', scheme: protocol.slice(0, -1) }
+    }
+    return LOOPBACK_HOSTNAMES.has(hostname)
+      ? { kind: 'loopback' }
+      : { kind: 'web', host: hostname }
   } catch {
     return null
   }

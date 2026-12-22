@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 import { describe, expect, test } from 'vitest'
 
 import {
+  asOwner,
   becomeAnonymous,
   becomeUser,
   openOwnerClient,
@@ -30,13 +31,15 @@ async function listVariants(client: PoolClient, documentId: string) {
 }
 
 async function publishBaseline(client: PoolClient, docId: string) {
-  await client.query(
-    `update app_public.document_variant
-     set status = 'published', published_at = now(),
-         published_data = coalesce(current_content, '{}'::jsonb),
-         published_metadata = coalesce(current_metadata, '{}'::jsonb)
-     where id = app_private.baseline_variant_id($1)`,
-    [docId],
+  await asOwner(client, () =>
+    client.query(
+      `update app_public.document_variant
+       set status = 'published', published_at = now(),
+           published_data = coalesce(current_content, '{}'::jsonb),
+           published_metadata = coalesce(current_metadata, '{}'::jsonb)
+       where id = app_private.baseline_variant_id($1)`,
+      [docId],
+    ),
   )
 }
 
@@ -633,10 +636,12 @@ describe('document_variant CRUD', () => {
           (await pickVariant(client, docId, { at, live: false }))?.id,
         ).toBe(christmas.id)
         expect(await pickVariant(client, docId, { at })).toBeNull()
-        await client.query(
-          `update app_public.document_variant set start_at = $2
-           where id = app_private.baseline_variant_id($1)`,
-          [docId, new Date('2031-06-01T00:00:00Z')],
+        await asOwner(client, () =>
+          client.query(
+            `update app_public.document_variant set start_at = $2
+             where id = app_private.baseline_variant_id($1)`,
+            [docId, new Date('2031-06-01T00:00:00Z')],
+          ),
         )
         expect(
           await pickVariant(client, docId, {
@@ -830,12 +835,14 @@ describe('document_variant CRUD', () => {
         // protects us from emitting such rows.
         await becomeUser(client)
         const docId = await createDocumentWithContent(client)
-        await client.query(
-          `update app_public.document_variant
-           set status = 'published', published_at = now(),
-               published_data = null
-           where id = app_private.baseline_variant_id($1)`,
-          [docId],
+        await asOwner(client, () =>
+          client.query(
+            `update app_public.document_variant
+             set status = 'published', published_at = now(),
+                 published_data = null
+             where id = app_private.baseline_variant_id($1)`,
+            [docId],
+          ),
         )
         const row = await pickVariant(client, docId)
         expect(row).toBeNull()

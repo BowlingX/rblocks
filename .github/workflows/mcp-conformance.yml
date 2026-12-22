@@ -100,7 +100,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/bin/rblocks"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           export PATH="$RUNNER_TEMP/bin:$PATH"
-          rblocks migrate --current
+          rblocks migrate
           next_app_secret=$(rblocks oauth-client create --json --client-id next-app \
             --scopes content:read_published,content:read,publish:read,schema:sync | tail -n 1 | jq -r '.clientSecret')
           echo "::add-mask::$next_app_secret"

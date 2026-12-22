@@ -1,3 +1,5 @@
+import type { ComponentProps } from 'react'
+
 import { expect, fn, screen, userEvent, waitFor, within } from 'storybook/test'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
@@ -131,7 +133,9 @@ async function typeAndRestore(placeholder: string, value: string) {
   await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
 }
 
-async function pickFolderOnly(args: { onResolve: ReturnType<typeof fn> }) {
+async function pickFolderOnly({
+  onResolve,
+}: Pick<ComponentProps<typeof RestoreConflictDialog>, 'onResolve'>) {
   await userEvent.click(await screen.findByText('Location'))
   const section = await screen.findByRole('treeitem', { name: /section/iu })
   await userEvent.click(within(section).getByRole('button', { name: 'Expand' }))
@@ -140,7 +144,7 @@ async function pickFolderOnly(args: { onResolve: ReturnType<typeof fn> }) {
   await userEvent.click(section)
   await userEvent.click(screen.getByRole('button', { name: 'Restore' }))
   await waitFor(() =>
-    expect(args.onResolve).toHaveBeenCalledWith({ targetParentId: 'section' }),
+    expect(onResolve).toHaveBeenCalledWith({ targetParentId: 'section' }),
   )
 }
 

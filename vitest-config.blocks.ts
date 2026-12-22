@@ -53,9 +53,6 @@ function ignoreResizeObserverLoop(error: { message: string }) {
 function storybookProject(dir: string): TestProjectInlineConfiguration {
   return {
     plugins: [storybookTest({ configDir: path.join(dir, '.storybook') })],
-    // FIXME: addon-vitest 10.6 still loads its page handle from the vitest 4 id; without
-    // this alias its viewport handling silently skips under vitest 5.
-    resolve: { alias: { '@vitest/browser/context': 'vitest/browser' } },
     test: {
       name: 'storybook',
       isolate: false,

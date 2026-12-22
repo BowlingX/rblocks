@@ -3,8 +3,7 @@ import type { GroupSpec } from './lib/dispatch.js'
 export const rootSpec: GroupSpec = {
   commands: {
     migrate: {
-      description:
-        'Apply committed database migrations (--current also applies migrations/current)',
+      description: 'Apply the database migrations that have not run yet',
       load: () => import('./migrate.js'),
     },
     provision: {

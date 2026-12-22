@@ -114,7 +114,8 @@ describe('DocumentVariant affected tags under the published-only token', () => {
     const { client } = handle
     await ctx.becomePublisher(client)
     await client.query(
-      `update app_public.document_tree set slug = $1 where document_id = $2`,
+      `select app_public.rename_tree_node_slug(id, $1)
+       from app_public.document_tree where document_id = $2`,
       [`${SLUG_PAGE}-renamed`, pageDocumentId],
     )
 

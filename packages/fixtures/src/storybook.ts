@@ -31,7 +31,6 @@ export function withMsw(...handlers: AnyHandler[]) {
 export const storyGlobalTypes: NonNullable<PreviewInput['globalTypes']> = {
   locale: {
     description: 'Locale for components',
-    defaultValue: 'en',
     toolbar: {
       title: 'Locale',
       icon: 'globe',
@@ -44,7 +43,6 @@ export const storyGlobalTypes: NonNullable<PreviewInput['globalTypes']> = {
   },
   theme: {
     description: 'Global theme for components',
-    defaultValue: 'system',
     toolbar: {
       title: 'Theme',
       icon: 'paintbrush',
@@ -57,6 +55,8 @@ export const storyGlobalTypes: NonNullable<PreviewInput['globalTypes']> = {
     },
   },
 }
+
+export const storyInitialGlobals = { locale: 'en', theme: 'system' }
 
 export const storyParameters = {
   layout: 'centered' as const,

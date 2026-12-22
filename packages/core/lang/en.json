@@ -446,6 +446,9 @@
   "4l6vz1": {
     "defaultMessage": "Copy"
   },
+  "4mZsHR": {
+    "defaultMessage": "Your password alone is not enough. Sign in with your passkey."
+  },
   "4oi1hj": {
     "defaultMessage": "This authorization link is invalid or has expired. Start again from the application you want to connect."
   },
@@ -1178,6 +1181,9 @@
   },
   "HxjFMF": {
     "defaultMessage": "Select previous sibling"
+  },
+  "I4uCu0": {
+    "defaultMessage": "Sign out on other devices and in connected apps"
   },
   "I7jgKq": {
     "defaultMessage": "New symbol"
@@ -2031,6 +2037,9 @@
   "W/6Bmu": {
     "defaultMessage": "Open site preview"
   },
+  "W/QSsV": {
+    "defaultMessage": "Hands access to the app on your device that opens \"{scheme}\" links. Continue only if you started this request yourself."
+  },
   "W/V6+Y": {
     "defaultMessage": "Collapse"
   },
@@ -2789,9 +2798,6 @@
   },
   "hsYvDX": {
     "defaultMessage": "Uploading"
-  },
-  "huWCKu": {
-    "defaultMessage": "Sign out on other devices"
   },
   "hx0Rwq": {
     "defaultMessage": "Could not copy to clipboard"

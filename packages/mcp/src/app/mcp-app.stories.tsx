@@ -149,13 +149,12 @@ const EDITOR_PREVIEW = '/editor#/documents/r1/preview?v=v1'
  * an in-memory transport plays the chat client, so the handshake, the nonce
  * check and every notification run exactly as they do in production.
  */
-const meta = preview.meta({
+const meta = preview.type<{ args: HostArgs }>().meta({
   title: 'App/McpApp',
   parameters: { layout: 'fullscreen' },
-  args: {} as HostArgs,
   loaders: [
     async ({ args, globals }) => ({
-      host: await createStoryHost(hostOptions(args as HostArgs, globals)),
+      host: await createStoryHost(hostOptions(args, globals)),
     }),
   ],
   beforeEach: ({ msw, loaded }) => {

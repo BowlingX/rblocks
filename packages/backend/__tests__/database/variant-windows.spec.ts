@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 
 import { observeNotifications } from '../helpers/notifications.js'
 import {
+  asOwner,
   becomeOwner,
   openOwnerClient,
   withOwner,
@@ -18,20 +19,24 @@ import {
 async function windowedVariant(client: PoolClient, publish = true) {
   const id = await createDocumentWithContent(client)
   await primeDefaultVariantCache(client, id)
-  await client.query(
-    `update app_public.document_variant
-     set start_at = now() + interval '1 hour', end_at = now() + interval '2 hours'
-     where id = $1`,
-    [id],
+  await asOwner(client, () =>
+    client.query(
+      `update app_public.document_variant
+       set start_at = now() + interval '1 hour', end_at = now() + interval '2 hours'
+       where id = $1`,
+      [id],
+    ),
   )
   if (publish) await publishVariant(client, id)
   return id
 }
 
 function takeOffline(client: PoolClient, id: string) {
-  return client.query(
-    `update app_public.document_variant set status = 'draft', published_data = null where id = $1`,
-    [id],
+  return asOwner(client, () =>
+    client.query(
+      `update app_public.document_variant set status = 'draft', published_data = null where id = $1`,
+      [id],
+    ),
   )
 }
 
@@ -55,9 +60,11 @@ describe('variant window flips', () => {
       await publishVariant(client, id)
       expect(await flipAt(client, id)).toBe('60 min')
 
-      await client.query(
-        `update app_public.document_variant set start_at = null where id = $1`,
-        [id],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_variant set start_at = null where id = $1`,
+          [id],
+        ),
       )
       expect(await flipAt(client, id)).toBe('120 min')
     }))
@@ -67,11 +74,13 @@ describe('variant window flips', () => {
       const first = await windowedVariant(client, false)
       const second = await windowedVariant(client, false)
 
-      await client.query(
-        `update app_public.document_variant
-         set status = 'published', published_data = current_content
-         where id = any ($1::uuid[])`,
-        [[first, second]],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_variant
+           set status = 'published', published_data = current_content
+           where id = any ($1::uuid[])`,
+          [[first, second]],
+        ),
       )
 
       expect([

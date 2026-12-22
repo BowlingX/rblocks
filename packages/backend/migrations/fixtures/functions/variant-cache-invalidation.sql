@@ -1,7 +1,7 @@
 create or replace function app_public.document_variant_affected_slug_paths(
   v app_public.document_variant
 ) returns text[]
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   select array_agg(pt.slug_path)
   from app_public.published_tree pt
   where pt.document_id = v.document_id
@@ -13,7 +13,7 @@ comment on function app_public.document_variant_affected_slug_paths(app_public.d
 create or replace function app_public.document_variant_affected_symbol_id(
   v app_public.document_variant
 ) returns uuid
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   select v.document_id
   where exists (
     select 1 from app_public.symbol_tree st

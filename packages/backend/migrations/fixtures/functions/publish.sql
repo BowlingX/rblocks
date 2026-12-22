@@ -25,7 +25,7 @@ begin
   if v_user_id is null then return null; end if;
   return app_private.draft_publish_for_update(v_user_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.get_or_create_current_publish() to ":DB_ROLE_USER";
 
@@ -201,47 +201,45 @@ begin
 
   return v_publish_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 -- Final-pass sweep: re-applies Rules A, B, C across the whole publish in one
 -- shot. Idempotent. Called by submit_publish as a safety net for sequences
 -- that bypassed the per-op trigger path.
+-- Nested loops stay off: a fresh publish has no statistics yet, and joining 5,000 operations
+-- to themselves row by row took 6.3 s instead of 12 ms.
 create or replace function app_private.cleanup_publish_ops(
   p_publish_id uuid
 ) returns void as $$
 begin
-  -- Rule A + C combined: any (tree, target_id) that has a pending delete
-  -- forces all other pending ops on that same target to skipped. Plus a
-  -- pending leaf-node delete (document or symbol) cascades to skip the
-  -- publish_content op on the wrapping document.
-  with deletes as (
+  -- Rules A and C: a pending delete skips the target's other ops and the content op of its document.
+  with deletes as materialized (
     select po.tree, po.target_id,
            nullif(po.expected_prior_state->>'document_id', '')::uuid as doc_id
     from app_public.publish_operation po
     where po.publish_id = p_publish_id
       and po.operation = 'delete'
       and po.status = 'pending'
+  ), superseded as (
+    select po.id
+    from deletes d
+    join app_public.publish_operation po on po.tree = d.tree and po.target_id = d.target_id
+    where po.publish_id = p_publish_id and po.status = 'pending' and po.operation <> 'delete'
+    union
+    select po.id
+    from deletes d
+    join app_public.document_variant v on v.document_id = d.doc_id
+    join app_public.publish_operation po on po.target_id = v.id
+    where po.publish_id = p_publish_id and po.status = 'pending' and po.operation = 'publish_content'
   )
   update app_public.publish_operation po
   set status = 'skipped',
       error_reason = coalesce(po.error_reason, 'superseded by delete'),
       updated_at = now()
-  from deletes d
-  left join app_public.document_variant v on v.document_id = d.doc_id
-  where po.publish_id = p_publish_id
-    and po.status = 'pending'
-    and (
-      (po.tree = d.tree and po.target_id = d.target_id and po.operation <> 'delete')
-      or (
-        d.doc_id is not null
-        and po.operation = 'publish_content'
-        and po.target_id = v.id
-      )
-    );
+  from superseded s
+  where po.id = s.id;
 
-  -- Rule B: any pending move/rename_slug/update_metadata on a target that
-  -- also has a pending add; skip the mutation (apply_op_add reads live
-  -- state and publishes the final shape).
+  -- Rule B: apply_op_add publishes the final shape, so a pending add covers the target's mutations.
   update app_public.publish_operation po
   set status = 'skipped',
       error_reason = coalesce(po.error_reason, 'superseded: covered by pending add for this target'),
@@ -249,14 +247,13 @@ begin
   where po.publish_id = p_publish_id
     and po.status = 'pending'
     and po.operation in ('move', 'rename_slug', 'update_metadata')
-    and exists (
-      select 1 from app_public.publish_operation a
-      where a.publish_id = po.publish_id
-        and a.tree = po.tree and a.target_id = po.target_id
-        and a.operation = 'add' and a.status = 'pending'
+    and (po.tree, po.target_id) in (
+      select a.tree, a.target_id
+      from app_public.publish_operation a
+      where a.publish_id = p_publish_id and a.operation = 'add' and a.status = 'pending'
     );
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public set enable_nestloop = off;
 
 grant execute on function app_private.append_to_current_publish(app_public.publish_tree_kind, app_public.publish_op_kind, uuid, jsonb, jsonb) to ":DB_ROLE_USER";
 
@@ -295,7 +292,7 @@ begin
   select * into result from app_public.publish where id = v_publish_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.current_draft_publish() is 'Returns the caller''s open draft publish, creating one if none exists.';
 grant execute on function app_public.current_draft_publish() to ":DB_ROLE_USER";
@@ -338,7 +335,7 @@ begin
 
   return v_op;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_variant_publish_content(uuid) is 'Adds a publish_content op for the given document variant to the caller''s draft publish.';
 grant execute on function app_public.queue_variant_publish_content(uuid) to ":DB_ROLE_USER";
@@ -378,7 +375,7 @@ begin
 
   return v_op;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_variant_unpublish(uuid) is 'Adds an unpublish op for the given document variant to the caller''s draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant.';
 grant execute on function app_public.queue_variant_unpublish(uuid) to ":DB_ROLE_USER";
@@ -396,7 +393,7 @@ begin
   end if;
   return app_public.queue_variant_publish_content(v_variant_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_publish_content(uuid) is 'Adds a `publish_content` op for the document''s default variant. Convenience wrapper around `queueVariantPublishContent`.';
 grant execute on function app_public.queue_publish_content(uuid) to ":DB_ROLE_USER";
@@ -406,7 +403,7 @@ create or replace function app_private.assert_publisher() returns void as $$
 begin
   perform app_private.assert_permission('document_publish');
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 
@@ -515,7 +512,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.submit_publish(uuid, text, uuid[], uuid[]) is 'Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[], uuid[]) to ":DB_ROLE_USER";

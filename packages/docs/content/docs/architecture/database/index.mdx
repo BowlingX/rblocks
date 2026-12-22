@@ -3,7 +3,7 @@ title: Database overview
 description: Find the PostgreSQL tables, permissions and GraphQL types behind each feature.
 ---
 
-Start with the data you need to inspect. PostGraphile exposes the public schema through GraphQL. In `packages/backend/migrations`, numbered files in `current/` define the tables and include SQL from `fixtures/functions/`. SQL comments supply GraphQL descriptions.
+Start with the data you need to inspect. PostGraphile exposes the public schema through GraphQL. In `packages/backend/migrations`, `committed/` holds the released migrations and `fixtures/functions/` the latest version of every SQL function. SQL comments supply GraphQL descriptions.
 
 | Question                                                                    | Tables and views                                                                       |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |

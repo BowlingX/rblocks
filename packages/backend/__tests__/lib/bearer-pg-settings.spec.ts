@@ -15,10 +15,13 @@ import { SECOND_FACTOR_REQUIRED_MESSAGE } from '#pg/bearer-identity.js'
 import { bearerPgSettings } from '#pg/pg-settings.js'
 
 import {
+  authorizeWithPkce,
   bearerHeaders,
   createTestOAuthClient,
   fetchClientCredentialsToken,
   fetchDelegatedToken,
+  OAUTH_REDIRECT_URI,
+  registerAgentClient,
 } from '../helpers/oauth.js'
 import {
   createTestUser,
@@ -204,6 +207,28 @@ describe('delegated tokens', () => {
     const settings = await settingsFor(accessToken)
 
     expect(settings?.['jwt.claims.role']).toBe('publisher')
+  })
+
+  test('tell the email address only with the `email` scope', async () => {
+    const user = await newUser()
+    const { headers } = await loginTestUser(user.id)
+    const read = SCOPE_BY_PERMISSION.content_read
+    const clientId = await registerAgentClient(getTestApp(), [read])
+    await getAuthPool().query(
+      `update app_auth."oauthClient" set scopes = $2::jsonb where "clientId" = $1`,
+      [clientId, JSON.stringify(['openid', 'email', read])],
+    )
+    const emailFor = async (scope: string) => {
+      const { access_token: token } = await authorizeWithPkce(
+        getTestApp(),
+        headers,
+        { clientId, redirectUri: OAUTH_REDIRECT_URI, scope },
+      )
+      return (await settingsFor(token))?.['jwt.claims.email']
+    }
+
+    expect(await emailFor(read)).toBe('')
+    expect(await emailFor(`openid email ${read}`)).toBe(user.email)
   })
 
   test('are limited to the scopes that were granted', async () => {

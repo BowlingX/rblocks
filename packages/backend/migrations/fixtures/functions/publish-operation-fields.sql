@@ -49,7 +49,7 @@ grant execute on function app_public.publish_operation_variant(app_public.publis
 create or replace function app_public.publish_operation_deleted_node(
   op app_public.publish_operation
 ) returns app_public.published_tree
-language plpgsql stable security definer as $$
+language plpgsql stable security definer set search_path = pg_catalog, public as $$
 declare
   v_tree_row jsonb;
   v_state    jsonb;
@@ -104,7 +104,7 @@ grant execute on function app_public.publish_operation_deleted_node(app_public.p
 create or replace function app_public.publish_affected_targets(
   p app_public.publish
 ) returns app_public.publish_affected_targets
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   with recursive ops as (
     select po.tree, po.operation, po.target_id, po.expected_prior_state, po.before_tree_state
     from app_public.publish_operation po

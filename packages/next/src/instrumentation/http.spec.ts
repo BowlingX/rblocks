@@ -1,6 +1,12 @@
 import type { Server } from 'node:http'
 
-import { context, propagation, ROOT_CONTEXT, trace } from '@opentelemetry/api'
+import {
+  context,
+  propagation,
+  ROOT_CONTEXT,
+  SpanKind,
+  trace,
+} from '@opentelemetry/api'
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -132,4 +138,21 @@ test('propagates an unsampled parent without forcing sampling', async () => {
     )
     expect(response.headers.get('x-trace-id')).toBe(parent.traceId)
   })
+})
+
+test('records no credentials from request URLs', async () => {
+  const query = 'token=s3cret&page=2'
+  await withSpan('next request', { 'http.target': `/editor?${query}` }, () =>
+    fetch(`${origin}/editor?${query}`),
+  )
+  await processor.forceFlush()
+
+  const recorded = JSON.stringify(
+    exporter
+      .getFinishedSpans()
+      .filter((span) => span.kind !== SpanKind.CLIENT)
+      .map((span) => span.attributes),
+  )
+  expect(recorded).toContain('token=REDACTED&page=2')
+  expect(recorded).not.toContain('s3cret')
 })

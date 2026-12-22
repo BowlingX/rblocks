@@ -7,7 +7,8 @@ import * as z from 'zod'
 const REAUTHENTICATE_PATH = '/reauthenticate'
 
 // Freshness is derived from `session.createdAt`, so the session is replaced
-// rather than back-dated, keeping `createdAt` truthful and rotating the token.
+// rather than back-dated, rotating the token. createSession keeps the
+// `createdAt` of the session it copies unless told otherwise.
 export const reauthenticate = () =>
   ({
     id: 'reauthenticate',
@@ -32,7 +33,7 @@ export const reauthenticate = () =>
           const freshSession = await ctx.context.internalAdapter.createSession(
             user.id,
             dontRememberMe,
-            session,
+            { ...session, createdAt: new Date() },
           )
           await setSessionCookie(ctx, { session: freshSession, user })
 

@@ -63,7 +63,7 @@ begin
     p_ref_column, p_permission, p_icon
   );
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.add_tree_node_with_id_impl(
@@ -140,7 +140,7 @@ begin
 
   return p_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.move_tree_node_impl(
@@ -246,7 +246,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.reorder_tree_node_impl(
@@ -297,7 +297,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.rename_tree_node_slug_impl(
@@ -356,7 +356,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.delete_tree_node_impl(
@@ -374,7 +374,7 @@ begin
   into deleted_id using p_node_id;
   return deleted_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 create or replace function app_private.update_tree_node_impl(
   p_table regclass,
@@ -407,7 +407,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.duplicate_tree_node_impl(
@@ -491,7 +491,7 @@ begin
 
   return new_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.add_tree_node_impl(regclass, uuid, text, uuid, text, text, text, text, app_public.permission, text) to ":DB_ROLE_USER";
 grant execute on function app_private.add_tree_node_with_id_impl(regclass, uuid, uuid, text, uuid, text, text, text, text, app_public.permission, text) to ":DB_ROLE_USER";

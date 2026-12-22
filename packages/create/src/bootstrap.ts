@@ -37,7 +37,7 @@ interface Clock {
   now: () => number
 }
 
-export interface BootstrapOptions extends Partial<Clock> {
+interface BootstrapOptions extends Partial<Clock> {
   dir: string
   appName: string
   admin: Admin
@@ -165,7 +165,7 @@ export async function bootstrap(options: BootstrapOptions) {
   options.log('Starting RustFS, imgproxy and Mailcrab')
   compose(options, ['up', '-d', ...INFRA_SERVICES])
   options.log('Applying database migrations')
-  compose(options, [...BACKEND_RUN, 'migrate', '--current'])
+  compose(options, [...BACKEND_RUN, 'migrate'])
   options.log('Resetting JWT signing keys')
   compose(options, [...BACKEND_RUN, 'reset-jwks'])
   options.log(`Creating admin user ${options.admin.email}`)

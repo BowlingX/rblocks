@@ -49,6 +49,26 @@ async function readAsset(id: string): Promise<AssetStateRow | undefined> {
   return rows[0]
 }
 
+/** An upload declared as SVG, which storage holds as an octet stream. */
+async function seedUploadedSvg(fixture: string) {
+  const id = randomUUID()
+  const storageKey = `test/${id}.svg`
+  const bytes = await uploadFixture(
+    storageKey,
+    fixture,
+    'application/octet-stream',
+  )
+  await using owner = await openOwnerClient()
+  await seedAssetRow(owner.client, {
+    id,
+    state: 'uploaded',
+    storageKey,
+    contentType: 'image/svg+xml',
+    sizeBytes: bytes.length,
+  })
+  return { id, storageKey }
+}
+
 describe('processAsset task', () => {
   beforeAll(async () => {
     await ensureTestBucket()
@@ -185,23 +205,7 @@ describe('processAsset task', () => {
   })
 
   test('processes svg uploads validated by sharp rasterization', async () => {
-    const id = randomUUID()
-    const storageKey = `test/${id}.svg`
-    const bytes = await uploadFixture(
-      storageKey,
-      'tiny.svg',
-      'application/octet-stream',
-    )
-    {
-      await using owner = await openOwnerClient()
-      await seedAssetRow(owner.client, {
-        id,
-        state: 'uploaded',
-        storageKey,
-        contentType: 'image/svg+xml',
-        sizeBytes: bytes.length,
-      })
-    }
+    const { id, storageKey } = await seedUploadedSvg('tiny.svg')
 
     await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))
 
@@ -219,23 +223,7 @@ describe('processAsset task', () => {
   })
 
   test('fails svg-declared uploads whose bytes sharp cannot rasterize', async () => {
-    const id = randomUUID()
-    const storageKey = `test/${id}.svg`
-    const bytes = await uploadFixture(
-      storageKey,
-      'tiny.pdf',
-      'application/octet-stream',
-    )
-    {
-      await using owner = await openOwnerClient()
-      await seedAssetRow(owner.client, {
-        id,
-        state: 'uploaded',
-        storageKey,
-        contentType: 'image/svg+xml',
-        sizeBytes: bytes.length,
-      })
-    }
+    const { id } = await seedUploadedSvg('tiny.pdf')
 
     await expect(
       processAsset(
@@ -249,6 +237,18 @@ describe('processAsset task', () => {
       state: 'failed',
       error_reason: 'processing_error',
     })
+  })
+
+  test('rejects an image that declares more pixels than the server decodes', async () => {
+    const { id } = await seedUploadedSvg('huge.svg')
+
+    await processAsset({ assetId: id }, buildPoolHelpers(getDbPool()))
+
+    expect(await readAsset(id)).toMatchObject({
+      state: 'failed',
+      error_reason: 'too_large',
+    })
+    expect(await objectDeletionQueued(`delete-asset-object:${id}`)).toBe(true)
   })
 
   test('marks the asset failed on the final attempt of an infrastructure error', async () => {

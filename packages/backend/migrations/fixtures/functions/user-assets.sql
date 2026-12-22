@@ -1,5 +1,5 @@
 create or replace function app_private.delete_user_asset_object() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   perform graphile_worker.add_job(
     'deleteAssetObjects',
@@ -42,7 +42,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.begin_user_asset_upload(app_public.user_asset_kind, text, text, bigint, int) is 'Registers a pending user asset for the signed-in person under a random storage key, replacing an earlier unfinished upload of the same kind. Called by the upload mutation before presigning.';
 
@@ -80,7 +80,7 @@ begin
     update app_auth."user" set image = p_id::text, "updatedAt" = now() where id = v_user_id;
   end if;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.finish_user_asset_upload(uuid, bigint) is 'Makes a verified upload the current asset of its kind, replacing the previous one, and stores its id as the profile picture.';
 
@@ -101,7 +101,7 @@ begin
   update app_auth."user" set image = null, "updatedAt" = now() where id = v_user_id;
   return true;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.remove_avatar() is 'Deletes the profile picture of the signed-in user. Returns false when there was none.';
 
@@ -111,7 +111,7 @@ grant execute on function app_public.remove_avatar() to ":DB_ROLE_USER";
 create or replace function app_private.avatar_storage_key(p_id uuid) returns text as $$
   select storage_key from app_public.user_asset
   where id = p_id and kind = 'avatar' and state = 'ready';
-$$ language sql stable security definer;
+$$ language sql stable security definer set search_path = pg_catalog, public;
 
 comment on function app_private.avatar_storage_key(uuid) is 'Storage key of a current profile picture, for the public avatar route. Null for unknown, pending or replaced ids.';
 

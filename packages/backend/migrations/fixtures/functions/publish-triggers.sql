@@ -1,5 +1,5 @@
 create or replace function app_private.document_tree_publish_op_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_tree constant app_public.publish_tree_kind := 'document';
   v_user_id text := app_public.current_user_id();
@@ -25,7 +25,9 @@ begin
     -- A never-synced variant queues it from the room sync instead (content_hash null->hash).
     if NEW.node_type = 'document' and NEW.document_id is not null then
       -- Waits for an in-flight first room sync, whose trigger cannot see this uncommitted node.
-      select case when current_content is not null then id end into v_baseline_variant_id
+      -- A restored page whose content was unpublished before the deletion stays offline.
+      select case when current_content is not null and not app_private.is_unpublished(id) then id end
+      into v_baseline_variant_id
       from app_public.document_variant
       where id = app_private.baseline_variant_id(NEW.document_id)
       for share;
@@ -99,7 +101,7 @@ end;
 $$;
 
 create or replace function app_private.tg__lock_draft_publish() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   perform app_private.get_or_create_current_publish();
   return null;
@@ -107,17 +109,17 @@ end;
 $$;
 
 -- Covers writes that skip lock_tree, such as name and metadata updates.
-create trigger _000_lock_draft_publish
+create or replace trigger _000_lock_draft_publish
   before insert or update or delete on app_public.document_tree
   for each statement execute function app_private.tg__lock_draft_publish();
 
-create trigger document_tree_publish_op
+create or replace trigger document_tree_publish_op
   after insert or update or delete on app_public.document_tree
   for each row execute function app_private.document_tree_publish_op_trigger();
 
 
 create or replace function app_private.document_variant_data_publish_op_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_user_id text := app_public.current_user_id();
   v_tree app_public.publish_tree_kind;
@@ -142,13 +144,13 @@ begin
 end;
 $$;
 
-create trigger document_variant_data_publish_op
+create or replace trigger document_variant_data_publish_op
   after update of content_hash on app_public.document_variant
   for each row execute function app_private.document_variant_data_publish_op_trigger();
 
 
 create or replace function app_private.symbol_tree_publish_op_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_tree constant app_public.publish_tree_kind := 'symbol';
   v_user_id text := app_public.current_user_id();
@@ -228,17 +230,17 @@ begin
 end;
 $$;
 
-create trigger _000_lock_draft_publish
+create or replace trigger _000_lock_draft_publish
   before insert or update or delete on app_public.symbol_tree
   for each statement execute function app_private.tg__lock_draft_publish();
 
-create trigger symbol_tree_publish_op
+create or replace trigger symbol_tree_publish_op
   after insert or update or delete on app_public.symbol_tree
   for each row execute function app_private.symbol_tree_publish_op_trigger();
 
 
 create or replace function app_private.publish_carry_on_failure_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_draft_id uuid;
   v_max_attempts constant int := 3;
@@ -287,7 +289,7 @@ begin
 end;
 $$;
 
-create trigger publish_carry_on_failure
+create or replace trigger publish_carry_on_failure
   after update of status on app_public.publish
   for each row execute function app_private.publish_carry_on_failure_trigger();
 
@@ -296,7 +298,7 @@ create trigger publish_carry_on_failure
 -- instead of at apply time (mirrors cascade_published_delete and Rule C).
 -- Both tree kinds are listed to keep publish_operation_target_idx usable.
 create or replace function app_private.variant_delete_skip_publish_ops_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 begin
   update app_public.publish_operation po
   set status = 'skipped',
@@ -314,7 +316,7 @@ begin
 end;
 $$;
 
-create trigger _500_skip_publish_ops_on_variant_delete
+create or replace trigger _500_skip_publish_ops_on_variant_delete
   after delete on app_public.document_variant
   for each row execute function app_private.variant_delete_skip_publish_ops_trigger();
 

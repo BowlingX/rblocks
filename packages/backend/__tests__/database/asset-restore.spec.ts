@@ -8,7 +8,7 @@ import {
   deleteAssetNode,
   purgeAssetNode,
 } from '../helpers/asset-tree.js'
-import { withOwner, withUser } from '../helpers/pg-session.js'
+import { asOwner, withOwner, withUser } from '../helpers/pg-session.js'
 import { makeTemplate, orphanRows } from '../helpers/restore.js'
 import {
   beginAssetReplacement,
@@ -146,11 +146,13 @@ describe('orphaned_documents lists deleted assets', () => {
   test('an expired upload is neither listed nor restorable', () =>
     withUser(async (client) => {
       const assetId = await seedImageAsset(client, 'pending')
-      const { rows } = await client.query<{ id: string }>(
-        `insert into app_public.asset_tree (parent_id, asset_id, path, slug, slug_path, node_type, name)
-         values (null, $1, text2ltree(replace($2, '-', '_')), 'pending.png', 'pending.png', 'asset', 'pending.png')
-         returning id`,
-        [assetId, assetId],
+      const { rows } = await asOwner(client, () =>
+        client.query<{ id: string }>(
+          `insert into app_public.asset_tree (parent_id, asset_id, path, slug, slug_path, node_type, name)
+           values (null, $1, text2ltree(replace($2, '-', '_')), 'pending.png', 'pending.png', 'asset', 'pending.png')
+           returning id`,
+          [assetId, assetId],
+        ),
       )
       const nodeId = rows[0]!.id
       await withOwner(client, async () => {

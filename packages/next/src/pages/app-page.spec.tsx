@@ -74,31 +74,17 @@ describe('AppPage', () => {
     ])
   })
 
-  it('drops watermark overrides before the preview resolves assets', async () => {
-    await render(['mcp-app'])
-    const marker = { id: 'a' }
-    await McpApp.mock.lastCall![0].resolve([
-      {
-        resolver: ASSET_RESOLVER_NAME,
-        inputs: [
-          { value: { ...marker, watermark: false, watermarkPosition: 'nw' } },
-        ],
-      },
-    ])
-    expect(appResolve).toHaveBeenLastCalledWith([
-      { resolver: ASSET_RESOLVER_NAME, inputs: [{ value: marker }] },
-    ])
-  })
-
-  it('leaves list fields to the preview, which reads them through its host', async () => {
+  it('leaves assets and lists to the preview, which reads them through its host', async () => {
     await render(['mcp-app'])
     const weather = { resolver: 'weather', inputs: ['berlin'] }
     const responses = await McpApp.mock.lastCall![0].resolve([
+      { resolver: ASSET_RESOLVER_NAME, inputs: [] },
       { resolver: COLLECTION_RESOLVER_NAME, inputs: [] },
       weather,
     ])
     expect(appResolve).toHaveBeenLastCalledWith([weather])
     expect(responses).toEqual([
+      { error: `"${ASSET_RESOLVER_NAME}" resolves in the preview` },
       { error: `"${COLLECTION_RESOLVER_NAME}" resolves in the preview` },
       { data: ['app'] },
     ])

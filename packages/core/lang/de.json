@@ -2697,9 +2697,6 @@
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
   },
-  "huWCKu": {
-    "defaultMessage": "Auf anderen Geräten abmelden"
-  },
   "hx0Rwq": {
     "defaultMessage": "Konnte nicht in die Zwischenablage kopiert werden"
   },
@@ -3842,5 +3839,14 @@
   },
   "OX9V4o": {
     "defaultMessage": "Endgültig löschbar, sobald die Löschung veröffentlicht ist"
+  },
+  "4mZsHR": {
+    "defaultMessage": "Dein Passwort allein reicht nicht aus. Melde dich mit deinem Passkey an."
+  },
+  "I4uCu0": {
+    "defaultMessage": "Auf anderen Geräten und in verbundenen Apps abmelden"
+  },
+  "W/QSsV": {
+    "defaultMessage": "Übergibt den Zugriff an die App auf Ihrem Gerät, die „{scheme}“-Links öffnet. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
   }
 }

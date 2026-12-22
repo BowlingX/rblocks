@@ -43,9 +43,8 @@ export const ACCEPTED_ASSET_TYPES = config.ASSET_ACCEPTED_MIME_TYPES.map(
   }),
 )
 
-// Non-sniffable types are stored as octet-stream until the sanitizing
-// postprocessor rewrites them: their real content type at rest implies
-// the bytes were sanitized.
+// Non-sniffable types (svg) are stored as octet-stream: nothing checks or
+// sanitizes their bytes, so storage never serves them as an active document.
 export function storageUploadContentType(mime: string): string {
   return assetMimeEntry(mime)?.sniffable === false
     ? 'application/octet-stream'

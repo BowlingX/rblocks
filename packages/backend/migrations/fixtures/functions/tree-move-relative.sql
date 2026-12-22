@@ -42,7 +42,7 @@ begin
   end if;
   return app_private.move_tree_node_impl(p_table, p_node_id, v_parent_id, v_key, p_permission);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.move_tree_node_relative_impl(regclass, uuid, uuid, app_public.tree_position, app_public.permission) to ":DB_ROLE_USER";
 

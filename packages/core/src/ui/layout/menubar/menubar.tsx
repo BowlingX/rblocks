@@ -2,7 +2,7 @@
 
 import { Fragment, type ReactNode } from 'react'
 
-import type { Hotkey } from '@tanstack/react-hotkeys'
+import type { HotkeyChord } from '@tanstack/react-hotkeys'
 
 import { Menubar as BaseMenubar } from '@base-ui/react/menubar'
 import { cx } from 'cva'
@@ -16,7 +16,7 @@ interface MenubarMenuItem {
   /** Display label for the menu item */
   label: string
   /** Keyboard shortcut to display, e.g. `Mod+Shift+Z` */
-  shortcut?: Hotkey
+  shortcut?: HotkeyChord
   /** Click handler */
   onClick?: () => void
   /** Whether the item is disabled */

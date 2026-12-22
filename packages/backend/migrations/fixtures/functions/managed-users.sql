@@ -95,6 +95,10 @@ begin
 end;
 $$;
 
+comment on function app_private.revoke_user_access(text) is 'Ends every session, token and OAuth grant of a user, refusing tokens issued until now. Returns the number of sessions ended.';
+
+grant execute on function app_private.revoke_user_access(text) to ":DB_ROLE_CLIENT";
+
 create or replace function app_private.consume_invite_tokens(p_user_id text) returns void
 language sql volatile security definer set search_path = pg_catalog, public as $$
   delete from app_auth."verification" where value = p_user_id and identifier like 'reset-password:%';

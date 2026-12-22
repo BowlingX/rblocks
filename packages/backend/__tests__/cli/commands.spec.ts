@@ -45,7 +45,6 @@ describe('parseProvisionArgs', () => {
   test('runs only the always-on steps without any variables', () => {
     expect(parseProvisionArgs([], {})).toEqual({
       superuserUrl: undefined,
-      allowSchemaReset: false,
       nativeAppClientId: NATIVE_APP_CLIENT_ID,
       nativeAppSkipConsent: false,
       skipCors: false,
@@ -59,7 +58,6 @@ describe('parseProvisionArgs', () => {
     expect(
       parseProvisionArgs(['--skip-cors'], {
         PROVISION_SUPERUSER_DATABASE_URL: 'postgres://postgres@db/postgres',
-        PROVISION_ALLOW_SCHEMA_RESET: 'true',
         PROVISION_NATIVE_APP_SKIP_CONSENT: 'true',
         PROVISION_ADMIN_EMAIL: 'admin@example.com',
         PROVISION_ADMIN_PASSWORD: 'admin-secret',
@@ -70,7 +68,6 @@ describe('parseProvisionArgs', () => {
       }),
     ).toEqual({
       superuserUrl: 'postgres://postgres@db/postgres',
-      allowSchemaReset: true,
       nativeAppClientId: NATIVE_APP_CLIENT_ID,
       nativeAppSkipConsent: true,
       skipCors: true,
@@ -78,9 +75,6 @@ describe('parseProvisionArgs', () => {
       siteClient: { clientId: 'site', clientSecret: 'site-secret' },
       mcpClient: { clientId: 'mcp', clientSecret: 'mcp-secret' },
     })
-    expect(
-      parseProvisionArgs(['--allow-schema-reset'], {}).allowSchemaReset,
-    ).toBe(true)
     expect(
       parseProvisionArgs(['--native-app-skip-consent'], {})
         .nativeAppSkipConsent,
