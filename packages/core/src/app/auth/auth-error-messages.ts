@@ -28,6 +28,10 @@ const authErrorMessages = defineMessages({
   PASSKEY_SIGN_IN_DISABLED: {
     defaultMessage: 'Passkey sign-in is switched off.',
   },
+  PASSKEY_REQUIRED: {
+    defaultMessage:
+      'Your password alone is not enough. Sign in with your passkey.',
+  },
   LAST_SIGN_IN_METHOD: {
     defaultMessage: 'This passkey is your last way to sign in.',
   },

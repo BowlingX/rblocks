@@ -5,6 +5,7 @@ import { IORedisInstrumentation } from '@opentelemetry/instrumentation-ioredis'
 import { UndiciInstrumentation } from '@opentelemetry/instrumentation-undici'
 import {
   IOREDIS_INSTRUMENTATION_CONFIG,
+  REDACTED_QUERY_PARAMS,
   traceResponseHeaders,
 } from '@rblocks/core/observability'
 
@@ -20,6 +21,7 @@ export function httpInstrumentations(config: FetchInstrumentationConfig) {
   return [
     new HttpInstrumentation({
       disableOutgoingRequestInstrumentation: true,
+      redactedQueryParamsServer: REDACTED_QUERY_PARAMS,
       ignoreIncomingRequestHook: (request) =>
         request.url?.split('?')[0] === '/healthz' ||
         request.url?.startsWith('/_next/') === true,

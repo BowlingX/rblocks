@@ -18,6 +18,15 @@ type HeaderRule = Awaited<
   ReturnType<NonNullable<NextConfig['headers']>>
 >[number]
 
+const NOT_FRAMED = [
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+]
+
+/** Rules match the path as it was sent, so one that escapes plain characters, as no browser does by itself, could reach the editor past its rule. */
+const NEEDLESSLY_ESCAPED =
+  '/:path(.*%(?:2[deDE]|3[0-9]|[46][1-9a-fA-F]|[57][0-9aA]|5[fF]|7[eE]).*)'
+
 function securityHeaders(paths: Paths): HeaderRule[] {
   return [
     {
@@ -27,13 +36,8 @@ function securityHeaders(paths: Paths): HeaderRule[] {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
     },
-    {
-      source: `${paths.editor}/:path*`,
-      headers: [
-        { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
-      ],
-    },
+    { source: `${paths.editor}/:path*`, headers: NOT_FRAMED },
+    { source: NEEDLESSLY_ESCAPED, headers: NOT_FRAMED },
   ]
 }
 

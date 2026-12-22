@@ -25,7 +25,9 @@ begin
     -- A never-synced variant queues it from the room sync instead (content_hash null->hash).
     if NEW.node_type = 'document' and NEW.document_id is not null then
       -- Waits for an in-flight first room sync, whose trigger cannot see this uncommitted node.
-      select case when current_content is not null then id end into v_baseline_variant_id
+      -- A restored page whose content was unpublished before the deletion stays offline.
+      select case when current_content is not null and not app_private.is_unpublished(id) then id end
+      into v_baseline_variant_id
       from app_public.document_variant
       where id = app_private.baseline_variant_id(NEW.document_id)
       for share;

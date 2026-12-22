@@ -91,6 +91,9 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       disableSignUp: true,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword,
+      onPasswordReset: async ({ user }) => {
+        await pool.query('select app_private.revoke_user_access($1)', [user.id])
+      },
     },
     user: {
       additionalFields: userAdditionalFields,
@@ -107,8 +110,8 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
       enabled: config.AUTH_RATE_LIMIT,
       customStorage: overrides?.rateLimitStorage,
     },
-    hooks: { before: createBeforeHook(pool), after: createAfterHook() },
-    databaseHooks: createDatabaseHooks(),
+    hooks: { before: createBeforeHook(pool), after: createAfterHook(pool) },
+    databaseHooks: createDatabaseHooks(pool),
     advanced: requestOptions,
     plugins: [
       ...createAuthPlugins(pool, clientMetadataFetch),

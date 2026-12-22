@@ -1,13 +1,20 @@
+import { SCOPE_BY_PERMISSION } from '@rblocks/core/auth-actions'
 import { createHmac, randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { graphql } from '#gql/gql.js'
 
+import {
+  bearerHeaders,
+  createTestOAuthClient,
+  fetchClientCredentialsToken,
+} from '../helpers/oauth.js'
 import { openOwnerClient } from '../helpers/pg-session.js'
 import { seedAssetRow } from '../helpers/storage.js'
 import {
   createTestUser,
+  getTestApp,
   loginTestUser,
   runAuthenticatedGraphQLQuery,
   runGraphQLQuery,
@@ -157,6 +164,61 @@ describe('asset delivery + previews batch queries', () => {
       altText: 'A ready photo',
       customMetadata,
     })
+  })
+
+  test('a published-only token is served the assets public published content places', async () => {
+    const placedId = randomUUID()
+    const draftId = randomUUID()
+    const internalId = randomUUID()
+    await using owner = await openOwnerClient()
+    for (const id of [placedId, draftId, internalId]) {
+      await seedAssetRow(owner.client, {
+        id,
+        state: 'ready',
+        storageKey: `test/${id}.png`,
+        contentType: 'image/png',
+        sizeBytes: 100,
+      })
+    }
+    await owner.client.query(
+      `with document as (
+         insert into app_public.document default values returning id
+       ), variant as (
+         insert into app_public.document_variant (document_id, display_name, order_index, data)
+         select id, 'Default', 'a0', '' from document returning id
+       )
+       insert into app_public.content_ref (variant_id, kind, asset_id, in_draft, in_published)
+       select variant.id, 'asset', ref.id, true, ref.published
+       from variant, (values ($1::uuid, true), ($2::uuid, false)) as ref(id, published)`,
+      [placedId, draftId],
+    )
+    await owner.client.query(
+      `with collection as (
+         insert into app_public.collection (name, title_field, publishable, public_read, sortable, spec)
+         values ($1, 'title', false, false, false, '{}') returning id
+       ), item as (
+         insert into app_public.collection_item (collection_id, data)
+         select id, '{}' from collection returning id
+       )
+       insert into app_public.content_ref (source_item_id, kind, asset_id, in_draft, in_published)
+       select id, 'asset', $2, true, true from item`,
+      [`internal-${internalId}`, internalId],
+    )
+    const client = await createTestOAuthClient({
+      scopes: [SCOPE_BY_PERMISSION.content_read_published],
+    })
+    const { access_token: token } = await fetchClientCredentialsToken(
+      getTestApp(),
+      client,
+    )
+
+    const result = await runAuthenticatedGraphQLQuery(
+      AssetDeliveryBatchQuery,
+      bearerHeaders(token),
+      { requests: [placedId, draftId, internalId].map((id) => ({ id })) },
+    )
+
+    expect(result.data!.assetDelivery.map((row) => row!.id)).toEqual([placedId])
   })
 
   test('ready images resolve to signed responsive sources gated on requested widths', async () => {

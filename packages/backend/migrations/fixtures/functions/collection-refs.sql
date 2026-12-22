@@ -194,7 +194,7 @@ language sql stable rows 8 as $$
     from entry1 p
     cross join lateral jsonb_path_query(
       case
-        when p_published then app_public.collection_item_live_data(p_item)
+        when p_published then app_private.item_live_data(p_item)
         when (select app_private.require_permission('content_read')) then p_item.data
       end,
       p.jp
@@ -209,7 +209,7 @@ language sql stable rows 8 as $$
     join app_public.collection c on c.id = t.collection_id and c.name = r.collection
     where m.position <= 500
       and case when p_published
-        then app_public.collection_item_live_data(t) is not null
+        then app_private.item_live_data(t) is not null
         else t.deleted_at is null
       end
     order by ord
@@ -220,7 +220,7 @@ language sql stable rows 8 as $$
     from level1 s
     join entry2 p on p.parent = s.e1
     cross join lateral jsonb_path_query(
-      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end,
+      case when p_published then app_private.item_live_data(s.item) else (s.item).data end,
       p.jp
     ) with ordinality as m(marker, position)
     cross join lateral (
@@ -233,7 +233,7 @@ language sql stable rows 8 as $$
     join app_public.collection c on c.id = t.collection_id and c.name = r.collection
     where m.position <= 500
       and case when p_published
-        then app_public.collection_item_live_data(t) is not null
+        then app_private.item_live_data(t) is not null
         else t.deleted_at is null
       end
     order by ord
@@ -244,7 +244,7 @@ language sql stable rows 8 as $$
     from level2 s
     join entry3 p on p.grandparent = s.e1 and p.parent = s.e2
     cross join lateral jsonb_path_query(
-      case when p_published then app_public.collection_item_live_data(s.item) else (s.item).data end,
+      case when p_published then app_private.item_live_data(s.item) else (s.item).data end,
       p.jp
     ) with ordinality as m(marker, position)
     cross join lateral (
@@ -257,7 +257,7 @@ language sql stable rows 8 as $$
     join app_public.collection c on c.id = t.collection_id and c.name = r.collection
     where m.position <= 500
       and case when p_published
-        then app_public.collection_item_live_data(t) is not null
+        then app_private.item_live_data(t) is not null
         else t.deleted_at is null
       end
     order by ord
@@ -470,7 +470,7 @@ language sql stable security definer set search_path = pg_catalog, public as $$
     from made_live ref
     join app_public.collection_item target on target.id = ref.item_id
     left join item_ops o on o.target_id = target.id
-    where coalesce(o.offline, app_public.collection_item_live_data(target) is null)
+    where coalesce(o.offline, app_private.item_live_data(target) is null)
     union all
     select ref.*
     from made_live ref

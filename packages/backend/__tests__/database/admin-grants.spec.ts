@@ -12,6 +12,7 @@ import { withRootDb } from '../helpers/pg-session.js'
  * the surrounding `app_public` entry point applies.
  */
 const API_REACHABLE = [
+  'item_live_data',
   'add_document_node_impl',
   'add_document_node_with_id_impl',
   'add_tree_node_impl',
@@ -73,6 +74,7 @@ const API_REACHABLE = [
   'mark_asset_uploaded',
   'mark_op_applied',
   'mark_op_failed',
+  'mark_variant_refs_stale',
   'move_document_node_impl',
   'move_tree_node_impl',
   'move_tree_node_relative_impl',

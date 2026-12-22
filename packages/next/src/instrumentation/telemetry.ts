@@ -59,10 +59,12 @@ export async function registerTelemetry(
   )
     return
   registered.serviceName = serviceName
-  const [{ registerOTel }, { httpInstrumentations }] = await Promise.all([
-    import('@vercel/otel'),
-    import('#instrumentation/http.js'),
-  ])
+  const [{ registerOTel }, { httpInstrumentations }, { redactRequestTarget }] =
+    await Promise.all([
+      import('@vercel/otel'),
+      import('#instrumentation/http.js'),
+      import('#instrumentation/redact-target.js'),
+    ])
   const fetchConfig = {
     ...options.instrumentationConfig?.fetch,
     propagateContextUrls: [
@@ -75,6 +77,10 @@ export async function registerTelemetry(
       ...options,
       instrumentations:
         options.instrumentations ?? httpInstrumentations(fetchConfig),
+      spanProcessors: [
+        ...(options.spanProcessors ?? ['auto' as const]),
+        redactRequestTarget,
+      ],
       serviceName,
       instrumentationConfig: {
         ...options.instrumentationConfig,

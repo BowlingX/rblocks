@@ -57,13 +57,22 @@ describe('parseAuthorizeRequest', () => {
     const query =
       '?client_id=abc&redirect_uri=https%3A%2F%2Fclaude.ai%2Fapi%2Fmcp%2Fauth_callback&sig=x'
     expect(parseAuthorizeRequest(query)).toMatchObject({
-      redirect: { host: 'claude.ai', loopback: false },
+      redirect: { kind: 'web', host: 'claude.ai' },
     })
   })
 
   it('flags loopback redirect targets', () => {
     expect(parseAuthorizeRequest(SIGNED)).toMatchObject({
-      redirect: { host: 'localhost', loopback: true },
+      redirect: { kind: 'loopback' },
+    })
+  })
+
+  it('names the scheme of an app redirect, never the host it can choose freely', () => {
+    const search =
+      '?client_id=abc&redirect_uri=evil%3A%2F%2Fclaude.ai%2Fcallback&sig=x'
+    expect(parseAuthorizeRequest(search)?.redirect).toEqual({
+      kind: 'app',
+      scheme: 'evil',
     })
   })
 

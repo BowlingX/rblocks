@@ -24,6 +24,23 @@ it('deletes nodes added under a concurrently deleted node on every peer', () => 
   }
 })
 
+it('ignores an entry that is no node, stored before or received later', () => {
+  const doc = new Y.Doc()
+  const structure = doc.getMap<Y.Map<string>>('structure')
+  const malformed = 'text' as unknown as Y.Map<string>
+  structure.set('stored', malformed)
+
+  const tree = new Ytree(structure, doc.getMap('values'))
+  tree.createNode('root', 'node-a', null)
+  structure.set('received', malformed)
+  structure.set('node-a', malformed)
+  tree.createNode('root', 'node-b', null)
+
+  expect(tree.hasNode('stored')).toBe(false)
+  expect(tree.hasNode('received')).toBe(false)
+  expect(tree.getNodeChildrenFromKey('root')).toEqual(['node-b'])
+})
+
 it('deletes an orphan already stored in the document', () => {
   const doc = new Y.Doc()
   const structure = doc.getMap<Y.Map<string>>('structure')

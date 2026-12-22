@@ -71,6 +71,15 @@ The backend uses the client IP for sign-in rate limits. By default it checks `x-
 
 With no trusted proxies, the backend replaces `x-forwarded-for` with the peer address. Behind a proxy, this can put all users in one rate-limit bucket.
 
+### Request limits
+
+| Backend setting          | Default            | Limits                                                                                           |
+| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
+| `GRAPHQL_MAX_BODY_BYTES` | `33554432`, 32 MiB | The size of a GraphQL request with a valid credential; requests without one may send up to 1 MiB |
+| `PG_STATEMENT_TIMEOUT`   | `60000`, 60 s      | How long, in milliseconds, one database statement of the API may run; `0` turns the limit off    |
+
+A larger request fails with `413`. Raise the size limit for collection imports with large items, and allow the same size in your proxy.
+
 ## Rolling out a new version
 
 Use the [guide for your host](/docs/self-hosting#where-to-host) for the exact commands. The generated Railway and VPS configurations run provisioning automatically.

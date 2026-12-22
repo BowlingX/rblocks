@@ -15,6 +15,7 @@ import {
 import { register } from 'node:module'
 
 import { telemetryConfig } from '#observability/env.js'
+import { HTTP_REDACTION } from '#observability/http-redaction.js'
 
 function forwardDiagnostics() {
   const otel = logger.child({ component: 'otel' })
@@ -38,6 +39,7 @@ const createInstrumentations = () => [
   new HttpInstrumentation({
     ignoreIncomingRequestHook: (request) =>
       request.url?.split('?')[0] === '/healthz',
+    ...HTTP_REDACTION,
   }),
   new UndiciInstrumentation(),
   new IORedisInstrumentation(IOREDIS_INSTRUMENTATION_CONFIG),

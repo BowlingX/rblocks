@@ -30,6 +30,20 @@ export function recordError(span: Span, error: unknown) {
   span.recordException(error instanceof Error ? error : String(error))
 }
 
+/** Query parameters that carry credentials, for `redactedQueryParamsServer` of `@opentelemetry/instrumentation-http`, whose built-in list it repeats. */
+export const REDACTED_QUERY_PARAMS = [
+  'sig',
+  'Signature',
+  'AWSAccessKeyId',
+  'X-Goog-Signature',
+  'X-Amz-Signature',
+  'X-Amz-Credential',
+  'X-Amz-Security-Token',
+  'token',
+  'code',
+  'state',
+]
+
 /** `@opentelemetry/instrumentation-ioredis` settings: only commands under an active span, by name, without arguments, keys or payloads. */
 export const IOREDIS_INSTRUMENTATION_CONFIG = {
   requireParentSpan: true,

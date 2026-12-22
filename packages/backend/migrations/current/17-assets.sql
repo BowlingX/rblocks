@@ -14,7 +14,7 @@ create type app_public.asset_error_reason as enum (
   'too_large', 'mime_mismatch', 'processing_error'
 );
 
-comment on type app_public.asset_error_reason is 'Why an asset entered the `failed` state: the uploaded bytes exceeded the size limit, the file content did not match its declared type, or processing crashed (`processing_error` is retryable).';
+comment on type app_public.asset_error_reason is 'Why an asset entered the `failed` state: the file exceeded the size or pixel limit, the file content did not match its declared type, or processing crashed (`processing_error` is retryable).';
 
 create type app_public.asset_category as enum ('image', 'video', 'other');
 

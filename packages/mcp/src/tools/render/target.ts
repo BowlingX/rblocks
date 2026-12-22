@@ -116,6 +116,12 @@ export const ListPagesSchema = z.object({
   documents: z.array(ListPageSchema).describe('One per document query.'),
 })
 
+export const DeliveredAssetsSchema = z.object({
+  assets: z.array(
+    z.looseObject({ id: z.string(), transform: z.string().nullable() }),
+  ),
+})
+
 export const RefreshRenderSchema = z.object({
   render: SnapshotSchema.extend({ target: DocumentTargetSchema })
     .nullable()

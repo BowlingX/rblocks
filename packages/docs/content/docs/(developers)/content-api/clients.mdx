@@ -71,6 +71,8 @@ Patches merge on the server, in one transaction with the write:
 - In a tree, patching the parent field moves the item and patching the slug field renames the
   paths below it.
 
+The backend also limits the [size of a request](/docs/self-hosting/deployment#request-limits), 32 MiB by default. Split imports with large items into smaller batches.
+
 For imports you run more than once, match items by a field marked [`index: 'unique'`](/docs/schema/collections#search-and-indexes).
 
 - `upsert` patches matching items and applies defaults to new ones. It checks draft and live values and retries once if another writer takes the key.

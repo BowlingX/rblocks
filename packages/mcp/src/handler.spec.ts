@@ -907,6 +907,7 @@ const VIEW_TOOLS = [
   'refresh_render_target',
   'read_render_snapshot',
   'read_render_lists',
+  'read_render_assets',
   'preview_nonce',
   'screenshot_preview',
   'read_preview_screenshot',

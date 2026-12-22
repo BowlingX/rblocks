@@ -46,7 +46,6 @@ export {
   createAssetResolver,
   createEditorAssetPreview,
   createEditorAssetResolver,
-  withoutWatermarkOverrides,
 } from './asset/resolver.js'
 export { assetNodePlacementSchema } from './asset/placement-schema.js'
 export {

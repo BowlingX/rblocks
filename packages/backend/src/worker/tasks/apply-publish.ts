@@ -1,7 +1,7 @@
 import type { Task } from 'graphile-worker'
 import type { PoolClient } from 'pg'
 
-import { compactYjsBinary } from '#lib/serialize.js'
+import { compactYjsBinary, serializeFromBinary } from '#lib/serialize.js'
 
 type Helpers = Parameters<Task<'applyPublish'>>[1]
 
@@ -35,6 +35,42 @@ async function applyChunk(helpers: Helpers, ids: string[]) {
       // oxlint-disable-next-line no-await-in-loop
       await applyOp(helpers, id)
     }
+  }
+}
+
+/** Writes the references a store had to skip, which decide what the live content may load. */
+async function repairStaleRefs(helpers: Helpers, publishId: string) {
+  const { rows } = await helpers.query<{ id: string }>(
+    `select s.variant_id as id
+     from app_private.stale_variant_refs s
+     join app_public.publish_operation po on po.target_id = s.variant_id
+     where po.publish_id = $1 and po.operation = 'publish_content' and po.status = 'pending'`,
+    [publishId],
+  )
+  for (const { id } of rows) {
+    // oxlint-disable-next-line no-await-in-loop
+    await helpers.withPgClient((client) => repairVariantRefs(client, id))
+  }
+}
+
+async function repairVariantRefs(client: PoolClient, variantId: string) {
+  await client.query('begin')
+  try {
+    const { rows } = await client.query<{ data: Buffer }>(
+      `select data from app_public.document_variant where id = $1 for update`,
+      [variantId],
+    )
+    if (rows[0]) {
+      const { refs } = serializeFromBinary(rows[0].data)
+      await client.query(
+        `select app_private.write_variant_refs($1, $2::app_public.reference_kind[], $3::uuid[])`,
+        [variantId, refs.kinds, refs.ids],
+      )
+    }
+    await client.query('commit')
+  } catch (e) {
+    await client.query('rollback')
+    throw e
   }
 }
 
@@ -102,6 +138,7 @@ export const applyPublish: Task<'applyPublish'> = async (payload, helpers) => {
   timer.lap('collections')
   await helpers.query(`select app_private.apply_tree_ops($1)`, [publishId])
   timer.lap('tree')
+  await repairStaleRefs(helpers, publishId)
 
   if (!(await applyPendingOps(helpers, publishId))) {
     helpers.logger.info(

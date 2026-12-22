@@ -37,7 +37,7 @@ export type AssetDeliveryRequest = {
 };
 
 /**
- * Why an asset entered the `failed` state: the uploaded bytes exceeded the size
+ * Why an asset entered the `failed` state: the file exceeded the size or pixel
  * limit, the file content did not match its declared type, or processing crashed
  * (`processing_error` is retryable).
  */

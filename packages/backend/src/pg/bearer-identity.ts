@@ -22,13 +22,14 @@ export function readClaim(claims: JWTPayload, name: string) {
   return typeof value === 'string' && value ? value : null
 }
 
-export interface BearerIdentity {
+interface BearerIdentity {
   /** `machine` when a client_credentials client acts as its service identity. */
   kind: 'user' | 'machine'
   userId: string
   /** The OAuth client acting on the user's behalf, or the machine client itself. */
   clientId: string | null
   role: SessionRole
+  /** Empty for machines, and unless the token holds the `email` scope. */
   email: string
   name: string
   permissions: Permission[]
@@ -57,15 +58,16 @@ async function resolveUserIdentity(
   )
   if (!identity) return null
   const ceiling = appPermissionsForRole(identity.role)
+  const scope = readClaim(claims, 'scope') ?? ''
   return {
     kind: 'user',
     userId: subject,
     clientId,
     role: identity.role,
-    email: identity.email,
+    email: scope.split(' ').includes('email') ? identity.email : '',
     name: identity.name,
     secondFactorPending: identity.secondFactorPending,
-    permissions: grantedPermissions(readClaim(claims, 'scope') ?? '', ceiling),
+    permissions: grantedPermissions(scope, ceiling),
     grantable: identity.clientScopes
       ? grantedPermissions(identity.clientScopes.join(' '), ceiling)
       : ceiling,

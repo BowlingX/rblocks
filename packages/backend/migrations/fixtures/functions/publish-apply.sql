@@ -241,6 +241,39 @@ $$ language plpgsql stable;
 comment on function app_private.assert_live_move_acyclic(app_public.publish_tree_kind, uuid, uuid) is 'Raises when moving a live node under `p_new_parent_id` would make it its own ancestor, which a partial publish of the draft moves can reach.';
 
 
+create or replace function app_private.take_document_offline(
+  p_op app_public.publish_operation,
+  p_document_id uuid
+) returns void as $$
+begin
+  with offline as (
+    update app_public.document_variant
+    set published_data        = null,
+        published_metadata    = null,
+        published_at          = null,
+        published_by          = null,
+        status                = 'draft',
+        updated_at            = now()
+    where document_id = p_document_id
+      and published_data is not null
+    returning id, document_id
+  )
+  insert into app_public.document_publish_history
+    (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
+  select o.document_id, o.id, p_op.publish_id,
+         null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
+  from offline o;
+
+  -- After the variant update: every writer locks the variant before its refs.
+  perform app_private.unpublish_variant_refs(v.id)
+  from app_public.document_variant v
+  where v.document_id = p_document_id;
+end;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
+
+comment on function app_private.take_document_offline(app_public.publish_operation, uuid) is 'Clears the published content and references of every variant of a document whose node a publish deletes, so a published-content token cannot read it by id anymore.';
+
+
 create or replace function app_private.apply_symbol_tree_op(
   p_op app_public.publish_operation
 ) returns void as $$
@@ -283,31 +316,7 @@ begin
     when 'delete' then
       delete from app_public.published_symbol_tree where id = p_op.target_id;
       if v_document_id is null then return; end if;
-      -- The symbol's variants still carry published_data; clear it so the
-      -- public renderer no longer inlines the deleted symbol.
-      with offline as (
-        update app_public.document_variant
-        set published_data        = null,
-            published_metadata    = null,
-            published_at          = null,
-            published_by          = null,
-            status                = 'draft',
-            updated_at            = now()
-        where document_id = v_document_id
-          and published_data is not null
-        returning id, document_id
-      )
-      insert into app_public.document_publish_history
-        (document_id, variant_id, publish_id, content, metadata, data, action, created_by, published_by)
-      select o.document_id, o.id, p_op.publish_id,
-             null, null, null, 'unpublish', p_op.created_by, app_private.publish_submitter(p_op.publish_id)
-      from offline o;
-
-      -- After the variant update: every writer locks the variant before its refs.
-      perform app_private.unpublish_variant_refs(v.id)
-      from app_public.document_variant v
-      where v.document_id = v_document_id;
-
+      perform app_private.take_document_offline(p_op, v_document_id);
       perform app_private.cascade_published_delete(
         p_op.tree, p_op.target_id, v_document_id, p_op.publish_id
       );
@@ -517,6 +526,11 @@ begin
   end if;
 
   delete from app_public.published_tree where id = p_op.target_id;
+
+  if v_document_id is not null
+     and not exists (select 1 from app_public.published_tree where document_id = v_document_id) then
+    perform app_private.take_document_offline(p_op, v_document_id);
+  end if;
 
   perform app_private.cascade_published_delete(
     p_op.tree, p_op.target_id, v_document_id, p_op.publish_id

@@ -75,6 +75,43 @@ end;
 $$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 
+create or replace function app_private.is_unpublished(p_variant_id uuid) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select coalesce((
+    select h.action = 'unpublish' and exists (
+      select 1 from app_public.publish_operation po
+      where po.publish_id = h.publish_id
+        and po.target_id = p_variant_id
+        and po.operation = 'unpublish'
+        and po.status = 'applied'
+    )
+    from app_public.document_publish_history h
+    where h.variant_id = p_variant_id
+    order by h.created_at desc, h.id desc
+    limit 1
+  ), false)
+$$;
+
+comment on function app_private.is_unpublished(uuid) is 'True if a variant was last taken offline by unpublishing it, rather than by deleting its page or symbol.';
+
+
+create or replace function app_private.requeue_offline_variants(
+  p_tree app_public.publish_tree_kind,
+  p_document_id uuid
+) returns void
+language sql volatile security definer set search_path = pg_catalog, public as $$
+  select app_private.append_to_current_publish(p_tree, 'publish_content', v.id, '{}'::jsonb, null)
+  from app_public.document_variant v
+  where v.document_id = p_document_id
+    and v.published_data is null
+    and v.current_content is not null
+    and exists (select 1 from app_public.document_publish_history h where h.variant_id = v.id)
+    and not app_private.is_unpublished(v.id)
+$$;
+
+comment on function app_private.requeue_offline_variants(app_public.publish_tree_kind, uuid) is 'Queues the content of every variant that went offline with the published delete of a node, so publishing its restore brings them all back. Variants unpublished on their own before stay offline.';
+
+
 create or replace function app_private.restore_deleted_node_impl(
   p_node_id uuid,
   p_tree app_public.tree_kind,
@@ -174,16 +211,19 @@ begin
         p_ref_column => v_ref_column, p_permission => v_permission,
         p_icon => v_src->>'icon'
       );
-      -- Symbol inserts queue no publish_content (see symbol_tree_publish_op_trigger)
-      -- and the published delete cleared published_data, so re-queue it here.
+      -- Symbol inserts queue no publish_content (see symbol_tree_publish_op_trigger).
       if p_tree = 'symbol' then
         v_synced_variant := app_private.synced_baseline_variant_id(v_ref);
-        if v_synced_variant is not null then
+        if v_synced_variant is not null and not app_private.is_unpublished(v_synced_variant) then
           perform app_private.append_to_current_publish(
             'symbol', 'publish_content', v_synced_variant, '{}'::jsonb, null
           );
         end if;
       end if;
+    end if;
+
+    if p_tree in ('document', 'symbol') then
+      perform app_private.requeue_offline_variants(p_tree::text::app_public.publish_tree_kind, v_ref);
     end if;
 
     v_ids := v_ids || v_id;

@@ -21,6 +21,14 @@ const appConfig = parseEnv(process.env, {
   OWNER_DATABASE_URL: postgresUrl,
   PG_POOL_MAX: z.coerce.number().int().positive().default(8),
   PG_AUTH_POOL_MAX: z.coerce.number().int().positive().default(3),
+  /** Milliseconds one API statement may run before Postgres cancels it; 0 turns the limit off. */
+  PG_STATEMENT_TIMEOUT: z.coerce.number().int().nonnegative().default(60_000),
+  /** Largest GraphQL request with a credential, such as a collection import; requests without one are limited to 1 MiB. */
+  GRAPHQL_MAX_BODY_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(32 * 1024 * 1024),
   WORKER_MAX_POOL_SIZE: z.coerce.number().int().positive().default(4),
   REDIS_URL: redisUrl.optional(),
   GRAPHILE_ENV: z.enum(['development', 'production']).default('production'),

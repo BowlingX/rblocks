@@ -16,6 +16,7 @@ import {
 import { createDatabaseExtension } from './persistence.js'
 import { createRedisExtension } from './redis.js'
 import { TracedHocuspocus } from './traced.js'
+import { connectionUpdateLimits } from './update-limits.js'
 
 export type Collaboration = Hocuspocus<CollabContext>
 
@@ -45,6 +46,7 @@ function socketRooms() {
 export function createCollaboration(pool: Pool): Collaboration {
   const rooms = socketRooms()
   const awarenessLimits = connectionAwarenessLimits()
+  const updateLimits = connectionUpdateLimits()
   return new TracedHocuspocus<CollabContext>({
     extensions: buildExtensions(pool),
     onAuthenticate({ context, connectionConfig, requestHeaders }) {
@@ -61,6 +63,10 @@ export function createCollaboration(pool: Pool): Collaboration {
     },
     onDisconnect({ requestHeaders }) {
       rooms.close(requestHeaders)
+      return Promise.resolve()
+    },
+    beforeSync({ connection, document, type, payload }) {
+      updateLimits.assertAcceptable(connection, document, { type, payload })
       return Promise.resolve()
     },
     beforeHandleAwareness({

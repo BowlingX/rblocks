@@ -21,7 +21,7 @@ function tracked(instance: Pool) {
 export const pool = tracked(
   new Pool({
     connectionString: config.DATABASE_URL,
-    options: '-c jit=off',
+    options: `-c jit=off -c statement_timeout=${config.PG_STATEMENT_TIMEOUT}`,
     max: config.PG_POOL_MAX,
   }),
 )

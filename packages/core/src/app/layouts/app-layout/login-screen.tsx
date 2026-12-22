@@ -7,6 +7,7 @@ import { useLocation } from 'react-router'
 
 import { authCallbackUrl } from '#app/auth/auth-callback-url.js'
 import { AuthCardSkeleton } from '#app/auth/auth-card-skeleton.jsx'
+import { authMessageFor } from '#app/auth/auth-error-messages.js'
 import { useAuthClient } from '#app/auth/client.jsx'
 import {
   ForgotPasswordForm,
@@ -30,8 +31,16 @@ type LoginOptions = ReturnType<typeof usePublicLoginOptions>
 type AuthForm = ReturnType<typeof useAuthForm>
 type Step = 'credentials' | 'two-factor' | 'forgot-password'
 
-const credentialsErrorSchema = (intl: IntlShape) =>
-  fieldErrorSchema(intl.formatMessage(messages.invalidCredentials), 'password')
+const PASSKEY_REQUIRED = 'PASSKEY_REQUIRED'
+
+function credentialsErrorSchema(intl: IntlShape, code: string | undefined) {
+  const passkeyRequired =
+    code === PASSKEY_REQUIRED ? authMessageFor(code) : undefined
+  return fieldErrorSchema(
+    intl.formatMessage(passkeyRequired ?? messages.invalidCredentials),
+    'password',
+  )
+}
 
 const resetRequestErrorSchema = (intl: IntlShape) =>
   fieldErrorSchema(intl.formatMessage(messages.resetRequestFailed), 'email')
@@ -61,7 +70,7 @@ function useCredentialsSignIn(
         onSuccess: (data) => {
           if (wantsSecondFactor(data)) onSecondFactor()
         },
-        toErrorSchema: () => credentialsErrorSchema(intl),
+        toErrorSchema: ({ code }) => credentialsErrorSchema(intl, code),
       }),
     [authClient, intl, submit, onSecondFactor],
   )

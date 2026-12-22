@@ -42,21 +42,27 @@ grant execute on function app_private.prefix_conjunction(text) to ":DB_ROLE_USER
 -- `offset 0` fences the lateral against subquery pull-up, which would otherwise
 -- substitute each prefix_conjunction call at every reference site and evaluate it
 -- twice over. A chunk with no lexemes raw also has none normalized, so `raw` alone
--- decides whether the term contributes.
+-- decides whether the term contributes. The caps bound the prefix scans one search can cost.
 create or replace function app_private.prefix_search_query(p_term text) returns tsquery as $$
   select string_agg(term.query, ' & ')::tsquery
   from (
     select '(' || concat_ws(' | ', conj.raw, nullif(conj.normalized, conj.raw)) || ')' as query
-    from regexp_split_to_table(coalesce(p_term, ''), '\s+') as chunk,
+    from (
+        select w.chunk
+        from regexp_split_to_table(left(coalesce(p_term, ''), 200), '\s+') with ordinality as w(chunk, n)
+        group by w.chunk
+        order by min(w.n)
+        limit 16
+      ) as words,
       lateral (
-        select app_private.prefix_conjunction(chunk) as raw,
-               app_private.prefix_conjunction(app_private.search_normalize(chunk)) as normalized
+        select app_private.prefix_conjunction(words.chunk) as raw,
+               app_private.prefix_conjunction(app_private.search_normalize(words.chunk)) as normalized
         offset 0
       ) as conj
     where conj.raw is not null
   ) as term
 $$ language sql immutable parallel safe;
 
-comment on function app_private.prefix_search_query(text) is 'Builds a prefix-matching AND tsquery from raw user input, shared by asset and document search. Every whitespace-separated term must match; a term matches either as the parser tokenizes it or as its `search_normalize` form, so `hero-4` reaches `hero-4-elounda-crete.jpg` while `example.com` still reaches text indexed without normalization. Null when the input normalizes to zero lexemes, which matches nothing.';
+comment on function app_private.prefix_search_query(text) is 'Builds a prefix-matching AND tsquery from raw user input, shared by asset and document search. Every whitespace-separated term must match; a term matches either as the parser tokenizes it or as its `search_normalize` form, so `hero-4` reaches `hero-4-elounda-crete.jpg` while `example.com` still reaches text indexed without normalization. Reads the first 200 characters and 16 distinct terms. Null when the input normalizes to zero lexemes, which matches nothing.';
 
 grant execute on function app_private.prefix_search_query(text) to ":DB_ROLE_USER";

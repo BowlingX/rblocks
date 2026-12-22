@@ -178,13 +178,13 @@ comment on constraint content_ref_document_fkey on app_public.content_ref is E'@
 
 alter table app_public.content_ref enable row level security;
 
-create policy content_ref_select on app_public.content_ref
-  for select using (
-    (select app_public.has_permission('content_read'))
-    or (in_published and (select app_public.has_permission('content_read_published')))
-  );
-
 grant select on table app_public.content_ref to ":DB_ROLE_USER";
+
+create table app_private.stale_variant_refs (
+  variant_id uuid primary key references app_public.document_variant(id) on delete cascade
+);
+
+comment on table app_private.stale_variant_refs is 'Variants whose content was stored without its references. The next store or the publish of the variant writes them.';
 
 --!include functions/variant-refs.sql
 

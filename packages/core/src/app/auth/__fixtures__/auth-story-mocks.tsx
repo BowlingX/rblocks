@@ -250,6 +250,9 @@ type PostResolver = Parameters<typeof http.post>[1]
 export const reauthenticateHandler = (resolver: PostResolver) =>
   http.post('*/api/auth/reauthenticate', resolver)
 
+export const passwordSignInHandler = (resolver: PostResolver) =>
+  http.post('*/api/auth/sign-in/email', resolver)
+
 export const ssoStartHandler = (resolver: PostResolver) =>
   http.post('*/api/auth/sign-in/sso', resolver)
 

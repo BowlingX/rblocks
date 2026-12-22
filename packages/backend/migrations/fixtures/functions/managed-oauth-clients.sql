@@ -145,6 +145,25 @@ $$;
 
 comment on function app_private.revoke_oauth_grant(text, text) is 'Ends what a user granted an application: refuses its tokens issued until now, revokes its refresh tokens and drops its pending authorization codes.';
 
+create or replace function app_private.revoke_user_grants(p_user_id text) returns void
+language sql volatile security definer set search_path = pg_catalog, public as $$
+  select app_private.revoke_oauth_grant(p_user_id, g.client_id)
+  from (
+    select c."clientId" as client_id from app_auth."oauthConsent" c where c."userId" = p_user_id
+    union
+    select t."clientId" from app_auth."oauthRefreshToken" t where t."userId" = p_user_id and t.revoked is null
+    union
+    select t."clientId" from app_auth."oauthAccessToken" t where t."userId" = p_user_id and t.revoked is null
+    union
+    -- Such a client leaves no trace of the users it signed in without `offline_access`.
+    select c."clientId" from app_auth."oauthClient" c where c."skipConsent"
+  ) g;
+$$;
+
+comment on function app_private.revoke_user_grants(text) is 'Ends what a user granted to any application; their own sessions stay. Consents are kept, so an application can sign the user in again without asking.';
+
+grant execute on function app_private.revoke_user_grants(text) to ":DB_ROLE_CLIENT";
+
 create or replace function app_private.tg__revoke_oauth_grant() returns trigger
 language plpgsql security definer set search_path = pg_catalog, public as $$
 begin

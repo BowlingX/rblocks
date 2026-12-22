@@ -193,3 +193,12 @@ export function requestPgSettings(
     credentialPgSettings(request, authInstance, pool),
   )
 }
+
+/** Hands the settings resolved for a request to its copy, whose DPoP proof is spent. */
+export function shareRequestPgSettings(
+  request: CredentialRequest,
+  copy: CredentialRequest,
+) {
+  const settings = resolvedRequests.get(request)
+  if (settings) resolvedRequests.set(copy, settings)
+}

@@ -7,10 +7,7 @@ import type { Metadata } from 'next'
 
 import { ReauthPopupCallback } from '@rblocks/core/app/auth/sso/reauth-popup-callback.js'
 import { composeResolveAction } from '@rblocks/core/cms'
-import {
-  ASSET_RESOLVER_NAME,
-  withoutWatermarkOverrides,
-} from '@rblocks/core/fields'
+import { ASSET_RESOLVER_NAME } from '@rblocks/core/fields'
 import {
   COLLECTION_RESOLVER_NAME,
   DOCUMENTS_RESOLVER_NAME,
@@ -64,39 +61,31 @@ const MCP_APP = SEGMENTS.mcpApp
 const NATIVE = SEGMENTS.native
 const REAUTH = SEGMENTS.reauthCallback
 
-const LIST_RESOLVERS = [COLLECTION_RESOLVER_NAME, DOCUMENTS_RESOLVER_NAME]
+const BUILT_IN_RESOLVERS = [
+  ASSET_RESOLVER_NAME,
+  COLLECTION_RESOLVER_NAME,
+  DOCUMENTS_RESOLVER_NAME,
+]
 
-function resolvedIn(where: string, names: readonly string[]): NamedResolver[] {
-  return names.map((name) => ({
+function builtInsResolvedIn(where: string): NamedResolver[] {
+  return BUILT_IN_RESOLVERS.map((name) => ({
     name,
     adapter: () =>
       Promise.reject(new Error(`"${name}" resolves in the ${where}`)),
   }))
 }
 
-const EDITOR_LOCAL_RESOLVERS = resolvedIn('editor', [
-  ASSET_RESOLVER_NAME,
-  ...LIST_RESOLVERS,
-])
-
-const MCP_APP_LOCAL_RESOLVERS = resolvedIn('preview', LIST_RESOLVERS)
-
-/** The editor resolves built-in fields with its own session; only app resolvers go through the public action. */
-function editorResolve(resolve: ResolveAction): ResolveAction {
-  return async (requests) => {
-    'use server'
-    return await composeResolveAction(resolve, EDITOR_LOCAL_RESOLVERS)(requests)
-  }
-}
-
-/** The preview reads list fields through its MCP host; assets and app resolvers come here without a session, so a caller cannot lift or move a watermark. */
-function mcpAppResolve(resolve: ResolveAction): ResolveAction {
+/** `where` resolves built-in fields with the caller's own session; only app resolvers go through this public action. */
+function appResolversOnly(
+  resolve: ResolveAction,
+  where: 'editor' | 'preview',
+): ResolveAction {
   return async (requests) => {
     'use server'
     return await composeResolveAction(
       resolve,
-      MCP_APP_LOCAL_RESOLVERS,
-    )(requests.map((request) => withoutWatermarkOverrides(request)))
+      builtInsResolvedIn(where),
+    )(requests)
   }
 }
 
@@ -126,7 +115,7 @@ function editorMetadata(app: App): Metadata {
 function sessionPageProps(app: App): SessionPageProps {
   return {
     baseURL: app.env.BLOCKS_BASE_URL,
-    resolve: editorResolve(app.resolve),
+    resolve: appResolversOnly(app.resolve, 'editor'),
     lookupUrl: app.paths.lookup,
     previewUrl: app.preview
       ? new URL(app.paths.preview, app.env.BLOCKS_SELF_URL).href
@@ -163,7 +152,7 @@ const PAGES: readonly AppPageEntry[] = [
     metadata: () => ({ title: 'Preview', robots: NOINDEX }),
     render: ({ app, mcpApp: McpApp }) => (
       <McpApp
-        resolve={mcpAppResolve(app.resolve)}
+        resolve={appResolversOnly(app.resolve, 'preview')}
         editorPath={app.paths.editor}
         verifyUrl={app.paths.mcpAppVerify}
       />

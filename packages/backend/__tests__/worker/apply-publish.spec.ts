@@ -1,10 +1,11 @@
-import type { PoolClient } from 'pg'
+import type { Pool, PoolClient } from 'pg'
 
 import { makeYDoc } from '@rblocks/core/yjs'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import * as Y from 'yjs'
 
 import { config } from '#config.js'
+import { storeDocumentState } from '#hocuspocus/persistence.js'
 import { permissionsForRole } from '#lib/permissions.js'
 import { applyPublish } from '#worker/tasks/apply-publish.js'
 
@@ -143,7 +144,79 @@ async function seedPublishableDoc(
   return { docId, treeRowId, draftId: draft!.id }
 }
 
+/** A pool on which writing references fails inside the transaction, as a deadlock would. */
+const failingRefs = (pool: Pool) =>
+  ({
+    connect: async () => {
+      const client = await pool.connect()
+      return {
+        query: (text: string, values?: unknown[]) =>
+          text.includes('sync_variant_refs')
+            ? client.query('select 1/0')
+            : client.query(text, values),
+        release: () => client.release(),
+      }
+    },
+  }) as unknown as Pool
+
 describe('applyPublish worker', () => {
+  test('publishes the references a store could not write', async () => {
+    const pool = getDbPool()
+    await using handle = await openTestClient()
+    const { client } = handle
+    await asPublisher(client)
+    const { docId, draftId } = await seedPublishableDoc(
+      client,
+      'stale-refs',
+      'Stale refs',
+    )
+    await becomeOwner(client)
+    const { rows } = await client.query<{ id: string; variant: string }>(
+      `insert into app_public.asset (id, storage_key, content_type, category, original_filename)
+       values (gen_random_uuid(), 'test/stale-refs.png', 'image/png', 'image', 'ref.png')
+       returning id, app_private.baseline_variant_id($1) as variant`,
+      [docId],
+    )
+    const { id: assetId, variant } = rows[0]!
+    track('asset', assetId)
+    const published = async () => {
+      const refs = await client.query<{ asset_id: string }>(
+        `select asset_id from app_public.content_ref where variant_id = $1 and in_published`,
+        [variant],
+      )
+      return refs.rows.map((row) => row.asset_id)
+    }
+
+    using ydoc = makeYDoc()
+    ydoc
+      .getMap('meta')
+      .set('fields', { image: { $asset: true, id: assetId, kind: 'image' } })
+    await storeDocumentState(
+      failingRefs(pool),
+      variant,
+      Buffer.from(Y.encodeStateAsUpdate(ydoc)),
+      {
+        userId: TEST_USER_ID,
+        email: `${TEST_USER_ID}@test.com`,
+        name: 'Apply Publish User',
+        role: 'publisher',
+        permissions: ['content_read', 'content_write'],
+        clientId: null,
+      },
+    )
+    await asPublisher(client)
+    await client.query(`select app_public.submit_publish($1)`, [draftId])
+    await applyPublish({ publishId: draftId }, buildPoolHelpers(pool))
+
+    await becomeOwner(client)
+    expect(await published()).toEqual([assetId])
+    const { rowCount } = await client.query(
+      `select from app_private.stale_variant_refs where variant_id = $1`,
+      [variant],
+    )
+    expect(rowCount).toBe(0)
+  })
+
   test('end-to-end: tree-add + publish_content → mirror + published_data', async () => {
     const pool = getDbPool()
     await using handle = await openTestClient()

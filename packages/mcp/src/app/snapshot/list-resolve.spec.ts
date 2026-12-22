@@ -1,6 +1,10 @@
 import type { ResolveAction } from '@rblocks/core/cms'
 
-import { collectionQuery, documentQuery } from '@rblocks/core/fields'
+import {
+  ASSET_RESOLVER_NAME,
+  collectionQuery,
+  documentQuery,
+} from '@rblocks/core/fields'
 import {
   COLLECTION_RESOLVER_NAME,
   DOCUMENTS_RESOLVER_NAME,
@@ -14,6 +18,7 @@ import { describe, expect, it, vi } from 'vitest'
 import * as z from 'zod'
 
 import { componentTarget, documentTarget } from '#app/__fixtures__/targets.js'
+import { ReadAssetsInputSchema } from '#tools/render/read-assets.js'
 import { ReadListsInputSchema } from '#tools/render/read-lists.js'
 
 import type { CallToolResult, HostBridge } from '../bridge/host-bridge.js'
@@ -176,6 +181,42 @@ describe('createListResolve', () => {
       },
       expect.any(AbortSignal),
     )
+  })
+
+  it('reads assets through the host, each placement getting its own rendition', async () => {
+    const id = '0199d0a0-0000-7000-8000-000000000001'
+    const callTool = vi.fn(async (_name: string, args: object) => {
+      const { requests } = ReadAssetsInputSchema.parse(args)
+      return {
+        content: [],
+        structuredContent: {
+          assets: requests.map((request) => ({
+            id: request.id,
+            transform: request.transform ?? null,
+            src: 'signed',
+            sources: [],
+          })),
+        },
+      }
+    })
+    const { resolve, base } = listResolve({ callTool } as unknown as HostBridge)
+
+    const [assets] = await resolve([
+      {
+        resolver: ASSET_RESOLVER_NAME,
+        inputs: [{ value: { $asset: true, id, kind: 'image' } }],
+      },
+    ])
+
+    expect(assets).toEqual({
+      data: [expect.objectContaining({ id, src: 'signed' })],
+    })
+    expect(callTool).toHaveBeenCalledWith(
+      'read_render_assets',
+      { requests: [{ id }] },
+      expect.any(AbortSignal),
+    )
+    expect(base).not.toHaveBeenCalled()
   })
 
   it('fails the fields of a refused read with the reason the server gave', async () => {

@@ -1,10 +1,9 @@
-create or replace function app_private.sync_variant_refs(
+create or replace function app_private.write_variant_refs(
   p_variant uuid,
   p_kinds   app_public.reference_kind[],
   p_ids     uuid[]
 ) returns void as $$
 begin
-  perform app_private.assert_content_write();
   perform app_private.lock_ref_targets(p_kinds, p_ids);
 
   with next as (
@@ -38,12 +37,40 @@ begin
   on conflict on constraint content_ref_unique
     do update set in_draft = true
     where not app_public.content_ref.in_draft;
+
+  delete from app_private.stale_variant_refs where variant_id = p_variant;
+end;
+$$ language plpgsql volatile;
+
+comment on function app_private.write_variant_refs(uuid, app_public.reference_kind[], uuid[]) is 'The write behind `sync_variant_refs`, without a permission check.';
+
+
+create or replace function app_private.sync_variant_refs(
+  p_variant uuid,
+  p_kinds   app_public.reference_kind[],
+  p_ids     uuid[]
+) returns void as $$
+begin
+  perform app_private.assert_content_write();
+  perform app_private.write_variant_refs(p_variant, p_kinds, p_ids);
 end;
 $$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_private.sync_variant_refs(uuid, app_public.reference_kind[], uuid[]) is 'Replaces the draft references of a variant with the given parallel kind and target arrays, writing only the difference. Requires `content_write`.';
 
 grant execute on function app_private.sync_variant_refs(uuid, app_public.reference_kind[], uuid[]) to ":DB_ROLE_USER";
+
+
+create or replace function app_private.mark_variant_refs_stale(p_variant uuid) returns void as $$
+begin
+  perform app_private.assert_content_write();
+  insert into app_private.stale_variant_refs (variant_id) values (p_variant) on conflict do nothing;
+end;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
+
+comment on function app_private.mark_variant_refs_stale(uuid) is 'Records that the draft references of a variant could not be written with its content. Requires `content_write`.';
+
+grant execute on function app_private.mark_variant_refs_stale(uuid) to ":DB_ROLE_USER";
 
 
 create or replace function app_private.publish_variant_refs(p_variant uuid)

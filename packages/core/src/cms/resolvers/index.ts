@@ -8,6 +8,7 @@ import {
 } from './asset-delivery.js'
 
 export type { BuiltinResolversOptions }
+export { deliveryByVariant, readAssetDelivery } from './asset-delivery.js'
 export { createCollectionResolver } from '#fields/collection-query/resolver.js'
 export { documentFieldProblems } from '#fields/document-query/registered.js'
 export { createDocumentResolver } from '#fields/document-query/resolver.js'

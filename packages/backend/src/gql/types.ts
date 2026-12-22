@@ -435,7 +435,7 @@ export type AssetEdge = {
 };
 
 /**
- * Why an asset entered the `failed` state: the uploaded bytes exceeded the size
+ * Why an asset entered the `failed` state: the file exceeded the size or pixel
  * limit, the file content did not match its declared type, or processing crashed
  * (`processing_error` is retryable).
  */
@@ -2621,7 +2621,7 @@ export type CollectionItem = Node & {
   histories: CollectionItemHistoryConnection;
   /** A globally unique identifier. Can be used in various places throughout the system to identify this single value. */
   id: Scalars['ID']['output'];
-  /** The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live. */
+  /** The live data: the published data, or the draft without a publish flow; with `pFields` only those top-level fields. Null while nothing is live, and for a session that may not read the item. */
   liveData?: Maybe<Scalars['JSON']['output']>;
   /** Draft fractional order key in sortable collections, compared byte-wise. Null otherwise. */
   orderIndex?: Maybe<Scalars['String']['output']>;
@@ -7979,8 +7979,6 @@ export type Query = Node & {
   managedUsers?: Maybe<ManagedUserConnection>;
   /** Fetches an object given its globally unique `ID`. */
   node?: Maybe<Node>;
-  /** The user who deleted this document. */
-  orphanedDocumentDeletedByUser?: Maybe<UserProfile>;
   /** True while the entry is still live because its deletion is not published yet. Such an entry cannot be deleted permanently. Always false for assets. */
   orphanedDocumentIsLive?: Maybe<Scalars['Boolean']['output']>;
   /** Deleted tree items with their last-known identity: soft-deleted documents and assets plus deleted folders of every tree, restored ones excluded. `nodeId` is the original tree-node id and the handle taken by the restore and purge mutations. Page and symbol rows come from publish operations; template and asset rows from the deletion audit log. `trees` limits the result to the given trees. */
@@ -8993,12 +8991,6 @@ export type QueryManagedUsersArgs = {
 /** The root query type which gives access points into the data universe. */
 export type QueryNodeArgs = {
   id: Scalars['ID']['input'];
-};
-
-
-/** The root query type which gives access points into the data universe. */
-export type QueryOrphanedDocumentDeletedByUserArgs = {
-  d?: InputMaybe<OrphanedDocumentInput>;
 };
 
 

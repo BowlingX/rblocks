@@ -261,6 +261,18 @@ create policy collection_item_select on app_public.collection_item
     )
   );
 
+create policy content_ref_select on app_public.content_ref
+  for select using (
+    (select app_public.has_permission('content_read'))
+    or (
+      in_published
+      and (select app_public.has_permission('content_read_published'))
+      and (source_item_id is null or exists (
+        select 1 from app_public.collection_item i where i.id = source_item_id
+      ))
+    )
+  );
+
 grant select on app_public.collection_item to ":DB_ROLE_USER";
 
 alter table app_public.content_ref

@@ -37,15 +37,19 @@ import { findInvitee, findLiveResetToken } from './users/invite-passkey.js'
 const PASSWORD_SIGN_IN_DISABLED = 'PASSWORD_SIGN_IN_DISABLED'
 const PASSKEY_SIGN_IN_DISABLED = 'PASSKEY_SIGN_IN_DISABLED'
 const LAST_SIGN_IN_METHOD = 'LAST_SIGN_IN_METHOD'
+const PASSKEY_REQUIRED = 'PASSKEY_REQUIRED'
 const HANDED_OFF_SESSION = 'HANDED_OFF_SESSION'
 
+const PASSWORD_SIGN_IN_PATH = '/sign-in/email'
+const CHANGE_PASSWORD_PATH = '/change-password'
+
 const PASSWORD_PATHS = new Set([
-  '/sign-in/email',
+  PASSWORD_SIGN_IN_PATH,
   '/sign-up/email',
   '/request-password-reset',
   '/reset-password',
   '/reset-password/:token',
-  '/change-password',
+  CHANGE_PASSWORD_PATH,
   SET_PASSWORD_PATH,
 ])
 
@@ -388,8 +392,10 @@ export function createBeforeHook(pool: Pool) {
 /**
  * A sign-in that replaces the browser's session ends the old one, which nothing can
  * present again; unless the new one was handed off from it, and would end with it.
+ * A password change starts a new session only when it signs out everything else, which
+ * then includes the applications the user signed in to.
  */
-export function createAfterHook() {
+export function createAfterHook(pool: Pool) {
   return createAuthMiddleware(async (ctx) => {
     const replacement = ctx.context.newSession
     if (!replacement) return
@@ -398,6 +404,11 @@ export function createAfterHook() {
       ctx.context.secret,
     )
     if (!previousToken || previousToken === replacement.session.token) return
+    if (ctx.path === CHANGE_PASSWORD_PATH) {
+      await pool.query('select app_private.revoke_user_grants($1)', [
+        replacement.user.id,
+      ])
+    }
     const previous =
       await ctx.context.internalAdapter.findSession(previousToken)
     if (previous?.session.userId !== replacement.user.id) return
@@ -438,7 +449,22 @@ async function providerAuthenticatedAt(
   return authTime * 1000 <= since ? new Date(authTime * 1000) : null
 }
 
-export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
+/** Refuses a session for a password alone once the user has to prove a second factor and a passkey is the only one they have. */
+async function assertPasswordSuffices(pool: Pool, userId: string) {
+  const { rows } = await pool.query<{ needs_passkey: boolean }>(
+    'select app_private.password_needs_passkey($1) as needs_passkey',
+    [userId],
+  )
+  if (!rows[0]?.needs_passkey) return
+  throw new APIError('FORBIDDEN', {
+    code: PASSKEY_REQUIRED,
+    message: 'A password alone is not enough. Sign in with your passkey.',
+  })
+}
+
+export function createDatabaseHooks(
+  pool: Pool,
+): BetterAuthOptions['databaseHooks'] {
   return {
     user: {
       create: { before: withDisplayName },
@@ -447,6 +473,9 @@ export function createDatabaseHooks(): BetterAuthOptions['databaseHooks'] {
     session: {
       create: {
         before: async (session, ctx) => {
+          if (ctx?.path === PASSWORD_SIGN_IN_PATH) {
+            await assertPasswordSuffices(pool, session.userId)
+          }
           if (!ctx?.path?.startsWith(SSO_PUBLIC_PATH_PREFIX)) return
           await assertSameUser(ctx, session.userId)
           const createdAt = await providerAuthenticatedAt(ctx, session.userId)

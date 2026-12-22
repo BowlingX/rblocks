@@ -23,9 +23,16 @@ function formatRedirectNote(
   redirect: RedirectTarget | null | undefined,
 ) {
   if (!redirect) return null
-  return redirect.loopback
-    ? intl.formatMessage(messages.loopbackRedirect)
-    : intl.formatMessage(messages.redirectsTo, { host: redirect.host })
+  switch (redirect.kind) {
+    case 'loopback':
+      return intl.formatMessage(messages.loopbackRedirect)
+    case 'app':
+      return intl.formatMessage(messages.appRedirect, {
+        scheme: redirect.scheme,
+      })
+    case 'web':
+      return intl.formatMessage(messages.redirectsTo, { host: redirect.host })
+  }
 }
 
 export function ClientIdentity({ name, uri, redirect }: ClientIdentityProps) {

@@ -19,6 +19,7 @@ import { registerAvatarRoute } from '#assets/avatar-route.js'
 import { registerAssetDownloadRoute } from '#assets/download-route.js'
 import { registerAssetProxyRoute } from '#assets/proxy-route.js'
 import { config } from '#config.js'
+import { limitBody } from '#lib/body-limit.js'
 import { withClientIp } from '#lib/client-ip.js'
 import { isRequestLogged } from '#observability/request.js'
 import { registerGraphqlRoute } from '#pg/graphql-route.js'
@@ -115,6 +116,7 @@ export function createApp(app: Hono, deps: AppDeps) {
 
   registerDiscoveryRoutes(app, auth, publicCors)
 
+  app.use('/api/auth/*', limitBody)
   app.on(['POST', 'GET'], '/api/auth/*', (c) =>
     auth.handler(
       withClientIp(c.req.raw, peerAddress(c.env), config.TRUSTED_PROXIES),

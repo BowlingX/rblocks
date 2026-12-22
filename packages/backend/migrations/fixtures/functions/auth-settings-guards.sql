@@ -107,3 +107,16 @@ $$;
 comment on function app_private.second_factor_pending(text) is 'Whether enforcement blocks this user until they enrol a second factor.';
 
 grant execute on function app_private.second_factor_pending(text) to ":DB_ROLE_CLIENT";
+
+create or replace function app_private.password_needs_passkey(p_user_id text) returns boolean
+language sql stable security definer set search_path = pg_catalog, public as $$
+  select app_private.second_factor_enforced(p_user_id)
+     and app_private.user_has_second_factor(p_user_id)
+     and not exists (
+       select 1 from app_auth."user" u where u.id = p_user_id and coalesce(u."twoFactorEnabled", false)
+     );
+$$;
+
+comment on function app_private.password_needs_passkey(text) is 'Whether this user''s password alone may not sign them in: a second factor is enforced and a passkey is the only one they have.';
+
+grant execute on function app_private.password_needs_passkey(text) to ":DB_ROLE_CLIENT";

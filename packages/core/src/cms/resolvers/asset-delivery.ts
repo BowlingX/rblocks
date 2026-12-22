@@ -1,3 +1,4 @@
+import type { AssetDeliveryConfig } from '#cms/assets/delivery-config.js'
 import type { OAuthTokenClient } from '#cms/publish'
 import type {
   AssetDeliveryRaw,
@@ -50,6 +51,17 @@ function toDeliveryRaw(row: DeliveryRow): AssetDeliveryRaw {
   }
 }
 
+function deliveryVariables(requests: AssetDeliveryRequest[], config: unknown) {
+  return {
+    // `null`, never `''`, so an unedited batch sends the variables it always did.
+    requests: requests.map(({ id, transform }) => ({
+      id,
+      transform: transform || null,
+    })),
+    image: (config as { image?: unknown } | undefined)?.image ?? null,
+  }
+}
+
 function queryDelivery(
   options: BuiltinResolversOptions,
   requests: AssetDeliveryRequest[],
@@ -59,14 +71,7 @@ function queryDelivery(
 ) {
   return executeGraphQL(
     AssetDeliveryQuery,
-    {
-      // `null`, never `''`, so an unedited batch sends the variables it always did.
-      requests: requests.map(({ id, transform }) => ({
-        id,
-        transform: transform || null,
-      })),
-      image: (config as { image?: unknown } | undefined)?.image ?? null,
-    },
+    deliveryVariables(requests, config),
     {
       endpoint: options.endpoint,
       authToken,
@@ -74,6 +79,31 @@ function queryDelivery(
       fetchInit: { signal },
     },
   )
+}
+
+/** Delivered rows by the key their placement looks them up with. */
+export function deliveryByVariant(rows: readonly AssetDeliveryRaw[]) {
+  return new Map(
+    rows.map((row) => [assetVariantKey(row.id, row.transform), row]),
+  )
+}
+
+type DeliveryRequest = (
+  document: typeof AssetDeliveryQuery,
+  variables: ReturnType<typeof deliveryVariables>,
+) => Promise<AssetDeliveryData>
+
+/** Reads delivery rows over a GraphQL transport that brings its own credential. */
+export async function readAssetDelivery(
+  request: DeliveryRequest,
+  requests: AssetDeliveryRequest[],
+  config?: AssetDeliveryConfig,
+) {
+  const data = await request(
+    AssetDeliveryQuery,
+    deliveryVariables(requests, config),
+  )
+  return data.assetDelivery.map(toDeliveryRaw)
 }
 
 export function createAssetDeliveryFetcher(
@@ -107,11 +137,6 @@ export function createAssetDeliveryFetcher(
       return attempt()
     })
 
-    return new Map(
-      data.assetDelivery.map((row) => [
-        assetVariantKey(row.id, row.transform),
-        toDeliveryRaw(row),
-      ]),
-    )
+    return deliveryByVariant(data.assetDelivery.map(toDeliveryRaw))
   }
 }
