@@ -7,6 +7,12 @@ type Unmasked<TData> = GraphQLCodegenDataMasking.Unmasked<TData>
 
 export type DataOf<T> = Unmasked<ResultOf<T>>
 
+export const lastPage = {
+  __typename: 'PageInfo' as const,
+  hasNextPage: false,
+  endCursor: null,
+}
+
 export function mockOperation<TData, TVariables extends OperationVariables>(
   query: TypedDocumentNode<TData, TVariables>,
   data: (variables: TVariables) => Unmasked<TData>,

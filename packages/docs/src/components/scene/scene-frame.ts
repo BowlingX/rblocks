@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { type RefObject, useCallback, useSyncExternalStore } from 'react'
 
 const POSITION_ATTRIBUTE = 'data-position'
 const READY_ATTRIBUTE = 'data-ready'
@@ -14,7 +14,29 @@ export function markSceneReady() {
   window.frameElement?.setAttribute(READY_ATTRIBUTE, '')
 }
 
-function readFramePosition() {
+/** How many of the scenes in an element are ready. */
+export function useReadyScenes(ref: RefObject<HTMLElement | null>) {
+  const observe = useCallback(
+    (onChange: () => void) => {
+      const observer = new MutationObserver(onChange)
+      if (ref.current)
+        observer.observe(ref.current, {
+          subtree: true,
+          attributeFilter: [READY_ATTRIBUTE],
+        })
+      return () => observer.disconnect()
+    },
+    [ref],
+  )
+  return useSyncExternalStore(
+    observe,
+    () =>
+      ref.current?.querySelectorAll(`iframe[${READY_ATTRIBUTE}]`).length ?? 0,
+    () => 0,
+  )
+}
+
+export function readFramePosition() {
   return Number(window.frameElement?.getAttribute(POSITION_ATTRIBUTE) ?? 0)
 }
 

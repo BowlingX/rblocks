@@ -65,7 +65,7 @@ import {
   EVENT_IMAGES,
   EVENT_VIDEO,
 } from './event-assets'
-import { type DataOf, mockOperation } from './mock-operation'
+import { type DataOf, lastPage, mockOperation } from './mock-operation'
 import { snapshotFromDoc } from './preview-snapshot'
 
 type DocumentTreeRows = NonNullable<
@@ -279,11 +279,7 @@ function connection(nodes: GalleryNode[]): GalleryConnection {
   return {
     __typename: 'AssetTreeConnection',
     nodes,
-    pageInfo: {
-      __typename: 'PageInfo',
-      hasNextPage: false,
-      endCursor: null,
-    },
+    pageInfo: lastPage,
     totalCount: nodes.length,
   }
 }

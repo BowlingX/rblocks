@@ -12,8 +12,9 @@ import { clamp } from '@rblocks/core/internal/ui/canvas/geometry.js'
 import Link from 'next/link'
 
 import { EmbeddedScene } from '../scene/embedded-scene'
-import { writeScenePosition } from '../scene/scene-frame'
+import { useReadyScenes, writeScenePosition } from '../scene/scene-frame'
 import styles from './content-stack.module.css'
+import { easeOut } from './ease-out'
 import { useScrolledScreens } from './use-scrolled-screens'
 
 interface ContentWindow {
@@ -22,8 +23,8 @@ interface ContentWindow {
   title: string
   description: ReactNode
   frameTitle: string
-  /** The part of its step after which the window is in place and its scene plays. */
-  playsFrom: number
+  /** How many screens its step takes to scroll. */
+  screens: number
 }
 
 const contentWindows: ContentWindow[] = [
@@ -41,7 +42,7 @@ const contentWindows: ContentWindow[] = [
       </>
     ),
     frameTitle: 'Talks in the CMS, one of them being edited',
-    playsFrom: 0,
+    screens: 1,
   },
   {
     id: 'assets',
@@ -56,42 +57,68 @@ const contentWindows: ContentWindow[] = [
       </>
     ),
     frameTitle: 'The asset library with files being uploaded',
-    playsFrom: 0.35,
+    screens: 1.4,
+  },
+  {
+    id: 'administration',
+    title: 'Users and access',
+    description:
+      'You can invite users, see who changed what in the audit log, and give apps and agents access as OAuth clients.',
+    frameTitle: 'The administration with a user being invited',
+    screens: 2.1,
   },
 ]
 
-/** The part of a step at which its scene is done, and where links to it land. */
-const STEP_DONE = 0.9
+/** How many screens a scene rests at the end of its step, where links to it land. */
+const REST = 0.1
+
+/** How many screens a window or text takes to enter. */
+const ENTER = 0.55
+
+/** After how many screens the scene of a window plays; the window has all but settled by then. */
+const PLAYS_FROM = 0.45
 
 const CREATE_SITE_ID = 'create-a-site'
 
-const stackIds = [...contentWindows.map(({ id }) => id), CREATE_SITE_ID]
+const lastStep = { id: CREATE_SITE_ID, screens: ENTER + REST }
 
-/** The last step only fades in, which takes less than a whole one. */
-const STEPS = contentWindows.length + 0.4
+const steps = [...contentWindows, lastStep].map(({ id, screens }, index) => {
+  const start = contentWindows
+    .slice(0, index)
+    .reduce((sum, window) => sum + window.screens, 0)
+  const end = start + screens
+  return { id, start, end, landing: end - REST }
+})
 
-const trackStyle = { '--steps': STEPS } as CSSProperties
+const STACK_END = steps.at(-1)!.end
 
-const stackStyles = stackIds.map(
-  (_id, index) =>
+const trackStyle = {
+  '--screens': STACK_END,
+  '--windows': contentWindows.length,
+} as CSSProperties
+
+const stackStyles = steps.map(
+  ({ landing }, index) =>
     ({
       '--index': index,
-      '--enters': index === 0 ? -1 : index,
-      '--landing': Math.min(index + STEP_DONE, STEPS),
+      '--landing': landing,
     }) as CSSProperties,
 )
 
-const windowClasses = contentWindows.map((_window, index) =>
-  index === contentWindows.length - 1
-    ? `${styles['window']} ${styles['lastWindow']}`
-    : styles['window'],
-)
+const activeStep = (screens: number) =>
+  steps.findLastIndex(({ start }) => screens >= start)
 
-function playScenes(panel: HTMLElement, position: number) {
+/** How many steps have entered: the first one is there from the start, the others enter when theirs begins. */
+function enteredSteps(screens: number, active: number) {
+  const entered = easeOut((screens - steps[active]!.start) / ENTER)
+  return Math.max(1, active + entered)
+}
+
+function playScenes(panel: HTMLElement, screens: number) {
   for (const [index, frame] of panel.querySelectorAll('iframe').entries()) {
-    const { playsFrom } = contentWindows[index]!
-    const played = (position - index - playsFrom) / (STEP_DONE - playsFrom)
-    writeScenePosition(frame, clamp(played, 0, 1))
+    const { start, landing } = steps[index]!
+    const from = index === 0 ? start : start + PLAYS_FROM
+    writeScenePosition(frame, clamp((screens - from) / (landing - from), 0, 1))
   }
 }
 
@@ -101,25 +128,74 @@ function showFocused({ currentTarget }: FocusEvent<HTMLElement>) {
   if (id && !active) document.querySelector(`#${id}`)?.scrollIntoView()
 }
 
+function useScrolledStack() {
+  const panelRef = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const [furthest, setFurthest] = useState(0)
+
+  useScrolledScreens(panelRef, STACK_END, (scrolled, reducedMotion) => {
+    const panel = panelRef.current
+    if (!panel) return
+    const current = activeStep(scrolled)
+    const screens = reducedMotion ? steps[current]!.landing : scrolled
+    setActive(current)
+    setFurthest((step) => Math.max(step, current))
+    panel.style.setProperty(
+      '--entered',
+      enteredSteps(screens, current).toFixed(4),
+    )
+    playScenes(panel, screens)
+  })
+
+  const loaded = Math.max(useReadyScenes(panelRef), furthest) + 1
+  return { panelRef, active, loaded }
+}
+
+function WindowTexts({ active }: { active: number }) {
+  return contentWindows.map(({ id, title, description }, index) => (
+    <div
+      key={id}
+      className={styles['text']}
+      style={stackStyles[index]}
+      data-active={index === active || undefined}
+      data-window={id}
+      onFocus={showFocused}
+    >
+      <h2 className="text-2xl font-semibold">{title}</h2>
+      <p className="mt-2 max-w-2xl text-fd-muted-foreground">{description}</p>
+    </div>
+  ))
+}
+
+interface WindowsProps {
+  /** How many of them load their scene. */
+  loaded: number
+}
+
+function Windows({ loaded }: WindowsProps) {
+  return (
+    <div className={styles['windows']}>
+      {contentWindows.map(({ id, frameTitle }, index) => (
+        <div key={id} className={styles['window']} style={stackStyles[index]}>
+          <EmbeddedScene
+            path={index < loaded ? `/scene/${id}/` : undefined}
+            loading="lazy"
+            title={frameTitle}
+          />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 interface ContentStackProps {
-  /** Fades in as the last step, once the asset library has faded out. */
+  /** Fades in as the last step, once the windows have faded out. */
   children: ReactNode
 }
 
-/** The collections in a window that stays in place while the asset library stacks on top of it, and a last step that replaces both. */
+/** Windows that stack on top of each other while the page scrolls, and a last step that replaces them all. */
 export function ContentStack({ children }: ContentStackProps) {
-  const panelRef = useRef<HTMLDivElement>(null)
-  const [active, setActive] = useState(0)
-
-  useScrolledScreens(panelRef, STEPS, (screens, reducedMotion) => {
-    const panel = panelRef.current
-    if (!panel) return
-    const current = Math.floor(screens)
-    const position = reducedMotion ? current + STEP_DONE : screens
-    setActive(current)
-    panel.style.setProperty('--position', position.toFixed(4))
-    playScenes(panel, position)
-  })
+  const { panelRef, active, loaded } = useScrolledStack()
 
   return (
     <section
@@ -127,7 +203,7 @@ export function ContentStack({ children }: ContentStackProps) {
       className={styles['track']}
       style={trackStyle}
     >
-      {stackIds.map((id, index) => (
+      {steps.map(({ id }, index) => (
         <div
           key={id}
           id={id}
@@ -136,34 +212,8 @@ export function ContentStack({ children }: ContentStackProps) {
         />
       ))}
       <div ref={panelRef} className={styles['panel']}>
-        {contentWindows.map(({ id, title, description }, index) => (
-          <div
-            key={id}
-            className={styles['text']}
-            style={stackStyles[index]}
-            data-active={index === active || undefined}
-            data-window={id}
-            onFocus={showFocused}
-          >
-            <h2 className="text-2xl font-semibold">{title}</h2>
-            <p className="mt-2 max-w-2xl text-fd-muted-foreground">
-              {description}
-            </p>
-          </div>
-        ))}
-        {contentWindows.map(({ id, frameTitle }, index) => (
-          <div
-            key={id}
-            className={windowClasses[index]}
-            style={stackStyles[index]}
-          >
-            <EmbeddedScene
-              path={`/scene/${id}/`}
-              loading="lazy"
-              title={frameTitle}
-            />
-          </div>
-        ))}
+        <WindowTexts active={active} />
+        <Windows loaded={loaded} />
         <div
           className={styles['finish']}
           style={stackStyles.at(-1)}

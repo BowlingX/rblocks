@@ -9,6 +9,7 @@ import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 
 import { MockCmsProvider } from '../cms-mock/mock-cms-provider'
 import { useResolvedScheme } from '../use-resolved-scheme'
+import { markSceneReady } from './scene-frame'
 
 interface SceneAppProps extends Pick<
   ComponentProps<typeof MockCmsProvider>,
@@ -31,5 +32,22 @@ export function SceneApp({ children, ...cms }: SceneAppProps) {
         </MockCmsProvider>
       </LanguageProviderBase>
     </ThemeProvider>
+  )
+}
+
+interface ScenePaneProps {
+  className?: string
+  children: ReactNode
+}
+
+/** A view that fills the frame; a narrow frame leaves out its sidebar. */
+export function ScenePane({ className = '', children }: ScenePaneProps) {
+  useEffect(markSceneReady, [])
+  return (
+    <div
+      className={`h-dvh max-[58rem]:[&>:first-child>:first-child]:hidden! ${className}`}
+    >
+      {children}
+    </div>
   )
 }

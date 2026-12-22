@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useMemo } from 'react'
 
 import type {
   AssetGalleryUpload,
@@ -20,12 +20,13 @@ import { Upload } from 'lucide-react'
 
 import { demoImageDataUrl } from '../cms-mock/demo-assets'
 import { EVENT_FOLDER_ID, EVENT_IMAGES } from '../cms-mock/event-assets'
-import { SceneApp } from './scene-app'
-import { markSceneReady, useFramePosition } from './scene-frame'
+import { SceneApp, ScenePane } from './scene-app'
+import { useFramePosition } from './scene-frame'
 
-const UPLOAD_FROM = 0.15
-const UPLOAD_TO = 0.6
-const OPENED = 0.75
+const UPLOAD_FROM = 0.1
+const UPLOAD_TO = 0.4
+const OPENED = 0.5
+const CLOSED = 0.92
 
 const UPLOADED = EVENT_IMAGES.slice(-2)
 const OPENED_IMAGE = EVENT_IMAGES[0]!
@@ -40,7 +41,7 @@ const folder: AssetGalleryViewState = {
 function noop() {}
 
 const isUploaded = (position: number) => position >= UPLOAD_TO
-const isEditing = (position: number) => position >= OPENED
+const isEditing = (position: number) => position >= OPENED && position < CLOSED
 
 function uploadProgress(position: number) {
   if (position < UPLOAD_FROM || position >= UPLOAD_TO) return null
@@ -114,9 +115,8 @@ function AssetsScene() {
     [progress, listed],
   )
   const opened = items.find((item) => item.name === OPENED_IMAGE.name) ?? null
-  useEffect(markSceneReady, [])
   return (
-    <div className="flex h-dvh p-4 max-[58rem]:[&>:first-child>:first-child]:hidden!">
+    <ScenePane className="flex p-4">
       <AssetGalleryBrowser
         state={folder}
         isSearching={false}
@@ -135,11 +135,11 @@ function AssetsScene() {
         upload={upload}
       />
       <AssetEditDialog item={opened} open={editing} onOpenChange={noop} />
-    </div>
+    </ScenePane>
   )
 }
 
-/** The library folder of the event; files are uploaded and one is opened up to the position the homepage asks for. */
+/** The library folder of the event; files are uploaded and one is looked at up to the position the homepage asks for. */
 export function SceneAssets() {
   return (
     <SceneApp assets>
