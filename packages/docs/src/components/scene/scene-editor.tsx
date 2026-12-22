@@ -2,8 +2,6 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
-import { LanguageProviderBase } from '@rblocks/core/app/intl'
-import { AppSkeleton } from '@rblocks/core/app/ui/app-skeleton'
 import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import {
   createScenarioPlayhead,
@@ -11,15 +9,12 @@ import {
 } from '@rblocks/core/editor/virtual-room'
 import { Logo } from '@rblocks/core/ui/layout/logo'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
-import { ThemeProvider } from '@rblocks/core/ui/theme'
-import { TooltipProvider } from '@rblocks/core/ui/tooltip'
 
-import { MockCmsProvider } from '../cms-mock/mock-cms-provider'
 import { createDemoDocument } from '../demo/create-demo-document'
 import { demoParticipants, VISITOR_USER } from '../demo/participants'
 import { demoComponents } from '../demo/registry'
 import { Intro } from '../home/intro'
-import { useResolvedScheme } from '../use-resolved-scheme'
+import { SceneApp } from './scene-app'
 import { followFramePosition, markSceneReady } from './scene-frame'
 import { buildScene, type SceneLayout } from './scene-script'
 
@@ -64,10 +59,7 @@ function Scene({ layout }: { layout: SceneLayout }) {
     [layout, layersOpen, inspectorOpen],
   )
 
-  useEffect(() => {
-    document.body.inert = true
-    return followFramePosition(playhead)
-  }, [playhead])
+  useEffect(() => followFramePosition(playhead.seek), [playhead])
 
   return (
     <RoomVirtualizer
@@ -92,7 +84,6 @@ function Scene({ layout }: { layout: SceneLayout }) {
 
 /** The editor without its app around it, building a page up to the position the homepage asks for. */
 export function SceneEditor() {
-  const scheme = useResolvedScheme()
   const layout = useSyncExternalStore(
     subscribeLayout,
     readLayout,
@@ -100,14 +91,8 @@ export function SceneEditor() {
   )
 
   return (
-    <ThemeProvider theme={scheme} className="editor-scene">
-      <LanguageProviderBase locale="en" fallback={<AppSkeleton />}>
-        <MockCmsProvider>
-          <TooltipProvider>
-            <Scene key={layout} layout={layout} />
-          </TooltipProvider>
-        </MockCmsProvider>
-      </LanguageProviderBase>
-    </ThemeProvider>
+    <SceneApp>
+      <Scene key={layout} layout={layout} />
+    </SceneApp>
   )
 }

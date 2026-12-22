@@ -10,15 +10,29 @@ import {
   displaySize,
 } from '@rblocks/core/internal/ui/image-editor/image-transform.js'
 
-export interface DemoImage {
+import { EVENT_IMAGES } from './event-assets'
+
+export interface DemoFile {
   id: string
   name: string
   filename: string
+  sizeBytes: string
+}
+
+export interface DemoVideo extends DemoFile {
+  width: number
+  height: number
+  durationSeconds: number
+}
+
+export interface DemoImage extends DemoFile {
   width: number
   height: number
   colors: [string, string]
   watermark: boolean
   watermarkPosition: Anchor | null
+  /** Drawn over the colors in place of the circle, as SVG in white. */
+  artwork?: string
 }
 
 export const DEMO_WATERMARK_CONFIG: AssetWatermarkConfig = {
@@ -36,6 +50,7 @@ export const DEMO_IMAGES: DemoImage[] = [
     id: '10000000-0000-4000-8000-000000000001',
     name: 'Sunset',
     filename: 'sunset.jpg',
+    sizeBytes: '1048576',
     width: 1600,
     height: 1200,
     colors: ['#f97316', '#db2777'],
@@ -46,6 +61,7 @@ export const DEMO_IMAGES: DemoImage[] = [
     id: '10000000-0000-4000-8000-000000000002',
     name: 'Harbor',
     filename: 'harbor.jpg',
+    sizeBytes: '1048576',
     width: 1600,
     height: 1067,
     colors: ['#0ea5e9', '#14b8a6'],
@@ -56,6 +72,7 @@ export const DEMO_IMAGES: DemoImage[] = [
     id: '10000000-0000-4000-8000-000000000003',
     name: 'Forest trail',
     filename: 'forest-trail.jpg',
+    sizeBytes: '1048576',
     width: 1200,
     height: 1600,
     colors: ['#16a34a', '#365314'],
@@ -66,6 +83,7 @@ export const DEMO_IMAGES: DemoImage[] = [
     id: '10000000-0000-4000-8000-000000000004',
     name: 'Hero banner',
     filename: 'hero.jpg',
+    sizeBytes: '1048576',
     width: 2400,
     height: 1000,
     colors: ['#6366f1', '#a21caf'],
@@ -74,14 +92,14 @@ export const DEMO_IMAGES: DemoImage[] = [
   },
 ]
 
-export const DEMO_VIDEO = {
+export const DEMO_VIDEO: DemoVideo = {
   id: '10000000-0000-4000-8000-000000000005',
   name: 'Product teaser',
   filename: 'teaser.mp4',
   width: 1920,
   height: 1080,
-  watermark: false,
-  watermarkPosition: null,
+  sizeBytes: '10485760',
+  durationSeconds: 42,
 }
 
 const AI_BADGE_SIZE = 566.93
@@ -187,10 +205,14 @@ function watermarkSvg(frame: Frame, position: Anchor) {
   return `<g opacity="${WATERMARK_OPACITY}" transform="translate(${x} ${y}) scale(${size / AI_BADGE_SIZE})">${AI_BADGE}</g>`
 }
 
+function circleSvg({ width, height }: DemoImage) {
+  const radius = Math.min(width, height) * 0.16
+  return `<circle cx="${width * 0.75}" cy="${height * 0.3}" r="${radius}" fill="#fff" opacity="0.3"/>`
+}
+
 /** The demo image as SVG, rendered like imgproxy. */
 export function demoImageSvg(image: DemoImage, rendition: DemoRendition) {
   const [from, to] = image.colors
-  const radius = Math.min(image.width, image.height) * 0.16
   const oriented = orient(cropBox(image, rendition.crop), rendition)
   const frame = fillFrame(oriented, rendition)
   return [
@@ -200,7 +222,7 @@ export function demoImageSvg(image: DemoImage, rendition: DemoRendition) {
     '</linearGradient></defs>',
     `<g transform="${oriented.transform}">`,
     `<rect width="${image.width}" height="${image.height}" fill="url(#g)"/>`,
-    `<circle cx="${image.width * 0.75}" cy="${image.height * 0.3}" r="${radius}" fill="#ffffff" opacity="0.3"/>`,
+    image.artwork ? `<g fill="#fff">${image.artwork}</g>` : circleSvg(image),
     '</g>',
     rendition.watermark ? watermarkSvg(frame, rendition.watermark) : '',
     '</svg>',
@@ -212,5 +234,7 @@ export function demoImageDataUrl(image: DemoImage) {
 }
 
 export function findDemoImage(id: string) {
-  return DEMO_IMAGES.find((image) => image.id === id) ?? null
+  return (
+    [...DEMO_IMAGES, ...EVENT_IMAGES].find((image) => image.id === id) ?? null
+  )
 }
