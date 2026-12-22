@@ -6,7 +6,7 @@
     {
       "name": "create",
       "version": "0.25.0",
-      "summary": "New features can be added to existing sites: vps deploys to your own server from GitHub Actions, cloudflare puts the site behind Cloudflare's CDN through a tunnel, plus github-actions, docker and dockerfile. Older sites are told to pass the CDN settings; the Next template uses TypeScript 7.1.",
+      "summary": "New features can be added to existing sites: vps deploys to your own server from GitHub Actions, cloudflare puts the site behind Cloudflare's CDN through a tunnel, plus github-actions, docker and dockerfile. The Next template uses TypeScript 7.1.",
       "hasRelease": true
     },
     {
@@ -18,7 +18,7 @@
     {
       "name": "core",
       "version": "0.43.0",
-      "summary": "Now hosts the cache and CDN modules that don't depend on Next.js, importable through subpaths. Missed cache changes are replayed after reconnecting, failed cache syncs are retried, and the shared purge queue recovers after Redis fails and refunds unsent purges.",
+      "summary": "Now hosts the cache and CDN modules that don't depend on Next.js. Missed cache changes are replayed after reconnecting, failed cache syncs are retried, and the shared purge queue recovers after Redis fails and refunds unsent purges.",
       "hasRelease": true
     },
     {
