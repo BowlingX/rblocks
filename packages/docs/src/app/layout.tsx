@@ -31,7 +31,6 @@ export default function Layout({ children }: LayoutProps<'/'>) {
         <Provider>{children}</Provider>
         <Script
           src="https://scripts.simpleanalyticscdn.com/latest.js"
-          data-collect-dnt="true"
           data-detect-404="true"
           data-ignore-pages="/scene/*"
         />
