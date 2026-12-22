@@ -1,1 +1,0 @@
---!include functions/document-search.sql

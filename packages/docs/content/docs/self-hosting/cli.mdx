@@ -21,25 +21,19 @@ Prints the version the image was built from; needs no database.
 
 ## `rblocks migrate`
 
-Applies pending committed migrations with [graphile-migrate](https://github.com/graphile/migrate).
-
-<Callout type="warn">
-  Use `--current` only in development. It also runs `migrations/current` when
-  that migration changes. The first step drops `app_public`, `app_auth` and
-  `app_private`, deleting content, users and OAuth clients.
-</Callout>
+Applies the database migrations that have not run yet, with [graphile-migrate](https://github.com/graphile/migrate). Running it again is safe. `provision` includes this step.
 
 ## `rblocks provision`
 
 Run before each deployment. The command checks the existing installation against the environment settings and applies the following steps in order.
 
-| Step          | Runs when                                                                  | What it does                                                                                                                                                                   |
-| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Database      | `PROVISION_SUPERUSER_DATABASE_URL` is set                                  | Creates the owner, client, user and anonymous roles and the database from `OWNER_DATABASE_URL` and `DB_ROLE_*`, and syncs the login passwords                                  |
-| Migrations    | always                                                                     | Applies committed migrations and `migrations/current`; refuses a non-empty current migration that changed since it was applied, because running it again drops the app schemas |
-| Admin         | `PROVISION_ADMIN_EMAIL` and `PROVISION_ADMIN_PASSWORD` are set             | Creates that admin unless the email exists; an existing password is never changed                                                                                              |
-| OAuth clients | Always checks the native client. Other clients require both ID and secret. | Creates the built-in native client and configures the site's machine client and MCP resource server. See below.                                                                |
-| Storage       | object storage is configured and `TRUSTED_ORIGINS` is set                  | Replaces the bucket's CORS rules with one that lets `TRUSTED_ORIGINS` upload                                                                                                   |
+| Step          | Runs when                                                                  | What it does                                                                                                                                  |
+| ------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Database      | `PROVISION_SUPERUSER_DATABASE_URL` is set                                  | Creates the owner, client, user and anonymous roles and the database from `OWNER_DATABASE_URL` and `DB_ROLE_*`, and syncs the login passwords |
+| Migrations    | always                                                                     | Applies the migrations that have not run yet                                                                                                  |
+| Admin         | `PROVISION_ADMIN_EMAIL` and `PROVISION_ADMIN_PASSWORD` are set             | Creates that admin unless the email exists; an existing password is never changed                                                             |
+| OAuth clients | Always checks the native client. Other clients require both ID and secret. | Creates the built-in native client and configures the site's machine client and MCP resource server. See below.                               |
+| Storage       | object storage is configured and `TRUSTED_ORIGINS` is set                  | Replaces the bucket's CORS rules with one that lets `TRUSTED_ORIGINS` upload                                                                  |
 
 ```sh
 docker compose run --rm -T backend provision
@@ -47,7 +41,6 @@ docker compose run --rm -T backend provision
 
 | Option                      | Meaning                                                                                                                           |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `--allow-schema-reset`      | Run a changed current migration anyway, deleting all content, users and OAuth clients (or `PROVISION_ALLOW_SCHEMA_RESET=true`).   |
 | `--native-app-skip-consent` | Sign people in to the built-in native client without the consent screen (or `PROVISION_NATIVE_APP_SKIP_CONSENT=true`); see below. |
 | `--skip-cors`               | Leave the bucket's CORS rules alone, e.g. when your storage provider manages them.                                                |
 

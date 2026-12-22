@@ -1,6 +1,6 @@
 # Launch plan: before the release candidate
 
-The release candidate is the first release with committed migrations (#137), so later releases upgrade an install in place. Checked against `develop` at 8d62d025 on 2026-12-22. Section 1 is done, the rest is not started.
+The release candidate is the first release with committed migrations (#137), so later releases upgrade an install in place. Checked against `develop` at 8d62d025 on 2026-12-22. Section 1 and the commit of section 3 are done.
 
 The open issues that touch the schema (#57, #97, #107, #108, #112, #118, #133, #182, #378) are all additive and work as forward migrations, so the commit does not have to wait for them.
 
@@ -23,14 +23,14 @@ One pull request, verified with `pnpm test-db`.
 
 ## 3. Commit and switch to forward migrations
 
-A second pull request that ends with the commit. Nothing else changes `migrations/` in between.
+Done together with section 1. A change to the baseline before the release needs `graphile-migrate uncommit` and a new commit; afterwards it needs a new migration.
 
-- [ ] Run `graphile-migrate commit`. Includes are inlined, and `migrations/current` is empty from then on in every release, enforced in CI.
-- [ ] Stop applying `current` outside development: `provision`, the workflows `docker.yml` and `mcp-conformance.yml`, and the README of the `next` create template still run `migrate --current`.
-- [ ] Add the upgrade test from #137: provision the previous release, seed it, migrate with the new image.
-- [ ] Add the CI check for better-auth schema drift (#141).
-- [ ] Replace the "Until rblocks ships committed migrations" notes with the upgrade path: `self-hosting/deployment.mdx` and the READMEs of the `next`, `docker`, `vps` and `railway` templates (#143).
-- [ ] Add the migration rules to `CONTRIBUTING.md`: a new enum value gets its own migration before it is used, a changed fixture is re-included, a new function gets explicit grants.
+- [x] Run `graphile-migrate commit`: `000001-baseline.sql`. CI fails while `migrations/current` contains SQL.
+- [x] Stop applying `current` outside development. The reset guard, `--allow-schema-reset` and `PROVISION_ALLOW_SCHEMA_RESET` are gone with it.
+- [ ] Add the upgrade test from #137: provision the previous release, seed it, migrate with the new image. It needs a release with committed migrations to start from, so it follows the release candidate.
+- [ ] Add the CI check for better-auth schema drift (#141). Checked by hand for the baseline: better-auth 1.7.31 finds nothing missing.
+- [x] Remove the "Until rblocks ships committed migrations" notes from the docs and the template READMEs.
+- [x] Add the migration rules to `CONTRIBUTING.md`.
 
 ## 4. Tracker
 

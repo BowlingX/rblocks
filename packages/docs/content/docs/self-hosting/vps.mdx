@@ -136,9 +136,3 @@ The cloud config disables SSH password login and restricts key exchange to suppo
 ## Upgrading
 
 Bump `@rblocks/core` and `@rblocks/next` in `package.json` and the `rblocks-backend` image at the top of `compose.production.yaml` to the same release, run `pnpm install` to update the lockfile, and push.
-
-<Callout type="warn">
-  A release that changes the current migration stops the deployment, and the
-  running version keeps serving; see [Rolling out a new
-  version](/docs/self-hosting/deployment#rolling-out-a-new-version).
-</Callout>

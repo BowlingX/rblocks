@@ -16,7 +16,7 @@ docker compose up -d
 `@rblocks/create` already migrated the database and created your admin account and the OAuth clients the app and its MCP endpoint use. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
 
 ```sh
-docker compose run --rm -T backend migrate --current
+docker compose run --rm -T backend migrate
 printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend create-user --email {{ADMIN_EMAIL}} --role admin --password-stdin --exists-ok
 docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,content:read,publish:read,schema:sync --json
 docker compose run --rm -T backend create-oauth-client --kind resource-server --client-id {{APP_NAME}}-mcp --json
@@ -73,11 +73,9 @@ Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `RBLOCKS_BACKEND_
 ```sh
 {{PM}} install
 docker compose pull
-docker compose run --rm -T backend migrate --current
+docker compose run --rm -T backend migrate
 docker compose up -d
 ```
-
-Until rblocks ships committed migrations, `migrate --current` re-runs the whole current migration whenever it changed between releases, which recreates the content schema. Export anything you need before upgrading.
 
 ## Learn more
 

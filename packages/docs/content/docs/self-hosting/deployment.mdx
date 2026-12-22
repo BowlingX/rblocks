@@ -117,11 +117,3 @@ Only if that succeeds, start the new backend and deploy the app.
 </Step>
 
 </Steps>
-
-<Callout type="warn">
-  Until rblocks ships committed migrations, a release that changes the current
-  migration fails at `provision` with "The current migration changed since it
-  was applied". Set the image back to stay on the running version.
-  `--allow-schema-reset` (or `PROVISION_ALLOW_SCHEMA_RESET=true`) runs it anyway
-  and deletes all content, users and OAuth clients.
-</Callout>

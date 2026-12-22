@@ -1,16 +1,13 @@
 import { parseCliArgs } from '@rblocks/cli-kit'
-import { readdir, readFile } from 'node:fs/promises'
-import path from 'node:path'
 
 export const help = (cmd: string) => `Usage: ${cmd} [--current]
 
-Apply any un-executed committed migrations (migrations/committed). Committed
-migrations are hash-tracked and lock-protected, so re-running is safe.
+Apply the migrations that have not run yet (migrations/committed). They are
+hash-tracked and lock-protected, so re-running is safe.
 
 Options:
-  --current   Also apply the current uncommitted migration (migrations/current).
-              Whenever its content changed since the last run, the whole current
-              migration runs again, and it starts by dropping the app schemas.
+  --current   For development: also run the migration being written in
+              migrations/current, whenever its content changed.
 
 Required environment variables:
   OWNER_DATABASE_URL
@@ -26,26 +23,6 @@ export function parseMigrateArgs(argv: string[]) {
     options: { current: { type: 'boolean' } },
   })
   return { current: values.current === true }
-}
-
-const CURRENT_RESET_GUARD = 'guards/current-reset.sql'
-
-async function currentHasStatements(folder = 'migrations') {
-  const current = path.join(folder, 'current')
-  const files = await readdir(current).catch(() => [])
-  const bodies = await Promise.all([
-    readFile(`${current}.sql`, 'utf8').catch(() => ''),
-    ...files
-      .filter((file) => file.endsWith('.sql'))
-      .map((file) => readFile(path.join(current, file), 'utf8')),
-  ])
-  return bodies.some(
-    (body) =>
-      body
-        .replaceAll(/\/\*[\s\S]*?\*\//gu, '')
-        .replaceAll(/--.*$/gmu, '')
-        .trim() !== '',
-  )
 }
 
 function requiredEnv(name: string) {
@@ -82,22 +59,10 @@ function migrationSettings() {
   }
 }
 
-interface ApplyMigrationsOptions {
-  current: boolean
-  guardCurrentReset?: boolean
-}
-
-export async function applyMigrations(options: ApplyMigrationsOptions) {
-  const settings = migrationSettings()
+export async function applyMigrations(options: { current: boolean }) {
   const { current, migrate } = await import('graphile-migrate')
-  if (!options.current) {
-    await migrate(settings)
-    return
-  }
-  const guard = options.guardCurrentReset && (await currentHasStatements())
-  await current(
-    guard ? { ...settings, beforeCurrent: [CURRENT_RESET_GUARD] } : settings,
-  )
+  const apply = options.current ? current : migrate
+  await apply(migrationSettings())
 }
 
 export async function run(argv: string[]) {

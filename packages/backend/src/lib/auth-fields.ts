@@ -46,7 +46,7 @@ export const userAdditionalFields = {
 
 const grantField = { type: 'string', required: false, input: false } as const
 
-/** Set on a session handed off from an application's grant; see migration `38-handoff-sessions.sql`. */
+/** Set on a session handed off from an application's grant. */
 export const sessionAdditionalFields = {
   grantClientId: grantField,
   grantSessionId: grantField,

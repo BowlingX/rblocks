@@ -63,5 +63,3 @@ The `provision` service runs before the backend starts: it creates the database 
    ```
 
    With an image built elsewhere, publish the new one first and run `pull site` and `up -d` instead, as shown above.
-
-Until rblocks ships committed migrations, a release that changes the current migration fails in step 3 with "The current migration changed since it was applied". Set the image back to stay on the running version. Adding `-e PROVISION_ALLOW_SCHEMA_RESET=true` after `--rm` runs it anyway and deletes all content, users and OAuth clients.

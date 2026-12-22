@@ -21,9 +21,7 @@ it is meant to run before each deploy, e.g. as a pre-deploy command:
   1. Database: with PROVISION_SUPERUSER_DATABASE_URL, create the owner, client,
      user and anonymous roles and the database, and sync the login passwords
      from OWNER_DATABASE_URL and DB_ROLE_CLIENT_PASSWORD.
-  2. Migrations: apply committed migrations and migrations/current. A current
-     migration that changed since it was applied is refused, because running it
-     again drops the app schemas with all content, users and OAuth clients.
+  2. Migrations: apply the ones that have not run yet.
   3. Admin: with PROVISION_ADMIN_EMAIL and PROVISION_ADMIN_PASSWORD, create that
      admin unless the email exists; an existing password is never changed.
   4. OAuth clients: the native editor's built-in public client, which asks
@@ -41,9 +39,6 @@ it is meant to run before each deploy, e.g. as a pre-deploy command:
 It never resets the JWT signing keys.
 
 Options:
-  --allow-schema-reset  Run a changed current migration anyway, deleting all
-                        content, users and OAuth clients
-                        (or PROVISION_ALLOW_SCHEMA_RESET=true)
   --native-app-skip-consent
                         Sign people in to the built-in native client without the
                         consent screen; only safe once it uses a claimed HTTPS
@@ -62,7 +57,6 @@ interface ClientCredentials {
 
 interface ProvisionPlan {
   superuserUrl: string | undefined
-  allowSchemaReset: boolean
   nativeAppClientId: string
   nativeAppSkipConsent: boolean
   skipCors: boolean
@@ -95,7 +89,6 @@ export function parseProvisionArgs(
   const { values } = parseCliArgs({
     args: argv,
     options: {
-      'allow-schema-reset': { type: 'boolean' },
       'native-app-skip-consent': { type: 'boolean' },
       'skip-cors': { type: 'boolean' },
     },
@@ -113,9 +106,6 @@ export function parseProvisionArgs(
   }
   return {
     superuserUrl: env['PROVISION_SUPERUSER_DATABASE_URL'] || undefined,
-    allowSchemaReset:
-      values['allow-schema-reset'] === true ||
-      env['PROVISION_ALLOW_SCHEMA_RESET'] === 'true',
     nativeAppClientId,
     nativeAppSkipConsent,
     skipCors: values['skip-cors'] === true,
@@ -257,10 +247,7 @@ function ensureAccounts(plan: ProvisionPlan) {
 export async function run(argv: string[]) {
   const plan = parseProvisionArgs(argv)
   if (plan.superuserUrl) await provisionDatabaseFor(plan.superuserUrl)
-  await applyMigrations({
-    current: true,
-    guardCurrentReset: !plan.allowSchemaReset,
-  })
+  await applyMigrations({ current: false })
   status('Migrations are up to date')
   await ensureAccounts(plan)
   if (!plan.skipCors) await applyStorageCors()
