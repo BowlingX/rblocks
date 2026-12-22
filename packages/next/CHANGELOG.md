@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.28.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(docs)* Add a changelog written from each release
+- Check CSS module class names with the TypeScript content mapper
+- *(next-integration)* Build the image with a deployment id and the Cloudflare SDK
+- *(next)* Share revalidations and CDN purges between instances through Redis
+- *(next)* Purge the CDN at start only while a release rolls out, when Redis tracks it
+- *(next)* Tag cached pages for Cloudflare and purge them when tags revalidate
+- *(create)* Add features to existing sites, pass the npm token as a secret mount
+
+### 🐛 Bug Fixes
+
+- *(next)* Refresh saved pages after a restart instead of trusting them
+- Type-check and build on TypeScript 7.1
+- *(core)* Check the purge token at every start, and count a rollout from its first purge
+- *(next)* Link a cache sync only to the other instances' revalidations
+- Start background spans in traces of their own, outside the request that queued them
+- *(next)* Scope CDN cache tags to the site, keep the start purge from holding up the server
+- *(next)* Send nosniff and a referrer policy, keep other sites from framing the editor
+
+### 🚜 Refactor
+
+- Move the cache and CDN modules that don't depend on Next.js into core
+- *(next)* Simplify the Cloudflare client and cache handler lookup
+
+### 🧪 Testing
+
+- Run a deployment e2e with two instances, two releases and a fake CDN on kind
+
+### ⚙️ Miscellaneous Tasks
+
+- Update fallow to 3.59 and save the health baseline per function
 ## [0.27.7] - 2026-12-18
 
 ### 🐛 Bug Fixes

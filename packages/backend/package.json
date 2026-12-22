@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/backend",
-  "version": "0.33.1",
+  "version": "0.34.0",
   "private": true,
   "license": "MPL-2.0",
   "type": "module",
