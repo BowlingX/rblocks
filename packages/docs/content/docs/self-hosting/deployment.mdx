@@ -73,12 +73,17 @@ With no trusted proxies, the backend replaces `x-forwarded-for` with the peer ad
 
 ### Request limits
 
-| Backend setting          | Default            | Limits                                                                                           |
-| ------------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
-| `GRAPHQL_MAX_BODY_BYTES` | `33554432`, 32 MiB | The size of a GraphQL request with a valid credential; requests without one may send up to 1 MiB |
-| `PG_STATEMENT_TIMEOUT`   | `60000`, 60 s      | How long, in milliseconds, one database statement of the API may run; `0` turns the limit off    |
+| Backend setting             | Default            | Limits                                                                                                                   |
+| --------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `GRAPHQL_MAX_BODY_BYTES`    | `33554432`, 32 MiB | The size of a GraphQL request with a valid credential; requests without one may send up to 1 MiB                         |
+| `GRAPHQL_PLANNING_TIMEOUT`  | `500`, 0.5 s       | How long, in milliseconds, the backend may plan one GraphQL operation; `0` turns the limit off                           |
+| `GRAPHQL_EXECUTION_TIMEOUT` | `60000`, 60 s      | How long, in milliseconds, one GraphQL operation may run before its remaining steps are skipped; `0` turns the limit off |
+| `PG_STATEMENT_TIMEOUT`      | `60000`, 60 s      | How long, in milliseconds, one database statement of the API may run; `0` turns the limit off                            |
+| `GRAPHQL_INTROSPECTION`     | off in production  | Whether clients may read the GraphQL schema; set it to `true` for tools that load the schema from the server             |
 
 A larger request fails with `413`. Raise the size limit for collection imports with large items, and allow the same size in your proxy.
+
+A write that reaches the execution timeout may already be saved, so check the result before you repeat it.
 
 ## Rolling out a new version
 

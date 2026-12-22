@@ -49,6 +49,7 @@ import { CollectionWritesPlugin } from '#pg/plugins/collections/writes.js'
 import { DocumentItemsBatchPlugin } from '#pg/plugins/documents/items-batch.js'
 import { IndexSpecPlugin } from '#pg/plugins/index-spec.js'
 import { ListPageArgsPlugin } from '#pg/plugins/list-page-args.js'
+import { NoIntrospectionPlugin } from '#pg/plugins/no-introspection.js'
 import { PublishOperationExtensionPlugin } from '#pg/plugins/publish-operation-extension.js'
 import { ResolveDocumentPlugin } from '#pg/plugins/resolve-document/index.js'
 import { SubscriptionsPlugin } from '#pg/plugins/subscriptions.js'
@@ -192,9 +193,11 @@ export function createPreset(
   authDbPool: Pool,
 ): GraphileConfig.Preset {
   const admin = { auth: authInstance, authPool: authDbPool }
+  const isDevelopment = config.GRAPHILE_ENV === 'development'
+  const introspection = config.GRAPHQL_INTROSPECTION ?? isDevelopment
   return {
     extends: [PostGraphileAmberPreset, PgSimplifyInflectionPreset],
-    plugins,
+    plugins: introspection ? plugins : [...plugins, NoIntrospectionPlugin],
     pgServices: [
       makePgService({
         pool: pgPool,
@@ -204,14 +207,18 @@ export function createPreset(
     ],
     grafserv: {
       graphqlPath: '/api/graphql',
-      graphiql: config.GRAPHILE_ENV === 'development',
+      graphiql: isDevelopment,
       graphiqlPath: '/api/graphiql',
       eventStreamPath: '/api/graphql/stream',
       websockets: true,
       maskError,
     },
     grafast: {
-      explain: config.GRAPHILE_ENV === 'development',
+      explain: isDevelopment,
+      timeouts: {
+        planning: config.GRAPHQL_PLANNING_TIMEOUT || undefined,
+        execution: config.GRAPHQL_EXECUTION_TIMEOUT || undefined,
+      },
       async context(requestContext, args) {
         const request = getRequest(requestContext)
         if (!request) return { ...admin }

@@ -29,6 +29,16 @@ const appConfig = parseEnv(process.env, {
     .int()
     .positive()
     .default(32 * 1024 * 1024),
+  /** Whether clients may read the GraphQL schema; by default only in development. */
+  GRAPHQL_INTROSPECTION: z.boolean().optional(),
+  /** Milliseconds one GraphQL operation may take to plan; 0 turns the limit off. */
+  GRAPHQL_PLANNING_TIMEOUT: z.coerce.number().int().nonnegative().default(500),
+  /** Milliseconds a GraphQL operation may run before its remaining steps are skipped; 0 turns the limit off. */
+  GRAPHQL_EXECUTION_TIMEOUT: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(60_000),
   WORKER_MAX_POOL_SIZE: z.coerce.number().int().positive().default(4),
   REDIS_URL: redisUrl.optional(),
   GRAPHILE_ENV: z.enum(['development', 'production']).default('production'),
