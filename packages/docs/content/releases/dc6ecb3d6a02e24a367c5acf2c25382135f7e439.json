@@ -1,0 +1,49 @@
+{
+  "sha": "dc6ecb3d6a02e24a367c5acf2c25382135f7e439",
+  "releasedAt": "2026-12-22T01:08:42.000Z",
+  "headline": "Deploy to your own server behind Cloudflare, with cache and CDN purges shared across instances",
+  "packages": [
+    {
+      "name": "create",
+      "version": "0.25.0",
+      "summary": "New features can be added to existing sites: vps deploys to your own server from GitHub Actions, cloudflare puts the site behind Cloudflare's CDN through a tunnel, plus github-actions, docker and dockerfile. Older sites are told to pass the CDN settings; the Next template uses TypeScript 7.1.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.28.0",
+      "summary": "Revalidations and CDN purges are shared between instances through Redis, and cached pages are tagged per site for Cloudflare and purged when tags revalidate. Saved pages refresh after a restart, and the editor sends nosniff and a referrer policy and can no longer be framed by other sites.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.43.0",
+      "summary": "Now hosts the cache and CDN modules that don't depend on Next.js, importable through subpaths. Missed cache changes are replayed after reconnecting, failed cache syncs are retried, and the shared purge queue recovers after Redis fails and refunds unsent purges.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.34.0",
+      "summary": "Production no longer exposes the GraphQL IDE or auth API reference and sends security headers. Revocations are picked up again after losing the database connection, SQL function dependencies are recorded so dumps restore, and missed cache changes are replayed.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.36.0",
+      "summary": "Maintenance release: builds on TypeScript 7.1 and picks up the shared cache and tracing changes, with background spans now in traces of their own.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.21.0",
+      "summary": "Maintenance release: builds on TypeScript 7.1 and picks up the shared tracing fix that starts background spans in traces of their own.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.20.0",
+      "summary": "Maintenance release: builds on TypeScript 7.1 and picks up the shared tracing fix that starts background spans in traces of their own.",
+      "hasRelease": true
+    }
+  ]
+}
