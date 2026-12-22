@@ -167,6 +167,23 @@ export const IgnoresMirroredScreenHeightClasses = meta.story({
   },
 })
 
+/** The frame does not scroll, so its page takes the whole width even when the site keeps room for a scrollbar. */
+export const KeepsNoRoomForScrollbar = meta.story({
+  beforeEach: withParentStyle('html { scrollbar-gutter: stable; }'),
+  render: () => <GuardFrame>{rest}</GuardFrame>,
+  play: async ({ canvasElement }) => {
+    const { iframe } = await frameOf(canvasElement)
+
+    const root = iframe.contentDocument!.documentElement
+    await waitFor(() =>
+      expect(
+        root.ownerDocument.querySelector('[data-testid="parent-style"]'),
+      ).not.toBeNull(),
+    )
+    expect(getComputedStyle(root).scrollbarGutter).toBe('auto')
+  },
+})
+
 function GrowingPage() {
   const [blocks, setBlocks] = useState(0)
   return (
