@@ -15,7 +15,7 @@ Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` 
 
 ## Documentation
 
-- Docs: https://bowlingx.github.io/rblocks/docs/
+- Docs: https://rblocks.dev/docs/
 - Repository: https://github.com/BowlingX/rblocks
 
 ## Attribution

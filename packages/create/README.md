@@ -49,11 +49,11 @@ Run it in the directory of an existing site. It creates the feature's files and 
 
 `--with service-worker` adds an installable editor shell that stays available offline.
 
-`--with docker` adds a `Dockerfile`, a `compose.production.yaml` and a gitignored `.env.docker` with generated production secrets, to run the whole stack on any Docker host. `--with dockerfile` adds only the `Dockerfile`. See the [Docker guide](https://bowlingx.github.io/rblocks/docs/self-hosting/docker).
+`--with docker` adds a `Dockerfile`, a `compose.production.yaml` and a gitignored `.env.docker` with generated production secrets, to run the whole stack on any Docker host. `--with dockerfile` adds only the `Dockerfile`. See the [Docker guide](https://rblocks.dev/docs/self-hosting/docker).
 
 `--with github-actions` adds a `Dockerfile`, a workflow that builds every pull request and publishes the site's image to `ghcr.io`, and a Dependabot configuration. It combines with `--with docker`.
 
-`--with vps` adds everything to run the site on your own Ubuntu server, at Hetzner, DigitalOcean or any other provider: a cloud-init configuration, Caddy for HTTPS, nightly backups and a workflow that deploys every push. See the [server guide](https://bowlingx.github.io/rblocks/docs/self-hosting/vps).
+`--with vps` adds everything to run the site on your own Ubuntu server, at Hetzner, DigitalOcean or any other provider: a cloud-init configuration, Caddy for HTTPS, nightly backups and a workflow that deploys every push. See the [server guide](https://rblocks.dev/docs/self-hosting/vps).
 
 `--with railway` adds `.railway/railway.ts`, a `deploy/site/Dockerfile` and a gitignored `.env.railway` with generated production secrets, so `railway config apply` deploys the whole stack to [Railway](https://railway.com). It asks for the site, backend and image domains, the region, the mail provider and the mail sender domain:
 
@@ -63,8 +63,8 @@ pnpm create @rblocks my-site --with railway \
   --input MEDIA_DOMAIN=media.example.com
 ```
 
-See the [Railway guide](https://bowlingx.github.io/rblocks/docs/self-hosting/railway).
+See the [Railway guide](https://rblocks.dev/docs/self-hosting/railway).
 
 ## Local tracing
 
-Generated projects include Jaeger and Next.js instrumentation. The setup summary prints the traces URL. `.env` controls `LOG_LEVEL`, OTLP export and resolver input capture; set `RBLOCKS_TRACE_INPUTS=false` before deploying. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability).
+Generated projects include Jaeger and Next.js instrumentation. The setup summary prints the traces URL. `.env` controls `LOG_LEVEL`, OTLP export and resolver input capture; set `RBLOCKS_TRACE_INPUTS=false` before deploying. See the [observability guide](https://rblocks.dev/docs/self-hosting/observability).

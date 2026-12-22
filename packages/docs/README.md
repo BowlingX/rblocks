@@ -47,7 +47,7 @@ pnpm --filter @rblocks/docs changelog --sha <full-release-commit>
 
 ## GitHub Pages
 
-`.github/workflows/docs-pages.yml` deploys `main` to https://bowlingx.github.io/rblocks/ with the core Storybook at `/storybook/`, which composes the MCP Storybook from `/storybook/mcp/`. To build the same layout into `site/` at the repo root and preview it:
+`.github/workflows/docs-pages.yml` deploys `main` to https://rblocks.dev/ with the core Storybook at `/storybook/`, which composes the MCP Storybook from `/storybook/mcp/`. To build the same layout into `site/` at the repo root and preview it:
 
 ```bash
 pnpm pages:build

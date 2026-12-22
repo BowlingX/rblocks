@@ -18,7 +18,7 @@ pnpm create @rblocks my-site
 # or: npm create @rblocks@latest my-site / yarn create @rblocks my-site
 ```
 
-This scaffolds a Next.js site with the editor, public page rendering and the MCP endpoint, plus a Docker Compose stack for the backend and its services; it then installs dependencies, starts the stack, migrates the database and creates your admin account. The [quick start](https://bowlingx.github.io/rblocks/docs/quick-start) walks through the first login and page.
+This scaffolds a Next.js site with the editor, public page rendering and the MCP endpoint, plus a Docker Compose stack for the backend and its services; it then installs dependencies, starts the stack, migrates the database and creates your admin account. The [quick start](https://rblocks.dev/docs/quick-start) walks through the first login and page.
 
 ## Repository layout
 
@@ -50,13 +50,13 @@ Log in at `http://localhost:3000/rblocks/editor` with the local fixtures user `a
 
 The fixtures also register the local Dex identity provider (`dex`, role mapping on the `groups` claim). Its users in [`dex/config.yaml`](dex/config.yaml) sign in with the password `password` once they are invited.
 
-Local traces appear in [Jaeger](http://localhost:16686). The backend and Next.js app enable OTLP in development and share structured logs with trace IDs. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability) for log levels, sampling, resolver inputs and production setup.
+Local traces appear in [Jaeger](http://localhost:16686). The backend and Next.js app enable OTLP in development and share structured logs with trace IDs. See the [observability guide](https://rblocks.dev/docs/self-hosting/observability) for log levels, sampling, resolver inputs and production setup.
 
 The documentation lives in [`packages/docs`](packages/docs) (`pnpm --filter @rblocks/docs dev`).
 
 ## Docker images
 
-- `ghcr.io/bowlingx/rblocks-backend` — the backend, usable as-is; run `rblocks --help` inside the container for the ops CLI. Tags and upgrades are covered in the [deployment guide](https://bowlingx.github.io/rblocks/docs/self-hosting/deployment).
+- `ghcr.io/bowlingx/rblocks-backend` — the backend, usable as-is; run `rblocks --help` inside the container for the ops CLI. Tags and upgrades are covered in the [deployment guide](https://rblocks.dev/docs/self-hosting/deployment).
 - `ghcr.io/bowlingx/rblocks-frontend` — the reference host app; Just for demo purposes / development & testing
 
 ## Releasing

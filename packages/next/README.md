@@ -69,6 +69,6 @@ export async function register() {
 }
 ```
 
-Place this in `src/instrumentation.ts`. Next.js compiles it for the Edge Runtime too and drops the `nodejs` branch there, so keep the imports inside it. It initializes `@vercel/otel`, shared Node logging and cache invalidation subscriptions; `BLOCKS_CACHE_INVALIDATION=off` skips the subscriptions. Use `registerRblocks({ tracing: { serviceName: 'my-site' } })` for SDK options or `tracing: false` when the host already owns the SDK. See the [observability guide](https://bowlingx.github.io/rblocks/docs/self-hosting/observability) for OTLP configuration and resolver tracing.
+Place this in `src/instrumentation.ts`. Next.js compiles it for the Edge Runtime too and drops the `nodejs` branch there, so keep the imports inside it. It initializes `@vercel/otel`, shared Node logging and cache invalidation subscriptions; `BLOCKS_CACHE_INVALIDATION=off` skips the subscriptions. Use `registerRblocks({ tracing: { serviceName: 'my-site' } })` for SDK options or `tracing: false` when the host already owns the SDK. See the [observability guide](https://rblocks.dev/docs/self-hosting/observability) for OTLP configuration and resolver tracing.
 
 Run the Next example's Playwright checks with `pnpm test-e2e` for a production build, or `RBLOCKS_E2E_DEV=1 pnpm test-e2e` to include development prerender validation. The blog fixture includes image delivery so token acquisition during field resolution is exercised.
