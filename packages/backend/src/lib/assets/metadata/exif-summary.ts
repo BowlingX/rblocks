@@ -1,4 +1,4 @@
-export interface ExifSummary {
+interface ExifSummary {
   camera?: string
   lens?: string
   aperture?: string

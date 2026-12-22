@@ -6,7 +6,7 @@ import type {
   ManagedUserSummaryFragment,
 } from '#gql/graphql.js'
 
-export const USER_STATUSES = [
+const USER_STATUSES = [
   'active',
   'invited',
   'invite_expired',

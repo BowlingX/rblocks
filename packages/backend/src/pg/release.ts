@@ -24,7 +24,7 @@ function dropStragglers(target: Pool) {
  * lose it altogether, so that client would otherwise keep the pool - and with it
  * a dev reload or a container stop - waiting forever.
  */
-export async function endPools(pools: readonly Pool[]) {
+async function endPools(pools: readonly Pool[]) {
   const ended = Promise.all(pools.map((target) => target.end()))
   const drained = await Promise.race([
     ended.then(() => true),

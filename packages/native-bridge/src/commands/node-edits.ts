@@ -51,7 +51,7 @@ function insideAnyOf(doc: Doc, nodeId: string, ids: ReadonlySet<string>) {
 }
 
 /** `nodeIds` without the nodes inside another of them. */
-export function rootsOf(doc: Doc, nodeIds: readonly string[]) {
+function rootsOf(doc: Doc, nodeIds: readonly string[]) {
   const ids = new Set(nodeIds)
   return nodeIds.filter((nodeId) => !insideAnyOf(doc, nodeId, ids))
 }

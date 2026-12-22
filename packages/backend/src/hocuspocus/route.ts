@@ -15,7 +15,7 @@ import { resolveCollabContext } from './authenticate.js'
 // to the upgrade handler instead of deriving it twice; keyed by the shared request.
 const gatedContexts = new WeakMap<Request, CollabContext>()
 
-export interface CollaborationDeps extends CollabAuthDeps {
+interface CollaborationDeps extends CollabAuthDeps {
   hocuspocus: Collaboration
 }
 

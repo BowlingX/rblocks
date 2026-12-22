@@ -126,6 +126,24 @@ function createCardView({ env, config, rpc }: RelayCtx & { rpc: Transport }) {
   }
 }
 
+function createCaptureRefusal({ config, rpc }: RelayCtx & { rpc: Transport }) {
+  return function refuseCapture(params: RpcMessage['params']) {
+    const target = params?.['structuredContent'] as
+      | { capture?: { id?: unknown } }
+      | undefined
+    const captureId = target?.capture?.id
+    if (typeof captureId !== 'string') return
+    rpc.request(config.methods.callTool, {
+      name: 'submit_preview_screenshot',
+      arguments: {
+        captureId,
+        error:
+          'This host blocks the embedded preview frame, so it cannot capture screenshots. Calling again will not help.',
+      },
+    })
+  }
+}
+
 function createBlockedMode({
   env,
   config,
@@ -134,6 +152,7 @@ function createBlockedMode({
   renderCard,
 }: RelayCtx & { rpc: Transport; renderCard: CardView }) {
   const methods = config.methods
+  const refuseCapture = createCaptureRefusal({ env, config, state, rpc })
 
   function enterBlocked() {
     if (state.phase !== 'booting') return
@@ -157,22 +176,6 @@ function createBlockedMode({
     if ('result' in message) rpc.send({ method: methods.initialized })
     else renderCard({ title: 'This host could not start the preview.' })
     return true
-  }
-
-  function refuseCapture(params: RpcMessage['params']) {
-    const target = params?.['structuredContent'] as
-      | { capture?: { id?: unknown } }
-      | undefined
-    const captureId = target?.capture?.id
-    if (typeof captureId !== 'string') return
-    rpc.request(methods.callTool, {
-      name: 'submit_preview_screenshot',
-      arguments: {
-        captureId,
-        error:
-          'This host blocks the embedded preview frame, so it cannot capture screenshots. Calling again will not help.',
-      },
-    })
   }
 
   function handleBlocked(message: RpcMessage) {
@@ -335,6 +338,7 @@ export const RELAY_SOURCE = [
   createTransport,
   cardOf,
   createCardView,
+  createCaptureRefusal,
   createBlockedMode,
   createSizing,
   createRouter,

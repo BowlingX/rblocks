@@ -48,45 +48,47 @@ const collectionItemPlans = payloadPlans({
   itemTitle: 'title',
 })
 
+const payloadTypeDefs = gql`
+  extend type PublishOperationRenameSlug {
+    newSlug: String!
+  }
+
+  extend type PublishOperationMove {
+    newParentId: UUID
+    newOrderIndex: String!
+  }
+
+  extend type PublishOperationAdd {
+    parentId: UUID
+    slug: String
+    name: String!
+    type: String
+    nodeType: String!
+    orderIndex: String!
+    documentId: UUID
+  }
+
+  extend type PublishOperationUpdateMetadata {
+    name: String!
+    type: String
+  }
+
+  ${COLLECTION_ITEM_OP_TYPES.map(
+    (type) => `
+      extend type ${type} {
+        "The collection of a collection item operation. Null for document and symbol operations."
+        collectionName: String
+        "The item title when the operation was queued. Null for document and symbol operations."
+        itemTitle: String
+      }
+    `,
+  ).join('')}
+`
+
 /** Typed per-op fields derived from the hidden `payload` jsonb. */
 export const PublishOperationExtensionPlugin = extendSchema(
   () => ({
-    typeDefs: gql`
-      extend type PublishOperationRenameSlug {
-        newSlug: String!
-      }
-
-      extend type PublishOperationMove {
-        newParentId: UUID
-        newOrderIndex: String!
-      }
-
-      extend type PublishOperationAdd {
-        parentId: UUID
-        slug: String
-        name: String!
-        type: String
-        nodeType: String!
-        orderIndex: String!
-        documentId: UUID
-      }
-
-      extend type PublishOperationUpdateMetadata {
-        name: String!
-        type: String
-      }
-
-      ${COLLECTION_ITEM_OP_TYPES.map(
-        (type) => `
-          extend type ${type} {
-            "The collection of a collection item operation. Null for document and symbol operations."
-            collectionName: String
-            "The item title when the operation was queued. Null for document and symbol operations."
-            itemTitle: String
-          }
-        `,
-      ).join('')}
-    `,
+    typeDefs: payloadTypeDefs,
     objects: {
       PublishOperationRenameSlug: {
         plans: payloadPlans({ newSlug: 'new_slug' }),

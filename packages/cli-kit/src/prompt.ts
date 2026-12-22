@@ -50,7 +50,7 @@ export async function promptYesNo(
   return /^y(?:es)?$/iu.test(answer)
 }
 
-export type Keystroke =
+type Keystroke =
   | { action: 'interrupt' }
   | { action: 'submit' }
   | { action: 'edit'; value: string }
@@ -67,7 +67,7 @@ export function applyKeystroke(value: string, char: string): Keystroke {
   return { action: 'edit', value }
 }
 
-export interface ChunkOutcome {
+interface ChunkOutcome {
   action: 'interrupt' | 'submit' | 'pending'
   value: string
   rest: string
@@ -136,7 +136,7 @@ export async function promptHidden(
   }
 }
 
-export type SecretCheck = (value: string) => string | null
+type SecretCheck = (value: string) => string | null
 
 export const nonEmpty: SecretCheck = (value) =>
   value.length === 0 ? 'Value must not be empty' : null

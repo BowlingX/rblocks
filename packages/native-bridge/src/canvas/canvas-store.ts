@@ -9,7 +9,7 @@ import { BridgeError } from '#transport'
 import { initialOrigins } from './frame-layout.js'
 import { clampedToWorld } from './world.js'
 
-export interface CanvasState {
+interface CanvasState {
   /** Where each frame starts, in world coordinates. */
   origins: Readonly<Record<string, Point>>
   /** The frames native drags by their layers, each with the generation of its origin. */

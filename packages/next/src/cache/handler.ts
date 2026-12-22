@@ -50,6 +50,18 @@ function tagged(site: string, headers: OutgoingHttpHeaders) {
 
 const runtimeRedis = () => (isProductionBuild() ? undefined : sharedRedis())
 
+/** Applies the tags that other instances revalidate to the caches of this one. */
+function followTags(tags: SharedTags, handler: WrappedHandler) {
+  void tags.follow(async (revalidated, durations) => {
+    await Promise.all([
+      handler.revalidateTag(revalidated, durations),
+      ...useCacheHandlers().map((cache) =>
+        cache.updateTags(revalidated, durations),
+      ),
+    ])
+  })
+}
+
 interface CacheOptions {
   /** The Cloudflare zone in front of the site, from `BLOCKS_CDN`. */
   zone?: CloudflareZone
@@ -73,14 +85,7 @@ export function withRblocksCache<Context extends CacheHandlerContext>(
     constructor(ctx: Context) {
       const handler = new Handler(ctx)
       this.#handler = handler
-      void tags?.follow(async (revalidated, durations) => {
-        await Promise.all([
-          handler.revalidateTag(revalidated, durations),
-          ...useCacheHandlers().map((cache) =>
-            cache.updateTags(revalidated, durations),
-          ),
-        ])
-      })
+      if (tags) followTags(tags, handler)
     }
 
     async get(...args: Parameters<CacheHandler['get']>) {

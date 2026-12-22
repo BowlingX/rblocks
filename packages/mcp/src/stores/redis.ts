@@ -146,6 +146,15 @@ function settle(
     .publish(CAPTURES_CHANNEL, id)
 }
 
+async function drop({ commands }: Connection, ids: string[]) {
+  if (ids.length === 0) return
+  const transaction = commands.multi()
+  for (const id of ids) {
+    settle(transaction, id, DROPPED_CAPTURE).del(slotKey(id), claimedKey(id))
+  }
+  await run(transaction)
+}
+
 function redisCaptureStore(
   connection: () => Promise<Connection>,
 ): CaptureStore {
@@ -163,17 +172,7 @@ function redisCaptureStore(
           .ltrim(list, 0, CAPTURES_PER_OWNER - 1)
           .pexpire(list, CAPTURE_TTL_MS),
       )
-      const stale = evicted as string[]
-      if (stale.length > 0) {
-        const transaction = live.commands.multi()
-        for (const old of stale) {
-          settle(transaction, old, DROPPED_CAPTURE).del(
-            slotKey(old),
-            claimedKey(old),
-          )
-        }
-        await run(transaction)
-      }
+      await drop(live, evicted as string[])
       return id
     },
     async fulfil(owner, id, result) {

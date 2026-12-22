@@ -77,6 +77,34 @@ function useSiteChanged(
   }, [])
 }
 
+function itemHandlers(collections: SiteSurfaceProps['collections']) {
+  const collectionOf = (name: string) => collectionNamed(collections, name)
+  return {
+    'collections.defaults': ({ collection, value }) => ({
+      value: collectionDefaults(collectionOf(collection), value),
+    }),
+    'collections.parse': ({ collection, value }) =>
+      parseItem(collectionOf(collection), value),
+    'csv.read': ({ collection, ...part }) =>
+      readCsvPart(collectionOf(collection), part),
+    'csv.write': async ({ collection, ...part }) => ({
+      text: await csvText(collectionOf(collection), part),
+    }),
+  } satisfies Handlers
+}
+
+function previewHandlers(preview: SiteSurfaceProps['preview']) {
+  return {
+    'site.preview': async ({ target, live }) => ({
+      href: await previewOf(preview).open(target, live),
+    }),
+    'site.endPreview': async () => {
+      await previewOf(preview).end()
+      return {}
+    },
+  } satisfies Handlers
+}
+
 function SiteHandlers({
   collections,
   assetMetadataSchema,
@@ -95,7 +123,6 @@ function SiteHandlers({
   )
   useLookupAndColorHandlers(lookups)
   const handlers = useMemo<Handlers>(() => {
-    const collectionOf = (name: string) => collectionNamed(collections, name)
     return {
       'site.describe': () => {
         described()
@@ -110,29 +137,12 @@ function SiteHandlers({
       },
       'collections.describeForm': async ({ collection }) => {
         described()
-        const form = await describeCollectionForm(
-          collectionOf(collection),
-          language,
-        )
+        const named = collectionNamed(collections, collection)
+        const form = await describeCollectionForm(named, language)
         return { form, locale }
       },
-      'collections.defaults': ({ collection, value }) => ({
-        value: collectionDefaults(collectionOf(collection), value),
-      }),
-      'collections.parse': ({ collection, value }) =>
-        parseItem(collectionOf(collection), value),
-      'csv.read': ({ collection, ...part }) =>
-        readCsvPart(collectionOf(collection), part),
-      'csv.write': async ({ collection, ...part }) => ({
-        text: await csvText(collectionOf(collection), part),
-      }),
-      'site.preview': async ({ target, live }) => ({
-        href: await previewOf(preview).open(target, live),
-      }),
-      'site.endPreview': async () => {
-        await previewOf(preview).end()
-        return {}
-      },
+      ...itemHandlers(collections),
+      ...previewHandlers(preview),
       'assets.describeMetadata': async () => {
         described()
         const form = await describeAssetMetadata(assetMetadataSchema, language)

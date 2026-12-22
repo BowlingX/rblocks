@@ -22,7 +22,7 @@ export function rgbOf(color: string): string | null {
  * `rgba()` in order. A value whose color follows its parent's (`currentColor`, `inherit`, an undefined variable, text
  * that is no color) answers null.
  */
-export function resolveColors(values: readonly string[]): (string | null)[] {
+function resolveColors(values: readonly string[]): (string | null)[] {
   const parent = document.createElement(PROBE)
   parent.style.setProperty('display', 'none', 'important')
   const probes = values.map((value) => {
@@ -42,6 +42,34 @@ export function resolveColors(values: readonly string[]): (string | null)[] {
     )
   } finally {
     parent.remove()
+  }
+}
+
+/** Calls `onChange` once the color scheme, a stylesheet, or the classes and styles of `html` and `body` changed. */
+function watchStyles(onChange: () => void) {
+  const scheme = matchMedia('(prefers-color-scheme: dark)')
+  scheme.addEventListener('change', onChange)
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.head, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+  })
+  for (const root of [document.documentElement, document.body]) {
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    })
+  }
+  const loaded = (event: Event) => {
+    if (event.target instanceof HTMLLinkElement) onChange()
+  }
+  document.addEventListener('load', loaded, true)
+  return () => {
+    scheme.removeEventListener('change', onChange)
+    observer.disconnect()
+    document.removeEventListener('load', loaded, true)
   }
 }
 
@@ -82,31 +110,11 @@ export function createColorWatch(report: (changes: ColorChanges) => void) {
       return colors
     },
     watch() {
-      const scheme = matchMedia('(prefers-color-scheme: dark)')
-      scheme.addEventListener('change', schedule)
-      const observer = new MutationObserver(schedule)
-      observer.observe(document.head, {
-        childList: true,
-        subtree: true,
-        characterData: true,
-        attributes: true,
-      })
-      for (const root of [document.documentElement, document.body]) {
-        observer.observe(root, {
-          attributes: true,
-          attributeFilter: ['class', 'style'],
-        })
-      }
-      const loaded = (event: Event) => {
-        if (event.target instanceof HTMLLinkElement) schedule()
-      }
-      document.addEventListener('load', loaded, true)
+      const unwatch = watchStyles(schedule)
       return () => {
         clearTimeout(timer)
         timer = undefined
-        scheme.removeEventListener('change', schedule)
-        observer.disconnect()
-        document.removeEventListener('load', loaded, true)
+        unwatch()
       }
     },
   }

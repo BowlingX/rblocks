@@ -26,5 +26,3 @@ export interface FileMetadata
   extends ExtractedFields<FileAsset, 'sha256'>, ExifCarrier {
   kind: 'other'
 }
-
-export type ExtractedMetadata = ImageMetadata | VideoMetadata | FileMetadata

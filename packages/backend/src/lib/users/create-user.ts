@@ -4,7 +4,7 @@ import type { Queryable } from '../pg-actor.js'
 
 type BaseContext = Awaited<Auth['$context']>
 
-export interface AppAuth {
+interface AppAuth {
   api: Pick<Auth['api'], 'createUser'>
   $context: Promise<{
     internalAdapter: Pick<

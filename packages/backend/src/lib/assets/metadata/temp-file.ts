@@ -7,10 +7,6 @@ import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
-export interface TempFile extends AsyncDisposable {
-  path: string
-}
-
 async function withTempDir(
   extension: string,
   write: (path: string) => Promise<void>,

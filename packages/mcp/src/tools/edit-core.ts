@@ -130,7 +130,7 @@ export function problemSummary(lines: readonly string[]) {
 const opLine = ({ index, op, message }: OpProblem) =>
   `ops[${index}] (${op}): ${message}`
 
-export function problemText(problems: OpProblem[]) {
+function problemText(problems: OpProblem[]) {
   return problemSummary(problems.map((problem) => opLine(problem)))
 }
 

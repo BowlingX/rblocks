@@ -17,11 +17,6 @@ interface ResolvedVariantRow {
   published_data?: unknown
 }
 
-export interface ResolvedDocumentJson {
-  root: StaticDocument['root']
-  inlinedSymbolIds: string[]
-}
-
 export async function resolvePathId(
   client: PgClient,
   slugPath: string,

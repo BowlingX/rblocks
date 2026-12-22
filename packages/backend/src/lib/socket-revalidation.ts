@@ -3,7 +3,7 @@ import type { Actor } from './pg-actor.js'
 const REVALIDATE_MS = 60_000
 const CLOSED = 3
 
-export interface WatchedSocket {
+interface WatchedSocket {
   readonly readyState: number
   close(code?: number, reason?: string): void
 }

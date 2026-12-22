@@ -11,7 +11,7 @@ export type AdminServices = Pick<Grafast.Context, 'auth' | 'authPool'> & {
   actor: Actor | null
 }
 
-export type AdminAction<TIn, TOut> = (
+type AdminAction<TIn, TOut> = (
   client: PgClient,
   input: TIn,
   services: AdminServices,
@@ -44,7 +44,7 @@ export function createWithAdmin(executor: PgExecutor): WithAdmin {
     )
 }
 
-export interface AuditTarget {
+interface AuditTarget {
   userId?: string
   clientId?: string
   providerId?: string

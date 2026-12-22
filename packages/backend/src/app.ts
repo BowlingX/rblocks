@@ -1,5 +1,5 @@
 import type { HttpBindings } from '@hono/node-server'
-import type { Hono } from 'hono'
+import type { Hono, MiddlewareHandler } from 'hono'
 
 import {
   oauthProviderAuthServerMetadata,
@@ -56,6 +56,33 @@ const SECURE_HEADERS = secureHeaders({
   overwrite: false,
 })
 
+function registerDiscoveryRoutes(
+  app: Hono,
+  auth: AppDeps['auth'],
+  publicCors: MiddlewareHandler,
+) {
+  // RFC 8414 + OIDC discovery must live outside the `/api/auth` basePath; the
+  // metadata path encodes it, giving `/.well-known/oauth-authorization-server/api/auth`.
+  if (auth.api.getOAuthServerConfig) {
+    const handler = oauthProviderAuthServerMetadata(
+      auth as Parameters<typeof oauthProviderAuthServerMetadata>[0],
+    )
+    // Public discovery document read by MCP clients from origins we can't enumerate.
+    app.use('/.well-known/oauth-authorization-server/*', publicCors)
+    app.get('/.well-known/oauth-authorization-server/api/auth', (c) =>
+      handler(c.req.raw),
+    )
+  }
+  if (auth.api.getOpenIdConfig) {
+    const handler = oauthProviderOpenIdConfigMetadata(
+      auth as Parameters<typeof oauthProviderOpenIdConfigMetadata>[0],
+    )
+    app.get('/api/auth/.well-known/openid-configuration', (c) =>
+      handler(c.req.raw),
+    )
+  }
+}
+
 export function createApp(app: Hono, deps: AppDeps) {
   app.use('*', SECURE_HEADERS)
   app.onError((error, c) => {
@@ -86,26 +113,7 @@ export function createApp(app: Hono, deps: AppDeps) {
       : trustedCors(c, next),
   )
 
-  // RFC 8414 + OIDC discovery must live outside the `/api/auth` basePath; the
-  // metadata path encodes it, giving `/.well-known/oauth-authorization-server/api/auth`.
-  if (auth.api.getOAuthServerConfig) {
-    const handler = oauthProviderAuthServerMetadata(
-      auth as Parameters<typeof oauthProviderAuthServerMetadata>[0],
-    )
-    // Public discovery document read by MCP clients from origins we can't enumerate.
-    app.use('/.well-known/oauth-authorization-server/*', publicCors)
-    app.get('/.well-known/oauth-authorization-server/api/auth', (c) =>
-      handler(c.req.raw),
-    )
-  }
-  if (auth.api.getOpenIdConfig) {
-    const handler = oauthProviderOpenIdConfigMetadata(
-      auth as Parameters<typeof oauthProviderOpenIdConfigMetadata>[0],
-    )
-    app.get('/api/auth/.well-known/openid-configuration', (c) =>
-      handler(c.req.raw),
-    )
-  }
+  registerDiscoveryRoutes(app, auth, publicCors)
 
   app.on(['POST', 'GET'], '/api/auth/*', (c) =>
     auth.handler(

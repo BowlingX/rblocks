@@ -65,14 +65,14 @@ interface PendingAssetParams {
   maxPending: number
 }
 
-export interface BeginAssetUploadParams extends PendingAssetParams {
+interface BeginAssetUploadParams extends PendingAssetParams {
   parentId: string | null
   slug: string
   name: string | null
   orderIndex: string
 }
 
-export interface BeginAssetReplacementParams extends PendingAssetParams {
+interface BeginAssetReplacementParams extends PendingAssetParams {
   assetId: string
 }
 
