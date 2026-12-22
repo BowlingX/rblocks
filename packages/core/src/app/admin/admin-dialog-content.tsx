@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
+import { useControlled } from '@base-ui/utils/useControlled'
 import { AppWindow, KeyRound, LogIn, ScrollText, Users } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -39,39 +40,69 @@ function userActivity(user: ManagedUserRowFragment): AuditActorPreset {
   }
 }
 
-export function AdminDialogContent() {
-  const intl = useIntl()
+interface AdminDialogContentProps {
+  /** The open tab, for a host that controls it. */
+  tab?: string
+  onTabChange?: (tab: string) => void
+}
+
+function useAdminTabs({ tab: shownTab, onTabChange }: AdminDialogContentProps) {
   const { can } = useCurrentUserPermissions()
-  const [tab, setTab] = useState('users')
+  const [tab, setTab] = useControlled({
+    controlled: shownTab,
+    default: 'users',
+    name: 'AdminDialogContent',
+    state: 'tab',
+  })
   const [auditPreset, setAuditPreset] = useState<AuditActorPreset | null>(null)
-  const changeTab = useCallback((value: string) => {
-    setTab(value)
-    if (value !== AUDIT_TAB) setAuditPreset(null)
-  }, [])
-  const openAudit = useCallback((preset: AuditActorPreset) => {
-    setAuditPreset(preset)
-    setTab(AUDIT_TAB)
-  }, [])
+  const openTab = useCallback(
+    (value: string, preset: AuditActorPreset | null) => {
+      setTab(value)
+      setAuditPreset(preset)
+      onTabChange?.(value)
+    },
+    [setTab, onTabChange],
+  )
+  const changeTab = useCallback(
+    (value: string) => openTab(value, null),
+    [openTab],
+  )
   const showClientActivity = useCallback(
-    (client: OauthClientRowFragment) => openAudit(clientActivity(client)),
-    [openAudit],
+    (client: OauthClientRowFragment) =>
+      openTab(AUDIT_TAB, clientActivity(client)),
+    [openTab],
   )
   const showUserActivity = useCallback(
-    (user: ManagedUserRowFragment) => openAudit(userActivity(user)),
-    [openAudit],
+    (user: ManagedUserRowFragment) => openTab(AUDIT_TAB, userActivity(user)),
+    [openTab],
   )
   const canAudit = can('audit_read')
+  return {
+    tab,
+    changeTab,
+    canAudit,
+    auditPreset,
+    showUserActivity: canAudit ? showUserActivity : undefined,
+    showClientActivity: canAudit ? showClientActivity : undefined,
+  }
+}
+
+export function AdminDialogContent(props: AdminDialogContentProps) {
+  const intl = useIntl()
+  const tabs = useAdminTabs(props)
   return (
-    <Tabs.Root orientation="vertical" value={tab} onValueChange={changeTab}>
+    <Tabs.Root
+      orientation="vertical"
+      value={tabs.tab}
+      onValueChange={tabs.changeTab}
+    >
       <Tabs.Item
         value="users"
         label={intl.formatMessage(messages.tabUsers)}
         icon={<Users />}
         fill
       >
-        <UsersSection
-          onShowActivity={canAudit ? showUserActivity : undefined}
-        />
+        <UsersSection onShowActivity={tabs.showUserActivity} />
       </Tabs.Item>
       <Tabs.Item
         value="providers"
@@ -87,9 +118,7 @@ export function AdminDialogContent() {
         icon={<AppWindow />}
         fill
       >
-        <ClientsSection
-          onShowActivity={canAudit ? showClientActivity : undefined}
-        />
+        <ClientsSection onShowActivity={tabs.showClientActivity} />
       </Tabs.Item>
       <Tabs.Item
         value="login"
@@ -98,14 +127,14 @@ export function AdminDialogContent() {
       >
         <LoginSettingsSection />
       </Tabs.Item>
-      {canAudit ? (
+      {tabs.canAudit ? (
         <Tabs.Item
           value={AUDIT_TAB}
           label={intl.formatMessage(messages.tabAudit)}
           icon={<ScrollText />}
           fill
         >
-          <AuditSection preset={auditPreset} />
+          <AuditSection preset={tabs.auditPreset} />
         </Tabs.Item>
       ) : null}
     </Tabs.Root>
