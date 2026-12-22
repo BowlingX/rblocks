@@ -114,7 +114,7 @@ jobs:
 
       - uses: pnpm/action-setup@v6.1.1
 
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
 
@@ -141,7 +141,7 @@ jobs:
               hashFiles('packages/deployment-e2e/test-results/junit.xml') != '' &&
               (github.event_name != 'pull_request' ||
                github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: dorny/test-reporter@v3.2.0
+        uses: dorny/test-reporter@v3.3.1
         with:
           name: Deployment E2E Results
           path: packages/deployment-e2e/test-results/junit.xml
