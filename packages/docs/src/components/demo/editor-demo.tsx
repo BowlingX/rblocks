@@ -37,12 +37,9 @@ const workspaceConfig: WorkspaceConfigValue = {
   documentTypeRegistry: demoDocumentTypes,
 }
 
-export function EditorDemo() {
-  const scheme = useResolvedScheme()
-  const { setTheme } = useSiteTheme()
+function useDemoMenus() {
   const router = useRouter()
-
-  const menus = useMemo<MenubarMenu[]>(
+  return useMemo<MenubarMenu[]>(
     () => [
       {
         label: 'rblocks',
@@ -52,30 +49,37 @@ export function EditorDemo() {
     ],
     [router],
   )
+}
 
-  const [doc] = useState(() => createDemoDocument('rblocks demo'))
-
-  // Memory router: the preview mode lives on a /preview URL suffix, kept out
-  // of the browser URL so the statically exported demo page stays routable.
-  const [memoryRouter] = useState(() =>
-    // oxlint-disable-next-line react-doctor/react-router-no-router-in-render -- created once per mount; the routes close over this demo's document
-    createMemoryRouter(
-      [
-        {
-          path: '/documents/:documentTreeId/*',
-          ErrorBoundary: RouteErrorBoundary,
-          element: (
-            <PreviewShellProvider>
-              <DemoWorkspace doc={doc} menus={menus} />
-            </PreviewShellProvider>
-          ),
-        },
-      ],
-      // ?v= is normally written by the editor's workspace gate; the demo has
-      // no gate, so the baseline variant is seeded directly.
-      { initialEntries: [`/documents/${DEMO_TREE_ID}?v=${DEMO_DOCUMENT_ID}`] },
-    ),
+/** The preview mode lives on a /preview URL suffix, kept out of the browser URL so the statically exported demo page stays routable. */
+function createDemoRouter(
+  doc: ReturnType<typeof createDemoDocument>,
+  menus: MenubarMenu[],
+) {
+  return createMemoryRouter(
+    [
+      {
+        path: '/documents/:documentTreeId/*',
+        ErrorBoundary: RouteErrorBoundary,
+        element: (
+          <PreviewShellProvider>
+            <DemoWorkspace doc={doc} menus={menus} />
+          </PreviewShellProvider>
+        ),
+      },
+    ],
+    // ?v= is normally written by the editor's workspace gate; the demo has
+    // no gate, so the baseline variant is seeded directly.
+    { initialEntries: [`/documents/${DEMO_TREE_ID}?v=${DEMO_DOCUMENT_ID}`] },
   )
+}
+
+export function EditorDemo() {
+  const scheme = useResolvedScheme()
+  const { setTheme } = useSiteTheme()
+  const menus = useDemoMenus()
+  const [doc] = useState(() => createDemoDocument('rblocks demo'))
+  const [memoryRouter] = useState(() => createDemoRouter(doc, menus))
 
   return (
     <ThemeProvider

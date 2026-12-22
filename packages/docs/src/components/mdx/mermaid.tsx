@@ -10,6 +10,8 @@ import {
   useState,
 } from 'react'
 
+import type { RenderResult } from 'mermaid'
+
 import { ZoomIn, ZoomOut } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { browser } from 'react-dom'
@@ -42,7 +44,7 @@ async function loadMermaid() {
   return mermaid
 }
 
-function MermaidContent({ chart }: { chart: string }) {
+function useDiagram(chart: string) {
   use(browser())
   const id = useId()
   const { resolvedTheme } = useTheme()
@@ -55,15 +57,16 @@ function MermaidContent({ chart }: { chart: string }) {
     theme: resolvedTheme === 'dark' ? 'dark' : 'default',
   })
 
-  const diagram = use(
+  return use(
     cachePromise(`${chart}-${resolvedTheme}`, () => {
       return mermaid.render(id, chart.replaceAll('\\n', '\n'))
     }),
   )
+}
 
+/** The width the diagram needs, while its container is narrower than that. */
+function useFullWidth(diagram: RenderResult) {
   const [fullWidth, setFullWidth] = useState<number>()
-  const [enlarged, setEnlarged] = useState(false)
-  const toggleSize = useCallback(() => setEnlarged((value) => !value), [])
   const containerRef = useCallback<RefCallback<HTMLDivElement>>(
     (container) => {
       if (!container) return
@@ -80,31 +83,52 @@ function MermaidContent({ chart }: { chart: string }) {
     },
     [diagram],
   )
-  const svgHtml = useMemo(() => ({ __html: diagram.svg }), [diagram])
-  const expanded = enlarged && fullWidth !== undefined
-  const size = useMemo(
-    () => (expanded ? { width: fullWidth } : undefined),
-    [expanded, fullWidth],
+  return { containerRef, fullWidth }
+}
+
+interface EnlargeButtonProps {
+  expanded: boolean
+  onClick: () => void
+}
+
+function EnlargeButton({ expanded, onClick }: EnlargeButtonProps) {
+  return (
+    <button
+      type="button"
+      className="ms-auto mb-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground"
+      onClick={onClick}
+    >
+      {expanded ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
+      {expanded ? 'Fit to width' : 'Enlarge diagram'}
+    </button>
   )
+}
+
+const enlargedRegion = {
+  role: 'region',
+  'aria-label': 'Enlarged diagram',
+  tabIndex: 0,
+} as const
+
+function MermaidContent({ chart }: { chart: string }) {
+  const diagram = useDiagram(chart)
+  const { containerRef, fullWidth } = useFullWidth(diagram)
+  const [enlarged, setEnlarged] = useState(false)
+  const toggleSize = useCallback(() => setEnlarged((value) => !value), [])
+  const svgHtml = useMemo(() => ({ __html: diagram.svg }), [diagram])
+  const width = enlarged ? fullWidth : undefined
+  const size = useMemo(() => ({ width }), [width])
+  const expanded = width !== undefined
 
   return (
     <div className="not-prose mt-6">
       {fullWidth !== undefined && (
-        <button
-          type="button"
-          className="ms-auto mb-2 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground"
-          onClick={toggleSize}
-        >
-          {expanded ? <ZoomOut size={16} /> : <ZoomIn size={16} />}
-          {expanded ? 'Fit to width' : 'Enlarge diagram'}
-        </button>
+        <EnlargeButton expanded={expanded} onClick={toggleSize} />
       )}
       <div
         ref={containerRef}
         className="overflow-x-auto"
-        role={expanded ? 'region' : undefined}
-        aria-label={expanded ? 'Enlarged diagram' : undefined}
-        tabIndex={expanded ? 0 : undefined}
+        {...(expanded ? enlargedRegion : undefined)}
       >
         <div
           className="[&>svg]:mx-auto"
