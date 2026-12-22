@@ -106,6 +106,17 @@ async function openTestTxn(): Promise<TestClient> {
   }
 }
 
+/** Runs `fn` with the owner's rights but the session's claims, for states no API function produces. */
+export async function asOwner<T>(client: PoolClient, fn: () => Promise<T>) {
+  const { rows } = await client.query<{ role: string }>(
+    `select current_setting('role') as role`,
+  )
+  await client.query(`set local role rblocks_backend_owner`)
+  const result = await fn()
+  await client.query(`select set_config('role', $1, true)`, [rows[0]!.role])
+  return result
+}
+
 /** Runs `fn` as the database owner, then returns to the default test user. */
 export async function withOwner<T>(client: PoolClient, fn: () => Promise<T>) {
   await becomeOwner(client)

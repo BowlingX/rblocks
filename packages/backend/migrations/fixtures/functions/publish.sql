@@ -25,7 +25,7 @@ begin
   if v_user_id is null then return null; end if;
   return app_private.draft_publish_for_update(v_user_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.get_or_create_current_publish() to ":DB_ROLE_USER";
 
@@ -201,7 +201,7 @@ begin
 
   return v_publish_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 -- Final-pass sweep: re-applies Rules A, B, C across the whole publish in one
 -- shot. Idempotent. Called by submit_publish as a safety net for sequences
@@ -256,7 +256,7 @@ begin
         and a.operation = 'add' and a.status = 'pending'
     );
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.append_to_current_publish(app_public.publish_tree_kind, app_public.publish_op_kind, uuid, jsonb, jsonb) to ":DB_ROLE_USER";
 
@@ -295,7 +295,7 @@ begin
   select * into result from app_public.publish where id = v_publish_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.current_draft_publish() is 'Returns the caller''s open draft publish, creating one if none exists.';
 grant execute on function app_public.current_draft_publish() to ":DB_ROLE_USER";
@@ -338,7 +338,7 @@ begin
 
   return v_op;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_variant_publish_content(uuid) is 'Adds a publish_content op for the given document variant to the caller''s draft publish.';
 grant execute on function app_public.queue_variant_publish_content(uuid) to ":DB_ROLE_USER";
@@ -378,7 +378,7 @@ begin
 
   return v_op;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_variant_unpublish(uuid) is 'Adds an unpublish op for the given document variant to the caller''s draft publish. The variant is unpublished when the draft publish is submitted. Mutually exclusive with publish_content on the same variant.';
 grant execute on function app_public.queue_variant_unpublish(uuid) to ":DB_ROLE_USER";
@@ -396,7 +396,7 @@ begin
   end if;
   return app_public.queue_variant_publish_content(v_variant_id);
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.queue_publish_content(uuid) is 'Adds a `publish_content` op for the document''s default variant. Convenience wrapper around `queueVariantPublishContent`.';
 grant execute on function app_public.queue_publish_content(uuid) to ":DB_ROLE_USER";
@@ -406,7 +406,7 @@ create or replace function app_private.assert_publisher() returns void as $$
 begin
   perform app_private.assert_permission('document_publish');
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.assert_publisher() to ":DB_ROLE_USER";
 
@@ -515,7 +515,7 @@ begin
 
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.submit_publish(uuid, text, uuid[], uuid[]) is 'Submits a draft publish for immediate apply. Selects the pending ops in `pOpIds` (null: all of them) minus `pExcludeOpIds`, so a paged client can submit everything but a few deselected ops. Submitting every pending op transitions the draft; a subset splits the selected ops into a new pending publish and leaves the rest in the draft for a later submit.';
 grant execute on function app_public.submit_publish(uuid, text, uuid[], uuid[]) to ":DB_ROLE_USER";

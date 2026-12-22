@@ -51,7 +51,7 @@ create or replace function app_private.restore_sources(
   op_id      uuid,
   created_by text,
   deleted_at timestamptz
-) language plpgsql stable security definer as $$
+) language plpgsql stable security definer set search_path = pg_catalog, public as $$
 begin
   if p_tree in ('template', 'asset') then
     return query
@@ -116,7 +116,7 @@ create or replace function app_private.deleted_node_sources(
   created_by    text,
   deleted_at    timestamptz,
   was_published boolean
-) language sql stable security definer as $$
+) language sql stable security definer set search_path = pg_catalog, public as $$
   select 'document'::app_public.tree_kind, s.target_id, s.src,
          case when s.src->>'node_type' = 'document'
            then coalesce((app_public.publish_operation_deleted_node(po)).slug_path, s.src->>'slug_path', s.src->>'slug')

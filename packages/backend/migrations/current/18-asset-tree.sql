@@ -51,16 +51,7 @@ alter table app_public.asset_tree enable row level security;
 create policy asset_tree_select on app_public.asset_tree
   for select using ((select app_public.has_permission('asset_read')));
 
-create policy asset_tree_insert on app_public.asset_tree
-  for insert with check ((select app_public.has_permission('asset_write')));
-
-create policy asset_tree_update on app_public.asset_tree
-  for update using ((select app_public.has_permission('asset_write')));
-
-create policy asset_tree_delete on app_public.asset_tree
-  for delete using ((select app_public.has_permission('asset_write')));
-
-grant select, insert, update, delete on app_public.asset_tree to ":DB_ROLE_USER";
+grant select on app_public.asset_tree to ":DB_ROLE_USER";
 
 --!include functions/asset-tree-guards.sql
 

@@ -1,7 +1,7 @@
 create or replace function app_public.orphaned_documents(
   p_trees app_public.tree_kind[] default null
 ) returns setof app_public.orphaned_document
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   with sources as (
     select * from app_private.deleted_node_sources(p_trees)
   )
@@ -58,7 +58,7 @@ grant execute on function app_public.orphaned_documents(app_public.tree_kind[]) 
 
 
 create or replace function app_public.orphaned_document_is_live(o app_public.orphaned_document) returns boolean
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   select app_public.has_permission('content_read')
     and app_private.trash_entry_live(coalesce(o.tree, 'document'), o.node_id, o.document_id)
 $$;
@@ -69,7 +69,7 @@ grant execute on function app_public.orphaned_document_is_live(app_public.orphan
 
 -- Picks the trash entry's source row like restore_sources, by document instead of node.
 create or replace function app_public.document_deleted_name(d app_public.document)
-returns text stable security definer
+returns text stable security definer set search_path = pg_catalog, public
 begin atomic
   select coalesce(
     (

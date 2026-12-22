@@ -46,7 +46,7 @@ create or replace function app_private.promote_asset_replacement(
   p_thumbhash text,
   p_sha256 text
 ) returns app_public.asset
-language plpgsql volatile security definer as $$
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
   v_target app_public.asset;
   v_staging app_public.asset;
@@ -103,7 +103,7 @@ comment on function app_private.promote_asset_replacement(uuid, text, int, int, 
 
 
 create or replace function app_public.restore_asset_version(p_version_id uuid) returns app_public.asset
-language plpgsql volatile strict security definer as $$
+language plpgsql volatile strict security definer set search_path = pg_catalog, public as $$
 declare
   v_version app_public.asset_version;
   v_asset app_public.asset;
@@ -196,7 +196,7 @@ begin
     from app_public.asset_version v
     where v.id = p_version_id and v.asset_id = p_asset_id;
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 comment on function app_private.get_asset_version_download_info(uuid, uuid) is 'Delivery lookup backing the version download endpoint: storage key and headers of one version of an asset. Requires the `asset_read` permission (raises otherwise). Empty when the asset has no such version.';
 

@@ -11,7 +11,12 @@ import {
   seedPages,
 } from '../helpers/document-reads.js'
 import { observeNotifications } from '../helpers/notifications.js'
-import { openOwnerClient, withOwner, withUser } from '../helpers/pg-session.js'
+import {
+  asOwner,
+  openOwnerClient,
+  withOwner,
+  withUser,
+} from '../helpers/pg-session.js'
 import { becomePublisher } from '../helpers/publish.js'
 import { createDocumentWithContent } from '../helpers/tree.js'
 
@@ -171,14 +176,16 @@ describe('document meta index', () => {
         `select id from app_public.create_document_variant($1, 'Later')`,
         [id('january')],
       )
-      await client.query(
-        `update app_public.document_variant
-         set start_at = now() + interval '1 day', status = 'published',
-             current_metadata = jsonb_set(current_metadata, '{fields,category}', '"guides"'),
-             published_data = current_content,
-             published_metadata = jsonb_set(current_metadata, '{fields,category}', '"guides"')
-         where id = $1`,
-        [rows[0]!.id],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_variant
+           set start_at = now() + interval '1 day', status = 'published',
+               current_metadata = jsonb_set(current_metadata, '{fields,category}', '"guides"'),
+               published_data = current_content,
+               published_metadata = jsonb_set(current_metadata, '{fields,category}', '"guides"')
+           where id = $1`,
+          [rows[0]!.id],
+        ),
       )
       const guides = { filter: { $type: type, category: 'guides' } }
 

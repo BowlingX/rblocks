@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { describe, expect, test, vi } from 'vitest'
 
 import {
+  asOwner,
   becomeUser,
   openOwnerClient,
   openTestClient,
@@ -62,9 +63,11 @@ async function publishAndReadVariant(client: PoolClient, doc: SeededDoc) {
 async function seedPublishedDocAsPublisher(client: PoolClient) {
   await becomeUser(client, 'pub-user', 'pub@test.com', 'Publisher', 'publisher')
   const doc = await seedReadyDoc(client)
-  await client.query(
-    `update app_public.document_variant set status = 'published' where id = $1`,
-    [doc.variantId],
+  await asOwner(client, () =>
+    client.query(
+      `update app_public.document_variant set status = 'published' where id = $1`,
+      [doc.variantId],
+    ),
   )
   return doc
 }

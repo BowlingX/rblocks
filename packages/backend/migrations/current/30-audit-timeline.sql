@@ -19,6 +19,12 @@ create type app_public.audit_event_sort as enum ('occurred_at', 'actor', 'target
 
 comment on type app_public.audit_event_sort is 'Sort field for the audit timeline. `actor` orders by the acting user''s name, system actions last.';
 
+create type app_private.audit_event_detail as (
+  audit_id uuid, target_id text, name text, slug_path text, node_type text, document_id uuid, node_id uuid,
+  variant_id uuid, asset_id uuid, publish_operation_id uuid, history_id uuid,
+  target_user_id text, target_client_id text, target_provider_id text, summary jsonb
+);
+
 --!include functions/audit-timeline.sql
 
 grant select on app_public.audit_event to ":DB_ROLE_USER";

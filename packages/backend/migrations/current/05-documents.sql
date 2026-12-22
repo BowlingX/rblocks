@@ -112,24 +112,12 @@ create policy document_variant_select_published on app_public.document_variant
     (select app_public.has_permission('content_read'))
     or (status in ('published', 'changed') and (select app_public.has_permission('content_read_published')))
   );
-create policy document_variant_insert on app_public.document_variant
-  for insert with check ((select app_public.has_permission('content_write')));
 create policy document_variant_update on app_public.document_variant
   for update using ((select app_public.has_permission('content_write')));
-create policy document_variant_delete on app_public.document_variant
-  for delete using ((select app_public.has_permission('content_write')));
 
-grant select,
-      insert (id, document_id, display_name, start_at, end_at,
-              order_index, data, current_content, current_metadata,
-              content_hash, created_at),
-      update (display_name, start_at, end_at, order_index,
-              data, current_content, current_metadata,
-              content_hash, updated_at, status,
-              published_data, published_metadata,
-              published_at, published_by),
-      delete
-      on table app_public.document_variant to ":DB_ROLE_USER";
+-- Hocuspocus persists drafts as the request role; every other write goes through a definer function.
+grant select, update (data, current_content, current_metadata, content_hash, updated_at)
+  on table app_public.document_variant to ":DB_ROLE_USER";
 
 
 create type app_public.reference_kind as enum ('symbol', 'asset', 'link', 'item');

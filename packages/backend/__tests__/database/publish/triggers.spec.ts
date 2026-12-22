@@ -175,7 +175,7 @@ describe('publish triggers', () => {
       withPublisher(async (client) => {
         const node = await addTreeNode(client, null, 'temp')
         await client.query(
-          `update app_public.document_tree set name = 'Renamed' where id = $1`,
+          `select app_public.rename_tree_node_name($1, 'Renamed')`,
           [node.id],
         )
 
@@ -222,7 +222,7 @@ describe('publish triggers', () => {
 
         // Now do some metadata change + delete in a new draft publish.
         await client.query(
-          `update app_public.document_tree set name = 'Renamed' where id = $1`,
+          `select app_public.rename_tree_node_name($1, 'Renamed')`,
           [node.id],
         )
         await client.query(`select app_public.delete_tree_node($1)`, [node.id])

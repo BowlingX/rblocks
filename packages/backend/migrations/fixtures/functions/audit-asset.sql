@@ -30,7 +30,7 @@ comment on function app_private.audit_asset_event(app_public.audit_action, app_p
 -- Uploads finish in the worker, so they are attributed to the uploader;
 -- classifier seeding has no session and is not audited.
 create or replace function app_private.audit_asset_trigger() returns trigger
-security definer language plpgsql as $$
+security definer set search_path = pg_catalog, public language plpgsql as $$
 declare
   v_action app_public.audit_action;
   v_actor text;

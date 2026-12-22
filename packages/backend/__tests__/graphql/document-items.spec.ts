@@ -9,6 +9,7 @@ import {
   seedPages,
   type SeededNode,
 } from '../helpers/document-reads.js'
+import { asOwner } from '../helpers/pg-session.js'
 import { committed } from '../helpers/races.js'
 import {
   errorCode,
@@ -77,17 +78,21 @@ beforeAll(async () => {
       { key: 'alice', parent: 'team' },
     ])
     const of = (key: string) => seeded.get(key)!.id
-    await client.query(
-      `update app_public.document_variant set end_at = now() + interval '1 day' where document_id = $1`,
-      [of('about')],
+    await asOwner(client, () =>
+      client.query(
+        `update app_public.document_variant set end_at = now() + interval '1 day' where document_id = $1`,
+        [of('about')],
+      ),
     )
     const { rows } = await client.query<{ id: string }>(
       `select id from app_public.create_document_variant($1, 'Spring')`,
       [of('team')],
     )
-    await client.query(
-      `update app_public.document_variant set start_at = now() + interval '1 day' where id = $1`,
-      [rows[0]!.id],
+    await asOwner(client, () =>
+      client.query(
+        `update app_public.document_variant set start_at = now() + interval '1 day' where id = $1`,
+        [rows[0]!.id],
+      ),
     )
     await publishSeeded(client, seeded)
     return seeded

@@ -16,7 +16,7 @@ create or replace function app_private.restore_source_available(
         where d.id = nullif(p_src->>'document_id', '')::uuid
       )
     end
-$$ language sql stable security definer;
+$$ language sql stable security definer set search_path = pg_catalog, public;
 
 -- Parents-first manifest of the node and the descendants deleted together
 -- with it (same deletion timestamp), so a cascade restores as a unit while
@@ -72,7 +72,7 @@ begin
 
   return v_manifest;
 end;
-$$ language plpgsql stable security definer;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
 
 
 create or replace function app_private.restore_deleted_node_impl(
@@ -216,7 +216,7 @@ begin
 
   return p_node_id;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 grant execute on function app_private.restore_deleted_node_impl(uuid, app_public.tree_kind, uuid, text, boolean, text) to ":DB_ROLE_USER";
 
@@ -237,7 +237,7 @@ begin
   select * into result from app_public.document_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.restore_deleted_tree_node(uuid, uuid, text, boolean, text) is 'Restores a deleted page node or folder and its subtree, re-creating the rows with their original ids; relinking clears the documents'' soft-delete marker. Pass `targetParentId` to re-home when the original parent is gone, `newSlug` on a slug collision, `newName` on a folder-name collision, or `restoreToRoot` to re-home at the top level.';
 
@@ -260,7 +260,7 @@ begin
   select * into result from app_public.symbol_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.restore_deleted_symbol_node(uuid, uuid, text, boolean, text) is 'Restores a deleted symbol node or folder and its subtree, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.';
 
@@ -283,7 +283,7 @@ begin
   select * into result from app_public.template_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.restore_deleted_template_node(uuid, uuid, text, boolean, text) is 'Restores a deleted template node or folder and its subtree from the deletion audit log, relinking the surviving documents. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.';
 
@@ -306,7 +306,7 @@ begin
   select * into result from app_public.asset_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.restore_deleted_asset_node(uuid, uuid, text, boolean, text) is 'Restores a deleted asset node or folder and its subtree from the deletion audit log; re-linking clears the assets'' soft-delete marker. Assets already deleted permanently are skipped. Requires `asset_write`. Same `targetParentId` / `newSlug` / `restoreToRoot` semantics as `restoreDeletedTreeNode`.';
 
@@ -356,7 +356,7 @@ begin
   select * into result from app_public.document_tree where id = v_op.target_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.revert_publish_operation(uuid) is 'Reverts an applied document-tree move / rename_slug / update_metadata operation, queuing the inverse operation into the draft.';
 
@@ -405,7 +405,7 @@ begin
   select * into result from app_public.symbol_tree where id = v_op.target_id;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.revert_symbol_publish_operation(uuid) is 'Reverts an applied symbol-tree operation, queuing the inverse operation into the draft.';
 
@@ -481,7 +481,7 @@ begin
   select * into result from app_public.document_variant where id = v_target_variant;
   return result;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.restore_document_content(uuid, uuid) is 'Restores a document variant''s content to a previously published version. When the history entry''s original variant was deleted, `pVariantId` selects which existing variant to restore into.';
 

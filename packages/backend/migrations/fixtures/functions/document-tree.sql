@@ -133,7 +133,7 @@ begin
   select * into result from app_public.document_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile strict security definer;
+$$ language plpgsql volatile strict security definer set search_path = pg_catalog, public;
 
 comment on function app_public.rename_tree_node_name(uuid, text) is 'Updates the display name of a tree node (folder or document) without affecting its slug.';
 

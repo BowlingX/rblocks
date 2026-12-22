@@ -219,3 +219,84 @@ test('every app_private routine the server calls through its pools runs as the b
     expect(names.length).toBeGreaterThan(0)
     expect(rows.map((row) => row.name)).toEqual([])
   }))
+
+test('a routine created later starts without the public execute default', () =>
+  withRootDb(async (client) => {
+    await client.query(`
+      create function app_private.later_routine() returns int language sql as 'select 1';
+      create function app_public.later_routine() returns int language sql as 'select 1';
+    `)
+    const inPrivate = await readRoutines(client)
+    const inPublic = await readRoutines(client, 'app_public')
+    const later = [...inPrivate.rows, ...inPublic.rows].filter(
+      (row) => row.name === 'later_routine',
+    )
+
+    expect(later).toEqual([
+      {
+        name: 'later_routine',
+        reachable: false,
+        anonymous: false,
+        public: false,
+      },
+      {
+        name: 'later_routine',
+        reachable: true,
+        anonymous: false,
+        public: false,
+      },
+    ])
+  }))
+
+test('every security definer routine pins its search_path', () =>
+  withRootDb(async (client) => {
+    const { rows } = await client.query<{ routine: string }>(
+      `select p.oid::regprocedure::text as routine
+         from pg_proc p
+         join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname in ('app_public', 'app_private', 'app_auth')
+          and p.prosecdef
+          and not exists (
+            select 1 from unnest(p.proconfig) as setting
+            where setting like 'search_path=%'
+          )`,
+    )
+
+    expect(rows).toEqual([])
+  }))
+
+const CONTENT_TABLES = [
+  'asset_tree',
+  'document_tree',
+  'document_variant',
+  'symbol_tree',
+  'template_tree',
+]
+
+test('an API session writes content tables only through the draft columns', () =>
+  withRootDb(async (client) => {
+    const { rows } = await client.query<{ privilege: string }>(
+      `select format('%s %s.%s', lower(privilege_type), table_name, column_name) as privilege
+         from information_schema.column_privileges
+        where grantee = $1
+          and table_schema = 'app_public'
+          and table_name = any($2::text[])
+          and privilege_type <> 'SELECT'
+        union all
+       select format('%s %s', lower(privilege_type), table_name)
+         from information_schema.table_privileges
+        where grantee = $1
+          and table_schema = 'app_public'
+          and table_name = any($2::text[])
+          and privilege_type <> 'SELECT'`,
+      [config.DB_ROLE_USER, CONTENT_TABLES],
+    )
+
+    expect(rows.map((row) => row.privilege).toSorted()).toEqual([
+      'update document_variant.content_hash',
+      'update document_variant.current_content',
+      'update document_variant.current_metadata',
+      'update document_variant.data',
+      'update document_variant.updated_at',
+    ])
+  }))

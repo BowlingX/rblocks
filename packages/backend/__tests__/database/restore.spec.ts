@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { describe, expect, test } from 'vitest'
 
-import { withOwner, withUser } from '../helpers/pg-session.js'
+import { asOwner, withOwner, withUser } from '../helpers/pg-session.js'
 import {
   currentDraftId,
   submitAndApplyDraft,
@@ -205,9 +205,11 @@ describe('add → mutate → delete (never published) folds final state onto ski
     withPublisher(async (client) => {
       const { nodeId } = await makePage(client, 'v1-slug', 'V1')
 
-      await client.query(
-        `update app_public.document_tree set name = 'V2', type = 'article' where id = $1`,
-        [nodeId],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_tree set name = 'V2', type = 'article' where id = $1`,
+          [nodeId],
+        ),
       )
       await client.query(
         `select app_public.rename_tree_node_slug($1, 'v2-slug')`,
@@ -229,7 +231,7 @@ describe('add → mutate → delete (never published) folds final state onto ski
       const { nodeId } = await makeSymbol(client, 'sym-v1', { name: 'Sym V1' })
 
       await client.query(
-        `update app_public.symbol_tree set name = 'Sym V2' where id = $1`,
+        `select app_public.rename_symbol_node_name($1, 'Sym V2')`,
         [nodeId],
       )
       await client.query(

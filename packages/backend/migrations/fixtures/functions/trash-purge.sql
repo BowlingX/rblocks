@@ -66,7 +66,7 @@ create or replace function app_private.trash_closure(
   p_tree app_public.tree_kind,
   p_node_id uuid
 ) returns table (node_id uuid, src jsonb, listed boolean, slug_path text, deleted_at timestamptz)
-language sql stable security definer as $$
+language sql stable security definer set search_path = pg_catalog, public as $$
   with recursive trash as (
     select s.target_id, s.src, s.slug_path, s.deleted_at,
            row_number() over (
@@ -88,7 +88,7 @@ comment on function app_private.trash_closure(app_public.tree_kind, uuid) is 'A 
 
 
 create or replace function app_private.purge_asset_trash(p_node_id uuid) returns integer
-language plpgsql volatile security definer as $$
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 declare
   v_actor text := app_private.actor_user_id();
   v_nodes integer;
@@ -150,7 +150,7 @@ comment on function app_private.purge_asset_trash(uuid) is 'Deletes a trashed as
 
 
 create or replace function app_public.purge_deleted_asset_node(p_node_id uuid) returns integer
-language sql volatile strict security definer as $$
+language sql volatile strict security definer set search_path = pg_catalog, public as $$
   select app_private.purge_asset_trash(p_node_id)
 $$;
 
@@ -160,7 +160,7 @@ grant execute on function app_public.purge_deleted_asset_node(uuid) to ":DB_ROLE
 
 
 create or replace function app_public.empty_asset_trash() returns integer
-language sql volatile security definer as $$
+language sql volatile security definer set search_path = pg_catalog, public as $$
   select app_private.purge_asset_trash(null)
 $$;
 
@@ -301,7 +301,7 @@ comment on function app_private.purge_expired_content_trash(integer) is 'Deletes
 
 
 create or replace function app_private.purge_content_trash(p_tree app_public.tree_kind, p_node_id uuid) returns integer
-language plpgsql volatile security definer as $$
+language plpgsql volatile security definer set search_path = pg_catalog, public as $$
 begin
   perform app_private.assert_permission('content_write');
   return app_private.purge_content_nodes(p_tree, p_node_id);
@@ -312,7 +312,7 @@ comment on function app_private.purge_content_trash(app_public.tree_kind, uuid) 
 
 
 create or replace function app_public.purge_deleted_tree_node(p_node_id uuid) returns integer
-language sql volatile strict security definer as $$
+language sql volatile strict security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('document', p_node_id)
 $$;
 
@@ -322,7 +322,7 @@ grant execute on function app_public.purge_deleted_tree_node(uuid) to ":DB_ROLE_
 
 
 create or replace function app_public.purge_deleted_symbol_node(p_node_id uuid) returns integer
-language sql volatile strict security definer as $$
+language sql volatile strict security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('symbol', p_node_id)
 $$;
 
@@ -332,7 +332,7 @@ grant execute on function app_public.purge_deleted_symbol_node(uuid) to ":DB_ROL
 
 
 create or replace function app_public.purge_deleted_template_node(p_node_id uuid) returns integer
-language sql volatile strict security definer as $$
+language sql volatile strict security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('template', p_node_id)
 $$;
 
@@ -342,7 +342,7 @@ grant execute on function app_public.purge_deleted_template_node(uuid) to ":DB_R
 
 
 create or replace function app_public.empty_document_trash() returns integer
-language sql volatile security definer as $$
+language sql volatile security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('document', null)
 $$;
 
@@ -352,7 +352,7 @@ grant execute on function app_public.empty_document_trash() to ":DB_ROLE_USER";
 
 
 create or replace function app_public.empty_symbol_trash() returns integer
-language sql volatile security definer as $$
+language sql volatile security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('symbol', null)
 $$;
 
@@ -362,7 +362,7 @@ grant execute on function app_public.empty_symbol_trash() to ":DB_ROLE_USER";
 
 
 create or replace function app_public.empty_template_trash() returns integer
-language sql volatile security definer as $$
+language sql volatile security definer set search_path = pg_catalog, public as $$
   select app_private.purge_content_trash('template', null)
 $$;
 

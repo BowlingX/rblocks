@@ -1,6 +1,6 @@
 # Launch plan: before the release candidate
 
-The release candidate is the first release with committed migrations (#137), so later releases upgrade an install in place. Checked against `develop` at 8d62d025 on 2026-12-22. Nothing below is started.
+The release candidate is the first release with committed migrations (#137), so later releases upgrade an install in place. Checked against `develop` at 8d62d025 on 2026-12-22. Section 1 is done, the rest is not started.
 
 The open issues that touch the schema (#57, #97, #107, #108, #112, #118, #133, #182, #378) are all additive and work as forward migrations, so the commit does not have to wait for them.
 
@@ -8,15 +8,15 @@ The open issues that touch the schema (#57, #97, #107, #108, #112, #118, #133, #
 
 One pull request, verified with `pnpm test-db`.
 
-- [ ] Remove the three `drop schema ... cascade` lines from `migrations/current/01-schema.sql`. An install built from `current` has no committed migration on record, so the first committed one would run in full and delete its content. The reset guard only covers `current`.
-- [ ] End the baseline with a global `alter default privileges revoke execute on routines from public`, plus a default grant on `app_public` routines to the user role. The sweep in `90-private-execute.sql` runs once, so without this every function a later migration adds is callable by the anonymous role. It has to come after the extensions are created.
-- [ ] Make four fixtures re-includable: `publish-triggers.sql` (7 `create trigger`), `tree-views.sql` (2 `create view`), `authentication.sql` and `audit-timeline.sql` (1 `create type` each). After the commit, changing one function re-runs its whole file.
-- [ ] Revoke the write grants the request role does not use: insert, update and delete on the four tree tables, and on `document_variant` all but the five columns Hocuspocus writes (`data`, `current_content`, `current_metadata`, `content_hash`, `updated_at`).
-- [ ] Add `set search_path` to the security definer functions that lack one (135 of 232 when counted).
+- [x] Keep the three `drop schema ... cascade` lines in `migrations/current/01-schema.sql` (decided 2026-12-22). An install built from `current` has no committed migration on record, so the first committed one runs in full and resets it, content and users included. The reset guard only covers `current`.
+- [x] End the baseline with a global `alter default privileges revoke execute on routines from public`, plus a default grant on `app_public` routines to the user role. An extension added by a later migration needs explicit grants on its functions.
+- [x] Make four fixtures re-includable: `publish-triggers.sql`, `tree-views.sql`, `authentication.sql` and `audit-timeline.sql`. After the commit, changing one function re-runs its whole file.
+- [x] Revoke the write grants the request role does not use: insert, update and delete on the four tree tables, and on `document_variant` all but the five columns Hocuspocus writes (`data`, `current_content`, `current_metadata`, `content_hash`, `updated_at`). The write policies behind the revoked grants are gone too.
+- [x] Add `set search_path` to the 135 security definer functions that lacked one.
 
 ## 2. Decisions
 
-- [ ] Existing installs (demo, deployment test repo): reset them, or adopt the baseline by recording its hash. Adopting is only valid while their schema equals the baseline.
+- [ ] Existing installs (demo, deployment test repo): the first committed migration resets them. To keep one, adopt the baseline by recording its hash before deploying, which is only valid while its schema equals the baseline.
 - [ ] Worker credentials: the worker runs inside the API process as the database owner. Keep that for the release candidate, or add a worker role together with #130.
 - [ ] Which open blockers gate the release candidate: #47, #48 and #50 are not started; #44, #46 and #49 are partly done (epic #41).
 - [ ] Subtree permissions (#57) come after the release candidate. They need a new grants table and replaced policies, and no change to existing tables.

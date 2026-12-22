@@ -59,16 +59,7 @@ alter table app_public.template_tree enable row level security;
 create policy template_tree_select on app_public.template_tree
   for select using ((select app_public.has_permission('content_read')));
 
-create policy template_tree_insert on app_public.template_tree
-  for insert with check ((select app_public.has_permission('content_write')));
-
-create policy template_tree_update on app_public.template_tree
-  for update using ((select app_public.has_permission('content_write')));
-
-create policy template_tree_delete on app_public.template_tree
-  for delete using ((select app_public.has_permission('content_write')));
-
-grant select, insert, update, delete on app_public.template_tree to ":DB_ROLE_USER";
+grant select on app_public.template_tree to ":DB_ROLE_USER";
 
 --!include functions/template-tree-guards.sql
 

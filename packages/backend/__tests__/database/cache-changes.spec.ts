@@ -6,6 +6,7 @@ import { pruneCacheChanges } from '#worker/tasks/prune-cache-changes.js'
 
 import { readAsSite } from '../helpers/collections.js'
 import {
+  asOwner,
   becomeOwner,
   openOwnerClient,
   withOwner,
@@ -62,9 +63,11 @@ describe('cache changes', () => {
     withUser(async (client) => {
       const id = await createDocumentWithContent(client)
       await publishVariant(client, id)
-      await client.query(
-        `update app_public.document_variant set display_name = 'Renamed' where id = $1`,
-        [id],
+      await asOwner(client, () =>
+        client.query(
+          `update app_public.document_variant set display_name = 'Renamed' where id = $1`,
+          [id],
+        ),
       )
       await withOwner(client, () =>
         client.query('select app_private.flip_variant_window($1)', [id]),

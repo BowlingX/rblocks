@@ -56,16 +56,7 @@ create index symbol_tree_search_text_gin_idx
 
 alter table app_public.symbol_tree enable row level security;
 
-create policy symbol_tree_insert on app_public.symbol_tree
-  for insert with check ((select app_public.has_permission('content_write')));
-
-create policy symbol_tree_update on app_public.symbol_tree
-  for update using ((select app_public.has_permission('content_write')));
-
-create policy symbol_tree_delete on app_public.symbol_tree
-  for delete using ((select app_public.has_permission('content_write')));
-
-grant select, insert, update, delete on app_public.symbol_tree to ":DB_ROLE_USER";
+grant select on app_public.symbol_tree to ":DB_ROLE_USER";
 
 --!include functions/symbol-tree-guards.sql
 

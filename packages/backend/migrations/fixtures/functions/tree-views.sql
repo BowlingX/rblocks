@@ -1,4 +1,4 @@
-create view app_private.content_tree_node with (security_invoker = true) as
+create or replace view app_private.content_tree_node with (security_invoker = true) as
   select 'document'::app_public.tree_kind as tree, t.id, t.path, t.document_id,
          t.name, t.slug, t.slug_path, t.node_type::text as node_type
   from app_public.document_tree t
@@ -16,7 +16,7 @@ comment on view app_private.content_tree_node is 'Every tree node of the four tr
 
 grant select on app_private.content_tree_node to ":DB_ROLE_USER";
 
-create view app_public.document_location with (security_invoker = true) as
+create or replace view app_public.document_location with (security_invoker = true) as
   select distinct on (n.document_id) n.document_id, n.tree, n.id as node_row_id, n.name, n.slug_path
   from app_private.content_tree_node n
   where n.document_id is not null

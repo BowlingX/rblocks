@@ -124,7 +124,7 @@ begin
   select * into result from app_public.asset_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile strict security definer;
+$$ language plpgsql volatile strict security definer set search_path = pg_catalog, public;
 
 comment on function app_public.rename_asset_node_name(uuid, text) is 'Updates the display name of an asset tree node. Folders also take a slug derived from the new name (kept when the name has no URL-safe characters); assets keep the slug of their uploaded file.';
 

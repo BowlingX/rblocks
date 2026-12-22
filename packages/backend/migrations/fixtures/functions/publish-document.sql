@@ -62,7 +62,7 @@ begin
   select * into strict doc from app_public.document where id = p_document_id;
   return doc;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.publish_document(uuid, uuid) is 'Publishes a single document synchronously. With `pVariantId` null, publishes the baseline variant.';
 

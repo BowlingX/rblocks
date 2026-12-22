@@ -42,7 +42,7 @@ begin
   );
   return v_node;
 end;
-$$ language plpgsql volatile security definer;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
 comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.';
 
@@ -130,7 +130,7 @@ begin
   select * into result from app_public.symbol_tree where id = p_node_id;
   return result;
 end;
-$$ language plpgsql volatile strict security definer;
+$$ language plpgsql volatile strict security definer set search_path = pg_catalog, public;
 
 comment on function app_public.rename_symbol_node_name(uuid, text) is 'Updates the display name of a symbol tree node (folder or symbol) without affecting its slug.';
 
