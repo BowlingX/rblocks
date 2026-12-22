@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.43.1] - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- *(core)* Let canvas frames use their full width when the site reserves room for a scrollbar
+
+### 🚜 Refactor
+
+- *(core)* Let a host control the open tab of the administration
 ## [0.43.0] - 2026-12-22
 
 ### 🚀 Features
