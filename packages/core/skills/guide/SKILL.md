@@ -35,5 +35,5 @@ export const heroSchema = defineComponent({
 export type HeroProps = PropsOf<typeof heroSchema>
 ```
 
-Use the [official documentation](https://bowlingx.github.io/rblocks/llms.txt) to fetch details about supported fields,
+Use the [official documentation](https://rblocks.dev/llms.txt) to fetch details about supported fields,
 example schemas, MCP server connection during development and more.

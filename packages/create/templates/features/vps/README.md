@@ -64,7 +64,7 @@ The server takes no passwords, and only connections with a post-quantum key exch
 
 ### Close SSH with Tailscale
 
-With [Tailscale](https://tailscale.com), only your own devices and the deploy workflow reach the server's SSH port. Follow [Close SSH with Tailscale](https://bowlingx.github.io/rblocks/docs/self-hosting/tailscale), which ends with:
+With [Tailscale](https://tailscale.com), only your own devices and the deploy workflow reach the server's SSH port. Follow [Close SSH with Tailscale](https://rblocks.dev/docs/self-hosting/tailscale), which ends with:
 
 ```sh
 {{PM_RUN}} server:setup root@<address of the server> tailscale
