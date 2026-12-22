@@ -66,11 +66,11 @@
   border: 1px solid var(--color-fd-border);
   border-radius: 0.75rem;
   background-color: var(--color-fd-card);
+}
 
-  &:has(+ .finish) {
-    --receded: 0;
-    --faded: clamp(0, var(--covered) * 2, 1);
-  }
+.lastWindow {
+  --receded: 0;
+  --faded: clamp(0, var(--covered) * 2, 1);
 }
 
 .frame {
