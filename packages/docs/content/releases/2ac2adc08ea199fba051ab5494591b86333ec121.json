@@ -1,0 +1,43 @@
+{
+  "sha": "2ac2adc08ea199fba051ab5494591b86333ec121",
+  "releasedAt": "2026-12-22T22:26:16.000Z",
+  "headline": "Configurable GraphQL introspection, operation time limits and committed backend migrations",
+  "packages": [
+    {
+      "name": "backend",
+      "version": "0.35.0",
+      "summary": "GraphQL introspection is now configurable and long-running GraphQL operations are cut off by a time limit. The schema now ships with a committed baseline migration, and security and performance findings from the release audit are fixed.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.26.0",
+      "summary": "New projects pick up the backend's committed baseline migration.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.43.2",
+      "summary": "Fixes security and performance findings from the release audit.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.36.2",
+      "summary": "Fixes security and performance findings from the release audit.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.28.2",
+      "summary": "Fixes security and performance findings from the release audit.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.20.2",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    }
+  ]
+}

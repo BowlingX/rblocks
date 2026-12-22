@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.26.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(backend)* Commit the baseline migration
 ## [0.25.1] - 2026-12-22
 
 Released because its dependency `@rblocks/core` was updated.
