@@ -72,6 +72,8 @@
 .description {
   position: absolute;
   inset-inline: 0.75rem;
+  clip-path: var(--text-clip, none);
+  pointer-events: var(--text-events, auto);
 }
 
 .title {
@@ -178,9 +180,9 @@
 }
 
 @media (width < 48rem) {
-  .step:not([data-active]) :is(.title, .description) {
-    clip-path: inset(50%);
-    pointer-events: none;
+  .step:not([data-active]) {
+    --text-clip: inset(50%);
+    --text-events: none;
   }
 }
 

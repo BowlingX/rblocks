@@ -38,12 +38,16 @@ html:has(.editor-scene) {
   }
 }
 
+html:has(.editor-story[data-running]) {
+  --site-header-translate: 0 -100%;
+}
+
 /* The header leaves the whole screen to the story while it runs, unless it is in use. */
-body:has(.editor-story) [id='nd-nav'] {
+[id='nd-nav'] {
+  translate: var(--site-header-translate, none);
   transition: translate 200ms ease-out;
 }
 
-body:has(.editor-story[data-running])
-  [id='nd-nav']:not(:has(:focus-visible, [aria-expanded='true'])) {
-  translate: 0 -100%;
+[id='nd-nav']:has(:focus-visible, [aria-expanded='true']) {
+  translate: none;
 }

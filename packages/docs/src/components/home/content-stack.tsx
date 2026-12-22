@@ -81,6 +81,12 @@ const stackStyles = stackIds.map(
     }) as CSSProperties,
 )
 
+const windowClasses = contentWindows.map((_window, index) =>
+  index === contentWindows.length - 1
+    ? `${styles['window']} ${styles['lastWindow']}`
+    : styles['window'],
+)
+
 function readPosition(track: HTMLElement, panel: HTMLElement) {
   const pinned = track.offsetHeight - panel.offsetHeight
   const scrolled = -track.getBoundingClientRect().top / pinned
@@ -156,7 +162,11 @@ export function ContentStack({ children }: ContentStackProps) {
           </div>
         ))}
         {contentWindows.map(({ id, frameTitle }, index) => (
-          <div key={id} className={styles['window']} style={stackStyles[index]}>
+          <div
+            key={id}
+            className={windowClasses[index]}
+            style={stackStyles[index]}
+          >
             <EmbeddedScene
               path={`/scene/${id}/`}
               loading="lazy"
