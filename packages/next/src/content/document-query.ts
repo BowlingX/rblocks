@@ -14,7 +14,7 @@ import {
 } from '#content/read.js'
 import { publishedContentSource } from '#content/source.js'
 
-export async function cachedDocumentQueries(
+async function cachedDocumentQueries(
   appId: string,
   queries: readonly DocumentQuery[],
 ): Promise<PromiseSettledResult<Page<unknown>>[]> {

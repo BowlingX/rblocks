@@ -27,7 +27,7 @@ import { textOfToolResult } from '../bridge/tool-result-target.js'
 import { type McpAppConfig, useAppConfig } from '../config-context.js'
 
 /** How list fields read: drafts or what is published, each page showing the variant `at` and `variants` pick. */
-export interface ListRead {
+interface ListRead {
   drafts: boolean
   at: string | null
   variants: string[]

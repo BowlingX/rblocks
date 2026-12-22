@@ -4,7 +4,11 @@ import type { Pool } from 'pg'
 
 import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import { logger } from '@rblocks/core/logger'
-import { betterAuth, type BetterAuthPlugin } from 'better-auth'
+import {
+  betterAuth,
+  type BetterAuthOptions,
+  type BetterAuthPlugin,
+} from 'better-auth'
 
 import { config } from '../config.js'
 import {
@@ -32,6 +36,35 @@ export interface CreateAuthOverrides<T extends BetterAuthPlugin[]> {
   rateLimitStorage?: BetterAuthRateLimitStorage
 }
 
+const authLogger = {
+  level: 'debug',
+  log: (level, message, ...details: unknown[]) => {
+    logger[level](
+      {
+        component: 'auth',
+        err: details.find((item) => item instanceof Error),
+        details: details.filter((item) => !(item instanceof Error)),
+      },
+      message,
+    )
+  },
+} satisfies BetterAuthOptions['logger']
+
+const requestOptions = {
+  trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
+  cookiePrefix: COOKIE_PREFIX,
+  defaultCookieAttributes: {
+    path: '/api',
+    sameSite: 'lax',
+  },
+  ipAddress: {
+    ipAddressHeaders: [
+      ...new Set([...config.CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER]),
+    ],
+    trustedProxies: config.TRUSTED_PROXIES as string[],
+  },
+} satisfies BetterAuthOptions['advanced']
+
 export function createAuth<const T extends BetterAuthPlugin[]>(
   pool: Pool,
   overrides?: CreateAuthOverrides<T>,
@@ -41,19 +74,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
   return betterAuth({
     appName: config.APP_NAME,
     telemetry: { enabled: false },
-    logger: {
-      level: 'debug',
-      log: (level, message, ...details: unknown[]) => {
-        logger[level](
-          {
-            component: 'auth',
-            err: details.find((item) => item instanceof Error),
-            details: details.filter((item) => !(item instanceof Error)),
-          },
-          message,
-        )
-      },
-    },
+    logger: authLogger,
     basePath: '/api/auth',
     baseURL: {
       allowedHosts: config.ALLOWED_HOSTS as string[],
@@ -88,20 +109,7 @@ export function createAuth<const T extends BetterAuthPlugin[]>(
     },
     hooks: { before: createBeforeHook(pool), after: createAfterHook() },
     databaseHooks: createDatabaseHooks(),
-    advanced: {
-      trustedProxyHeaders: config.TRUSTED_PROXY_HEADERS,
-      cookiePrefix: COOKIE_PREFIX,
-      defaultCookieAttributes: {
-        path: '/api',
-        sameSite: 'lax',
-      },
-      ipAddress: {
-        ipAddressHeaders: [
-          ...new Set([...config.CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER]),
-        ],
-        trustedProxies: config.TRUSTED_PROXIES as string[],
-      },
-    },
+    advanced: requestOptions,
     plugins: [
       ...createAuthPlugins(pool, clientMetadataFetch),
       ...(overrides?.plugins ?? []),

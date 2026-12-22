@@ -6,5 +6,3 @@ export const CACHE_LIFE = {
   'cms-degraded': { revalidate: 30 },
   'native-client': { revalidate: 300 },
 }
-
-export type CacheProfile = keyof typeof CACHE_LIFE

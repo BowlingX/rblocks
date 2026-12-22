@@ -37,66 +37,68 @@ const summaryPlans = {
   },
 }
 
+const exifTypeDefs = gql`
+  type AssetExif {
+    """
+    Camera make and model, e.g. "FUJIFILM X-T5".
+    """
+    camera: String
+
+    """
+    Lens model, e.g. "XF23mmF1.4 R".
+    """
+    lens: String
+
+    """
+    Aperture as an f-number, e.g. "f/1.4".
+    """
+    aperture: String
+
+    """
+    Exposure time, e.g. "1/250 s".
+    """
+    exposure: String
+
+    """
+    ISO sensitivity, e.g. "320".
+    """
+    iso: String
+
+    """
+    Focal length, e.g. "23.0 mm".
+    """
+    focalLength: String
+
+    """
+    Capture timestamp as recorded by the camera, without timezone
+    normalization. Clients format it for display.
+    """
+    capturedAt: String
+  }
+
+  extend interface Asset {
+    """
+    Human-readable highlights from the file's embedded metadata. Null before processing or when the file carries no recognizable photo tags.
+    """
+    exif: AssetExif
+  }
+
+  extend type ImageAsset {
+    exif: AssetExif
+  }
+
+  extend type VideoAsset {
+    exif: AssetExif
+  }
+
+  extend type FileAsset {
+    exif: AssetExif
+  }
+`
+
 export const AssetExifPlugin = extendSchema(
   () => ({
-    typeDefs: gql`
-      type AssetExif {
-        """
-        Camera make and model, e.g. "FUJIFILM X-T5".
-        """
-        camera: String
-
-        """
-        Lens model, e.g. "XF23mmF1.4 R".
-        """
-        lens: String
-
-        """
-        Aperture as an f-number, e.g. "f/1.4".
-        """
-        aperture: String
-
-        """
-        Exposure time, e.g. "1/250 s".
-        """
-        exposure: String
-
-        """
-        ISO sensitivity, e.g. "320".
-        """
-        iso: String
-
-        """
-        Focal length, e.g. "23.0 mm".
-        """
-        focalLength: String
-
-        """
-        Capture timestamp as recorded by the camera, without timezone
-        normalization. Clients format it for display.
-        """
-        capturedAt: String
-      }
-
-      extend interface Asset {
-        """
-        Human-readable highlights from the file's embedded metadata. Null before processing or when the file carries no recognizable photo tags.
-        """
-        exif: AssetExif
-      }
-
-      extend type ImageAsset {
-        exif: AssetExif
-      }
-
-      extend type VideoAsset {
-        exif: AssetExif
-      }
-
-      extend type FileAsset {
-        exif: AssetExif
-      }
-    `,
+    typeDefs: exifTypeDefs,
     objects: {
       ImageAsset: { plans: assetPlans },
       VideoAsset: { plans: assetPlans },

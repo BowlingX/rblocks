@@ -30,11 +30,11 @@ import {
 } from './validation.js'
 
 /** Only the validation failures are safe to surface; anything else would leak driver internals. */
-function asSafeError(error: unknown) {
+function throwSafeError(error: unknown): never {
   if (error instanceof ClientFieldError) {
-    return invalidInput([{ path: [error.field], message: error.message }])
+    throw invalidInput([{ path: [error.field], message: error.message }])
   }
-  return isClientInputError(error) ? new SafeError(error.message) : error
+  throw isClientInputError(error) ? new SafeError(error.message) : error
 }
 
 function createClient(
@@ -45,6 +45,20 @@ function createClient(
   return input.kind === 'app'
     ? createAuthorizationCodeClient(pool, { ...input, actor })
     : createMachineClient(pool, { ...input, actor })
+}
+
+async function rotateSecret(
+  pool: Parameters<typeof rotateClientSecret>[0],
+  clientId: string,
+  actor: Actor | null,
+) {
+  const rotation = await rotateClientSecret(pool, clientId, actor)
+  if (rotation.status === 'rotated') return rotation.clientSecret
+  throw new SafeError(
+    rotation.status === 'no_secret'
+      ? 'This client has no secret to rotate.'
+      : 'OAuth client not found.',
+  )
 }
 
 export function clientMutations(withAdmin: WithAdmin) {
@@ -58,16 +72,12 @@ export function clientMutations(withAdmin: WithAdmin) {
         async (_client, raw, { authPool, actor }) => {
           const input = validateOauthClientInput(raw)
           const created = await createClient(authPool, input, actor).catch(
-            (error: unknown) => {
-              throw asSafeError(error)
-            },
+            throwSafeError,
           )
           if (!created.created) {
             throw new SafeError(
               'An OAuth client with this id already exists.',
-              {
-                code: ErrorCode.SlugConflict,
-              },
+              { code: ErrorCode.SlugConflict },
             )
           }
           return created
@@ -90,9 +100,7 @@ export function clientMutations(withAdmin: WithAdmin) {
             clientId,
             input,
             actor,
-          ).catch((error: unknown) => {
-            throw asSafeError(error)
-          })
+          ).catch(throwSafeError)
           if (!updated) throw new SafeError('OAuth client not found.')
           return { clientId }
         },
@@ -105,15 +113,8 @@ export function clientMutations(withAdmin: WithAdmin) {
       return withAdmin(
         fieldArgs.getRaw('clientId'),
         async (_client, clientId, { authPool, actor }) => {
-          const rotation = await rotateClientSecret(authPool, clientId, actor)
-          if (rotation.status !== 'rotated') {
-            throw new SafeError(
-              rotation.status === 'no_secret'
-                ? 'This client has no secret to rotate.'
-                : 'OAuth client not found.',
-            )
-          }
-          return { clientId, clientSecret: rotation.clientSecret }
+          const clientSecret = await rotateSecret(authPool, clientId, actor)
+          return { clientId, clientSecret }
         },
       )
     },

@@ -174,6 +174,37 @@ const subscriptionPlans = {
   },
 }
 
+/** Payloads that carry their values in the event itself. */
+const eventPayloads = {
+  DocumentIndexChangedPayload: {
+    plans: {
+      event(event: JSONParseStep<Payload>) {
+        return event.get('event')
+      },
+    },
+  },
+  SiteSchemaChangedPayload: {
+    plans: {
+      revision(event: JSONParseStep<{ revision: string }>) {
+        return event.get('revision')
+      },
+    },
+  },
+  DocumentMetaChangedPayload: {
+    plans: {
+      documentId(event: JSONParseStep<{ documentId: string }>) {
+        return event.get('documentId')
+      },
+      variantId(event: JSONParseStep<{ variantId: string }>) {
+        return event.get('variantId')
+      },
+      type(event: JSONParseStep<{ type: string | null }>) {
+        return event.get('type')
+      },
+    },
+  },
+}
+
 // SQL trigger `app_private.tg__graphql_subscription` fires pg_notify with
 // `{event, id}`; this plugin listens, resolves the row via the resource's
 // PK selector, and lets per-row RLS apply on the resolved fields.
@@ -188,6 +219,7 @@ export const SubscriptionsPlugin = extendSchema((build) => {
   const assetTree = r['asset_tree']
   const collection = r['collection']
   if (!collection) throw new Error('pgResource missing for collection')
+  const variantPlans = makePayloadPlans(documentVariant, 'variant')
 
   return {
     typeDefs: subscriptionsTypeDefs,
@@ -214,39 +246,9 @@ export const SubscriptionsPlugin = extendSchema((build) => {
           },
         },
       },
-      DocumentVariantChangedPayload: {
-        plans: makePayloadPlans(documentVariant, 'variant'),
-      },
-      DocumentContentRestoredPayload: {
-        plans: makePayloadPlans(documentVariant, 'variant'),
-      },
-      DocumentIndexChangedPayload: {
-        plans: {
-          event(event: JSONParseStep<Payload>) {
-            return event.get('event')
-          },
-        },
-      },
-      SiteSchemaChangedPayload: {
-        plans: {
-          revision(event: JSONParseStep<{ revision: string }>) {
-            return event.get('revision')
-          },
-        },
-      },
-      DocumentMetaChangedPayload: {
-        plans: {
-          documentId(event: JSONParseStep<{ documentId: string }>) {
-            return event.get('documentId')
-          },
-          variantId(event: JSONParseStep<{ variantId: string }>) {
-            return event.get('variantId')
-          },
-          type(event: JSONParseStep<{ type: string | null }>) {
-            return event.get('type')
-          },
-        },
-      },
+      DocumentVariantChangedPayload: { plans: variantPlans },
+      DocumentContentRestoredPayload: { plans: variantPlans },
+      ...eventPayloads,
       AssetChangedPayload: { plans: makePayloadPlans(asset, 'asset') },
       AssetTreeChangedPayload: { plans: makePayloadPlans(assetTree, 'row') },
       CollectionChangedPayload: {

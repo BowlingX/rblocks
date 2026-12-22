@@ -14,7 +14,7 @@ function secret(placeholder: string, minLength = 16) {
   return isProductionRuntime() ? schema : schema.default(placeholder)
 }
 
-export const envSchema = {
+const envSchema = {
   ...observabilityEnvSchema,
   OTEL_SERVICE_NAME: z.string().default('rblocks-next'),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),

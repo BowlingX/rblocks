@@ -13,7 +13,7 @@ export interface CollectionToolsContext extends FieldResolver {
   registry: CollectionRegistry
 }
 
-export interface InvalidItem {
+interface InvalidItem {
   id: string
   issues: string
 }

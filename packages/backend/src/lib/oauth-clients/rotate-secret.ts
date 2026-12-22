@@ -4,7 +4,7 @@ import { generateClientSecret } from '../oauth-ids.js'
 import { hashClientSecret } from '../oauth-secret.js'
 import { type Actor, withActor } from '../pg-actor.js'
 
-export type SecretRotation =
+type SecretRotation =
   | { status: 'rotated'; clientSecret: string }
   | { status: 'not_found' }
   | { status: 'no_secret' }

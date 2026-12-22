@@ -29,7 +29,7 @@ import {
   SECOND_FACTOR_REQUIRED_MESSAGE,
 } from './bearer-identity.js'
 
-export type BasePgSettings = AppPgSettings | null | undefined
+type BasePgSettings = AppPgSettings | null | undefined
 
 /**
  * The session behind `headers`, null once it ended or its user is banned. better-auth

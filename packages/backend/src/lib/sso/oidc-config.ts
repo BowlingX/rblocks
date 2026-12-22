@@ -15,7 +15,7 @@ import { config } from '#config.js'
 import { trustedOriginOf } from '../trusted-origin.js'
 import { DEFAULT_OIDC_SCOPES } from './config.js'
 
-export interface OidcConfigInput {
+interface OidcConfigInput {
   issuer: string
   clientId: string
   clientSecret?: string | null
@@ -30,7 +30,7 @@ function isOperatorTrusted(url: string) {
 }
 
 /** Public HTTPS hosts pass; anything else only when the operator listed the origin in TRUSTED_ORIGINS. */
-export function isAllowedProviderOrigin(url: string) {
+function isAllowedProviderOrigin(url: string) {
   const parsed = URL.parse(url)
   if (parsed === null) return false
   if (isOperatorTrusted(url)) return true

@@ -67,7 +67,7 @@ export function createRichtextStore(target: RichtextTarget | null = null) {
 
 export type RichtextStore = ReturnType<typeof createRichtextStore>
 
-export function sameField(a: FieldKey | null, b: FieldKey | null) {
+function sameField(a: FieldKey | null, b: FieldKey | null) {
   return a?.nodeId === b?.nodeId && a?.fieldPath === b?.fieldPath
 }
 

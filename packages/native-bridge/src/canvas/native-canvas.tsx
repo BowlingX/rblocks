@@ -169,6 +169,27 @@ function CanvasBridge({ camera }: { camera: CameraElements | null }) {
   return camera ? <CameraViewport {...camera} /> : <ScrollViewport />
 }
 
+function useNativeCanvas() {
+  const [store] = useState(() => createCanvasStore(FRAMES))
+  const [placements, place] = useRegistry<HTMLElement>()
+  const { iframes, register } = useFrameRegistry()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const value = useMemo<CanvasValue>(
+    () => ({
+      frames: FRAMES,
+      store,
+      surface: { transformedElementRef: contentRef, iframes },
+      register,
+      placements,
+      place,
+      rootRef,
+    }),
+    [store, iframes, register, placements, place],
+  )
+  return { value, rootRef, contentRef }
+}
+
 /**
  * The canvas native drives: its frames side by side in a large world, which
  * the web view scrolls and zooms, or which follows native's camera once
@@ -186,28 +207,12 @@ export function NativeCanvas({
   overlay,
   interactiveFrameId = null,
 }: NativeCanvasProps) {
-  const [store] = useState(() => createCanvasStore(FRAMES))
-  const [placements, place] = useRegistry<HTMLElement>()
-  const { iframes, register } = useFrameRegistry()
-  const rootRef = useRef<HTMLDivElement>(null)
+  const { value, rootRef, contentRef } = useNativeCanvas()
   const cameraRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
   const markerRef = useRef<HTMLDivElement>(null)
   const followsCamera = useNativeCapability('camera')
   const viewport = VIEWPORTS[followsCamera ? 'camera' : 'scroll']
   const camera = useMemo<CameraElements>(() => ({ cameraRef, markerRef }), [])
-  const value = useMemo<CanvasValue>(
-    () => ({
-      frames: FRAMES,
-      store,
-      surface: { transformedElementRef: contentRef, iframes },
-      register,
-      placements,
-      place,
-      rootRef,
-    }),
-    [store, iframes, register, placements, place],
-  )
   return (
     <CanvasContext value={value}>
       {/* First in the page: native takes the first layer of the marker's size. */}

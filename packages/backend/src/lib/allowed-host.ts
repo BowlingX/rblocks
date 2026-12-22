@@ -7,7 +7,7 @@ import {
 
 import { config } from '../config.js'
 
-export interface ResolveAllowedOriginOptions {
+interface ResolveAllowedOriginOptions {
   allowedHosts?: readonly string[]
   trustedProxyHeaders?: boolean
 }

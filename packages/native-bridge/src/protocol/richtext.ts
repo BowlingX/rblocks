@@ -90,7 +90,7 @@ const metadataOverrideSchema = z.record(
   z.union([z.string(), z.number()]),
 )
 
-export const assetPlacementSchema = named(
+const assetPlacementSchema = named(
   'AssetPlacement',
   z.strictObject({
     ...assetRefShape,
@@ -101,7 +101,7 @@ export const assetPlacementSchema = named(
   'An asset as fields and richtext store it: the asset and the keys an author set on this one placement. Priority, image, watermark and metadata apply to images only.',
 )
 
-export const richtextAssetsSchema = named(
+const richtextAssetsSchema = named(
   'RichtextAssets',
   z.strictObject({
     blocks: described(
@@ -268,7 +268,7 @@ const initialSelectionSchema = described(
   'Where the caret goes: the end of the field, a document position, or the position nearest a point: in world coordinates on the canvas, in web view coordinates on the full-screen editor.',
 )
 
-export const valueFieldRefSchema = named(
+const valueFieldRefSchema = named(
   'ValueFieldRef',
   z.strictObject({
     collection: collectionNameSchema,
@@ -281,7 +281,7 @@ export const valueFieldRefSchema = named(
   'A richtext field of a collection item.',
 )
 
-export const richtextFieldSchema = named(
+const richtextFieldSchema = named(
   'RichtextField',
   z.discriminatedUnion('kind', [
     fieldRefSchema.extend({ kind: z.literal('node') }),

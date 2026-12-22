@@ -7,7 +7,7 @@ import type { EditOp } from './ops.js'
 import { fieldBagOf } from './ops.js'
 import { entriesOf, idOf, scanBag } from './reference-targets.js'
 
-export interface ReferenceIds {
+interface ReferenceIds {
   assets: Set<string>
   links: Set<string>
   /** By the collection each field takes items from. */

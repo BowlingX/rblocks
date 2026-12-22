@@ -38,8 +38,7 @@ interface ProvisionOptions {
 export type CreateOAuthClientInput = Omit<MachineClientSpec, 'kind'> &
   ProvisionOptions & { redirectUris?: string[] | null }
 
-export type CreateAppClientInput = Omit<AppClientSpec, 'kind'> &
-  ProvisionOptions
+type CreateAppClientInput = Omit<AppClientSpec, 'kind'> & ProvisionOptions
 
 export interface CreateAppClientResult {
   clientId: string
@@ -290,7 +289,7 @@ export async function linkConfiguredResources(
   )
 }
 
-export interface CreateResourceServerClientInput extends ProvisionOptions {
+interface CreateResourceServerClientInput extends ProvisionOptions {
   clientId?: string | null
   name?: string | null
   /** Configured `MCP_RESOURCES` whose tokens the client may exchange; without them, whatever `MCP_RESOURCES` lists when it exchanges. */

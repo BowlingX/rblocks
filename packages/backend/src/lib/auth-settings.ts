@@ -62,7 +62,7 @@ export async function updateAuthSettings(
 }
 
 /** Whether enforcement blocks this user until they enrol a second factor. */
-export interface SecondFactorState {
+interface SecondFactorState {
   /** The user has to keep a second factor. */
   enforced: boolean
   /** Enforcement blocks the user until they enrol one. */
