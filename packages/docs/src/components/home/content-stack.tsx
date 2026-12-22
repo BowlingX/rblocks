@@ -14,7 +14,7 @@ import Link from 'next/link'
 import { EmbeddedScene } from '../scene/embedded-scene'
 import { writeScenePosition } from '../scene/scene-frame'
 import styles from './content-stack.module.css'
-import { useScrollFrame } from './use-scroll-frame'
+import { useScrolledScreens } from './use-scrolled-screens'
 
 interface ContentWindow {
   /** Names the anchor and the scene. */
@@ -87,12 +87,6 @@ const windowClasses = contentWindows.map((_window, index) =>
     : styles['window'],
 )
 
-function readPosition(track: HTMLElement, panel: HTMLElement) {
-  const pinned = track.offsetHeight - panel.offsetHeight
-  const scrolled = -track.getBoundingClientRect().top / pinned
-  return clamp(scrolled, 0, 1) * STEPS
-}
-
 function playScenes(panel: HTMLElement, position: number) {
   for (const [index, frame] of panel.querySelectorAll('iframe').entries()) {
     const { playsFrom } = contentWindows[index]!
@@ -114,17 +108,14 @@ interface ContentStackProps {
 
 /** The collections in a window that stays in place while the asset library stacks on top of it, and a last step that replaces both. */
 export function ContentStack({ children }: ContentStackProps) {
-  const trackRef = useRef<HTMLElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
 
-  useScrollFrame((reducedMotion) => {
-    const track = trackRef.current
+  useScrolledScreens(panelRef, STEPS, (screens, reducedMotion) => {
     const panel = panelRef.current
-    if (!track || !panel) return
-    const scrolled = readPosition(track, panel)
-    const current = Math.floor(scrolled)
-    const position = reducedMotion ? current + STEP_DONE : scrolled
+    if (!panel) return
+    const current = Math.floor(screens)
+    const position = reducedMotion ? current + STEP_DONE : screens
     setActive(current)
     panel.style.setProperty('--position', position.toFixed(4))
     playScenes(panel, position)
@@ -132,7 +123,6 @@ export function ContentStack({ children }: ContentStackProps) {
 
   return (
     <section
-      ref={trackRef}
       aria-label="Content"
       className={styles['track']}
       style={trackStyle}
@@ -171,7 +161,6 @@ export function ContentStack({ children }: ContentStackProps) {
               path={`/scene/${id}/`}
               loading="lazy"
               title={frameTitle}
-              className={styles['frame']}
             />
           </div>
         ))}

@@ -21,8 +21,8 @@ import { buildScene, type SceneLayout } from './scene-script'
 const NARROW_WIDTH = 200
 
 function readLayout(): SceneLayout {
-  const { innerWidth } = window.parent
-  if (innerWidth < 768) return 'phone'
+  const { innerWidth, innerHeight } = window.parent
+  if (innerWidth < 768 || innerHeight < 480) return 'phone'
   return innerWidth < 1024 ? 'tablet' : 'desktop'
 }
 

@@ -1,27 +1,29 @@
 .track {
-  --step-height: 100svh;
+  --site-header: 3.5rem;
+  --screen: 100svh;
 
   position: relative;
-  height: calc(100svh + (var(--intro) + var(--steps)) * var(--step-height));
+  height: calc((1 + var(--intro) + var(--steps)) * var(--screen));
+  margin-top: calc(-1 * var(--site-header));
 }
 
 .landing {
   position: absolute;
-  top: calc(var(--landing) * var(--step-height));
+  top: calc(var(--landing) * var(--screen));
 }
 
 .panel {
-  --site-header: 3.5rem;
   --margin: 0.5rem;
   --steps-height: 5.5rem;
+  --steps-width: 0px;
   --position: 0;
   --grow: min(var(--position), 1);
   --start-height: min(100svh - 2 * (var(--site-header) + 1rem), 40rem);
-  --start-top: calc(50svh - var(--site-header) - var(--start-height) / 2);
+  --start-top: calc(50svh - var(--start-height) / 2);
 
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: var(--screen);
 }
 
 .steps {
@@ -98,6 +100,7 @@
   translate: -50%;
   font-size: 0.875rem;
   line-height: 1.25rem;
+  white-space: nowrap;
   color: var(--color-fd-muted-foreground);
   transition:
     opacity 200ms ease-out,
@@ -132,14 +135,15 @@
 
 .window {
   --start-width: min(100% - 2 * var(--margin), 64rem);
-  --end-width: calc(100% - 2 * var(--margin));
-  --end-height: calc(100svh - var(--steps-height) - var(--margin));
+  --end-width: calc(100% - var(--steps-width) - 2 * var(--margin));
+  --end-height: calc(var(--screen) - var(--steps-height) - var(--margin));
+  --scale: 1;
 
   position: absolute;
   top: calc(
     var(--start-top) + (var(--steps-height) - var(--start-top)) * var(--grow)
   );
-  left: 50%;
+  left: calc(50% + var(--steps-width) / 2 * var(--grow));
   width: calc(
     var(--start-width) + (var(--end-width) - var(--start-width)) * var(--grow)
   );
@@ -158,8 +162,6 @@
 .cover {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
 }
 
 /* Matches where the canvas shows the same intro, so that it stays in place once the editor is ready. */
@@ -179,14 +181,66 @@
   }
 }
 
-@media (width < 48rem) {
+@media (width < 48rem) or (height < 30rem) {
   .step:not([data-active]) {
     --text-clip: inset(50%);
     --text-events: none;
   }
 }
 
-@media (width >= 48rem) {
+/* A phone on its side: the steps move next to the window, and both use the height that the browser's bars leave once they are gone. */
+@media (width >= 36rem) and (height < 30rem) {
+  .track {
+    --screen: 100lvh;
+  }
+
+  .panel {
+    --steps-height: var(--margin);
+    --steps-width: 13rem;
+    --start-top: calc(var(--site-header) + var(--margin));
+    --start-height: calc(100svh - var(--start-top) - var(--margin));
+  }
+
+  .steps {
+    inset-inline: 0 auto;
+    width: var(--steps-width);
+  }
+
+  .hint {
+    top: calc(var(--start-top) + var(--start-height) / 2);
+    left: calc(100% - 4rem);
+    translate: -50% -50%;
+  }
+
+  .window {
+    --start-width: calc(100% - 16rem);
+    --scale: 0.7;
+  }
+
+  /* The canvas is too low at first for the intro, so the cover moves it to where the canvas shows it and then fades. */
+  .cover {
+    --centered: calc((var(--start-height) / var(--scale) - 13.625rem) / 2);
+
+    zoom: 1;
+    top: calc(3rem * var(--scale));
+    width: calc(100% / var(--scale));
+    height: calc(100% / var(--scale));
+    padding-top: calc(
+      var(--centered) + (9.1875rem - var(--centered)) *
+        min(2 * var(--position), 1)
+    );
+    scale: var(--scale);
+    transform-origin: 0 0;
+    background-color: var(--color-fd-card);
+    transition: none;
+
+    .frame[data-ready] + & {
+      opacity: calc(2 - 2 * var(--position));
+    }
+  }
+}
+
+@media (width >= 48rem) and (height >= 30rem) {
   .panel {
     --margin: 0.75rem;
     --steps-height: 6.75rem;
@@ -216,7 +270,7 @@
   }
 }
 
-@media (width >= 64rem) {
+@media (width >= 64rem) and (height >= 30rem) {
   .panel {
     --steps-height: 5.75rem;
   }

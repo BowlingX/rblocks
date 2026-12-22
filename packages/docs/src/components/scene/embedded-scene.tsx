@@ -11,7 +11,7 @@ interface EmbeddedSceneProps extends Pick<
   title: string
 }
 
-/** A page of this site that shows a scene, visible once that is ready, and takes no input. */
+/** A page of this site that shows a scene, visible once that is ready, and takes no input. It fills its parent, drawn at the size that `--scale` sets there. */
 export function EmbeddedScene({
   path,
   title,
@@ -24,7 +24,7 @@ export function EmbeddedScene({
       {...frame}
       src={path && `${basePath}${path}`}
       title={title}
-      className={`opacity-0 transition-opacity duration-300 ease-out data-ready:opacity-100 ${className}`}
+      className={`size-[calc(100%/var(--scale))] origin-top-left scale-(--scale) opacity-0 transition-opacity duration-300 ease-out data-ready:opacity-100 ${className ?? ''}`}
       inert
     />
   )
