@@ -6,6 +6,7 @@ import { ArrowDown } from 'lucide-react'
 
 import { EmbeddedScene } from '../scene/embedded-scene'
 import { writeScenePosition } from '../scene/scene-frame'
+import { easeOut } from './ease-out'
 import styles from './editor-story.module.css'
 import { Intro } from './intro'
 import { storySteps } from './story-steps'
@@ -70,7 +71,9 @@ function useScrolledScene() {
 
   useScrolledScreens(panelRef, PINNED_SCREENS + 1, (screens, reducedMotion) => {
     const position = scenePosition(storyPosition(screens), reducedMotion)
-    panelRef.current?.style.setProperty('--position', position.toFixed(4))
+    const panelStyle = panelRef.current?.style
+    panelStyle?.setProperty('--position', position.toFixed(4))
+    panelStyle?.setProperty('--grow', easeOut(position).toFixed(4))
     if (frameRef.current) writeScenePosition(frameRef.current, position)
     setActive(activeStep(position))
     setRunning(isRunning(screens))

@@ -1,3 +1,5 @@
+import type { WorkspaceConfigValue } from '@rblocks/core/internal/app/workspace-config.jsx'
+
 import {
   asset,
   assetMarker,
@@ -51,6 +53,12 @@ export const talks = defineCollection({
 })
 
 export const eventCollections = { talks, speakers, rooms }
+
+export const eventWorkspace: WorkspaceConfigValue = {
+  schemaRegistry: {},
+  componentRegistry: {},
+  collections: eventCollections,
+}
 
 type EventCollection = keyof typeof eventCollections
 
@@ -119,6 +127,9 @@ const talkRows = schedule.map(({ title, starts, speaker }, index) =>
 )
 
 export const draftTalk = talkRows[DRAFT_INDEX]!
+
+/** The title the draft is published with. */
+export const publishedTitle = 'Maps without a map library'
 
 const rows = new Map([
   ['talks', talkRows],

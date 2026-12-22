@@ -20,8 +20,8 @@
 .tagline {
   max-width: 30rem;
   margin: 0;
-  font-size: 1.25rem;
-  line-height: 1.5;
+  font-size: var(--text-xl);
+  line-height: var(--leading-normal);
   color: light-dark(oklch(45% 0 0), oklch(72% 0 0));
   text-wrap: balance;
 }
