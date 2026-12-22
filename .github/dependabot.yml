@@ -1,4 +1,10 @@
 version: 2
+
+multi-ecosystem-groups:
+  images:
+    schedule:
+      interval: weekly
+
 updates:
   - package-ecosystem: github-actions
     directory: /
@@ -16,6 +22,15 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      npm:
+        patterns: ['*']
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      # Newer minors need OpenTelemetry 3, which @vercel/otel does not support yet.
+      - dependency-name: '@opentelemetry/*'
+        update-types: ['version-update:semver-minor']
 
   - package-ecosystem: docker
     directories:
@@ -23,13 +38,10 @@ updates:
       - /packages/next-integration
       - /packages/create/templates/features/dockerfile/files
       - /packages/create/templates/features/railway/files/deploy/site
-    schedule:
-      interval: weekly
+    patterns: ['*']
+    multi-ecosystem-group: images
     cooldown:
       default-days: 7
-    groups:
-      node:
-        patterns: ['node']
 
   - package-ecosystem: docker-compose
     directories:
@@ -37,7 +49,7 @@ updates:
       - /packages/create/templates/next
       - /packages/create/templates/features/compose/files
       - /packages/create/templates/features/vps/files
-    schedule:
-      interval: weekly
+    patterns: ['*']
+    multi-ecosystem-group: images
     cooldown:
       default-days: 7
