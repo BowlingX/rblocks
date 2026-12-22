@@ -1,5 +1,61 @@
 # Changelog
 
+## [0.25.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(docs)* Add a changelog written from each release
+- Check CSS module class names with the TypeScript content mapper
+- *(next-integration)* Build the image with a deployment id and the Cloudflare SDK
+- *(next)* Share revalidations and CDN purges between instances through Redis
+- *(next)* Purge the CDN at start only while a release rolls out, when Redis tracks it
+- *(create)* Build the site with the commit as its Next.js deployment id
+- *(create)* Connect the server to Cloudflare through a tunnel, the backend included
+- *(create)* Let Caddy answer a local tunnel port, and only that with INGRESS=tunnel
+- *(create)* Add cloudflare feature that puts the site behind Cloudflare's CDN
+- *(next)* Tag cached pages for Cloudflare and purge them when tags revalidate
+- *(create)* Add vps feature that deploys to your own server from GitHub Actions
+- *(create)* Add features to existing sites, pass the npm token as a secret mount
+- *(create)* Add github-actions feature with locked actions and Dependabot
+- *(create)* Add docker and dockerfile features, ask where the site is hosted
+
+### 🐛 Bug Fixes
+
+- *(create)* Finish an interrupted server setup, drop cached pages on restore and switch DNS in one step
+- *(create)* Add the server setup with Cloudflare and pass its plan to the site
+- *(create)* Use TypeScript 7.1 in the Next template
+- Type-check and build on TypeScript 7.1
+- Start background spans in traces of their own, outside the request that queued them
+- *(create)* Wait for Ubuntu's daily apt run before installing packages
+- *(create)* Name Cloudflare rules per site, leave the domain of subdomain sites alone, keep images a day
+- *(create)* Send HSTS and nosniff from Caddy where the app does not
+- *(create)* Check for the server in the deploy steps, where environment variables are set
+- *(create)* Find the Cloudflare zone of a subdomain, tell older sites to pass the CDN settings
+- *(create)* Require the admin email when a feature creates production secrets
+
+### 🚜 Refactor
+
+- Move the cache and CDN modules that don't depend on Next.js into core
+- *(create)* Scaffold sites through the plan that add applies
+- *(create)* Drop the CDN settings check, parse env lines once
+
+### 📚 Documentation
+
+- *(hosting)* Give Tailscale a page of its own
+
+### ⚡ Performance
+
+- *(create)* Rebuild only the runner stage weekly, keep PR builds out of the cache, check Postgres faster at start
+
+### 🧪 Testing
+
+- Run a deployment e2e with two instances, two releases and a fake CDN on kind
+
+### ⚙️ Miscellaneous Tasks
+
+- Run the fallow 3.59 action and drop exports of unused types
+- Update fallow to 3.59 and save the health baseline per function
+- Trim comments the test name and code already carry
 ## [0.24.11] - 2026-12-18
 
 ### 🐛 Bug Fixes

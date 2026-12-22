@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.34.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(docs)* Add a changelog written from each release
+- Check CSS module class names with the TypeScript content mapper
+- *(next-integration)* Build the image with a deployment id and the Cloudflare SDK
+- *(next)* Share revalidations and CDN purges between instances through Redis
+- Replay every kind of missed cache change after a subscription reconnects
+- *(next)* Purge the CDN at start only while a release rolls out, when Redis tracks it
+- *(next)* Tag cached pages for Cloudflare and purge them when tags revalidate
+- *(create)* Add features to existing sites, pass the npm token as a secret mount
+
+### 🐛 Bug Fixes
+
+- Replay every cache change an app missed while disconnected
+- *(backend)* Listen for revocations again after losing the database connection
+- Copy the CSS modules tsconfig into the Docker builds
+- *(backend)* Declare the return types of the list command loaders
+- Type-check and build on TypeScript 7.1
+- Start background spans in traces of their own, outside the request that queued them
+- *(backend)* No GraphQL IDE or auth API reference in production, send security headers
+- *(backend)* Record SQL function dependencies so database dumps can be restored
+
+### 🚜 Refactor
+
+- Move the cache and CDN modules that don't depend on Next.js into core
+
+### 📚 Documentation
+
+- *(hosting)* Add an overview with the system architecture and where to host
+
+### 🧪 Testing
+
+- Run a deployment e2e with two instances, two releases and a fake CDN on kind
+
+### ⚙️ Miscellaneous Tasks
+
+- Run the fallow 3.59 action and drop exports of unused types
+- Update fallow to 3.59 and save the health baseline per function
 ## [0.33.1] - 2026-12-18
 
 ### 🐛 Bug Fixes
