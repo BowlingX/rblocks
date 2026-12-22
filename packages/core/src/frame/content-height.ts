@@ -18,13 +18,18 @@ function warnViewportLoop() {
 /**
  * Prepares a frame whose height follows its content: its `<html>` and
  * `<body>` take no height from the frame, which would only let it grow, and
- * `--rblocks-viewport-height` names the height of the viewport it stands for.
+ * keep no room for a scrollbar, and `--rblocks-viewport-height` names the
+ * height of the viewport it stands for.
  */
 export function sizeFrameToContent(
   frameDocument: Document,
   viewportHeight: number,
 ) {
-  forceRootStyles(frameDocument, { 'min-height': '0', height: 'auto' })
+  forceRootStyles(frameDocument, {
+    'min-height': '0',
+    height: 'auto',
+    'scrollbar-gutter': 'auto',
+  })
   frameDocument.documentElement.style.setProperty(
     '--rblocks-viewport-height',
     `${viewportHeight}px`,
