@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.43.2] - 2026-12-22
+
+### 🐛 Bug Fixes
+
+- Close the security and performance findings of the release audit
 ## [0.43.1] - 2026-12-22
 
 ### 🐛 Bug Fixes

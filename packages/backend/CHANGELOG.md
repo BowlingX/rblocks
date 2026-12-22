@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.35.0] - 2026-12-22
+
+### 🚀 Features
+
+- *(backend)* Make introspection configurable and limit how long GraphQL operations run
+- *(backend)* Commit the baseline migration
+- *(backend)* Prepare the schema for committed migrations
+
+### 🐛 Bug Fixes
+
+- Close the security and performance findings of the release audit
 ## [0.34.1] - 2026-12-22
 
 Released because its dependency `@rblocks/core` was updated.
