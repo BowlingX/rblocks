@@ -2,11 +2,8 @@
 
 import { type ReactNode, useEffect, useState } from 'react'
 
-import type { TypedDocumentNode } from '@apollo/client'
-import type { GraphQLCodegenDataMasking } from '@apollo/client/masking'
 import type { MockLink } from '@apollo/client/testing'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { ResultOf, VariablesOf } from '@rblocks/core/cms/tree-core'
 import type { AssetRecords } from '@rblocks/core/internal/cms/assets/asset-records.js'
 
 import { MockedProvider } from '@apollo/client/testing/react'
@@ -33,6 +30,14 @@ import {
   AssetRecordsContext,
   NO_ASSET_RECORDS,
 } from '@rblocks/core/internal/cms/assets/asset-records-context.js'
+import {
+  assetSize,
+  assetThumbhash,
+} from '@rblocks/core/internal/cms/assets/gallery/asset-media.js'
+import {
+  AssetChangedSubscription,
+  AssetPendingReplacementQuery,
+} from '@rblocks/core/internal/cms/assets/upload/operations.js'
 import { ItemReferenceOptionsQuery } from '@rblocks/core/internal/cms/collections/operations.js'
 import { FetchPreviewSnapshotQuery } from '@rblocks/core/internal/cms/preview/operations.js'
 import { AssetWatermarkConfigQuery } from '@rblocks/core/internal/fields/asset/operations.js'
@@ -48,13 +53,20 @@ import {
   DEMO_THUMBHASH,
   DEMO_VIDEO,
   DEMO_WATERMARK_CONFIG,
+  type DemoFile,
   type DemoImage,
+  type DemoVideo,
   MARKETING_FOLDER_ID,
   demoImageDataUrl,
 } from './demo-assets'
+import {
+  EVENT_FILE,
+  EVENT_FOLDER_ID,
+  EVENT_IMAGES,
+  EVENT_VIDEO,
+} from './event-assets'
+import { type DataOf, mockOperation } from './mock-operation'
 import { snapshotFromDoc } from './preview-snapshot'
-
-type DataOf<T> = GraphQLCodegenDataMasking.Unmasked<ResultOf<T>>
 
 type DocumentTreeRows = NonNullable<
   DataOf<typeof FetchSubtreeQuery>['subtree']
@@ -105,24 +117,6 @@ const documentTreeRows: DocumentTreeRows = [
   pageRow('about', 'About', 'a2'),
 ]
 
-type AssetFolderRows = NonNullable<
-  DataOf<typeof FetchAssetFolderSubtreeQuery>['subtree']
->['nodes']
-
-const assetFolderRows: AssetFolderRows = [
-  {
-    __typename: 'AssetFolder',
-    rowId: MARKETING_FOLDER_ID,
-    parentId: null,
-    slug: 'marketing',
-    slugPath: 'marketing',
-    orderIndex: 'a0',
-    sortPath: 'a0',
-    name: 'Marketing',
-    nodeType: 'folder',
-  },
-]
-
 type GalleryConnection = NonNullable<
   DataOf<typeof AssetFolderNodesQuery>['assetFolderNodes']
 >
@@ -131,22 +125,16 @@ type GalleryNode = Extract<
   { __typename?: 'AssetNode' }
 >
 
-interface DemoMedia {
-  id: string
-  name: string
-  filename: string
-}
-
 function nodeShell(
-  media: DemoMedia,
+  file: DemoFile,
   parentId: string | null,
 ): Omit<GalleryNode, 'asset'> {
   return {
     __typename: 'AssetNode',
-    rowId: `node-${media.id}`,
+    rowId: `node-${file.id}`,
     parentId,
-    slug: media.filename,
-    name: media.name,
+    slug: file.filename,
+    name: file.name,
     orderIndex: 'a0',
   }
 }
@@ -162,9 +150,21 @@ const baseAsset = {
   watermark: false,
   watermarkPosition: null,
   exif: null,
-  createdAt: '2026-06-01T10:00:00Z',
-  updatedAt: '2026-06-01T10:00:00Z',
+  createdAt: '2026-12-14T10:00:00Z',
+  updatedAt: '2026-12-14T10:00:00Z',
 } as const
+
+function fileAsset({ id, filename, sizeBytes }: DemoFile) {
+  return {
+    ...baseAsset,
+    rowId: id,
+    originalFilename: filename,
+    sizeBytes,
+    downloadUrl: assetProxyUrl(id),
+    thumbnailUrl: null,
+    previewUrl: null,
+  }
+}
 
 function imageAssetNode(
   image: DemoImage,
@@ -174,16 +174,12 @@ function imageAssetNode(
   return {
     ...nodeShell(image, parentId),
     asset: {
-      ...baseAsset,
+      ...fileAsset(image),
       watermark: image.watermark,
       watermarkPosition: image.watermarkPosition,
       __typename: 'ImageAsset',
-      rowId: image.id,
       category: 'image',
       contentType: 'image/jpeg',
-      originalFilename: image.filename,
-      sizeBytes: '1048576',
-      downloadUrl: assetProxyUrl(image.id),
       thumbnailUrl: url,
       previewUrl: url,
       width: image.width,
@@ -193,36 +189,75 @@ function imageAssetNode(
   }
 }
 
-const videoAssetNode: GalleryNode = {
-  ...nodeShell(DEMO_VIDEO, null),
-  orderIndex: 'a9',
-  asset: {
-    ...baseAsset,
-    __typename: 'VideoAsset',
-    rowId: DEMO_VIDEO.id,
-    category: 'video',
-    contentType: 'video/mp4',
-    originalFilename: DEMO_VIDEO.filename,
-    sizeBytes: '10485760',
-    downloadUrl: assetProxyUrl(DEMO_VIDEO.id),
-    thumbnailUrl: null,
-    previewUrl: null,
-    width: DEMO_VIDEO.width,
-    height: DEMO_VIDEO.height,
-    durationSeconds: 42,
-  },
+function videoAssetNode(
+  video: DemoVideo,
+  parentId: string | null = null,
+): GalleryNode {
+  return {
+    ...nodeShell(video, parentId),
+    asset: {
+      ...fileAsset(video),
+      __typename: 'VideoAsset',
+      category: 'video',
+      contentType: 'video/mp4',
+      width: video.width,
+      height: video.height,
+      durationSeconds: video.durationSeconds,
+    },
+  }
+}
+
+function pdfAssetNode(file: DemoFile, parentId: string): GalleryNode {
+  return {
+    ...nodeShell(file, parentId),
+    asset: {
+      ...fileAsset(file),
+      __typename: 'FileAsset',
+      category: 'other',
+      contentType: 'application/pdf',
+    },
+  }
 }
 
 const rootNodes: GalleryNode[] = [
   ...DEMO_IMAGES.slice(0, 3).map((image) => imageAssetNode(image)),
-  videoAssetNode,
+  videoAssetNode(DEMO_VIDEO),
 ]
 
-const marketingNodes: GalleryNode[] = DEMO_IMAGES.slice(3).map((image) =>
-  imageAssetNode(image, MARKETING_FOLDER_ID),
-)
+const assetFolders = [
+  {
+    id: MARKETING_FOLDER_ID,
+    name: 'Marketing',
+    slug: 'marketing',
+    nodes: DEMO_IMAGES.slice(3).map((image) =>
+      imageAssetNode(image, MARKETING_FOLDER_ID),
+    ),
+  },
+  {
+    id: EVENT_FOLDER_ID,
+    name: 'Berlin, 22 December',
+    slug: 'berlin',
+    nodes: [
+      videoAssetNode(EVENT_VIDEO, EVENT_FOLDER_ID),
+      pdfAssetNode(EVENT_FILE, EVENT_FOLDER_ID),
+      ...EVENT_IMAGES.map((image) => imageAssetNode(image, EVENT_FOLDER_ID)),
+    ],
+  },
+]
 
-const allNodes: GalleryNode[] = [...rootNodes, ...marketingNodes]
+const assetFolderRows = assetFolders.map(({ id, name, slug }, index) => ({
+  __typename: 'AssetFolder' as const,
+  rowId: id,
+  parentId: null,
+  slug,
+  slugPath: slug,
+  orderIndex: `a${index}`,
+  sortPath: `a${index}`,
+  name,
+  nodeType: 'folder' as const,
+}))
+
+const allNodes = [...rootNodes, ...assetFolders.flatMap(({ nodes }) => nodes)]
 
 function byCategory(nodes: GalleryNode[], category: unknown) {
   if (!Array.isArray(category) || category.length === 0) return nodes
@@ -250,21 +285,6 @@ function connection(nodes: GalleryNode[]): GalleryConnection {
       endCursor: null,
     },
     totalCount: nodes.length,
-  }
-}
-
-function mockOperation<
-  // oxlint-disable-next-line no-explicit-any
-  TQuery extends TypedDocumentNode<any, any>,
->(
-  query: TQuery,
-  data: (variables: VariablesOf<TQuery>) => DataOf<TQuery>,
-): MockLink.MockedResponse<ResultOf<TQuery>, VariablesOf<TQuery>> {
-  return {
-    request: { query, variables: () => true },
-    maxUsageCount: Number.POSITIVE_INFINITY,
-    delay: 120,
-    result: (variables) => ({ data: data(variables) }),
   }
 }
 
@@ -358,7 +378,8 @@ const mocks = [
   mockOperation(AssetFolderNodesQuery, (variables) => ({
     assetFolderNodes: connection(
       byCategory(
-        variables.folderId === MARKETING_FOLDER_ID ? marketingNodes : rootNodes,
+        assetFolders.find(({ id }) => id === variables.folderId)?.nodes ??
+          rootNodes,
         variables.category,
       ),
     ),
@@ -380,6 +401,10 @@ const mocks = [
   })),
   mockOperation(AssetTreeChangedSubscription, () => ({
     assetTreeChanged: null,
+  })),
+  mockOperation(AssetChangedSubscription, () => ({ assetChanged: null })),
+  mockOperation(AssetPendingReplacementQuery, () => ({
+    assets: { __typename: 'AssetConnection' as const, nodes: [] },
   })),
 ]
 
@@ -437,7 +462,7 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
   ]
 }
 
-function useAssetWorker(enabled: boolean) {
+function useAssetWorker(enabled: boolean, scope?: string) {
   const [ready, setReady] = useState(false)
   useEffect(() => {
     if (!enabled) return
@@ -447,41 +472,39 @@ function useAssetWorker(enabled: boolean) {
     }
     if (typeof window !== 'undefined') {
       import('./asset-worker')
-        .then(({ startAssetWorker }) => startAssetWorker())
+        .then(({ startAssetWorker }) => startAssetWorker(scope))
         .then(markReady, markReady)
     }
     return () => {
       cancelled = true
     }
-  }, [enabled])
+  }, [enabled, scope])
   return ready || !enabled
 }
 
-function demoRecord(
-  media: Pick<
-    DemoImage,
-    'width' | 'height' | 'watermark' | 'watermarkPosition'
-  >,
-  image: boolean,
-) {
+type DemoRecord = NonNullable<ReturnType<AssetRecords['read']>>
+
+function demoRecord(asset: NonNullable<GalleryNode['asset']>): DemoRecord {
+  const { width, height } = assetSize(asset) ?? { width: null, height: null }
   return {
-    mimeType: image ? 'image/jpeg' : 'video/mp4',
-    width: media.width,
-    height: media.height,
-    thumbhash: image ? DEMO_THUMBHASH : null,
-    altText: null,
-    customMetadata: {},
-    caption: null,
-    watermark: media.watermark,
-    watermarkPosition: media.watermarkPosition,
-    updatedAt: baseAsset.updatedAt,
+    mimeType: asset.contentType,
+    width,
+    height,
+    thumbhash: assetThumbhash(asset),
+    altText: asset.altText,
+    customMetadata: asset.customMetadata as DemoRecord['customMetadata'],
+    caption: asset.caption,
+    watermark: asset.watermark,
+    watermarkPosition: asset.watermarkPosition,
+    updatedAt: asset.updatedAt,
   }
 }
 
-const demoRecordsById = new Map([
-  ...DEMO_IMAGES.map((image) => [image.id, demoRecord(image, true)] as const),
-  [DEMO_VIDEO.id, demoRecord(DEMO_VIDEO, false)] as const,
-])
+const demoRecordsById = new Map(
+  allNodes.flatMap(({ asset }) =>
+    asset ? [[asset.rowId, demoRecord(asset)] as const] : [],
+  ),
+)
 
 const demoRecords: AssetRecords = {
   ...NO_ASSET_RECORDS,
@@ -491,6 +514,8 @@ const demoRecords: AssetRecords = {
 export function MockCmsProvider({
   doc,
   assets = false,
+  assetScope,
+  operations,
   children,
   fallback = null,
 }: {
@@ -498,15 +523,21 @@ export function MockCmsProvider({
   doc?: PageDocument<SchemaRegistry>
   /** Starts the demo asset service worker for examples that show images. */
   assets?: boolean
+  /** Path of the pages the worker controls; the whole site by default. */
+  assetScope?: string
+  /** Answers operations besides the built-in ones, or in place of them. */
+  operations?: readonly MockLink.MockedResponse[]
   children: ReactNode
   /** Rendered until the demo asset service worker intercepts image requests. */
   fallback?: ReactNode
 }) {
   const [cache] = useState(createCmsCache)
-  const [allMocks] = useState(() =>
-    doc ? [...mocks, ...previewMocks(doc)] : mocks,
-  )
-  const assetsReady = useAssetWorker(assets)
+  const [allMocks] = useState(() => [
+    ...(operations ?? []),
+    ...mocks,
+    ...(doc ? previewMocks(doc) : []),
+  ])
+  const assetsReady = useAssetWorker(assets, assetScope)
   return (
     <MockedProvider mocks={allMocks} cache={cache}>
       <AssetRecordsContext value={demoRecords}>

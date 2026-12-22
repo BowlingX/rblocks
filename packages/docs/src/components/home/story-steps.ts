@@ -23,7 +23,7 @@ export const storySteps = [
   {
     id: 'compare-screen-sizes',
     title: 'Compare screen sizes',
-    description: 'The canvas renders the page for desktop and mobile.',
+    description: 'The canvas renders the page for multiple breakpoints.',
   },
 ] as const
 

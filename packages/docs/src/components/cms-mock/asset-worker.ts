@@ -84,16 +84,36 @@ const demoImageResponse: HttpResponseResolver<{ id: string }> = ({
   })
 }
 
+/** Loads the page again, once, when the worker does not control it, as happens when it was unregistering while the page registered it. */
+function takeControl(workerUrl: string) {
+  const { serviceWorker } = navigator
+  const reloaded = `${workerUrl} ${window.location.pathname}`
+  if (
+    serviceWorker.controller?.scriptURL.endsWith(workerUrl) ||
+    sessionStorage.getItem(reloaded)
+  ) {
+    sessionStorage.removeItem(reloaded)
+    return
+  }
+  sessionStorage.setItem(reloaded, 'true')
+  window.location.reload()
+  return new Promise<never>(() => {})
+}
+
 let started: Promise<unknown> | undefined
 
-export function startAssetWorker() {
+/** Each scope has a worker address of its own, because msw finds its registration by that address. */
+export function startAssetWorker(scope = '/') {
+  const url = `${basePath}/mockServiceWorker.js?scope=${scope}`
   started ??= setupWorker(
     http.get('*/api/assets/:id/proxy', demoImageResponse),
     http.get('*/api/assets/:id/proxy/*', demoImageResponse),
-  ).start({
-    onUnhandledFrame: 'bypass',
-    quiet: true,
-    serviceWorker: { url: `${basePath}/mockServiceWorker.js` },
-  })
+  )
+    .start({
+      onUnhandledFrame: 'bypass',
+      quiet: true,
+      serviceWorker: { url, options: { scope: `${basePath}${scope}` } },
+    })
+    .then(() => takeControl(url))
   return started
 }

@@ -38,7 +38,12 @@ html:has(.editor-scene) {
   }
 }
 
-/* The header scrolls away, which leaves the whole screen to the editor. */
+/* The header leaves the whole screen to the story while it runs, unless it is in use. */
 body:has(.editor-story) [id='nd-nav'] {
-  position: relative;
+  transition: translate 200ms ease-out;
+}
+
+body:has(.editor-story[data-running])
+  [id='nd-nav']:not(:has(:focus-visible, [aria-expanded='true'])) {
+  translate: 0 -100%;
 }
