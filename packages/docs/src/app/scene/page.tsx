@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { SceneEditor } from '@/components/scene/scene-editor'
 
 export const metadata: Metadata = {
-  title: 'rblocks editor scene',
+  title: 'Editor scene',
   robots: { index: false },
 }
 

@@ -36,6 +36,7 @@ function packagePages(name: string, label: string, builds: Release[]) {
       page,
       slug: [name, String(page)].filter(Boolean),
       href: changelogPath(name, page),
+      canonical: changelogPath(name, page < count ? page : undefined),
       newer: hrefOf(page + 1) ?? changelogPath(name),
       older: hrefOf(page - 1),
       entries: entries.slice(index * pageSize, page * pageSize).toReversed(),
@@ -47,6 +48,7 @@ function packagePages(name: string, label: string, builds: Release[]) {
     page: undefined,
     slug: name ? [name] : [],
     href: changelogPath(name),
+    canonical: changelogPath(name),
     newer: undefined,
     older: hrefOf(Math.ceil((entries.length - pageSize) / pageSize)),
     entries: entries.slice(-pageSize).toReversed(),
@@ -54,7 +56,7 @@ function packagePages(name: string, label: string, builds: Release[]) {
   return [latest, ...numbered.toReversed()]
 }
 
-/** The latest builds of all packages and of each one, and numbered pages counted from the oldest build, so an entry keeps its page. */
+/** The latest builds of all packages and of each one, and numbered pages counted from the oldest build, so an entry keeps its page. The newest numbered page repeats the latest builds, so its canonical address is theirs. */
 export function changelogPages(builds: Release[]) {
   const oldestFirst = builds.toSorted((a, b) =>
     a.releasedAt.localeCompare(b.releasedAt),

@@ -5,11 +5,11 @@ import Link from 'next/link'
 import { ContentStack } from '@/components/home/content-stack'
 import { CreateCommand } from '@/components/home/create-command'
 import { EditorStory } from '@/components/home/editor-story'
-import { tagline } from '@/components/home/intro'
+import { pageMetadata, siteName, tagline } from '@/lib/metadata'
 
 export const metadata: Metadata = {
-  title: 'rblocks',
-  description: tagline,
+  ...pageMetadata({ title: siteName, description: tagline, path: '/' }),
+  title: { absolute: 'rblocks - Self-hosted CMS for React components' },
 }
 
 export default function HomePage() {
