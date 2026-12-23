@@ -1,12 +1,13 @@
 import {
   isInteractive,
+  messageOf,
   promptSecretTwice,
   promptText,
   reportError,
 } from '@rblocks/cli-kit'
 import path from 'node:path'
 
-import type { CliInput } from './args.ts'
+import type { AppAddress, CliInput } from './args.ts'
 import type { Feature } from './features.ts'
 
 import { addFeatures } from './add-command.ts'
@@ -31,8 +32,10 @@ import {
   promptFeatureInputs,
   promptFeatures,
 } from './prompts.ts'
+import { report } from './report.ts'
 import { runCommand } from './run.ts'
 import { unfinishedSetup } from './setup.ts'
+import { plannedSteps } from './steps.ts'
 import { summaryLines } from './summary.ts'
 import { templatesDir } from './templates.ts'
 import { ownVersion } from './versions.ts'
@@ -100,28 +103,41 @@ function complete(input: CliInput, available: Feature[]) {
   return promptMissing(input, available)
 }
 
-async function main(argv: string[], available: Feature[]) {
-  const parsed = parseInput(argv)
-  if (parsed.help) {
-    console.log(help)
-    return
-  }
-  if (parsed.version) {
-    console.log(ownVersion())
-    return
-  }
-  const options = resolveOptions(await complete(parsed, available), available)
+async function create(input: CliInput, available: Feature[]) {
+  const options = resolveOptions(await complete(input, available), available)
+  report({ type: 'plan', steps: plannedSteps(options) })
   const site = await createSite(options, {
     run: runCommand,
     log,
-    onStep: () => {},
+    onStep: (id, state) => report({ type: 'step', id, state }),
     pickPorts,
     unfinished: unfinishedSetup(options.dir),
+  })
+  report({
+    type: 'created',
+    site: {
+      dir: site.dir,
+      email: site.admin?.email,
+      nextSteps: site.features.flatMap(({ nextSteps }) => nextSteps),
+    },
   })
   log(summaryLines(site).join('\n'))
 }
 
-const argv = process.argv.slice(2)
+async function followApp(address: AppAddress, available: Feature[]) {
+  const { runAppMode } = await import('./app/index.ts')
+  await runAppMode({ address, cli: cliFile, available })
+}
+
+function main(argv: string[], available: Feature[]) {
+  const input = parseInput(argv)
+  if (input.help) return log(help)
+  if (input.version) return log(ownVersion())
+  if (input.app) return followApp(input.app, available)
+  return create(input, available)
+}
+
+const [cliFile = '', ...argv] = process.argv.slice(1)
 const adds = argv[0] === 'add'
 
 try {
@@ -133,5 +149,7 @@ try {
     await main(argv, available)
   }
 } catch (error) {
+  const { cause = error } = error as Error
+  report({ type: 'failed', message: messageOf(cause) })
   process.exit(reportError(error, `${adds ? `${PROG} add` : PROG} --help`))
 }

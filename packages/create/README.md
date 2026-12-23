@@ -14,20 +14,21 @@ yarn create @rblocks my-site
 
 Every prompt has a flag and an environment variable, so the command also runs unattended:
 
-| Flag                 | Environment                      | Meaning                                                                                             |
-| -------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `<dir>`              |                                  | Project directory (empty, absent or holding an unfinished setup)                                    |
-| `--admin-email`      | `RBLOCKS_ADMIN_EMAIL`            | Admin account email; with `--skip-docker` only needed for a feature that creates production secrets |
-| `--admin-password`   | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters)                                                        |
-| `--oauth-client-id`  | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`)                                                |
-| `--with <feature>`   | `RBLOCKS_WITH` (comma-separated) | Optional features, e.g. `service-worker`                                                            |
-| `--input NAME=value` | `RBLOCKS_<NAME>`                 | A value a feature asks for, repeatable                                                              |
-| `--package-manager`  | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command)                                     |
-| `--backend-image`    | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with)                          |
-| `--skip-install`     | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies                                                                         |
-| `--skip-docker`      | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack                                                          |
-| `--skip-git`         | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository                                                                      |
-| `--no-interaction`   | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error                                       |
+| Flag                  | Environment                      | Meaning                                                                                             |
+| --------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `<dir>`               |                                  | Project directory (empty, absent or holding an unfinished setup)                                    |
+| `--admin-email`       | `RBLOCKS_ADMIN_EMAIL`            | Admin account email; with `--skip-docker` only needed for a feature that creates production secrets |
+| `--admin-password`    | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters)                                                        |
+| `--oauth-client-id`   | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`)                                                |
+| `--with <feature>`    | `RBLOCKS_WITH` (comma-separated) | Optional features, e.g. `service-worker`                                                            |
+| `--input NAME=value`  | `RBLOCKS_<NAME>`                 | A value a feature asks for, repeatable                                                              |
+| `--package-manager`   | `RBLOCKS_PACKAGE_MANAGER`        | `pnpm`, `npm` or `yarn` (default: the one that ran the command)                                     |
+| `--backend-image`     | `RBLOCKS_BACKEND_IMAGE`          | Backend image reference (default: the release this version was built with)                          |
+| `--skip-install`      | `RBLOCKS_SKIP_INSTALL=1`         | Do not install dependencies                                                                         |
+| `--skip-docker`       | `RBLOCKS_SKIP_DOCKER=1`          | Do not start or provision the Docker stack                                                          |
+| `--skip-git`          | `RBLOCKS_SKIP_GIT=1`             | Do not create a git repository                                                                      |
+| `--no-interaction`    | `RBLOCKS_NO_INTERACTION=1`       | Never prompt; missing required values fail with a usage error                                       |
+| `--app <port>-<code>` |                                  | Let the rblocks app on this Mac run the setup; the app shows the value                              |
 
 Each release pins the `@rblocks/core`, `@rblocks/next` and backend image versions it was built with. With pnpm 10.16 or newer, a project outside a pnpm workspace gets a `pnpm-workspace.yaml` that exempts `@rblocks/*` from pnpm's `minimumReleaseAge`, so a fresh release installs on its first day. It also allows the build scripts the chosen features depend on (`esbuild` for the service worker) and approves the agent skills of `@rblocks/core`, linked into `.agents/skills` and `.claude/skills`, so the first install needs no `pnpm approve`.
 

@@ -33,6 +33,7 @@
     "prepublishOnly": "pnpm exec turbo run build-lib"
   },
   "dependencies": {
+    "ws": "catalog:",
     "yaml": "catalog:",
     "zod": "catalog:"
   },
@@ -47,6 +48,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "@types/ws": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "cloudflare": "catalog:",
     "esbuild": "catalog:",
