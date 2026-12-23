@@ -57,6 +57,6 @@ describe('pickPorts', () => {
   test('gives up when no port in range is free', async () => {
     await expect(
       pickPorts(DEFAULT_PORTS, () => Promise.resolve(true)),
-    ).rejects.toThrow('No free port on 127.0.0.1 between 9005 and 9104')
+    ).rejects.toThrow('No free port on 127.0.0.1 between 3000 and 3099')
   })
 })

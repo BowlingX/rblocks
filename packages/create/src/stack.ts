@@ -1,6 +1,5 @@
-export const APP_URL = 'http://localhost:3000'
-
 export const DEFAULT_PORTS = {
+  app: 3000,
   backend: 9005,
   s3: 9010,
   imgproxy: 9020,

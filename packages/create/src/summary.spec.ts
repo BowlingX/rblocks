@@ -13,7 +13,7 @@ describe('summaryLines', () => {
       admin: { email: 'admin@example.com', password: 'hunter22' },
       skipInstall: false,
       skipDocker: false,
-      ports: { ...DEFAULT_PORTS, backend: 9006 },
+      ports: { ...DEFAULT_PORTS, app: 3001, backend: 9006 },
       features: [],
       backendVersion: '0.3.2',
     }).join('\n')
@@ -22,8 +22,8 @@ describe('summaryLines', () => {
     )
     expect(lines).toContain('  pnpm dev')
     expect(lines).toContain('Login:   admin@example.com')
-    expect(lines).toContain('Editor:  http://localhost:3000/rblocks/editor')
-    expect(lines).toContain('MCP:     http://localhost:3000/api/rblocks/mcp')
+    expect(lines).toContain('Editor:  http://localhost:3001/rblocks/editor')
+    expect(lines).toContain('MCP:     http://localhost:3001/api/rblocks/mcp')
     expect(lines).toContain('Traces:  http://localhost:16686')
     expect(lines).not.toContain('docker compose run')
   })
