@@ -57,7 +57,7 @@ services:
 
   rustfs-init:
     labels: *target-labels
-    image: amazon/aws-cli:2.39.5@sha256:0cea63506f28774b70b1a3dd1934f49bc202d9784dee23370acc81438e8d0292
+    image: amazon/aws-cli:2.44.0@sha256:1afa1f6e3d188721ec4fb03bea56f7974e621f0e29adccffa0533fcd01f198ce
     depends_on:
       - rustfs
     environment:
