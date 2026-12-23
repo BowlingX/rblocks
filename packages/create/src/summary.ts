@@ -2,7 +2,7 @@ import type { GitRepository } from './git.ts'
 import type { ResolvedOptions } from './options.ts'
 
 import { devCommand, LOCKFILES } from './package-manager.ts'
-import { APP_URL, localUrl } from './stack.ts'
+import { localUrl } from './stack.ts'
 
 type SummaryOptions = Pick<
   ResolvedOptions,
@@ -43,6 +43,7 @@ export function featureSteps(features: SummaryOptions['features']) {
 }
 
 export function summaryLines(options: SummaryOptions) {
+  const appUrl = localUrl(options.ports.app)
   const lines = ['', `Your rblocks site is ready in ${options.dir}.`, '']
   if (options.git) lines.push(GIT_LINES[options.git])
   if (options.backendVersion) {
@@ -60,11 +61,11 @@ export function summaryLines(options: SummaryOptions) {
   lines.push(
     `  ${devCommand(options.packageManager)}`,
     '',
-    `Editor:  ${APP_URL}/rblocks/editor`,
+    `Editor:  ${appUrl}/rblocks/editor`,
     `Login:   ${options.admin?.email ?? 'the admin account you create'}`,
     `Mail:    ${localUrl(options.ports.mail)}`,
     `Traces:  ${localUrl(options.ports.jaeger)}`,
-    `MCP:     ${APP_URL}/api/rblocks/mcp`,
+    `MCP:     ${appUrl}/api/rblocks/mcp`,
     '',
     ...featureSteps(options.features),
   )

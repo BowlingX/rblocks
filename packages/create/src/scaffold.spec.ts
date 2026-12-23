@@ -29,7 +29,7 @@ const scaffoldInto = (
   overrides: Partial<ScaffoldOptions> = {},
 ) =>
   scaffoldSite({
-    ports: { ...DEFAULT_PORTS, backend: 9006 },
+    ports: { ...DEFAULT_PORTS, app: 3001, backend: 9006 },
     features,
     ...overrides,
   })
@@ -48,8 +48,10 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   const manifest = JSON.parse(readFile(dir, 'package.json')) as {
     name: string
     dependencies: Record<string, string>
+    scripts: Record<string, string>
   }
   expect(manifest.name).toBe('my-site')
+  expect(manifest.scripts['dev']).toBe('next dev --port 3001')
   expect(manifest.dependencies['@rblocks/core']).toBe('0.3.0')
   expect(manifest.dependencies['@rblocks/next']).toBe('0.3.3')
   const env = readFile(dir, '.env')
@@ -59,6 +61,7 @@ test('scaffold renames template files, pins versions and renders the env', () =>
   expect(env).toContain('RBLOCKS_APP_NAME=my-site')
   expect(env).toContain('RBLOCKS_BACKEND_PORT=9006')
   expect(env).toContain('BLOCKS_BASE_URL=http://localhost:9006')
+  expect(env).toContain('BLOCKS_SELF_URL=http://localhost:3001')
   expect(env).toContain('OTEL_SERVICE_NAME=my-site-next')
   expect(env).toContain('OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318')
   expect(readFile(dir, 'docker-compose.yaml')).toContain(

@@ -2,9 +2,9 @@
 
 A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy, Jaeger (http://localhost:{{JAEGER_PORT}}) and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
 
-Open the app at `http://localhost:3000`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
+Open the app at `http://localhost:{{APP_PORT}}`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
 
-The stack's host ports were picked when the project was created. They live in `.env` as `RBLOCKS_BACKEND_PORT`, `RBLOCKS_S3_PORT`, `RBLOCKS_IMGPROXY_PORT` and `RBLOCKS_MAIL_PORT`; when you change the backend port, update the `BLOCKS_*` URLs there too.
+The host ports were picked when the project was created. The stack's live in `.env` as `RBLOCKS_BACKEND_PORT`, `RBLOCKS_S3_PORT`, `RBLOCKS_IMGPROXY_PORT` and `RBLOCKS_MAIL_PORT`; when you change the backend port, update the `BLOCKS_*` URLs there too. The app's is in the `dev` script; `BLOCKS_SELF_URL` and `BLOCKS_MCP_RESOURCE` name it as well.
 
 ## Start
 
@@ -13,10 +13,10 @@ docker compose up -d
 {{PM_RUN}} dev
 ```
 
-`@rblocks/create` already migrated the database and created your admin account and the OAuth clients the app and its MCP endpoint use. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
+`@rblocks/create` already migrated the database and created your admin account and the OAuth clients the app, its MCP endpoint and the native editor use. On a fresh machine, run those steps by hand before `{{PM_RUN}} dev`:
 
 ```sh
-docker compose run --rm -T backend migrate
+docker compose run --rm -T backend provision --skip-cors
 printf '%s' "$ADMIN_PASSWORD" | docker compose run --rm -T backend create-user --email {{ADMIN_EMAIL}} --role admin --password-stdin --exists-ok
 docker compose run --rm -T backend create-oauth-client --client-id {{OAUTH_CLIENT_ID}} --scopes content:read_published,content:read,publish:read,schema:sync --json
 docker compose run --rm -T backend create-oauth-client --kind resource-server --client-id {{APP_NAME}}-mcp --json
@@ -38,11 +38,11 @@ Before deployment, set `RBLOCKS_TRACE_INPUTS=false`, point both services at your
 
 ## Start over
 
-`docker compose down -v` stops the stack and deletes the database and uploaded assets. Afterwards, `docker compose up -d` starts from scratch; repeat the migrate, admin and OAuth client steps above.
+`docker compose down -v` stops the stack and deletes the database and uploaded assets. Afterwards, `docker compose up -d` starts from scratch; repeat the provision, admin and OAuth client steps above.
 
 ## Log in
 
-Go to http://localhost:3000/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:{{MAIL_PORT}}.
+Go to http://localhost:{{APP_PORT}}/rblocks/editor and sign in with the admin email and password you chose during setup. Password reset and verification mails land in Mailcrab at http://localhost:{{MAIL_PORT}}.
 
 ## Sign in with Google or another identity provider
 
@@ -50,7 +50,7 @@ Under **Administration › Identity providers** in the editor, add a provider wi
 
 ## Your first page
 
-In the editor, create a page at the root and leave its slug empty; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:3000.
+In the editor, create a page at the root and leave its slug empty; it becomes the homepage (`/`). Every other slug maps to `/<slug>`. Add a Hello World component, publish the page, and open http://localhost:{{APP_PORT}}.
 
 ## Schemas
 
@@ -64,7 +64,7 @@ To add a component, create a schema and a component, register both, and add the 
 
 ## Connect an AI agent
 
-The MCP endpoint is http://localhost:3000/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://rblocks.dev/docs/mcp-connectors).
+The MCP endpoint is http://localhost:{{APP_PORT}}/api/rblocks/mcp. Point an MCP client at it; the OAuth flow signs in through the editor. See the [MCP connectors guide](https://rblocks.dev/docs/mcp-connectors).
 
 ## Upgrading
 
@@ -73,7 +73,7 @@ Bump `@rblocks/core` and `@rblocks/next` in `package.json` and `RBLOCKS_BACKEND_
 ```sh
 {{PM}} install
 docker compose pull
-docker compose run --rm -T backend migrate
+docker compose run --rm -T backend provision --skip-cors
 docker compose up -d
 ```
 

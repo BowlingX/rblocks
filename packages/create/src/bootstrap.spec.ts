@@ -91,7 +91,7 @@ describe('bootstrap', () => {
       'compose up -d --wait postgres',
       'compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh',
       'compose up -d pod postgres rustfs rustfs-init imgproxy mailcrab jaeger',
-      'compose run --rm -T backend migrate',
+      'compose run --rm -T backend provision --skip-cors',
       'compose run --rm -T backend reset-jwks',
       'compose run --rm -T backend create-user --email admin@example.com --role admin --password-stdin --exists-ok',
       'compose run --rm -T backend create-oauth-client --client-id my-site-web --name my-site web --scopes content:read_published,content:read,publish:read,schema:sync --replace --json',
@@ -115,9 +115,9 @@ describe('bootstrap', () => {
   })
 
   test('fails when a compose step fails', async () => {
-    const { run } = fakeRunner({ migrate: { status: 1 } })
+    const { run } = fakeRunner({ provision: { status: 1 } })
     await expect(bootstrap(options(project(), run))).rejects.toThrow(
-      'migrate failed',
+      'provision --skip-cors failed',
     )
   })
 
