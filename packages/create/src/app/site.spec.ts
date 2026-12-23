@@ -5,7 +5,10 @@ import { DEFAULT_PORTS } from '../stack.ts'
 import { localSite, siteIsReady } from './site.ts'
 
 test('localSite reads the address and the dev command from the project', () => {
-  const dir = scaffoldSite({ ports: { ...DEFAULT_PORTS, app: 3002 } })
+  const dir = scaffoldSite({
+    ports: { ...DEFAULT_PORTS, app: 3002 },
+    packageManagerVersion: '11.6.0',
+  })
   expect(localSite(dir)).toEqual({
     url: 'http://localhost:3002',
     command: 'npm',
