@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/create",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "description": "Scaffold a rblocks site: a Next.js app with the editor, public rendering and MCP server, plus the Docker Compose stack for the backend.",
   "homepage": "https://rblocks.dev",
   "license": "MPL-2.0",

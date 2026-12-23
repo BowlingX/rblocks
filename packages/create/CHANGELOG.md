@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.27.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(create)* Let the native app on this Mac create and start sites
+
+### 🐛 Bug Fixes
+
+- *(create)* A start right after a cancel waits for its end
+- *(create)* Continue an interrupted setup safely, and stop, start and reconnect reliably in app mode
+- *(create)* Continue an unfinished setup and retry Docker downloads
+- *(create)* Register the native app and pick a free port for the site
+
+### 📚 Documentation
+
+- Point links to rblocks.dev
 ## [0.26.0] - 2026-12-22
 
 ### 🚀 Features

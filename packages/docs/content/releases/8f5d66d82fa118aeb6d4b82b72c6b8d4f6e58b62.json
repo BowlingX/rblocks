@@ -1,0 +1,49 @@
+{
+  "sha": "8f5d66d82fa118aeb6d4b82b72c6b8d4f6e58b62",
+  "releasedAt": "2026-12-23T09:10:42.000Z",
+  "headline": "The native Mac app can now create and start sites, with sturdier setup and restarts",
+  "packages": [
+    {
+      "name": "create",
+      "version": "0.27.0",
+      "summary": "The native app on your Mac can now create and start sites. Interrupted or unfinished setups continue safely, Docker downloads are retried, the site gets a free port, and stop, start and reconnect work reliably in app mode, including a start right after a cancel.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.44.0",
+      "summary": "When an app asks you to sign in, the email it requests is now prefilled. Also updated for the native app site creation in create, and documentation links now point to rblocks.dev.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.21.0",
+      "summary": "Updated for compatibility with the native app creating and starting sites through create. Documentation links now point to rblocks.dev.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.36.0",
+      "summary": "Updated for compatibility with the native app creating and starting sites through create. Documentation links now point to rblocks.dev.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.37.0",
+      "summary": "Updated for compatibility with the native app creating and starting sites through create. Documentation links now point to rblocks.dev.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.0",
+      "summary": "Updated for compatibility with the native app creating and starting sites through create. Documentation links now point to rblocks.dev.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.22.0",
+      "summary": "Maintenance release with internal cleanup, updated for compatibility with the native app creating and starting sites through create.",
+      "hasRelease": true
+    }
+  ]
+}
