@@ -149,7 +149,12 @@ function usePasswordReset(
   return { sent, onForgotPassword, onForgotPasswordSubmit }
 }
 
-interface CredentialsStepProps {
+interface LoginScreenProps {
+  /** Prefills the credentials form. */
+  email?: string | undefined
+}
+
+interface CredentialsStepProps extends LoginScreenProps {
   form: AuthForm
   loginOptions: LoginOptions
   onFormSubmit: (values: LoginFormValues) => void
@@ -159,6 +164,7 @@ interface CredentialsStepProps {
 }
 
 function CredentialsStep({
+  email,
   form,
   loginOptions,
   onFormSubmit,
@@ -185,6 +191,7 @@ function CredentialsStep({
       ) : null}
       {ssoError ? <Alert variant="destructive">{ssoError}</Alert> : null}
       <LoginForm
+        email={email}
         submitting={form.submitting}
         extraErrors={form.extraErrors}
         onValuesChange={form.clearExtraErrors}
@@ -199,7 +206,7 @@ function CredentialsStep({
   )
 }
 
-export const LoginScreen = () => {
+export const LoginScreen = ({ email }: LoginScreenProps) => {
   const authClient = useAuthClient()
   const loginOptions = usePublicLoginOptions()
   const [step, setStep] = useState<Step>('credentials')
@@ -225,6 +232,7 @@ export const LoginScreen = () => {
     <AnonymousLayout>
       {step === 'credentials' && (
         <CredentialsStep
+          email={email}
           form={form}
           loginOptions={loginOptions}
           onFormSubmit={credentials.onFormSubmit}

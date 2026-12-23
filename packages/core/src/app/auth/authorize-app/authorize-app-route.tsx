@@ -52,7 +52,13 @@ function AuthorizeConsent({ request }: { request: AuthorizeRequest }) {
   )
 
   if (isInitialPending) return <AppSkeleton />
-  if (!signedIn) return redirecting ? <AppSkeleton /> : <LoginScreen />
+  if (!signedIn) {
+    return redirecting ? (
+      <AppSkeleton />
+    ) : (
+      <LoginScreen email={request.loginHint} />
+    )
+  }
   if (!client) return <AppSkeleton />
 
   return (

@@ -10,6 +10,8 @@ export type RedirectTarget =
 export interface AuthorizeRequest {
   clientId: string
   scopes: string[]
+  /** The account the client expects, for the sign-in form. */
+  loginHint: string | undefined
   /**
    * Where the flow returns to. From the signed `redirect_uri`, which the
    * server validated against the client's registration before signing — the
@@ -54,6 +56,7 @@ export function parseAuthorizeRequest(search: string) {
   return {
     clientId,
     scopes: (params.get('scope') ?? '').split(' ').filter(Boolean),
+    loginHint: params.get('login_hint') ?? undefined,
     redirect: parseRedirectTarget(params),
     oauthQuery: search.startsWith('?') ? search.slice(1) : search,
     widenable:
