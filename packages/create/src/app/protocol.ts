@@ -4,9 +4,12 @@ import * as z from 'zod'
 import type { Feature } from '../features.ts'
 import type { CheckResult } from './checks.ts'
 
-const Dir = z.string().refine((dir) => path.isAbsolute(dir), {
-  message: 'Expected an absolute path',
-})
+const Dir = z
+  .string()
+  .refine((dir) => path.isAbsolute(dir), {
+    message: 'Expected an absolute path',
+  })
+  .transform((dir) => path.resolve(dir))
 
 const NewSite = z.object({
   dir: Dir,
@@ -29,11 +32,11 @@ export const Command = z.discriminatedUnion('type', [
 
 export type Command = z.infer<typeof Command>
 
-export type FailureCode = 'failed' | 'timeout' | 'exited'
+export type FailureCode = 'failed' | 'timeout' | 'exited' | 'port'
 
 /** What the app gets, each with a rising `seq`. Texts are English; the ids and codes are for the app's own. */
 export type AppEvent =
-  | { type: 'welcome'; version: string; home: string }
+  | { type: 'welcome'; run: string; version: string; home: string }
   | { type: 'features'; features: AppFeature[] }
   | { type: 'check'; item: CheckResult }
   | { type: 'checked' }

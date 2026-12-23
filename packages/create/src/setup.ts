@@ -9,6 +9,7 @@ import {
 import path from 'node:path'
 import * as z from 'zod'
 
+import type { CliInput } from './args.ts'
 import type { StackPorts } from './stack.ts'
 import type { OnStep, StepId } from './steps.ts'
 
@@ -34,6 +35,7 @@ const Setup = z.object({
     skipInstall: z.boolean(),
     skipDocker: z.boolean(),
     skipGit: z.boolean(),
+    adminEmail: z.string().optional(),
   }),
 })
 
@@ -51,34 +53,46 @@ export function unfinishedSetup(dir: string): Setup | undefined {
   return existsSync(file) ? readJson(file, Setup) : undefined
 }
 
-function clear(dir: string, keepsDir: boolean) {
-  for (const entry of readdirSync(dir)) {
-    rmSync(path.join(dir, entry), { recursive: true, force: true })
-  }
-  if (!keepsDir) rmSync(dir, { recursive: true })
-}
-
-/** Creates the project files in an empty directory, or leaves it as it was. */
-export function startSetup(
-  dir: string,
-  start: Omit<Setup, 'done'>,
-  createFiles: () => void,
-): Setup {
-  const existed = existsSync(dir)
-  if (existed && readdirSync(dir).length > 0) {
+/** Remembers the choices in an empty directory, before anything else is written there. */
+export function startSetup(dir: string, start: Omit<Setup, 'done'>): Setup {
+  if (existsSync(dir) && readdirSync(dir).length > 0) {
     throw new UsageError(`Directory ${dir} is not empty`)
   }
   mkdirSync(dir, { recursive: true })
-  try {
-    createFiles()
-    const setup: Setup = { ...start, done: ['files'] }
-    write(dir, setup)
-    return setup
-  } catch (error) {
-    clear(dir, existed)
-    throw error
+  const setup: Setup = { ...start, done: [] }
+  write(dir, setup)
+  return setup
+}
+
+/** Removes the files an interrupted run may have left half written. */
+export function clearFiles(dir: string) {
+  for (const entry of readdirSync(dir)) {
+    if (entry === SETUP_FILE) continue
+    rmSync(path.join(dir, entry), { recursive: true, force: true })
   }
 }
+
+/** The input of a rerun: what the first run settled stays, and only more can be skipped. */
+export function resumeInput(input: CliInput, setup: Setup | undefined) {
+  if (!setup) return input
+  const { adminEmail = input.adminEmail, ...choices } = setup.choices
+  if (input.adminEmail && input.adminEmail !== adminEmail) {
+    throw new UsageError(
+      `The setup in ${input.dir} was started for ${adminEmail}. Continue with that email, or delete the directory to start over.`,
+    )
+  }
+  return {
+    ...input,
+    ...choices,
+    adminEmail,
+    skipInstall: input.skipInstall || choices.skipInstall,
+    skipDocker: input.skipDocker || choices.skipDocker,
+    skipGit: input.skipGit || choices.skipGit,
+  }
+}
+
+export const hasAccount = (setup: Setup | undefined) =>
+  setup?.done.includes('account') === true
 
 export type Once = (id: StepId, work: () => unknown) => Promise<void>
 

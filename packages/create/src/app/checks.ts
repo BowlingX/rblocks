@@ -22,7 +22,14 @@ const TITLES = {
 
 type CheckId = keyof typeof TITLES
 
-type Problem = 'outdated' | 'missing' | 'stopped' | 'denied' | 'timeout' | 'low'
+type Problem =
+  | 'outdated'
+  | 'missing'
+  | 'stopped'
+  | 'denied'
+  | 'timeout'
+  | 'failed'
+  | 'low'
 
 interface Finding {
   state: 'ok' | 'warning' | 'missing'
@@ -39,17 +46,25 @@ export type CheckResult = { id: string; title: string } & (
 interface Answer {
   out?: string
   problem?: 'missing' | 'timeout' | 'failed'
+  /** What the command said when it failed. */
+  said?: string
 }
 
 export type Ask = (command: string, args: string[]) => Promise<Answer>
 
 const askCommand: Ask = (command, args) =>
   new Promise((resolve) => {
-    execFile(command, args, { timeout: TIMEOUT_MS }, (error, stdout) => {
-      if (!error) resolve({ out: stdout.trim() })
-      else if (error.code === 'ENOENT') resolve({ problem: 'missing' })
-      else resolve({ problem: error.killed ? 'timeout' : 'failed' })
-    })
+    execFile(
+      command,
+      args,
+      { timeout: TIMEOUT_MS },
+      (error, stdout, stderr) => {
+        if (!error) resolve({ out: stdout.trim() })
+        else if (error.code === 'ENOENT') resolve({ problem: 'missing' })
+        else if (error.killed) resolve({ problem: 'timeout' })
+        else resolve({ problem: 'failed', said: `${stdout}\n${stderr}`.trim() })
+      },
+    )
   })
 
 export interface Machine {
@@ -129,17 +144,31 @@ async function docker({ ask }: Machine) {
   )
 }
 
-const noAnswer = (host: string) =>
-  missing('timeout', `${host} did not answer; check your network`)
+const OFFLINE =
+  /ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|no such host|dial tcp|unreachable/iu
+const DENIED = /\b40[134]\b|denied|unauthorized|forbidden|not found|ENEEDAUTH/iu
+
+/** Tells missing access from a network or a tool that doesn't work. */
+function refused(
+  { problem, said = '' }: Answer,
+  { host, tool, denied }: { host: string; tool: string; denied: string },
+) {
+  if (problem === 'missing') return missing('missing', `Needs ${tool}`)
+  if (problem === 'timeout' || OFFLINE.test(said)) {
+    return missing('timeout', `${host} did not answer; check your network`)
+  }
+  if (DENIED.test(said)) return missing('denied', denied)
+  return missing('failed', said.split('\n').at(-1) || `${tool} failed`)
+}
 
 async function packages({ ask, packageManager: { name } }: Machine) {
-  const { out, problem } = await ask(name, ['view', '@rblocks/core', 'version'])
-  if (out) return ok(out)
-  if (problem === 'timeout') return noAnswer('The npm registry')
-  return missing(
-    'denied',
-    `No access to the @rblocks packages; run "${name} login" in Terminal`,
-  )
+  const answer = await ask(name, ['view', '@rblocks/core', 'version'])
+  if (answer.out) return ok(answer.out)
+  return refused(answer, {
+    host: 'The npm registry',
+    tool: name,
+    denied: `No access to the @rblocks packages; run "${name} login" in Terminal`,
+  })
 }
 
 async function image({ ask }: Machine) {
@@ -147,13 +176,14 @@ async function image({ ask }: Machine) {
   const found = ok(name.split(':').at(-1) ?? name)
   const local = await ask('docker', ['image', 'inspect', name])
   if (local.out) return found
-  const { out, problem } = await ask('docker', ['manifest', 'inspect', name])
-  if (out) return found
-  if (problem === 'timeout') return noAnswer('ghcr.io')
-  return missing(
-    'denied',
-    'No access to the backend image; run "docker login ghcr.io" in Terminal',
-  )
+  const answer = await ask('docker', ['manifest', 'inspect', name])
+  if (answer.out) return found
+  return refused(answer, {
+    host: 'ghcr.io',
+    tool: 'Docker',
+    denied:
+      'No access to the backend image; run "docker login ghcr.io" in Terminal',
+  })
 }
 
 async function disk({ freeBytes }: Machine) {

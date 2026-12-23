@@ -112,6 +112,20 @@ describe('createSite', () => {
     expect(existsSync(path.join(options.dir, SETUP_FILE))).toBe(false)
   })
 
+  test('a rerun writes the files again when the first run was cut off', async () => {
+    const options = optionsFor(freshDir())
+    await expect(create(options, machine('install').run).site).rejects.toThrow(
+      'Run the same command again',
+    )
+    const file = path.join(options.dir, SETUP_FILE)
+    const setup = JSON.parse(readFileSync(file, 'utf8'))
+    writeFileSync(file, JSON.stringify({ ...setup, done: [] }))
+    writeFileSync(path.join(options.dir, 'half-written'), '')
+    await create(options, machine().run).site
+    expect(existsSync(path.join(options.dir, 'half-written'))).toBe(false)
+    expect(existsSync(path.join(options.dir, 'package.json'))).toBe(true)
+  })
+
   test('stops before it writes anything when the backend image is out of reach', async () => {
     const options = optionsFor(freshDir())
     const run: Runner = (_command, args) => ({

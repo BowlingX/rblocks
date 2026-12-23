@@ -22,7 +22,15 @@ interface Started extends Launch {
 }
 
 /** Hands every started command to the test, which plays its part. */
-function harness({ ready = true, stalledMs = 10_000, giveUpMs = 10_000 } = {}) {
+function harness({
+  ready = true,
+  taken = false,
+  stalledMs = 10_000,
+  giveUpMs = 10_000,
+  runChecks = () => Promise.resolve(),
+} = {}) {
+  let stopsAt = Promise.resolve()
+  let exists = true
   const events: AppEvent[] = []
   const started: Started[] = []
   const session = appSession({
@@ -33,15 +41,18 @@ function harness({ ready = true, stalledMs = 10_000, giveUpMs = 10_000 } = {}) {
       started.push(command)
       return {
         exited: promise,
-        stop() {
+        async stop() {
           command.isStopped = true
+          await stopsAt
           resolve(143)
           return promise
         },
       }
     },
     createCommand: () => ({ command: 'create', args: [] }),
-    runChecks: () => Promise.resolve(),
+    runChecks,
+    isTaken: () => Promise.resolve(taken),
+    hasSite: () => exists,
     localSite: () => ({ url, command: 'pnpm', args: ['dev'] }),
     isReady: async (_url, isOver) => {
       await new Promise((resolve) => setTimeout(resolve, 5))
@@ -54,7 +65,16 @@ function harness({ ready = true, stalledMs = 10_000, giveUpMs = 10_000 } = {}) {
     for (const each of all) started.at(-1)?.onReport?.(each)
   }
   const last = () => events.at(-1)
-  return { events, started, session, reports, last }
+  /** Holds every stop back until the answered function runs. */
+  const slowStops = () => {
+    const { promise, resolve } = Promise.withResolvers<void>()
+    stopsAt = promise
+    return resolve
+  }
+  const deleteSite = () => {
+    exists = false
+  }
+  return { events, started, session, reports, last, slowStops, deleteSite }
 }
 
 const createdSite = { dir, email: site.adminEmail, nextSteps: ['Push it'] }
@@ -66,6 +86,15 @@ async function createdHarness() {
   all.started[0]?.exit(0)
   await creating
   return all
+}
+
+/** Ends the commands that start one after the other, each with its code. */
+async function exitAll(started: Started[], codes: number[], index = 0) {
+  const [code, ...rest] = codes
+  if (code === undefined) return
+  await expect.poll(() => started.length).toBeGreaterThan(index)
+  started[index]?.exit(code)
+  await exitAll(started, rest, index + 1)
 }
 
 describe('appSession', () => {
@@ -179,9 +208,14 @@ describe('appSession', () => {
   test('starts the services before a site from an earlier run', async () => {
     const { started, session, last } = harness()
     const starting = session.handle({ type: 'start', dir })
-    expect(started[0]?.args).toEqual(['compose', 'up', '-d'])
-    started[0]?.exit(0)
+    await exitAll(started, [0, 0, 0])
     await starting
+    expect(started.map(({ args }) => args.join(' '))).toEqual([
+      'compose up -d --wait postgres',
+      'compose run --rm -T backend provision --skip-cors',
+      'compose up -d',
+      'dev',
+    ])
     expect(last()).toMatchObject({ state: 'running', dir, nextSteps: [] })
     await session.close()
   })
@@ -189,16 +223,74 @@ describe('appSession', () => {
   test('reports services and sites that do not come up', async () => {
     const services = harness()
     const starting = services.session.handle({ type: 'start', dir })
-    services.started[0]?.exit(1)
+    await exitAll(services.started, [0, 1])
     await starting
     expect(services.last()).toMatchObject({ step: 'services', code: 'failed' })
 
     const silent = harness({ ready: false })
     const serving = silent.session.handle({ type: 'start', dir })
-    silent.started[0]?.exit(0)
+    await exitAll(silent.started, [0, 0, 0])
     await serving
     expect(silent.last()).toMatchObject({ step: 'site', code: 'timeout' })
-    expect(silent.started[1]?.isStopped).toBe(true)
+    expect(silent.started[3]?.isStopped).toBe(true)
+
+    const taken = harness({ taken: true })
+    const blocked = taken.session.handle({ type: 'start', dir })
+    await exitAll(taken.started, [0, 0, 0])
+    await blocked
+    expect(taken.last()).toMatchObject({ step: 'site', code: 'port' })
+    expect(taken.started).toHaveLength(3)
+  })
+
+  test('waits for the site before to end, and leaves no server when cancelled meanwhile', async () => {
+    const { started, session, last, slowStops } = await createdHarness()
+    const letGo = slowStops()
+    const again = session.handle({ type: 'create', site })
+    const cancelling = session.handle({ type: 'cancel' })
+    expect(started).toHaveLength(2)
+    letGo()
+    await Promise.all([again, cancelling])
+    expect(started).toHaveLength(2)
+    expect(last()).toMatchObject({ type: 'cancelled' })
+  })
+
+  test('starts again only once a stop is through', async () => {
+    const { started, session, slowStops } = await createdHarness()
+    const letGo = slowStops()
+    const stopping = session.handle({ type: 'stop' })
+    const again = session.handle({ type: 'create', site })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(started).toHaveLength(2)
+    letGo()
+    await Promise.all([stopping, again])
+    expect(started).toHaveLength(3)
+    await session.close()
+  })
+
+  test('creates a site anew whose folder was deleted', async () => {
+    const { started, session, deleteSite } = await createdHarness()
+    await session.handle({ type: 'stop' })
+    deleteSite()
+    void session.handle({ type: 'create', site })
+    expect(started.at(-1)?.command).toBe('create')
+    await session.close()
+  })
+
+  test('shares one run of the checks', async () => {
+    let runs = 0
+    const { promise, resolve } = Promise.withResolvers<void>()
+    const { session } = harness({
+      runChecks() {
+        runs += 1
+        return promise
+      },
+    })
+    const both = [1, 2].map(() => session.handle({ type: 'check' }))
+    resolve()
+    await Promise.all(both)
+    expect(runs).toBe(1)
+    await session.handle({ type: 'check' })
+    expect(runs).toBe(2)
   })
 
   test('notices a site that ends by itself', async () => {

@@ -45,10 +45,34 @@ test('initRepository keeps the repository when the commit fails', () => {
   expect(lines.join('\n')).toContain('Author identity unknown')
 })
 
+/** Answers the questions about a repository, HEAD last. */
+function asked(cdup: string, head: number) {
+  const calls: string[] = []
+  const run: Runner = (_command, args) => {
+    calls.push(args.join(' '))
+    const answers: Record<string, string> = {
+      '--is-inside-work-tree': 'true\n',
+      '--show-cdup': cdup,
+    }
+    const status = args[1] === 'HEAD' ? head : 0
+    return { status, stdout: answers[args[1] ?? ''] ?? '', stderr: '' }
+  }
+  return { calls, run }
+}
+
+test('initRepository finishes what an interrupted run began', () => {
+  const started = asked('\n', 128)
+  expect(initRepository(started.run, '/app', () => {})).toBe('committed')
+  expect(started.calls.at(-1)).toContain('commit')
+  const committed = asked('\n', 0)
+  expect(initRepository(committed.run, '/app', () => {})).toBe('committed')
+  expect(committed.calls.at(-1)).toBe('rev-parse HEAD')
+})
+
 test('initRepository leaves a directory inside a work tree alone', () => {
-  const { calls, run } = runner({ 'rev-parse': { stdout: 'true\n' } })
+  const { calls, run } = asked('../\n', 0)
   expect(initRepository(run, '/app', () => {})).toBeUndefined()
-  expect(calls).toEqual(['rev-parse --is-inside-work-tree'])
+  expect(calls.every((call) => call.startsWith('rev-parse'))).toBe(true)
 })
 
 test('initRepository skips a machine without git', () => {

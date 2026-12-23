@@ -111,7 +111,8 @@ const AdminInput = z.object({
 
 export interface Admin {
   email: string
-  password: string
+  /** Missing where an earlier run created the account. */
+  password: string | undefined
 }
 
 const Input = z.object({
@@ -264,11 +265,12 @@ export const ADMIN_EMAIL_FLAG = `--admin-email (or ${envName('admin-email')})`
 export function missingInputs(
   input: CliInput,
   needsAdminEmail = !input.skipDocker,
+  needsPassword = !input.skipDocker,
 ) {
   const missing: string[] = []
   if (!input.dir) missing.push('<dir> (first argument)')
   if (needsAdminEmail && !input.adminEmail) missing.push(ADMIN_EMAIL_FLAG)
-  if (!input.skipDocker && !input.adminPassword) {
+  if (needsPassword && !input.adminPassword) {
     missing.push(`--admin-password (or ${envName('admin-password')})`)
   }
   return missing
@@ -278,9 +280,10 @@ export function assertComplete(
   input: CliInput,
   needsAdminEmail?: boolean,
   missingElsewhere: string[] = [],
+  needsPassword?: boolean,
 ) {
   const missing = [
-    ...missingInputs(input, needsAdminEmail),
+    ...missingInputs(input, needsAdminEmail, needsPassword),
     ...missingElsewhere,
   ]
   if (missing.length > 0) throw missingFlagsError(missing)
@@ -297,7 +300,14 @@ export const emailProblem = problemOf(AdminEmail)
 
 export function requireAdmin(
   input: Pick<CliInput, 'adminEmail' | 'adminPassword'>,
-) {
+  hasAccount = false,
+): Admin {
+  if (hasAccount) {
+    return {
+      email: validated(AdminEmail, input.adminEmail),
+      password: undefined,
+    }
+  }
   const { adminEmail, adminPassword } = validated(AdminInput, input)
   return { email: adminEmail, password: adminPassword }
 }

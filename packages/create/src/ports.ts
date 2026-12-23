@@ -9,7 +9,7 @@ const MAX_ATTEMPTS = 100
 
 type IsTaken = (port: number) => Promise<boolean>
 
-function isPortTaken(port: number, host = '127.0.0.1') {
+function answersAt(port: number, host: string) {
   return new Promise<boolean>((resolve) => {
     const socket = connect({ port, host })
     const finish = (taken: boolean) => {
@@ -20,6 +20,13 @@ function isPortTaken(port: number, host = '127.0.0.1') {
     socket.once('connect', () => finish(true))
     socket.once('error', () => finish(false))
   })
+}
+
+/** Servers that listen on `localhost` hold only one of the two addresses. */
+export async function isPortTaken(port: number) {
+  const hosts = ['127.0.0.1', '::1']
+  const answers = await Promise.all(hosts.map((host) => answersAt(port, host)))
+  return answers.includes(true)
 }
 
 async function firstFree(
