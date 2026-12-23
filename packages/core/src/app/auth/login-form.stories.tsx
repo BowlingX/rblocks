@@ -28,6 +28,27 @@ export const Default = meta.story({
 })
 
 /**
+ * With the account an app asks to sign in as.
+ */
+export const WithEmail = meta.story({
+  args: {
+    email: 'ada@example.com',
+    onFormSubmit: fn(),
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = withinButtons(canvasElement)
+    await expect(canvas.getByLabelText('E-Mail-Address')).toHaveValue(
+      'ada@example.com',
+    )
+    await userEvent.type(canvas.getByLabelText('Password'), 'secret')
+    await userEvent.click(canvas.getButton('Login'))
+    await expect(args.onFormSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'ada@example.com', password: 'secret' }),
+    )
+  },
+})
+
+/**
  * With a passkey sign-in alternative in the footer.
  */
 export const WithPasskey = meta.story({

@@ -49,6 +49,14 @@ describe('parseAuthorizeRequest', () => {
     expect(parseAuthorizeRequest(raw)?.oauthQuery).toBe(raw)
   })
 
+  it('reads the account the client expects', () => {
+    const query = `${SIGNED}&login_hint=ada%2Brblocks%40example.com`
+    expect(parseAuthorizeRequest(query)?.loginHint).toBe(
+      'ada+rblocks@example.com',
+    )
+    expect(parseAuthorizeRequest(SIGNED)?.loginHint).toBeUndefined()
+  })
+
   it('reports no scopes when the request omits them', () => {
     expect(parseAuthorizeRequest('?client_id=abc&sig=x')?.scopes).toEqual([])
   })

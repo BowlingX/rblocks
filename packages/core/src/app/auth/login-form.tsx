@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
@@ -51,6 +51,8 @@ const INITIAL_DATA: LoginFormValues = {
 }
 
 interface LoginFormProps extends ProviderSignInProps {
+  /** Prefills the email field. */
+  email?: string | undefined
   submitting?: boolean
   extraErrors?: ErrorSchema<unknown>
   /** Fires on any value change, e.g. to clear server-side errors */
@@ -103,6 +105,7 @@ function ProviderOnlyLogin({
 }
 
 function CredentialsForm({
+  email = '',
   submitting = false,
   extraErrors,
   onValuesChange,
@@ -112,8 +115,9 @@ function CredentialsForm({
 }: LoginFormProps) {
   const intl = useIntl()
   const loginSchemaProps = useFormSchemaProps(createLoginDefinition)
+  const [initialData] = useState(() => ({ ...INITIAL_DATA, email }))
   const { formData, handleChange } = useJsonFormState(
-    INITIAL_DATA,
+    initialData,
     onValuesChange,
   )
 
