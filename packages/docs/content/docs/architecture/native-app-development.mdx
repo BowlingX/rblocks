@@ -60,3 +60,35 @@ The device must be on the Mac's network, and `DEVICE_HOST` overrides the name in
 The backend uses `HTTPS_KEY_FILE` and `HTTPS_CERT_FILE`. The site runs `next dev --experimental-https`, trusts the mkcert root through `NODE_EXTRA_CA_CERTS` and adds the hostname to `allowedDevOrigins` in `next.config.ts`.
 
 `S3_ENDPOINT` and `IMGPROXY_URL` stay on HTTP at ports 9010 and 9020. For your own site, check the [deployment variables](/docs/self-hosting/deployment#environment-variables).
+
+## Creating sites from the app
+
+The Mac app runs in the App Sandbox and can't start Docker or a package manager itself. It shows a command to paste into Terminal instead, and follows the setup over a local WebSocket:
+
+```bash
+npx @rblocks/create@latest --app <port>-<code>
+```
+
+The app chooses the port and a one-time code of 16 to 64 lowercase letters and digits. The CLI listens on `127.0.0.1` only and runs until the terminal closes. The app connects to `ws://127.0.0.1:<port>/?after=<seq>` with `Authorization: Bearer <code>`; requests with an `Origin` or another `Host` are refused, so a web page can't connect.
+
+| Command  | Fields                                                        | What it does                                                                                |
+| -------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `check`  |                                                               | Checks Node.js, package manager, Git, Docker, access to packages and image, and disk space. |
+| `create` | `site`: `dir`, `adminEmail`, `adminPassword`, `with`, `input` | Creates the site and starts it, or continues an unfinished setup in `dir`.                  |
+| `start`  | `dir`                                                         | Starts the Docker services and the site.                                                    |
+| `stop`   |                                                               | Stops the site; the Docker services keep running.                                           |
+| `cancel` |                                                               | Stops the running step.                                                                     |
+
+Every event has a rising `seq`. After a dropped connection, pass the last one as `after` to get the events in between.
+
+| Event                 | Fields                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `welcome`, `features` | CLI `version` and `home` directory; the optional features with their inputs                                                             |
+| `check`, `checked`    | `item` with `id`, `title`, `state` (`checking`, `ok`, `warning` or `missing`), `detail`, and `problem` and `help` when something is off |
+| `plan`, `step`        | The `steps` to come; `id` and `state` (`running` or `done`)                                                                             |
+| `output`              | Terminal `text`; a reconnect gets the latest 2000                                                                                       |
+| `stalled`             | `step` and the `seconds` it has been silent                                                                                             |
+| `failed`, `cancelled` | `step`; for a failure also `code` (`failed`, `timeout` or `exited`) and `message`                                                       |
+| `site`                | `state` (`running` or `stopped`) and `dir`; for a running site also `url`, `email` and `nextSteps`                                      |
+
+One command runs at a time. A step that prints nothing for 30 seconds is reported as stalled, and stopped after 15 minutes.

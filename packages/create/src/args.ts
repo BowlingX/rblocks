@@ -48,6 +48,11 @@ const OPTIONS = {
     help: 'Do not create a git repository',
   },
   'no-interaction': { type: 'boolean', help: 'Never prompt' },
+  app: {
+    type: 'string',
+    help: 'Let the rblocks app on this Mac run the setup; copy the value from there',
+    env: false,
+  },
   version: {
     type: 'boolean',
     short: 'V',
@@ -74,6 +79,23 @@ const InputPairs = z
       }),
     ),
   )
+
+export interface AppAddress {
+  port: number
+  code: string
+}
+
+/** The port and one-time code the app chose, as `<port>-<code>`. */
+const AppAddress = z
+  .string()
+  .regex(/^\d{4,5}-[a-z0-9]{16,64}$/u, '--app takes the value the app shows')
+  .transform((value): AppAddress => {
+    const [port, code = ''] = value.split('-')
+    return { port: Number(port), code }
+  })
+  .refine(({ port }) => port >= 1024 && port <= 65_535, {
+    message: '--app takes a port from 1024 to 65535',
+  })
 
 const AdminEmail = z.email('Invalid admin email')
 
@@ -116,6 +138,7 @@ const Input = z.object({
   skipDocker: flag,
   skipGit: flag,
   noInteraction: flag,
+  app: AppAddress.optional(),
   version: flag,
   help: flag,
 })
