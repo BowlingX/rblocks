@@ -1,6 +1,7 @@
 import type { Runner } from './run.ts'
 
 import { runChecked } from './run.ts'
+import { SETUP_FILE } from './setup.ts'
 
 export type GitRepository = 'committed' | 'uncommitted'
 
@@ -39,7 +40,7 @@ export function initRepository(
   }
   const checked = { cwd: dir, capture: true }
   runChecked(run, 'git', ['init', '--initial-branch=main'], checked)
-  runChecked(run, 'git', ['add', '-A'], checked)
+  runChecked(run, 'git', ['add', '-A', '--', '.', `:!${SETUP_FILE}`], checked)
   const commit = git(run, dir, ['commit', '--quiet', '-m', COMMIT_MESSAGE])
   if (commit.status === 0) return 'committed'
   log(

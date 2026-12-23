@@ -1,6 +1,5 @@
 import {
   isInteractive,
-  messageOf,
   promptSecretTwice,
   promptText,
   reportError,
@@ -9,7 +8,6 @@ import path from 'node:path'
 
 import type { CliInput } from './args.ts'
 import type { Feature } from './features.ts'
-import type { ResolvedOptions } from './options.ts'
 
 import { addFeatures } from './add-command.ts'
 import {
@@ -19,22 +17,13 @@ import {
   passwordProblem,
   PROG,
 } from './args.ts'
-import { bootstrap } from './bootstrap.ts'
-import {
-  ensureBackendImage,
-  ensureDockerCompose,
-  leftoverVolumes,
-  pullImages,
-  stopLeftoverStack,
-} from './docker.ts'
+import { createSite } from './create-site.ts'
 import {
   listFeatures,
   missingFeatureInputs,
   resolveFeatures,
 } from './features.ts'
-import { initRepository } from './git.ts'
 import { needsAdminEmail, resolveOptions } from './options.ts'
-import { installDependencies } from './package-manager.ts'
 import { pickPorts } from './ports.ts'
 import { appNameFrom, defaultClientId } from './project.ts'
 import {
@@ -43,9 +32,7 @@ import {
   promptFeatures,
 } from './prompts.ts'
 import { runCommand } from './run.ts'
-import { scaffold } from './scaffold.ts'
-import { generateSecrets } from './secrets.ts'
-import { DEFAULT_PORTS } from './stack.ts'
+import { unfinishedSetup } from './setup.ts'
 import { summaryLines } from './summary.ts'
 import { templatesDir } from './templates.ts'
 import { ownVersion } from './versions.ts'
@@ -66,105 +53,51 @@ async function promptPassword({ adminPassword, skipDocker }: CliInput) {
         (await promptSecretTwice('Admin password', passwordProblem)))
 }
 
-async function promptTarget(input: CliInput) {
-  const dir = input.dir ?? (await promptText('Project directory', 'my-site'))
+const settledIn = (dir: string) => unfinishedSetup(path.resolve(dir))?.choices
+
+async function promptChoices(
+  input: CliInput,
+  dir: string,
+  available: Feature[],
+) {
   const oauthClientId =
     input.oauthClientId ??
     (await promptText('OAuth client id', defaultClientId(appNameFrom(dir))))
-  return { dir, oauthClientId }
+  const chosen =
+    input.with.length > 0 ? input.with : await promptFeatures(available)
+  return { oauthClientId, with: chosen }
 }
 
 async function promptMissing(
   input: CliInput,
   available: Feature[],
 ): Promise<CliInput> {
-  const target = await promptTarget(input)
-  const chosen =
-    input.with.length > 0 ? input.with : await promptFeatures(available)
-  const features = resolveFeatures(chosen, available)
-  const adminEmail = await promptEmail(input, features)
-  const adminPassword = await promptPassword(input)
-  const inputs = await promptFeatureInputs(features, input.input)
+  const dir = input.dir ?? (await promptText('Project directory', 'my-site'))
+  const settled = settledIn(dir)
+  if (settled) log(`Continuing the setup in ${dir}`)
+  const choices = settled ?? (await promptChoices(input, dir, available))
+  const answered = { ...input, dir, ...choices }
+  const features = resolveFeatures(answered.with, available)
   return {
-    ...input,
-    ...target,
-    adminEmail,
-    adminPassword,
-    with: chosen,
-    input: inputs,
+    ...answered,
+    adminEmail: await promptEmail(answered, features),
+    adminPassword: await promptPassword(answered),
+    input: await promptFeatureInputs(features, answered.input),
   }
 }
 
 function complete(input: CliInput, available: Feature[]) {
   if (input.noInteraction || !isInteractive()) {
-    const features = resolveFeatures(input.with, available)
+    const answered = { ...input, ...settledIn(input.dir ?? '') }
+    const features = resolveFeatures(answered.with, available)
     assertComplete(
       input,
-      needsAdminEmail(input, features),
-      missingFeatureInputs(features, input.input),
+      needsAdminEmail(answered, features),
+      missingFeatureInputs(features, answered.input),
     )
-    return Promise.resolve(input)
+    return Promise.resolve(answered)
   }
   return promptMissing(input, available)
-}
-
-function preflight(options: ResolvedOptions) {
-  const cwd = process.cwd()
-  ensureDockerCompose(runCommand, cwd)
-  const target = { project: options.appName, dir: options.dir }
-  if (stopLeftoverStack(runCommand, cwd, target)) {
-    log(
-      `Stopped the earlier stack named ${options.appName}; its volumes are kept`,
-    )
-  }
-  log(`Checking access to ${options.backendImage}`)
-  ensureBackendImage(runCommand, cwd, options.backendImage)
-  const volumes = leftoverVolumes(runCommand, cwd, target)
-  if (volumes.length > 0) {
-    log(
-      `Reusing the Docker volumes of an earlier stack named ${options.appName} (${volumes.join(', ')}); their content is kept, but users with two-factor authentication must re-enrol it. For a clean slate, run "docker compose -p ${options.appName} down -v" first.`,
-    )
-  }
-}
-
-async function choosePorts() {
-  const ports = await pickPorts()
-  for (const service of Object.keys(ports) as (keyof typeof ports)[]) {
-    if (ports[service] === DEFAULT_PORTS[service]) continue
-    log(
-      `Port ${DEFAULT_PORTS[service]} is in use; ${service} uses ${ports[service]}`,
-    )
-  }
-  return ports
-}
-
-async function provision(options: ResolvedOptions) {
-  const { admin } = options
-  if (!admin) return
-  log('Pulling the Docker images')
-  pullImages(runCommand, options.dir)
-  try {
-    const result = await bootstrap({ ...options, admin, run: runCommand, log })
-    return result.version
-  } catch (error) {
-    throw new Error(
-      `${messageOf(error)}\nThe stack in ${options.dir} is still running; inspect it with "docker compose logs backend". To start over, run "docker compose down -v" there, delete the directory and rerun.`,
-      { cause: error },
-    )
-  }
-}
-
-async function create(options: ResolvedOptions) {
-  log(`Creating ${options.appName} in ${options.dir}`)
-  scaffold({ ...options, secrets: generateSecrets() })
-  if (!options.skipInstall) {
-    installDependencies(options, { run: runCommand, log })
-  }
-  const git = options.skipGit
-    ? undefined
-    : initRepository(runCommand, options.dir, log)
-  const backendVersion = await provision(options)
-  log(summaryLines({ ...options, backendVersion, git }).join('\n'))
 }
 
 async function main(argv: string[], available: Feature[]) {
@@ -177,10 +110,15 @@ async function main(argv: string[], available: Feature[]) {
     console.log(ownVersion())
     return
   }
-  const input = await complete(parsed, available)
-  const options = resolveOptions(input, available)
-  if (!options.skipDocker) preflight(options)
-  await create({ ...options, ports: await choosePorts() })
+  const options = resolveOptions(await complete(parsed, available), available)
+  const site = await createSite(options, {
+    run: runCommand,
+    log,
+    onStep: () => {},
+    pickPorts,
+    unfinished: unfinishedSetup(options.dir),
+  })
+  log(summaryLines(site).join('\n'))
 }
 
 const argv = process.argv.slice(2)

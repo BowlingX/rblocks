@@ -4,6 +4,7 @@ import path from 'node:path'
 import { describe, expect, test } from 'vitest'
 
 import type { RunOptions, Runner } from './run.ts'
+import type { StepId } from './steps.ts'
 
 import { bootstrap, parseClientJson } from './bootstrap.ts'
 import { DEFAULT_PORTS } from './stack.ts'
@@ -61,6 +62,9 @@ function options(dir: string, run: Runner, fetchFn = healthy) {
     ports: DEFAULT_PORTS,
     run,
     log: () => {},
+    once: async (_id: StepId, work: () => unknown) => {
+      await work()
+    },
     fetchFn: fetchFn as unknown as typeof fetch,
     sleep: () => Promise.resolve(),
   }
@@ -82,11 +86,7 @@ describe('bootstrap', () => {
     const { calls, run } = fakeRunner({
       'create-oauth-client': [clientJson, mcpClientJson],
     })
-    const result = await bootstrap(options(dir, run))
-    expect(result).toEqual({
-      client: { clientId: 'my-site-web', clientSecret: 's3cret' },
-      version: '0.3.2',
-    })
+    expect(await bootstrap(options(dir, run))).toBe('0.3.2')
     expect(calls.map((call) => call.args.join(' '))).toEqual([
       'compose up -d --wait postgres',
       'compose exec -T postgres sh /docker-entrypoint-initdb.d/01-rblocks.sh',

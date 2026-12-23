@@ -3,6 +3,29 @@ import type { Runner } from './run.ts'
 import { runChecked } from './run.ts'
 import { INFRA_SERVICES } from './stack.ts'
 
+const RETRY_PAUSES_MS = [2000, 5000]
+const DENIED = /denied|unauthorized|not found|manifest unknown/iu
+
+function pauseThread(ms: number) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/** Networks fail for a moment; a refused or unknown image doesn't get better by asking again. */
+function download(
+  attempt: () => { status: number; stderr: string },
+  log: (line: string) => void,
+  pause: (ms: number) => void,
+) {
+  for (const ms of RETRY_PAUSES_MS) {
+    const { status, stderr } = attempt()
+    if (status === 0) return true
+    if (DENIED.test(stderr)) return false
+    log(`The download failed; trying again in ${ms / 1000} seconds`)
+    pause(ms)
+  }
+  return attempt().status === 0
+}
+
 const projectFilter = (project: string) =>
   `label=com.docker.compose.project=${project}`
 
@@ -26,18 +49,31 @@ function imageExists(run: Runner, cwd: string, image: string) {
   return result.status === 0
 }
 
-export function ensureBackendImage(run: Runner, cwd: string, image: string) {
+export function ensureBackendImage(
+  run: Runner,
+  cwd: string,
+  image: string,
+  log: (line: string) => void,
+  pause = pauseThread,
+) {
   if (imageExists(run, cwd, image)) return
-  const result = run('docker', ['pull', image], { cwd })
-  if (result.status === 0) return
+  const pull = () =>
+    run('docker', ['pull', image], { cwd, captureErrors: true })
+  if (download(pull, log, pause)) return
   throw new Error(
     `Could not pull ${image}. If access was denied, run "docker login ghcr.io" with a personal access token that has read:packages and rerun (or use --skip-docker).`,
   )
 }
 
-export function pullImages(run: Runner, cwd: string) {
-  const result = run('docker', ['compose', 'pull', ...INFRA_SERVICES], { cwd })
-  if (result.status !== 0) {
+export function pullImages(
+  run: Runner,
+  cwd: string,
+  log: (line: string) => void,
+  pause = pauseThread,
+) {
+  const pull = () =>
+    run('docker', ['compose', 'pull', ...INFRA_SERVICES], { cwd })
+  if (!download(pull, log, pause)) {
     throw new Error(
       'docker compose pull failed; check the Docker daemon and your network, or rerun with --skip-docker.',
     )

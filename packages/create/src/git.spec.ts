@@ -30,7 +30,7 @@ test('initRepository commits the scaffold on main', () => {
   expect(calls).toEqual([
     'rev-parse --is-inside-work-tree',
     'init --initial-branch=main',
-    'add -A',
+    'add -A -- . :!.rblocks-create.json',
     'commit --quiet -m Initial commit from create-rblocks',
   ])
   expect(lines).toEqual([])

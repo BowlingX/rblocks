@@ -1,13 +1,4 @@
-import { UsageError } from '@rblocks/cli-kit'
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  writeFileSync,
-} from 'node:fs'
+import { cpSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
 
@@ -93,10 +84,6 @@ function editFile(file: string, change: (source: string) => string) {
 
 export function scaffold(options: ScaffoldOptions) {
   const { dir, features } = options
-  if (existsSync(dir) && readdirSync(dir).length > 0) {
-    throw new UsageError(`Directory ${dir} is not empty`)
-  }
-  mkdirSync(dir, { recursive: true })
   cpSync(path.join(templatesDir, 'next'), dir, { recursive: true })
   renameTemplateFiles(dir)
   editFile(
