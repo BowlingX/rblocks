@@ -193,6 +193,22 @@ describe('appSession', () => {
     await creating
   })
 
+  test('work asked for right after a cancel waits for its end', async () => {
+    const { events, started, session, slowStops } = harness()
+    const creating = session.handle({ type: 'create', site })
+    const release = slowStops()
+    const cancelling = session.handle({ type: 'cancel' })
+    const starting = session.handle({ type: 'start', dir })
+    expect(started).toHaveLength(1)
+    release()
+    await Promise.all([creating, cancelling])
+    await expect.poll(() => started.length).toBe(2)
+    expect(events).toContainEqual({ type: 'cancelled', step: '' })
+    started[1]?.exit(1)
+    await starting
+    expect(events.at(-1)).toMatchObject({ type: 'failed', step: 'services' })
+  })
+
   test('a site that was created only starts again', async () => {
     const { started, session } = await createdHarness()
     await session.handle({ type: 'stop' })

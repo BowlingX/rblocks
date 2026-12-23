@@ -67,6 +67,7 @@ export function appSession(options: SessionOptions) {
   const { send, launch, isReady = siteIsReady } = options
   const { isTaken = isPortTaken, hasSite = siteExists } = options
   let task: Task | undefined
+  let working = Promise.resolve()
   let server: (Running & { dir: string }) | undefined
   let created: CreatedSite | undefined
   let checking: Promise<void> | undefined
@@ -232,10 +233,16 @@ export function appSession(options: SessionOptions) {
       await serve(current, dir)
     }
 
+  /** Work asked for while a stopped task still ends waits for it. */
   async function run(work: Work) {
+    if (task?.stopped) await working
     if (task) return
-    const current: Task = { step: '', running: undefined, stopped: undefined }
-    task = current
+    task = { step: '', running: undefined, stopped: undefined }
+    working = perform(work, task)
+    await working
+  }
+
+  async function perform(work: Work, current: Task) {
     try {
       await work(current)
     } catch (error) {
