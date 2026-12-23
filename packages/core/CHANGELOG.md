@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.44.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(core)* Prefill the sign-in email an app asks for
+- *(create)* Let the native app on this Mac create and start sites
+
+### 📚 Documentation
+
+- Point links to rblocks.dev
 ## [0.43.2] - 2026-12-22
 
 ### 🐛 Bug Fixes

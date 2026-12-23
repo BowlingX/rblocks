@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/next",
-  "version": "0.28.2",
+  "version": "0.29.0",
   "description": "Next.js integration for rblocks: the rblocks API route, published page rendering, the editor, MCP preview and native editor pages, the native app discovery document, and the next.config and instrumentation helpers.",
   "homepage": "https://rblocks.dev",
   "license": "MPL-2.0",

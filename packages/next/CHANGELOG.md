@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.29.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(create)* Let the native app on this Mac create and start sites
+
+### 📚 Documentation
+
+- Point links to rblocks.dev
 ## [0.28.2] - 2026-12-22
 
 ### 🐛 Bug Fixes

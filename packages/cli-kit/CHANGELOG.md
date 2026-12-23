@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.22.0] - 2026-12-23
+
+### 🚀 Features
+
+- *(create)* Let the native app on this Mac create and start sites
+
+### 🚜 Refactor
+
+- Split long functions and drop unused exports
 ## [0.21.0] - 2026-12-22
 
 ### 🚀 Features

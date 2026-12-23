@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/core",
-  "version": "0.43.2",
+  "version": "0.44.0",
   "description": "Schema-first collaborative React CMS framework",
   "homepage": "https://rblocks.dev",
   "license": "MPL-2.0",
