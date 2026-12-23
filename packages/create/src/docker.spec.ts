@@ -10,6 +10,9 @@ import {
   stopLeftoverStack,
 } from './docker.ts'
 
+const log = () => {}
+const pause = () => {}
+
 function runner(statuses: Record<string, number>, stdout = '') {
   const calls: string[] = []
   const run: Runner = (_command, args) => {
@@ -32,32 +35,46 @@ test('ensureDockerCompose explains a missing compose plugin', () => {
 
 test('ensureBackendImage skips the pull when the image exists locally', () => {
   const { calls, run } = runner({})
-  ensureBackendImage(run, '/app', 'rblocks-backend:smoke')
+  ensureBackendImage(run, '/app', 'rblocks-backend:smoke', log, pause)
   expect(calls).toEqual(['image inspect rblocks-backend:smoke'])
 })
 
 test('ensureBackendImage pulls a missing image and points at docker login when denied', () => {
   const pulled = runner({ 'image inspect': 1 })
-  ensureBackendImage(pulled.run, '/app', 'ghcr.io/x/y:1')
+  ensureBackendImage(pulled.run, '/app', 'ghcr.io/x/y:1', log, pause)
   expect(pulled.calls).toEqual([
     'image inspect ghcr.io/x/y:1',
     'pull ghcr.io/x/y:1',
   ])
   const denied = runner({ 'image inspect': 1, 'pull ghcr.io/x/y:1': 1 })
-  expect(() => ensureBackendImage(denied.run, '/app', 'ghcr.io/x/y:1')).toThrow(
-    'docker login ghcr.io',
-  )
+  expect(() =>
+    ensureBackendImage(denied.run, '/app', 'ghcr.io/x/y:1', log, pause),
+  ).toThrow('docker login ghcr.io')
+  expect(denied.calls).toHaveLength(2)
+})
+
+test('a failed download is tried again', () => {
+  const statuses = [1, 1, 0]
+  const pauses: number[] = []
+  const run: Runner = () => ({
+    status: statuses.shift() ?? 0,
+    stdout: '',
+    stderr: '',
+  })
+  pullImages(run, '/app', log, (ms) => void pauses.push(ms))
+  expect(statuses).toEqual([])
+  expect(pauses).toEqual([2000, 5000])
 })
 
 test('pullImages pulls the infra services', () => {
   const { calls, run } = runner({})
-  pullImages(run, '/app')
+  pullImages(run, '/app', log, pause)
   expect(calls).toEqual([
     'compose pull pod postgres rustfs rustfs-init imgproxy mailcrab jaeger',
   ])
-  expect(() => pullImages(runner({ 'compose pull': 1 }).run, '/app')).toThrow(
-    'docker compose pull failed',
-  )
+  expect(() =>
+    pullImages(runner({ 'compose pull': 1 }).run, '/app', log, pause),
+  ).toThrow('docker compose pull failed')
 })
 
 function listing(byFilter: Record<string, string>) {

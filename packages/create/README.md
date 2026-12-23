@@ -16,7 +16,7 @@ Every prompt has a flag and an environment variable, so the command also runs un
 
 | Flag                 | Environment                      | Meaning                                                                                             |
 | -------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `<dir>`              |                                  | Project directory (must be empty or absent)                                                         |
+| `<dir>`              |                                  | Project directory (empty, absent or holding an unfinished setup)                                    |
 | `--admin-email`      | `RBLOCKS_ADMIN_EMAIL`            | Admin account email; with `--skip-docker` only needed for a feature that creates production secrets |
 | `--admin-password`   | `RBLOCKS_ADMIN_PASSWORD`         | Admin account password (8 to 128 characters)                                                        |
 | `--oauth-client-id`  | `RBLOCKS_OAUTH_CLIENT_ID`        | Machine client id for the app (default `<name>-web`)                                                |
@@ -35,7 +35,9 @@ Each release pins the `@rblocks/core`, `@rblocks/next` and backend image version
 
 Unless the directory is already inside a git repository, the scaffold becomes the first commit of a new repository on `main`. Without git installed, this step is skipped.
 
-**Note**: In case bootstrapping fails (for whatever reason), you can rerun the command (with the same project-name); It will then try to continue where it left off.
+If a step fails, run the same command again: it continues at that step with the choices you made. Until the setup is done, `.rblocks-create.json` in the project directory remembers them; the admin password is not in it.
+
+A download that fails is tried twice more. When port 3000 or one of the stack's ports is in use, the project gets the next free one.
 
 ## Add features later
 

@@ -3,6 +3,7 @@ import * as z from 'zod'
 
 import type { Admin } from './args.ts'
 import type { Runner, RunOptions } from './run.ts'
+import type { Once } from './setup.ts'
 import type { StackPorts } from './stack.ts'
 
 import { upsertEnv } from './env-file.ts'
@@ -31,7 +32,7 @@ type OAuthClient = z.infer<typeof OAuthClient>
 
 const Health = z.object({ version: z.string().default('unknown') })
 
-interface Clock {
+export interface Clock {
   fetchFn: typeof fetch
   sleep: (ms: number) => Promise<void>
   now: () => number
@@ -45,6 +46,7 @@ interface BootstrapOptions extends Partial<Clock> {
   ports: StackPorts
   run: Runner
   log: (line: string) => void
+  once: Once
 }
 
 const defaultSleep = (ms: number) =>
@@ -149,15 +151,9 @@ function provisionClients(options: BootstrapOptions) {
     BLOCKS_MCP_CLIENT_ID: mcp.clientId,
     BLOCKS_MCP_CLIENT_SECRET: mcp.clientSecret,
   })
-  return client
 }
 
-export async function bootstrap(options: BootstrapOptions) {
-  const clock: Clock = {
-    fetchFn: options.fetchFn ?? fetch,
-    sleep: options.sleep ?? defaultSleep,
-    now: options.now ?? Date.now,
-  }
+function setUpDatabase(options: BootstrapOptions) {
   options.log('Starting PostgreSQL')
   compose(options, ['up', '-d', '--wait', 'postgres'])
   options.log('Syncing database roles with .env')
@@ -168,6 +164,9 @@ export async function bootstrap(options: BootstrapOptions) {
   compose(options, [...BACKEND_RUN, 'provision', '--skip-cors'])
   options.log('Resetting JWT signing keys')
   compose(options, [...BACKEND_RUN, 'reset-jwks'])
+}
+
+function createAdmin(options: BootstrapOptions) {
   options.log(`Creating admin user ${options.admin.email}`)
   compose(
     options,
@@ -183,13 +182,31 @@ export async function bootstrap(options: BootstrapOptions) {
     ],
     { input: options.admin.password },
   )
-  const client = provisionClients(options)
+}
+
+function startBackend(options: BootstrapOptions) {
+  const clock: Clock = {
+    fetchFn: options.fetchFn ?? fetch,
+    sleep: options.sleep ?? defaultSleep,
+    now: options.now ?? Date.now,
+  }
   options.log('Starting the backend')
   compose(options, ['up', '-d', 'backend'])
-  const version = await waitForBackend(
+  return waitForBackend(
     clock,
     `${localUrl(options.ports.backend)}/healthz`,
     clock.now() + HEALTH_TIMEOUT_MS,
   )
-  return { client, version }
+}
+
+/** Sets up the stack and answers the running backend's version. */
+export async function bootstrap(options: BootstrapOptions) {
+  let version = 'unknown'
+  await options.once('database', () => setUpDatabase(options))
+  await options.once('account', () => createAdmin(options))
+  await options.once('clients', () => provisionClients(options))
+  await options.once('backend', async () => {
+    version = await startBackend(options)
+  })
+  return version
 }

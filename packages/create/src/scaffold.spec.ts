@@ -1,4 +1,3 @@
-import { UsageError } from '@rblocks/cli-kit'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -145,11 +144,6 @@ test('scaffold allows the feature builds and the rblocks skills for pnpm', () =>
       '',
     ].join('\n'),
   )
-})
-
-test('scaffold refuses a non-empty directory', () => {
-  const dir = scaffoldInto([])
-  expect(() => scaffoldSite({ dir })).toThrow(UsageError)
 })
 
 test('scaffold applies the Railway overlay with its inputs and secrets', () => {
