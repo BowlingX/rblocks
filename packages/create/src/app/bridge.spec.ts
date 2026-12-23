@@ -1,4 +1,4 @@
-import { createServer, type AddressInfo } from 'node:net'
+import { createConnection, createServer, type AddressInfo } from 'node:net'
 import { afterEach, expect, test } from 'vitest'
 import { WebSocket } from 'ws'
 
@@ -37,10 +37,8 @@ async function bridge() {
 
 const authorized = { authorization: `Bearer ${code}` }
 
-function connect(port: number, headers: Record<string, string>, after = 0) {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/?after=${after}`, {
-    headers,
-  })
+function connect(port: number, headers: Record<string, string>, query = '') {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/${query}`, { headers })
   open.push({ close: () => socket.terminate() })
   const events: (AppEvent & { seq: number })[] = []
   socket.on('message', (data) => events.push(JSON.parse(String(data))))
@@ -73,7 +71,7 @@ test('only the app with the code gets in, and no web page', async () => {
 })
 
 test('an app that comes back gets what it missed, once', async () => {
-  const { port, send, commands } = await bridge()
+  const { port, run, send, commands } = await bridge()
   send({ type: 'checked' })
   const first = connect(port, authorized)
   await first.outcome
@@ -82,7 +80,7 @@ test('an app that comes back gets what it missed, once', async () => {
   await expect.poll(() => commands).toEqual(['{"type":"check"}'])
   first.socket.terminate()
   send({ type: 'output', text: 'while away' })
-  const second = connect(port, authorized, 1)
+  const second = connect(port, authorized, `?run=${run}&after=1`)
   await second.outcome
   send({ type: 'checked' })
   await expect
@@ -91,6 +89,27 @@ test('an app that comes back gets what it missed, once', async () => {
       { type: 'output', text: 'while away', seq: 2 },
       { type: 'checked', seq: 3 },
     ])
+})
+
+test('an app that knew an earlier run gets everything', async () => {
+  const { port, send } = await bridge()
+  send({ type: 'checked' })
+  const { events } = connect(port, authorized, '?run=earlier&after=500')
+  await expect.poll(() => events).toEqual([{ type: 'checked', seq: 1 }])
+})
+
+test('a refused connection that breaks off does no harm', async () => {
+  const { port } = await bridge()
+  for (let count = 0; count < 20; count += 1) {
+    const socket = createConnection(port, '127.0.0.1', () => {
+      socket.write(
+        'GET / HTTP/1.1\r\nHost: evil\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n',
+      )
+      socket.resetAndDestroy()
+    })
+    socket.on('error', () => {})
+  }
+  expect(await connect(port, authorized).outcome).toBe('open')
 })
 
 test('a newer connection replaces the one before', async () => {

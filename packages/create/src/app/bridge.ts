@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 
-import { timingSafeEqual } from 'node:crypto'
+import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import { type WebSocket, WebSocketServer } from 'ws'
 
@@ -34,8 +34,11 @@ function refusal({ headers }: IncomingMessage, { port, code }: AppAddress) {
   return isSameCode(given, code) ? undefined : '401 Unauthorized'
 }
 
-const lastSeen = ({ url }: IncomingMessage) =>
-  Number(new URL(url ?? '/', `http://${HOST}`).searchParams.get('after')) || 0
+/** The last event the app saw of this run; a restarted CLI counts from 1 again. */
+function lastSeen({ url }: IncomingMessage, run: string) {
+  const { searchParams } = new URL(url ?? '/', `http://${HOST}`)
+  return searchParams.get('run') === run ? Number(searchParams.get('after')) : 0
+}
 
 /** Numbers the events and keeps them for a reconnect, of the terminal output only the latest. */
 function eventLog() {
@@ -59,9 +62,10 @@ function eventLog() {
   }
 }
 
-/** The app's one connection. An app that reconnects with `?after=<seq>` gets what it missed; a newer connection replaces the one before. */
+/** The app's one connection. An app that reconnects with `?run=<run>&after=<seq>` gets what it missed; a newer connection replaces the one before. */
 export async function openBridge(options: BridgeOptions) {
   const log = eventLog()
+  const run = randomUUID()
   let app: WebSocket | undefined
   const http = createServer((_, response) => response.writeHead(404).end())
   const sockets = new WebSocketServer({
@@ -84,13 +88,14 @@ export async function openBridge(options: BridgeOptions) {
   }
 
   http.on('upgrade', (request, socket, head) => {
+    socket.on('error', () => socket.destroy())
     const refused = refusal(request, options)
     if (refused) {
       socket.end(`HTTP/1.1 ${refused}\r\nConnection: close\r\n\r\n`)
       return
     }
     sockets.handleUpgrade(request, socket, head, (next) =>
-      connect(next, lastSeen(request)),
+      connect(next, lastSeen(request, run)),
     )
   })
 
@@ -104,6 +109,7 @@ export async function openBridge(options: BridgeOptions) {
     app?.send(JSON.stringify(numbered))
   }
   return {
+    run,
     send,
     close() {
       app?.terminate()

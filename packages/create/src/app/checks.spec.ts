@@ -57,7 +57,7 @@ test('a bare machine learns what is missing and where to get it', async () => {
   const none = { problem: 'missing' as const }
   const { problems, results } = await check(
     answering(
-      { git: none, docker: none },
+      { git: none, docker: none, npm: none },
       {
         nodeVersion: '20.0.0',
         packageManager: { name: 'npm', version: undefined },
@@ -70,11 +70,32 @@ test('a bare machine learns what is missing and where to get it', async () => {
     ['packageManager', 'missing', 'missing'],
     ['git', 'warning', 'missing'],
     ['docker', 'missing', 'missing'],
-    ['packages', 'missing', 'denied'],
-    ['image', 'missing', 'denied'],
+    ['packages', 'missing', 'missing'],
+    ['image', 'missing', 'missing'],
     ['disk', 'missing', 'low'],
   ])
   expect(results.get('docker')).toHaveProperty('help')
+})
+
+test.each([
+  ['denied', 'ERR_PNPM_FETCH_404  GET https://registry: Not Found - 404'],
+  ['denied', 'errors: denied: requested access to the resource is denied'],
+  ['timeout', 'getaddrinfo ENOTFOUND registry.npmjs.org'],
+  ['timeout', 'dial tcp: lookup ghcr.io: no such host'],
+  ['failed', 'something else'],
+] as const)('reads %s from "%s"', async (problem, said) => {
+  const failed = { problem: 'failed' as const, said }
+  const { problems } = await check(
+    answering({
+      ...everything,
+      'docker manifest': failed,
+      'pnpm view': failed,
+    }),
+  )
+  expect(problems).toEqual([
+    ['packages', 'missing', problem],
+    ['image', 'missing', problem],
+  ])
 })
 
 test('tells a stopped Docker and a silent network from missing access', async () => {

@@ -35,10 +35,12 @@ interface OptionDefaults {
   versions?: Versions
   packageManager?: PackageManager
   env?: NodeJS.ProcessEnv
+  /** Whether an earlier run created the admin account. */
+  hasAccount?: boolean
 }
 
-function adminOf(input: CliInput) {
-  return input.skipDocker ? undefined : requireAdmin(input)
+function adminOf(input: CliInput, hasAccount?: boolean) {
+  return input.skipDocker ? undefined : requireAdmin(input, hasAccount)
 }
 
 export const needsAdminEmail = (
@@ -63,7 +65,7 @@ export function resolveOptions(
   return {
     dir,
     appName,
-    admin: adminOf(input),
+    admin: adminOf(input, defaults.hasAccount),
     adminEmail: input.adminEmail,
     oauthClientId: input.oauthClientId ?? defaultClientId(appName),
     features,

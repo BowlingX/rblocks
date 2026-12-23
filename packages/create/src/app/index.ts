@@ -93,6 +93,11 @@ export async function runAppMode(options: AppModeOptions) {
   }
   console.log('Keep this window open while you work on your site.')
   console.log('Waiting for the rblocks app.')
-  send({ type: 'welcome', version: ownVersion(), home: homedir() })
+  send({
+    type: 'welcome',
+    run: bridge.run,
+    version: ownVersion(),
+    home: homedir(),
+  })
   send({ type: 'features', features: offeredFeatures(options.available) })
 }

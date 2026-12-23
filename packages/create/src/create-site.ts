@@ -20,7 +20,7 @@ import { initRepository } from './git.ts'
 import { installDependencies } from './package-manager.ts'
 import { scaffold } from './scaffold.ts'
 import { generateSecrets } from './secrets.ts'
-import { finishSetup, onceIn, startSetup } from './setup.ts'
+import { clearFiles, finishSetup, onceIn, startSetup } from './setup.ts'
 import { DEFAULT_PORTS } from './stack.ts'
 
 interface CreateContext {
@@ -72,11 +72,8 @@ async function choosePorts({ pickPorts, log }: CreateContext) {
   return ports
 }
 
-async function createProject(options: ResolvedOptions, context: CreateContext) {
-  const { log, onStep } = context
+async function begin(options: ResolvedOptions, context: CreateContext) {
   const ports = await choosePorts(context)
-  onStep('files', 'running')
-  log(`Creating ${options.appName} in ${options.dir}`)
   const choices = {
     with: options.features.map(({ name }) => name),
     input: options.inputs,
@@ -86,10 +83,9 @@ async function createProject(options: ResolvedOptions, context: CreateContext) {
     skipInstall: options.skipInstall,
     skipDocker: options.skipDocker,
     skipGit: options.skipGit,
+    adminEmail: options.adminEmail,
   }
-  return startSetup(options.dir, { ports, choices }, () =>
-    scaffold({ ...options, ports, secrets: generateSecrets() }),
-  )
+  return startSetup(options.dir, { ports, choices })
 }
 
 async function finish(
@@ -100,7 +96,11 @@ async function finish(
   const once = onceIn(options.dir, setup, onStep)
   let git: GitRepository | undefined
   let backendVersion: string | undefined
-  await once('files', () => {})
+  await once('files', () => {
+    log(`Creating ${options.appName} in ${options.dir}`)
+    clearFiles(options.dir)
+    scaffold({ ...options, secrets: generateSecrets() })
+  })
   if (!options.skipInstall) {
     await once('install', () => installDependencies(options, { run, log }))
   }
@@ -133,7 +133,7 @@ export async function createSite(
   context: CreateContext,
 ) {
   if (!options.skipDocker) prepareDocker(options, context)
-  const setup = context.unfinished ?? (await createProject(options, context))
+  const setup = context.unfinished ?? (await begin(options, context))
   const site = { ...options, ports: setup.ports }
   try {
     return { ...site, ...(await finish(site, context, setup)) }

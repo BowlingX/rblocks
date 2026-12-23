@@ -14,7 +14,7 @@ const OAUTH_SCOPES =
   'content:read_published,content:read,publish:read,schema:sync'
 const HEALTH_TIMEOUT_MS = 120_000
 const HEALTH_INTERVAL_MS = 2_000
-const BACKEND_RUN = ['run', '--rm', '-T', 'backend']
+export const BACKEND_RUN = ['run', '--rm', '-T', 'backend']
 const ROLE_SYNC = [
   'exec',
   '-T',
@@ -180,7 +180,7 @@ function createAdmin(options: BootstrapOptions) {
       '--password-stdin',
       '--exists-ok',
     ],
-    { input: options.admin.password },
+    { input: options.admin.password ?? '' },
   )
 }
 

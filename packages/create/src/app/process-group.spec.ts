@@ -33,7 +33,7 @@ test('stop ends what the command started, too', async () => {
     cwd,
     onOutput: (text) => output.push(text),
   })
-  await expect.poll(() => output.join('')).toMatch(/\d+\n/u)
+  await expect.poll(() => output.join(''), { timeout: 4000 }).toMatch(/\d+\n/u)
   await stop()
   const grandchild = Number(output.join(''))
   await expect
@@ -45,6 +45,21 @@ test('stop ends what the command started, too', async () => {
       }
     })
     .toBe(false)
+})
+
+test('stop ends what outlives the command and holds its output', async () => {
+  const output: string[] = []
+  const stubborn = `process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)`
+  const script = `const { spawn } = require('node:child_process'); spawn(process.execPath, ['-e', ${JSON.stringify(stubborn)}], { stdio: 'inherit' }); setTimeout(() => { console.log('left'); process.exit(0) }, 200)`
+  const { stop } = launch({
+    command: node,
+    args: ['-e', script],
+    cwd,
+    onOutput: (text) => output.push(text),
+    killAfterMs: 100,
+  })
+  await expect.poll(() => output.join(''), { timeout: 4000 }).toContain('left')
+  expect(await stop()).toBeTypeOf('number')
 })
 
 test('a missing command counts as failed', async () => {

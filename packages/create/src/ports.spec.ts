@@ -27,16 +27,19 @@ const takenBy =
     Promise.resolve(ports.includes(port))
 
 describe('pickPorts', () => {
-  test('moves past a port held on every interface', async () => {
-    const server = await listen('0.0.0.0')
-    try {
-      const defaults = { ...DEFAULT_PORTS, backend: server.port }
-      const ports = await pickPorts(defaults)
-      expect(ports.backend).not.toBe(server.port)
-    } finally {
-      await server.close()
-    }
-  })
+  test.each(['0.0.0.0', '::1'])(
+    'moves past a port held on %s',
+    async (host) => {
+      const server = await listen(host)
+      try {
+        const defaults = { ...DEFAULT_PORTS, backend: server.port }
+        const ports = await pickPorts(defaults)
+        expect(ports.backend).not.toBe(server.port)
+      } finally {
+        await server.close()
+      }
+    },
+  )
 
   test('keeps the defaults when they are free', async () => {
     expect(await pickPorts(DEFAULT_PORTS, takenBy([]))).toEqual(DEFAULT_PORTS)

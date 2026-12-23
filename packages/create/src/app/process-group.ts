@@ -13,6 +13,7 @@ export interface Launch {
   env?: Record<string, string>
   onOutput: (text: string) => void
   onReport?: (report: Report) => void
+  killAfterMs?: number
 }
 
 export interface Running {
@@ -20,12 +21,13 @@ export interface Running {
   stop: () => Promise<number>
 }
 
-function signalGroup(child: ChildProcess, signal: NodeJS.Signals) {
-  if (child.pid === undefined || child.exitCode !== null) return
+/** Reaches what outlived the command itself, too. */
+function signalGroup({ pid }: ChildProcess, signal: NodeJS.Signals) {
+  if (pid === undefined) return
   try {
-    process.kill(-child.pid, signal)
+    process.kill(-pid, signal)
   } catch {
-    child.kill(signal)
+    // The group is gone.
   }
 }
 
@@ -42,6 +44,7 @@ export function launch(options: Launch): Running {
     stream?.setEncoding('utf8').on('data', onOutput)
   }
   if (onReport) child.on('message', (report) => onReport(report as Report))
+  let isOver = false
   const endWithParent = () => signalGroup(child, 'SIGTERM')
   process.once('exit', endWithParent)
   const exited = new Promise<number>((resolve) => {
@@ -50,15 +53,20 @@ export function launch(options: Launch): Running {
       resolve(1)
     })
     child.once('close', (code) => resolve(code ?? 1))
-  }).finally(() => process.off('exit', endWithParent))
+  }).finally(() => {
+    isOver = true
+    process.off('exit', endWithParent)
+  })
   return {
     exited,
     stop() {
+      if (isOver) return exited
       signalGroup(child, 'SIGTERM')
-      const force = setTimeout(
-        () => signalGroup(child, 'SIGKILL'),
-        KILL_AFTER_MS,
-      )
+      const force = setTimeout(() => {
+        signalGroup(child, 'SIGKILL')
+        child.stdout?.destroy()
+        child.stderr?.destroy()
+      }, options.killAfterMs ?? KILL_AFTER_MS)
       return exited.finally(() => clearTimeout(force))
     },
   }

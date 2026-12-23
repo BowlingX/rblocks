@@ -13,6 +13,7 @@ import type { Feature } from './features.ts'
 import { addFeatures } from './add-command.ts'
 import {
   assertComplete,
+  envName,
   help,
   parseInput,
   passwordProblem,
@@ -24,7 +25,11 @@ import {
   missingFeatureInputs,
   resolveFeatures,
 } from './features.ts'
-import { needsAdminEmail, resolveOptions } from './options.ts'
+import {
+  needsAdminEmail,
+  type ResolvedOptions,
+  resolveOptions,
+} from './options.ts'
 import { pickPorts } from './ports.ts'
 import { appNameFrom, defaultClientId } from './project.ts'
 import {
@@ -34,7 +39,12 @@ import {
 } from './prompts.ts'
 import { report } from './report.ts'
 import { runCommand } from './run.ts'
-import { unfinishedSetup } from './setup.ts'
+import {
+  hasAccount,
+  resumeInput,
+  type Setup,
+  unfinishedSetup,
+} from './setup.ts'
 import { plannedSteps } from './steps.ts'
 import { summaryLines } from './summary.ts'
 import { templatesDir } from './templates.ts'
@@ -56,8 +66,6 @@ async function promptPassword({ adminPassword, skipDocker }: CliInput) {
         (await promptSecretTwice('Admin password', passwordProblem)))
 }
 
-const settledIn = (dir: string) => unfinishedSetup(path.resolve(dir))?.choices
-
 async function promptChoices(
   input: CliInput,
   dir: string,
@@ -68,7 +76,7 @@ async function promptChoices(
     (await promptText('OAuth client id', defaultClientId(appNameFrom(dir))))
   const chosen =
     input.with.length > 0 ? input.with : await promptFeatures(available)
-  return { oauthClientId, with: chosen }
+  return { ...input, oauthClientId, with: chosen }
 }
 
 async function promptMissing(
@@ -76,42 +84,66 @@ async function promptMissing(
   available: Feature[],
 ): Promise<CliInput> {
   const dir = input.dir ?? (await promptText('Project directory', 'my-site'))
-  const settled = settledIn(dir)
-  if (settled) log(`Continuing the setup in ${dir}`)
-  const choices = settled ?? (await promptChoices(input, dir, available))
-  const answered = { ...input, dir, ...choices }
+  const given = { ...input, dir }
+  const setup = unfinishedIn(dir)
+  const answered = setup
+    ? resumeInput(given, setup)
+    : await promptChoices(given, dir, available)
   const features = resolveFeatures(answered.with, available)
   return {
     ...answered,
     adminEmail: await promptEmail(answered, features),
-    adminPassword: await promptPassword(answered),
+    adminPassword: hasAccount(setup)
+      ? undefined
+      : await promptPassword(answered),
     input: await promptFeatureInputs(features, answered.input),
   }
 }
 
+const unfinishedIn = (dir = '') => unfinishedSetup(path.resolve(dir))
+
+function assertAnswered(input: CliInput, available: Feature[], setup?: Setup) {
+  const features = resolveFeatures(input.with, available)
+  assertComplete(
+    input,
+    needsAdminEmail(input, features),
+    missingFeatureInputs(features, input.input),
+    !input.skipDocker && !hasAccount(setup),
+  )
+  return input
+}
+
 function complete(input: CliInput, available: Feature[]) {
-  if (input.noInteraction || !isInteractive()) {
-    const answered = { ...input, ...settledIn(input.dir ?? '') }
-    const features = resolveFeatures(answered.with, available)
-    assertComplete(
-      input,
-      needsAdminEmail(answered, features),
-      missingFeatureInputs(features, answered.input),
-    )
-    return Promise.resolve(answered)
+  if (!input.noInteraction && isInteractive()) {
+    return promptMissing(input, available)
   }
-  return promptMissing(input, available)
+  const setup = unfinishedIn(input.dir)
+  return Promise.resolve(
+    assertAnswered(resumeInput(input, setup), available, setup),
+  )
+}
+
+function tellProgress({ dir, adminEmail }: ResolvedOptions, setup?: Setup) {
+  if (setup) log(`Continuing the setup in ${dir}`)
+  if (hasAccount(setup)) {
+    log(`The account ${adminEmail} exists and keeps its password`)
+  }
 }
 
 async function create(input: CliInput, available: Feature[]) {
-  const options = resolveOptions(await complete(input, available), available)
+  const answered = await complete(input, available)
+  const unfinished = unfinishedIn(answered.dir)
+  const options = resolveOptions(answered, available, {
+    hasAccount: hasAccount(unfinished),
+  })
+  tellProgress(options, unfinished)
   report({ type: 'plan', steps: plannedSteps(options) })
   const site = await createSite(options, {
     run: runCommand,
     log,
     onStep: (id, state) => report({ type: 'step', id, state }),
     pickPorts,
-    unfinished: unfinishedSetup(options.dir),
+    unfinished,
   })
   report({
     type: 'created',
@@ -131,6 +163,8 @@ async function followApp(address: AppAddress, available: Feature[]) {
 
 function main(argv: string[], available: Feature[]) {
   const input = parseInput(argv)
+  // Install scripts of npm packages would read it.
+  delete process.env[envName('admin-password')]
   if (input.help) return log(help)
   if (input.version) return log(ownVersion())
   if (input.app) return followApp(input.app, available)
