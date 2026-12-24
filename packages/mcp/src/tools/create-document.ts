@@ -1,4 +1,3 @@
-import { encodeBlankDocBase64 } from '@rblocks/core/cms'
 import * as z from 'zod'
 
 import type { GraphQLClient } from '#graphql/client.js'
@@ -111,61 +110,29 @@ async function templateDocumentId(gql: GraphQLClient, rowId: string) {
   return documentId
 }
 
-async function seedVariables(gql: GraphQLClient, input: ArgsOf<'page'>) {
+function placed({ name, slug, parentId }: CreateDocumentArgs) {
+  return { name, slug, parentId: parentId ?? null }
+}
+
+async function sourceOf(gql: GraphQLClient, input: ArgsOf<'page'>) {
   if (input.fromTemplate) {
     return { templateId: await templateDocumentId(gql, input.fromTemplate) }
   }
-  return { data: encodeBlankDocBase64(input.type), type: input.type ?? null }
+  return { type: input.type ?? null }
 }
 
-async function createPage(gql: GraphQLClient, input: ArgsOf<'page'>) {
-  const parentId = input.parentId ?? null
-  const seed = await seedVariables(gql, input)
-  const documentId = crypto.randomUUID()
-  const data = await gql(CreatePageMutation, {
-    documentId,
-    parentId,
-    slug: input.slug,
-    name: input.name,
-    ...seed,
-  })
-  return { documentId, node: data.createPageWithDocument?.result }
-}
-
-async function createTemplate(gql: GraphQLClient, input: ArgsOf<'template'>) {
-  const parentId = input.parentId ?? null
-  const documentId = crypto.randomUUID()
-  const data = await gql(CreateTemplateMutation, {
-    documentId,
-    parentId,
-    data: encodeBlankDocBase64(input.type),
-    slug: input.slug,
-    name: input.name,
-  })
-  return { documentId, node: data.createTemplateWithDocument?.result }
-}
-
-async function createSymbol(gql: GraphQLClient, input: ArgsOf<'symbol'>) {
-  const parentId = input.parentId ?? null
-  const documentId = crypto.randomUUID()
-  const data = await gql(CreateSymbolMutation, {
-    symbolId: documentId,
-    data: encodeBlankDocBase64(),
-    name: input.name,
-    slug: input.slug,
-    parentId,
-  })
-  return { documentId, node: data.createSymbolWithDocument?.result }
-}
-
-function createByKind(gql: GraphQLClient, input: CreateDocumentArgs) {
+async function createByKind(gql: GraphQLClient, input: CreateDocumentArgs) {
   switch (input.kind) {
     case 'page':
-      return createPage(gql, input)
+      return gql(CreatePageMutation, {
+        input: { ...placed(input), ...(await sourceOf(gql, input)) },
+      })
     case 'template':
-      return createTemplate(gql, input)
+      return gql(CreateTemplateMutation, {
+        input: { ...placed(input), type: input.type ?? null },
+      })
     case 'symbol':
-      return createSymbol(gql, input)
+      return gql(CreateSymbolMutation, { input: placed(input) })
   }
 }
 
@@ -198,9 +165,9 @@ export function registerCreateDocumentTool(
     async (input) => {
       // The content row must commit before anything opens its collaboration
       // room: the server refuses a room whose variant row does not exist.
-      const created = await createByKind(gql, input)
-      const node = created.node
-      if (node?.slug == null || node.slugPath == null) {
+      const { created } = await createByKind(gql, input)
+      const node = created?.result
+      if (!created || node?.slug == null || node.slugPath == null) {
         return errorResult(
           `Created the ${input.kind} content but the tree node was not returned; it may be orphaned.`,
         )

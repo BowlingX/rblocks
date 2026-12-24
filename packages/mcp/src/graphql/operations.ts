@@ -297,26 +297,9 @@ export const BrowseAssetsQuery = graphql(`
 `)
 
 export const CreatePageMutation = graphql(`
-  mutation McpCreatePage(
-    $documentId: UUID!
-    $slug: String!
-    $name: String!
-    $parentId: UUID
-    $data: Base64EncodedBinary
-    $type: String
-    $templateId: UUID
-  ) {
-    createPageWithDocument(
-      input: {
-        pDocumentId: $documentId
-        pSlug: $slug
-        pName: $name
-        pParentId: $parentId
-        pData: $data
-        pType: $type
-        pTemplateId: $templateId
-      }
-    ) {
+  mutation McpCreatePage($input: CreatePageInput!) {
+    created: createPage(input: $input) {
+      documentId
       result {
         rowId
         slug
@@ -327,22 +310,9 @@ export const CreatePageMutation = graphql(`
 `)
 
 export const CreateSymbolMutation = graphql(`
-  mutation McpCreateSymbol(
-    $symbolId: UUID!
-    $data: Base64EncodedBinary!
-    $name: String!
-    $slug: String!
-    $parentId: UUID
-  ) {
-    createSymbolWithDocument(
-      input: {
-        pSymbolId: $symbolId
-        pData: $data
-        pName: $name
-        pSlug: $slug
-        pParentId: $parentId
-      }
-    ) {
+  mutation McpCreateSymbol($input: CreateSymbolInput!) {
+    created: createSymbol(input: $input) {
+      documentId
       result {
         rowId
         slug
@@ -353,22 +323,9 @@ export const CreateSymbolMutation = graphql(`
 `)
 
 export const CreateTemplateMutation = graphql(`
-  mutation McpCreateTemplate(
-    $documentId: UUID!
-    $data: Base64EncodedBinary!
-    $slug: String!
-    $name: String!
-    $parentId: UUID
-  ) {
-    createTemplateWithDocument(
-      input: {
-        pDocumentId: $documentId
-        pData: $data
-        pSlug: $slug
-        pName: $name
-        pParentId: $parentId
-      }
-    ) {
+  mutation McpCreateTemplate($input: CreateTemplateInput!) {
+    created: createTemplate(input: $input) {
+      documentId
       result {
         rowId
         slug

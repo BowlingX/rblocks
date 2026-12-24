@@ -6,7 +6,7 @@ import type { IChangeEvent } from '@rjsf/core'
 
 import { useIntl } from 'react-intl'
 
-import { useCreateSymbol } from '#cms/symbol-tree'
+import { useCreateSymbolFromContent } from '#cms/symbol-tree'
 import { CreateNodeFormActions, useCreateNodeForm } from '#editor/create-node'
 import { FormDialog } from '#ui/form/form-dialog'
 import { JsonForm, fieldErrorSchema } from '#ui/form/json-form'
@@ -29,7 +29,7 @@ export function CreateSymbolDialog() {
   const open = useCreateSymbolDialog((s) => s.open)
   const nodeId = useCreateSymbolDialog((s) => s.nodeId)
   const close = useCreateSymbolDialog((s) => s.close)
-  const createSymbol = useCreateSymbol()
+  const createSymbol = useCreateSymbolFromContent()
 
   const [formData, setFormData] = useState<CreateSymbolFormData>(INITIAL_DATA)
   const { extraErrors, submitting, clearExtraErrors, submit } =

@@ -39,11 +39,9 @@ function collectRefs(doc: ReturnType<typeof createPageDocument>) {
   return refs
 }
 
-export function serializeFromBinary(binary: Buffer): SerializedResult {
-  using ydoc = makeYDoc()
-  Y.applyUpdate(ydoc, new Uint8Array(binary))
-  using doc = createPageDocument({ ydoc, registry: {} })
-
+export function serializePageDocument(
+  doc: ReturnType<typeof createPageDocument>,
+): SerializedResult {
   const fields = serializeMetaFields(doc)
   const metadata = {
     ...(doc.getMeta().toJSON() as Record<string, unknown>),
@@ -55,6 +53,13 @@ export function serializeFromBinary(binary: Buffer): SerializedResult {
     refs: collectRefs(doc),
     metadata,
   }
+}
+
+export function serializeFromBinary(binary: Buffer) {
+  using ydoc = makeYDoc()
+  Y.applyUpdate(ydoc, new Uint8Array(binary))
+  using doc = createPageDocument({ ydoc, registry: {} })
+  return serializePageDocument(doc)
 }
 
 /**

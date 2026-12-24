@@ -4,6 +4,8 @@ import { useCallback, useRef } from 'react'
 
 import { useNavigate } from 'react-router'
 
+import type { CreatedNode } from '#cms/tree-core'
+
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
@@ -28,22 +30,22 @@ export function AppShellLeftPanelHeaderSuffix() {
   const anchorRef = useRef<HTMLDivElement | null>(null)
 
   const handleCreatedDocument = useCallback(
-    ({ documentTreeRowId }: { documentTreeRowId: string }) => {
-      navigate(`/documents/${documentTreeRowId}`)
+    ({ rowId }: CreatedNode) => {
+      navigate(`/documents/${rowId}`)
     },
     [navigate],
   )
 
   const handleCreatedSymbol = useCallback(
-    ({ symbolTreeRowId }: { symbolTreeRowId: string }) => {
-      navigate(`/symbols/${symbolTreeRowId}`)
+    ({ rowId }: CreatedNode) => {
+      navigate(`/symbols/${rowId}`)
     },
     [navigate],
   )
 
   const handleCreatedTemplate = useCallback(
-    ({ templateTreeRowId }: { templateTreeRowId: string }) => {
-      navigate(`/templates/${templateTreeRowId}`)
+    ({ rowId }: CreatedNode) => {
+      navigate(`/templates/${rowId}`)
     },
     [navigate],
   )

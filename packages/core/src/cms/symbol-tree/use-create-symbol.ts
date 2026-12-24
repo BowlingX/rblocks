@@ -2,91 +2,72 @@
 
 import { useCallback } from 'react'
 
+import type { ApolloCache } from '@apollo/client'
+
 import { useApolloClient } from '@apollo/client/react'
 import * as Y from 'yjs'
 
-import { encodeBlankDocBase64, encodeUpdateBase64 } from '#cms/encode-doc.js'
-import { appendSubtreeRow } from '#cms/tree-core'
+import type { CreateSymbolInput } from '#gql/graphql.js'
+
+import { encodeUpdateBase64 } from '#cms/encode-doc.js'
+import { appendSubtreeRow, createdNode } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
-import { CreateSymbolMutation } from './operations.js'
-
-interface CreateSymbolInput {
-  name: string
-  slug: string
-  parentId?: string | null
-  /** Pre-built symbol content. Omit to create an empty symbol. */
-  symbolDoc?: Y.Doc
-  /** Explicit symbol id. Defaults to a fresh UUID. */
-  symbolId?: string
-}
-
-interface CreateSymbolResult {
-  symbolTreeRowId: string
-  documentId: string
-  slug: string
-}
+import {
+  CreateSymbolFromContentMutation,
+  CreateSymbolMutation,
+} from './operations.js'
 
 type SymbolRow = NonNullable<
   ReturnType<typeof symbolTreeDescriptor.readSubtreeRows>
 >[number]
 
-type CreatedSymbolRow =
-  | { rowId?: string; documentId?: string; slug?: string }
-  | null
-  | undefined
-
-function encodeSymbolDoc(symbolDoc: Y.Doc | undefined) {
-  return symbolDoc
-    ? encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc))
-    : encodeBlankDocBase64()
+function appendCreated(
+  cache: ApolloCache,
+  payload: { result?: unknown } | null | undefined,
+) {
+  if (!payload?.result) return
+  appendSubtreeRow(cache, symbolTreeDescriptor, payload.result as SymbolRow)
 }
 
-function toCreateSymbolResult(
-  row: CreatedSymbolRow,
-  symbolId: string,
-  slug: string,
-): CreateSymbolResult {
-  return {
-    symbolTreeRowId: row?.rowId ?? symbolId,
-    documentId: row?.documentId ?? symbolId,
-    slug: row?.slug ?? slug,
-  }
-}
-
+/** Creates an empty symbol. */
 export function useCreateSymbol() {
   const client = useApolloClient()
   return useCallback(
-    async ({
-      name,
-      slug,
-      parentId = null,
-      symbolDoc,
-      symbolId = crypto.randomUUID(),
-    }: CreateSymbolInput): Promise<CreateSymbolResult> => {
-      const result = await client.mutate({
+    async (input: CreateSymbolInput) => {
+      const { data } = await client.mutate({
         mutation: CreateSymbolMutation,
-        variables: {
-          symbolId,
-          data: encodeSymbolDoc(symbolDoc),
-          name,
-          slug,
-          parentId,
-        },
-        update(cache, { data: payload }) {
-          const created = payload?.createSymbolWithDocument?.result
-          if (!created) return
-          const row = created as unknown as SymbolRow
-          appendSubtreeRow(cache, symbolTreeDescriptor, row)
-        },
+        variables: { input },
+        update: (cache, { data: payload }) =>
+          appendCreated(cache, payload?.created),
       })
+      return createdNode(data?.created)
+    },
+    [client],
+  )
+}
 
-      return toCreateSymbolResult(
-        result.data?.createSymbolWithDocument
-          ?.result as unknown as CreatedSymbolRow,
-        symbolId,
-        slug,
-      )
+interface SymbolContent {
+  symbolId: string
+  symbolDoc: Y.Doc
+  name: string
+  slug: string
+}
+
+/** Creates a symbol at the root from prepared content, such as a node taken out of a page. */
+export function useCreateSymbolFromContent() {
+  const client = useApolloClient()
+  return useCallback(
+    async ({ symbolDoc, ...symbol }: SymbolContent) => {
+      await client.mutate({
+        mutation: CreateSymbolFromContentMutation,
+        variables: {
+          ...symbol,
+          data: encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc)),
+        },
+        update: (cache, { data: payload }) =>
+          appendCreated(cache, payload?.created),
+      })
     },
     [client],
   )

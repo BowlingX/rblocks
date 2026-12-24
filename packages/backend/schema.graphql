@@ -5231,44 +5231,6 @@ input CreateDocumentWithContentInput {
   pData: Base64EncodedBinary
 }
 
-"""The output of our `createPageWithDocument` mutation."""
-type CreatePageWithDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: DocumentTree
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `DocumentTree`. May be used by Relay 1."""
-  documentTreeEdge(
-    """The method to use when ordering `DocumentTree`."""
-    orderBy: [DocumentTreeOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): DocumentTreeEdge
-}
-
-"""All input for the `createPageWithDocument` mutation."""
-input CreatePageWithDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pDocumentId: UUID
-  pSlug: String
-  pName: String
-  pOrderIndex: String
-  pParentId: UUID
-  pData: Base64EncodedBinary
-  pType: String
-  pTemplateId: UUID
-}
-
 """The output of our `createSymbolWithDocument` mutation."""
 type CreateSymbolWithDocumentPayload {
   """
@@ -5303,42 +5265,6 @@ input CreateSymbolWithDocumentInput {
   pSlug: String
   pParentId: UUID
   pOrderIndex: String
-}
-
-"""The output of our `createTemplateWithDocument` mutation."""
-type CreateTemplateWithDocumentPayload {
-  """
-  The exact same `clientMutationId` that was provided in the mutation input,
-  unchanged and unused. May be used by a client to track mutations.
-  """
-  clientMutationId: String
-  result: TemplateTree
-
-  """
-  Our root query field type. Allows us to run any query from our mutation payload.
-  """
-  query: Query
-
-  """An edge for our `TemplateTree`. May be used by Relay 1."""
-  templateTreeEdge(
-    """The method to use when ordering `TemplateTree`."""
-    orderBy: [TemplateTreeOrderBy!]! = [PRIMARY_KEY_ASC]
-  ): TemplateTreeEdge
-}
-
-"""All input for the `createTemplateWithDocument` mutation."""
-input CreateTemplateWithDocumentInput {
-  """
-  An arbitrary string value with no semantic meaning. Will be included in the
-  payload verbatim. May be used to track mutations by the client.
-  """
-  clientMutationId: String
-  pDocumentId: UUID
-  pData: Base64EncodedBinary
-  pSlug: String
-  pName: String
-  pOrderIndex: String
-  pParentId: UUID
 }
 
 """The output of our `currentDraftPublish` mutation."""
@@ -7795,6 +7721,126 @@ type CollectionReferrer {
 """The items one read of `referencedBy` finds."""
 type CollectionReferrersEntry {
   referrers: [CollectionReferrer!]!
+}
+
+input CreatePageInput {
+  """Id of the new document; null generates one."""
+  documentId: UUID
+
+  """Page or folder to create the page under; null creates it at the root."""
+  parentId: UUID
+
+  """Empty only for the homepage, a page at the root."""
+  slug: String!
+  name: String!
+
+  """
+  Fractional sibling key; null places the page after the last child of its parent.
+  """
+  orderIndex: String
+
+  """
+  Document type of a blank page. A page from a template takes the template's type.
+  """
+  type: String
+
+  """
+  Document id of the template whose content and properties the page starts from.
+  """
+  templateId: UUID
+
+  """
+  Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given.
+  """
+  properties: JSON
+
+  """
+  Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed.
+  """
+  fields: [String!]
+}
+
+input CreateTemplateInput {
+  """Id of the new document; null generates one."""
+  documentId: UUID
+
+  """Folder to create the template in; null creates it at the root."""
+  parentId: UUID
+  slug: String!
+  name: String!
+
+  """
+  Fractional sibling key; null places the template after the last child of its parent.
+  """
+  orderIndex: String
+
+  """
+  Document type of a blank template. A template from another one takes its type.
+  """
+  type: String
+
+  """
+  Document id of the template whose content and properties the new one starts from.
+  """
+  templateId: UUID
+
+  """
+  Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given.
+  """
+  properties: JSON
+
+  """
+  Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed.
+  """
+  fields: [String!]
+}
+
+input CreateSymbolInput {
+  """Id of the new document; null generates one."""
+  documentId: UUID
+
+  """Folder to create the symbol in; null creates it at the root."""
+  parentId: UUID
+  slug: String!
+  name: String!
+
+  """
+  Fractional sibling key; null places the symbol after the last child of its parent.
+  """
+  orderIndex: String
+}
+
+type CreatePagePayload {
+  """
+  The new page; null when the token may not read it, as with `content_write` alone.
+  """
+  result: DocumentTree
+
+  """Id of the page's tree node."""
+  id: UUID!
+  documentId: UUID!
+}
+
+type CreateTemplatePayload {
+  """
+  The new template; null when the token may not read it, as with `content_write` alone.
+  """
+  result: TemplateTree
+
+  """Id of the template's tree node."""
+  id: UUID!
+  documentId: UUID!
+}
+
+type CreateSymbolPayload {
+  """
+  The new symbol; null when the token may not read it, as with `content_write` alone.
+  """
+  result: SymbolTree
+
+  """Id of the symbol's tree node."""
+  id: UUID!
+  documentId: UUID!
 }
 
 """
@@ -10357,17 +10403,7 @@ type Mutation {
   ): CreateDocumentWithContentPayload
 
   """
-  Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`.
-  """
-  createPageWithDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreatePageWithDocumentInput!
-  ): CreatePageWithDocumentPayload
-
-  """
-  Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.
+  Creates a symbol from existing content, such as a node taken out of a page, with its document and tree node in one transaction; `createSymbol` creates an empty one. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.
   """
   createSymbolWithDocument(
     """
@@ -10375,16 +10411,6 @@ type Mutation {
     """
     input: CreateSymbolWithDocumentInput!
   ): CreateSymbolWithDocumentPayload
-
-  """
-  Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind.
-  """
-  createTemplateWithDocument(
-    """
-    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
-    """
-    input: CreateTemplateWithDocumentInput!
-  ): CreateTemplateWithDocumentPayload
 
   """Returns the caller's open draft publish, creating one if none exists."""
   currentDraftPublish(
@@ -11179,6 +11205,36 @@ type Mutation {
     """
     input: ImportCollectionItemsInput!
   ): ImportCollectionItemsPayload
+
+  """
+  Creates a page with its document and first draft in one transaction, blank with a `type` or from a template, so a refused slug leaves nothing behind. Needs `content_write`.
+  """
+  createPage(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreatePageInput!
+  ): CreatePagePayload
+
+  """
+  Creates a template with its document and first draft in one transaction, blank with a `type` or from another template. Needs `content_write`.
+  """
+  createTemplate(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateTemplateInput!
+  ): CreateTemplatePayload
+
+  """
+  Creates an empty symbol with its document in one transaction. Needs `content_write`.
+  """
+  createSymbol(
+    """
+    The exclusive input argument for this mutation. An object type, make sure to see documentation for this object’s fields.
+    """
+    input: CreateSymbolInput!
+  ): CreateSymbolPayload
 
   """
   Registers a pending asset and presigns a single PUT upload. Confirm

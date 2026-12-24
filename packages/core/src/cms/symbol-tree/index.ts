@@ -1,7 +1,10 @@
 export * from './operations.js'
 export { symbolTreeDescriptor } from './descriptor.js'
 export { getSymbolNodeIcon } from './node-icon.js'
-export { useCreateSymbol } from './use-create-symbol.js'
+export {
+  useCreateSymbol,
+  useCreateSymbolFromContent,
+} from './use-create-symbol.js'
 export { useSymbolTree } from './use-symbol-tree.js'
 export { useIsSymbolTrashed } from './use-is-symbol-trashed.js'
 export {

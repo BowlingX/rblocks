@@ -41,12 +41,12 @@ type Documents = {
     "\n  mutation SeedUnpublishVariant($input: QueueVariantUnpublishInput!) {\n    queueVariantUnpublish(input: $input) {\n      clientMutationId\n    }\n  }\n": typeof types.SeedUnpublishVariantDocument,
     "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n": typeof types.SeedImportCollectionItemsDocument,
     "\n  query SeedListCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: UUID\n  ) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pFirst: $first\n      pAfter: $after\n    ) {\n      rowId\n      draftTitle\n    }\n  }\n": typeof types.SeedListCollectionItemsDocument,
-    "\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedCreatePageDocument,
+    "\n  mutation SeedCreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n    }\n  }\n": typeof types.SeedCreatePageDocument,
     "\n  mutation SeedAddPageFolder($input: AddTreeNodeInput!) {\n    addTreeNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedAddPageFolderDocument,
     "\n  mutation SeedAddSymbolFolder($input: AddSymbolNodeInput!) {\n    addSymbolNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedAddSymbolFolderDocument,
-    "\n  mutation SeedCreateSymbol($input: CreateSymbolWithDocumentInput!) {\n    createSymbolWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedCreateSymbolDocument,
+    "\n  mutation SeedCreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n    }\n  }\n": typeof types.SeedCreateSymbolDocument,
     "\n  mutation SeedAddTemplateFolder($input: AddTemplateNodeInput!) {\n    addTemplateNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedAddTemplateFolderDocument,
-    "\n  mutation SeedCreateTemplate($input: CreateTemplateWithDocumentInput!) {\n    createTemplateWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedCreateTemplateDocument,
+    "\n  mutation SeedCreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n    }\n  }\n": typeof types.SeedCreateTemplateDocument,
     "\n  mutation SeedCreateDocumentVariant($input: CreateDocumentVariantInput!) {\n    createDocumentVariant(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": typeof types.SeedCreateDocumentVariantDocument,
 };
 const documents: Documents = {
@@ -77,12 +77,12 @@ const documents: Documents = {
     "\n  mutation SeedUnpublishVariant($input: QueueVariantUnpublishInput!) {\n    queueVariantUnpublish(input: $input) {\n      clientMutationId\n    }\n  }\n": types.SeedUnpublishVariantDocument,
     "\n  mutation SeedImportCollectionItems($collection: String!, $items: JSON!) {\n    importCollectionItems(input: { collection: $collection, items: $items }) {\n      created\n    }\n  }\n": types.SeedImportCollectionItemsDocument,
     "\n  query SeedListCollectionItems(\n    $collection: String!\n    $first: Int!\n    $after: UUID\n  ) {\n    collectionItemsList(\n      pCollection: $collection\n      pPublished: false\n      pFirst: $first\n      pAfter: $after\n    ) {\n      rowId\n      draftTitle\n    }\n  }\n": types.SeedListCollectionItemsDocument,
-    "\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedCreatePageDocument,
+    "\n  mutation SeedCreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n    }\n  }\n": types.SeedCreatePageDocument,
     "\n  mutation SeedAddPageFolder($input: AddTreeNodeInput!) {\n    addTreeNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedAddPageFolderDocument,
     "\n  mutation SeedAddSymbolFolder($input: AddSymbolNodeInput!) {\n    addSymbolNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedAddSymbolFolderDocument,
-    "\n  mutation SeedCreateSymbol($input: CreateSymbolWithDocumentInput!) {\n    createSymbolWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedCreateSymbolDocument,
+    "\n  mutation SeedCreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n    }\n  }\n": types.SeedCreateSymbolDocument,
     "\n  mutation SeedAddTemplateFolder($input: AddTemplateNodeInput!) {\n    addTemplateNode(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedAddTemplateFolderDocument,
-    "\n  mutation SeedCreateTemplate($input: CreateTemplateWithDocumentInput!) {\n    createTemplateWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedCreateTemplateDocument,
+    "\n  mutation SeedCreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n    }\n  }\n": types.SeedCreateTemplateDocument,
     "\n  mutation SeedCreateDocumentVariant($input: CreateDocumentVariantInput!) {\n    createDocumentVariant(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n": types.SeedCreateDocumentVariantDocument,
 };
 
@@ -211,7 +211,7 @@ export function graphql(source: "\n  query SeedListCollectionItems(\n    $collec
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {\n    createPageWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SeedCreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -223,7 +223,7 @@ export function graphql(source: "\n  mutation SeedAddSymbolFolder($input: AddSym
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SeedCreateSymbol($input: CreateSymbolWithDocumentInput!) {\n    createSymbolWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreateSymbol($input: CreateSymbolWithDocumentInput!) {\n    createSymbolWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SeedCreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -231,7 +231,7 @@ export function graphql(source: "\n  mutation SeedAddTemplateFolder($input: AddT
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation SeedCreateTemplate($input: CreateTemplateWithDocumentInput!) {\n    createTemplateWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreateTemplate($input: CreateTemplateWithDocumentInput!) {\n    createTemplateWithDocument(input: $input) {\n      result {\n        rowId\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation SeedCreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n    }\n  }\n"): (typeof documents)["\n  mutation SeedCreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

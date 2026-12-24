@@ -44,7 +44,7 @@ begin
 end;
 $$ language plpgsql volatile security definer set search_path = pg_catalog, public;
 
-comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.';
+comment on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) is 'Creates a symbol from existing content, such as a node taken out of a page, with its document and tree node in one transaction; `createSymbol` creates an empty one. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent.';
 
 grant execute on function app_public.create_symbol_with_document(uuid, bytea, text, text, uuid, text) to ":DB_ROLE_USER";
 

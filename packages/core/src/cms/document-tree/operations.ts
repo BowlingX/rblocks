@@ -125,27 +125,10 @@ export const DeleteTreeNodeMutation = graphql(`
   }
 `)
 
-export const CreatePageWithDocumentMutation = graphql(`
-  mutation CreatePageWithDocument(
-    $documentId: UUID!
-    $slug: String!
-    $name: String!
-    $parentId: UUID
-    $data: Base64EncodedBinary
-    $type: String
-    $templateId: UUID
-  ) {
-    created: createPageWithDocument(
-      input: {
-        pDocumentId: $documentId
-        pSlug: $slug
-        pName: $name
-        pParentId: $parentId
-        pData: $data
-        pType: $type
-        pTemplateId: $templateId
-      }
-    ) {
+export const CreatePageMutation = graphql(`
+  mutation CreatePage($input: CreatePageInput!) {
+    created: createPage(input: $input) {
+      documentId
       result {
         ...DocumentTreeRow
       }

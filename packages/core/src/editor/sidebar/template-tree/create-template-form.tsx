@@ -1,5 +1,6 @@
 'use client'
 
+import type { CreatedNode } from '#cms/tree-core'
 import type { CreateNodeFormProps } from '#editor/create-node'
 
 import { useCreateTemplate } from '#cms/template-tree'
@@ -10,14 +11,10 @@ import {
 
 import { messages } from './create-template-form.lang.js'
 
-export type CreateTemplateResult = Awaited<
-  ReturnType<ReturnType<typeof useCreateTemplate>>
->
-
 export function CreateTemplateForm({
   onCreated,
   onCancel,
-}: CreateNodeFormProps<CreateTemplateResult>) {
+}: CreateNodeFormProps<CreatedNode>) {
   const documentTypes = useDocumentTypeOptions()
   const createTemplate = useCreateTemplate()
   return (
