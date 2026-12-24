@@ -1840,27 +1840,10 @@
               "type": "null"
             }
           ],
-          "description": "The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update."
+          "description": "The seq of the form's last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update."
         }
       },
       "required": ["target", "value", "pending", "updateSeq"],
-      "additionalProperties": false
-    },
-    "InspectorWatchPayload": {
-      "type": "object",
-      "properties": {
-        "target": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/FormTarget"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": ["target"],
       "additionalProperties": false
     },
     "JsonObject": {
@@ -2397,12 +2380,31 @@
                   "const": "inspector.watch"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorWatchPayload"
+                  "$ref": "#/$defs/InspectorTarget"
                 }
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Streams inspector.value for a form; null stops. An edit held back as invalid stays with its form until inspector.discard."
+              "description": "Streams inspector.value for a form, beside the others watched, until inspector.unwatch or the document is left."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.unwatch"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorTarget"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Stops streaming a form. An edit held back as invalid stays with its form until inspector.discard."
             },
             {
               "type": "object",
@@ -3069,7 +3071,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Loads external fields of the watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found."
+              "description": "Loads external fields of a watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found."
             },
             {
               "type": "object",
@@ -4571,7 +4573,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The values of the watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
+              "description": "The values of a watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
             },
             {
               "type": "object",
@@ -4590,7 +4592,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The external fields of the watched node whenever they change, after inspector.watch; only for a node whose schema has external fields."
+              "description": "The external fields of a watched node whenever they change, after inspector.watch; only for a node whose schema has external fields."
             },
             {
               "type": "object",

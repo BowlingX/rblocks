@@ -16,7 +16,7 @@ export interface FrameSchedulerOptions<C extends Catalog> {
   cancelFrame?: (handle: number) => void
 }
 
-/** The reporter of one event type. */
+/** The reporter of one event type, or of one subject of it. */
 export interface FrameChannel {
   /** Measures and reports on the next frame. */
   invalidate(): void
@@ -24,11 +24,11 @@ export interface FrameChannel {
 }
 
 export interface FrameScheduler<C extends Catalog> {
-  /** Registers the reporter of `type`, which reports its first measure on the next frame unless it equals `sent`, what another message told already. */
+  /** Registers the reporter of `type`, or of the `subject` it reports on beside others, which reports its first measure on the next frame unless it equals `sent`, what another message told already. */
   channel<T extends EventType<C>>(
     type: T,
     measure: () => PayloadInput<C, T>,
-    sent?: PayloadInput<C, T>,
+    options?: { sent?: PayloadInput<C, T> | undefined; subject?: string },
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void
@@ -40,6 +40,7 @@ interface Sink {
 }
 
 interface Channel {
+  readonly key: string
   readonly type: string
   readonly measure: () => unknown
   dirty: boolean
@@ -107,12 +108,12 @@ function openChannel(
   entry: Channel,
   schedule: () => void,
 ): FrameChannel {
-  if (channels.has(entry.type)) {
-    throw new Error(`A frame channel for ${entry.type} exists already`)
+  if (channels.has(entry.key)) {
+    throw new Error(`A frame channel for ${entry.key} exists already`)
   }
-  channels.set(entry.type, entry)
+  channels.set(entry.key, entry)
   schedule()
-  const live = () => channels.get(entry.type) === entry
+  const live = () => channels.get(entry.key) === entry
   return {
     invalidate() {
       if (!live()) return
@@ -121,7 +122,7 @@ function openChannel(
     },
     dispose() {
       if (!live()) return
-      channels.delete(entry.type)
+      channels.delete(entry.key)
       entry.sent = undefined
     },
   }
@@ -144,10 +145,11 @@ export function createFrameScheduler<C extends Catalog = PageMessages>({
   const run = () => reportDirty(channels.values(), sink)
   const frame = frameRequest(requestFrame, cancelFrame, run)
   return {
-    channel: (type, measure, sent) =>
+    channel: (type, measure, { sent, subject } = {}) =>
       openChannel(
         channels,
         {
+          key: subject === undefined ? type : `${type} ${subject}`,
           type,
           measure,
           dirty: true,

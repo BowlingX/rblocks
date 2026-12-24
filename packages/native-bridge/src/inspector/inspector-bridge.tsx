@@ -57,7 +57,7 @@ interface FormValue {
 
 interface Watch {
   target: FormTarget
-  /** The value the describe reply carried, when native watches the form it described last. */
+  /** The value the describe reply carried, when native watches the form of its kind described last. */
   described: FormValue | null
   seq: number
 }
@@ -107,11 +107,14 @@ function WatchedValue({
       target,
       value: shownValue(writer, target, read()),
       pending: writer.pendingOf(target) !== null,
-      updateSeq: writer.updateSeq(),
+      updateSeq: writer.updateSeq(target),
     }),
-    described
-      ? { ...described, pending: false, updateSeq: writer.updateSeq() }
-      : undefined,
+    {
+      sent: described
+        ? { ...described, pending: false, updateSeq: writer.updateSeq(target) }
+        : undefined,
+      subject: targetKey(target),
+    },
   )
   useFormInvalidation(values.observe, invalidate, writer.subscribe)
   useEffect(
@@ -134,8 +137,10 @@ function WatchedExternal({
   observe: FormValues['observe']
   schema: NodeSchema
 }) {
-  const invalidate = useFrameChannel('inspector.external', () =>
-    externalStatus(doc, store, nodeId, schema),
+  const invalidate = useFrameChannel(
+    'inspector.external',
+    () => externalStatus(doc, store, nodeId, schema),
+    { subject: nodeId },
   )
   const subscribe = useCallback(
     (listener: () => void) => store.subscribe(nodeId, listener),
@@ -184,36 +189,43 @@ function WatchedForm(props: WatchedFormProps) {
   )
 }
 
-function describes(described: FormValue | null, target: FormTarget) {
-  return !!described && targetKey(described.target) === targetKey(target)
+type Watches = ReadonlyMap<string, Watch>
+
+function withoutKey(watches: Watches, key: string): Watches {
+  const left = new Map(watches)
+  return left.delete(key) ? left : watches
 }
 
-function useWatch() {
-  const [watch, setWatch] = useState<Watch | null>(null)
-  const lastDescribed = useRef<FormValue | null>(null)
+/** The watched forms by their target, and the form of each kind described last. */
+function useWatches() {
+  const [watches, setWatches] = useState<Watches>(new Map())
+  const lastDescribed = useRef(new Map<FormTarget['kind'], FormValue>())
   const seq = useRef(0)
-  const watchForm = useCallback((target: FormTarget | null) => {
-    const last = lastDescribed.current
-    lastDescribed.current = null
+  const watchForm = useCallback((target: FormTarget) => {
+    const key = targetKey(target)
+    const last = lastDescribed.current.get(target.kind)
+    lastDescribed.current.delete(target.kind)
     seq.current += 1
-    setWatch(
-      target && {
-        target,
-        described: describes(last, target) ? last : null,
-        seq: seq.current,
-      },
-    )
+    const watch = {
+      target,
+      described: last && targetKey(last.target) === key ? last : null,
+      seq: seq.current,
+    }
+    setWatches((current) => new Map(current).set(key, watch))
   }, [])
-  const described = useCallback((value: FormValue | null) => {
-    lastDescribed.current = value
+  const unwatchForm = useCallback((target: FormTarget) => {
+    setWatches((current) => withoutKey(current, targetKey(target)))
   }, [])
-  return { watch, watchForm, described }
+  const described = useCallback((value: FormValue) => {
+    lastDescribed.current.set(value.target.kind, value)
+  }, [])
+  return { watches, watchForm, unwatchForm, described }
 }
 
 /**
  * Answers native's inspector messages: describes the form of a node or of the
  * document's properties in the page's language, streams the values and the
- * external fields of the watched one, validates and writes edited values,
+ * external fields of the watched ones, validates and writes edited values,
  * drops held-back ones and loads external fields again; lookups
  * and colors as {@link useLookupAndColorHandlers}. Says `inspector.invalidated`
  * when the language changes after it described a form, which is stale then.
@@ -227,7 +239,7 @@ export function InspectorBridge({
   const language = useFormLanguage()
   const document = useMemo(() => ({ doc, documentTypes }), [doc, documentTypes])
   const writer = useMemo(() => createFormWriter(document), [document])
-  const { watch, watchForm, described } = useWatch()
+  const { watches, watchForm, unwatchForm, described } = useWatches()
   const describing = useStaleForms(language.locale)
   useLookupAndColorHandlers(lookups)
   const handlers = useMemo<Handlers>(
@@ -239,7 +251,7 @@ export function InspectorBridge({
           target,
           await describeForm(document, target, language),
         )
-        described(form && { target, value: form.value })
+        if (form) described({ target, value: form.value })
         const external =
           target.kind === 'node'
             ? describedExternal(doc, externalDataStore, target.nodeId)
@@ -247,6 +259,7 @@ export function InspectorBridge({
         return { form, locale: language.locale, ...(external && { external }) }
       },
       'inspector.watch': ({ target }) => watchForm(target),
+      'inspector.unwatch': ({ target }) => unwatchForm(target),
       'inspector.validate': ({ target, value }) => ({
         issues: validateForm(document, target, value),
       }),
@@ -265,6 +278,7 @@ export function InspectorBridge({
       describing,
       described,
       watchForm,
+      unwatchForm,
       externalDataStore,
     ],
   )
@@ -276,7 +290,7 @@ export function InspectorBridge({
     [writer],
   )
   useEditHandlers(edits)
-  return watch ? (
+  return [...watches.values()].map((watch) => (
     <WatchedForm
       key={watch.seq}
       document={document}
@@ -284,5 +298,5 @@ export function InspectorBridge({
       watch={watch}
       externalDataStore={externalDataStore}
     />
-  ) : null
+  ))
 }

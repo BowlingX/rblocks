@@ -71,7 +71,7 @@ export function FieldSession({
   const invalidate = useFrameChannel(
     'richtext.state',
     () => ({ state: toolState(editor, layout) }),
-    { state },
+    { sent: { state } },
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
   return null

@@ -1,0 +1,10 @@
+{
+  "kind": "event",
+  "type": "inspector.unwatch",
+  "payload": {
+    "target": {
+      "kind": "node",
+      "nodeId": "n1"
+    }
+  }
+}

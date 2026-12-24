@@ -172,7 +172,9 @@ export const Inspect = meta.story({
       }),
     )
     expect(doc.getNodeProps(ids.quote)).toMatchObject({ author: 'Ada' })
-    await peer.client.emit('inspector.watch', { target: { kind: 'document' } })
+    await peer.client.emit('inspector.unwatch', {
+      target: nodeTarget(ids.quote),
+    })
     expect(await describeQuote(peer, ids.quote)).toMatchObject({
       value: { author: 'A' },
     })
@@ -197,7 +199,9 @@ export const Inspect = meta.story({
       }),
     )
 
-    await peer.client.emit('inspector.watch', { target: null })
+    await peer.client.emit('inspector.unwatch', {
+      target: nodeTarget(ids.quote),
+    })
     const streamed = peer.all('inspector.value').length
     await peer.client.request('inspector.update', {
       target: nodeTarget(ids.quote),
@@ -412,7 +416,7 @@ export const ExternalFields = meta.story({
   },
 })
 
-/** Describes, streams and writes the document's own properties as it does a node's props, and drops an edit held back as invalid when native asks. */
+/** Describes, streams and writes the document's own properties as it does a node's props, beside a node it watches too, and drops an edit held back as invalid when native asks. */
 export const DocumentProperties = meta.story({
   beforeEach: article.fresh(),
   render: article.render,
@@ -430,6 +434,15 @@ export const DocumentProperties = meta.story({
     })
     expect(external).toBeUndefined()
     await peer.client.emit('inspector.watch', { target })
+    const banner = nodeTarget(doc.addNode('root', 'banner', { text: 'Intro' }))
+    doc.undoManager.clear()
+    await peer.client.emit('inspector.watch', { target: banner })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        target: banner,
+        value: { text: 'Intro' },
+      }),
+    )
     doc.getMetaFieldsProxy()['title'] = 'Relaunch'
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({

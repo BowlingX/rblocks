@@ -130,7 +130,7 @@ const externalReportSchema = named(
 
 export const inspectorPageMessages = defineMessages({
   'inspector.value': event(
-    'The values of the watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
+    'The values of a watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
     formValueSchema.extend({
       pending: described(
         z.boolean(),
@@ -138,12 +138,12 @@ export const inspectorPageMessages = defineMessages({
       ),
       updateSeq: described(
         updateSeqSchema.nullable(),
-        'The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update.',
+        "The seq of the form's last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update.",
       ),
     }),
   ),
   'inspector.external': event(
-    'The external fields of the watched node whenever they change, after inspector.watch; only for a node whose schema has external fields.',
+    'The external fields of a watched node whenever they change, after inspector.watch; only for a node whose schema has external fields.',
     externalReportSchema,
   ),
   'inspector.invalidated': event(
@@ -172,8 +172,12 @@ export const inspectorNativeMessages = defineMessages({
     }),
   ),
   'inspector.watch': event(
-    'Streams inspector.value for a form; null stops. An edit held back as invalid stays with its form until inspector.discard.',
-    z.strictObject({ target: formTargetSchema.nullable() }),
+    'Streams inspector.value for a form, beside the others watched, until inspector.unwatch or the document is left.',
+    targetSchema,
+  ),
+  'inspector.unwatch': event(
+    'Stops streaming a form. An edit held back as invalid stays with its form until inspector.discard.',
+    targetSchema,
   ),
   'inspector.validate': request(
     "Validates a form's values against its schema, refinements included.",
@@ -197,7 +201,7 @@ export const inspectorNativeMessages = defineMessages({
     emptySchema,
   ),
   'inspector.refreshExternal': request(
-    'Loads external fields of the watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found.',
+    'Loads external fields of a watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found.',
     z.strictObject({ nodeId: idSchema, path: pathSchema.nullable() }),
     emptySchema,
   ),
