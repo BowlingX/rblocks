@@ -10,6 +10,7 @@ import type { TreeNodeSettings } from '#cms/tree-core'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { FormActions } from '#app/ui/form-actions'
+import { SLUG_FIELD_BY_CODE } from '#editor/create-node'
 import { ErrorCode } from '#errors'
 import {
   type FormDialogFrameProps,
@@ -50,9 +51,7 @@ type SaveSettings = (
 ) => Promise<unknown>
 
 const FIELD_BY_CODE = {
-  [ErrorCode.SlugConflict]: 'slug',
-  [ErrorCode.InvalidSlug]: 'slug',
-  [ErrorCode.HomepageNesting]: 'slug',
+  ...SLUG_FIELD_BY_CODE,
   [ErrorCode.FolderNameConflict]: 'name',
 }
 
