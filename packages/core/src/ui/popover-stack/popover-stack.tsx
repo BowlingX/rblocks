@@ -3,11 +3,11 @@
 import {
   type FocusEvent,
   type ReactNode,
+  type RefObject,
   useCallback,
   useLayoutEffect,
   useMemo,
   useRef,
-  useState,
 } from 'react'
 
 import { useExitTransition } from '#ui/transition'
@@ -53,75 +53,55 @@ function followHeight(page: HTMLElement) {
   return () => observer.disconnect()
 }
 
-/** Moves focus into a page that opens and back to where it was in a page that shows again. */
-function usePageFocus(currentKey: string | undefined) {
-  const elements = useRef(new Map<string, HTMLElement>())
-  const lastFocused = useRef(new Map<string, HTMLElement>())
-  const shownKey = useRef(currentKey)
+interface StackItem extends PopoverStackPage {
+  /** Null for the first page, which neither slides in nor leads back. */
+  back: PopoverStackBackTarget | null
+}
 
-  const register = useCallback((key: string, element: HTMLElement) => {
-    const known = elements.current
-    const focused = lastFocused.current
-    known.set(key, element)
-    return () => {
-      known.delete(key)
-      focused.delete(key)
-    }
-  }, [])
-
-  const rememberFocus = useCallback((key: string, target: HTMLElement) => {
-    lastFocused.current.set(key, target)
-  }, [])
+/** Moves focus into a page that opens on another and back to where it was in a page that shows again. */
+function usePageFocus(
+  page: RefObject<HTMLElement | null>,
+  current: boolean,
+  first: boolean,
+) {
+  const lastFocused = useRef<HTMLElement>(null)
+  const opensStack = useRef(first)
 
   useLayoutEffect(() => {
-    if (currentKey === undefined || shownKey.current === currentKey) return
-    shownKey.current = currentKey
-    const page = elements.current.get(currentKey)
-    if (!page) return
-    const previous = lastFocused.current.get(currentKey)
+    if (!current) {
+      opensStack.current = false
+      return
+    }
+    if (opensStack.current) return
+    const previous = lastFocused.current
     const target = previous?.isConnected
       ? previous
-      : (page.querySelector<HTMLElement>(FIRST_FIELD) ?? page)
+      : (page.current!.querySelector<HTMLElement>(FIRST_FIELD) ?? page.current!)
     target.focus({ preventScroll: true })
-  }, [currentKey])
+  }, [current, page])
 
-  return { register, rememberFocus }
+  return useCallback((event: FocusEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.target)) {
+      lastFocused.current = event.target
+    }
+  }, [])
 }
 
 interface StackPageProps {
-  page: PopoverStackPage
+  page: StackItem
   position: PagePosition
-  /** Whether the page opened after the stack did, so it slides in. */
-  pushed: boolean
-  back: PopoverStackBackTarget | undefined
-  register: (key: string, element: HTMLElement) => () => void
-  onFocus: (key: string, target: HTMLElement) => void
 }
 
-function StackPage({
-  page,
-  position,
-  pushed,
-  back,
-  register,
-  onFocus,
-}: StackPageProps) {
-  const { key, label, content } = page
+function StackPage({ page, position }: StackPageProps) {
+  const { label, content, back } = page
   const elementRef = useRef<HTMLDivElement>(null)
   const current = position === 'current'
 
-  useLayoutEffect(() => register(key, elementRef.current!), [key, register])
   useLayoutEffect(
     () => (current ? followHeight(elementRef.current!) : undefined),
     [current],
   )
-
-  const handleFocus = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
-      if (event.currentTarget.contains(event.target)) onFocus(key, event.target)
-    },
-    [key, onFocus],
-  )
+  const handleFocus = usePageFocus(elementRef, current, back === null)
 
   return (
     <section
@@ -131,28 +111,12 @@ function StackPage({
       inert={!current}
       className={styles['page']}
       data-position={position}
-      data-pushed={pushed ? '' : undefined}
+      data-pushed={back ? '' : undefined}
       onFocus={handleFocus}
     >
-      <PopoverStackBackContext value={back ?? null}>
-        {content}
-      </PopoverStackBackContext>
+      <PopoverStackBackContext value={back}>{content}</PopoverStackBackContext>
     </section>
   )
-}
-
-function useBackTargets(
-  pages: readonly PopoverStackPage[],
-  onBack: () => void,
-) {
-  return useMemo(() => {
-    const over = pages.map(({ label }) => ({ label, onBack }))
-    return {
-      targets: new Map(pages.map(({ key }, index) => [key, over[index - 1]])),
-      // A page sliding out keeps its button; what shows now was below it.
-      closing: over.at(-1),
-    }
-  }, [pages, onBack])
 }
 
 /**
@@ -161,11 +125,16 @@ function useBackTargets(
  * its own `Panel` with a `PopoverStackBack` in its header.
  */
 export function PopoverStack({ pages, onBack }: PopoverStackProps) {
+  const items = useMemo(
+    () =>
+      pages.map((page, index): StackItem => {
+        const below = pages[index - 1]
+        return { ...page, back: below ? { label: below.label, onBack } : null }
+      }),
+    [pages, onBack],
+  )
+  const { entries } = useExitTransition(items, { keyOf, exitMs: SLIDE_MS })
   const currentKey = pages.at(-1)?.key
-  const [firstKey] = useState(() => pages[0]?.key)
-  const { entries } = useExitTransition(pages, { keyOf, exitMs: SLIDE_MS })
-  const { register, rememberFocus } = usePageFocus(currentKey)
-  const { targets, closing } = useBackTargets(pages, onBack)
 
   const positionOf = (key: string, exiting: boolean): PagePosition => {
     if (exiting) return 'above'
@@ -179,10 +148,6 @@ export function PopoverStack({ pages, onBack }: PopoverStackProps) {
           key={key}
           page={item}
           position={positionOf(key, phase === 'exiting')}
-          pushed={key !== firstKey}
-          back={phase === 'exiting' ? closing : targets.get(key)}
-          register={register}
-          onFocus={rememberFocus}
         />
       ))}
     </div>

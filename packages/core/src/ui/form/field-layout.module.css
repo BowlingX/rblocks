@@ -33,11 +33,6 @@
     }
   }
 
-  .info {
-    grid-column: -2 / -1;
-    min-width: 0;
-  }
-
   /** Control column. Consumers add their own child rules. */
   .controlWrapper {
     position: relative;

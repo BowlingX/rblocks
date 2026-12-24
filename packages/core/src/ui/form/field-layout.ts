@@ -21,6 +21,4 @@ export const fieldGrid = cva({
   ],
   defaultVariants: { labelPosition: 'side', multiline: false },
 })
-/** Line under the control, in the control's column. */
-export const fieldInfoLine = cva({ base: styles['info'] })
 export const fieldControlWrapper = cva({ base: styles['controlWrapper'] })

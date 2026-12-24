@@ -18,11 +18,7 @@ import { Check, Info, TriangleAlert } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import { fieldLabel, fieldLabelText } from '#ui/form/field-label.js'
-import {
-  fieldControlWrapper,
-  fieldGrid,
-  fieldInfoLine,
-} from '#ui/form/field-layout.js'
+import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { Input } from '#ui/form/input'
 import { truncate } from '#ui/shared/truncate.js'
 import { Tooltip } from '#ui/tooltip'
@@ -254,7 +250,7 @@ function FieldInfoLine({ textRef, info, error }: FieldInfoLineProps) {
   const status = error ? 'error' : info.status
   return (
     <BaseField.Description
-      className={fieldInfoLine({ class: styles['info'] })}
+      className={styles['info']}
       render={INFO_ELEMENT}
       data-status={status}
       aria-live={status === 'error' ? 'polite' : 'off'}
