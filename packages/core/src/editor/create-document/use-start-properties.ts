@@ -55,20 +55,24 @@ export function typeProperties(
 }
 
 function useTemplateDraft(templateId: string | undefined) {
-  const { data, loading } = useQuery(TemplateDraftQuery, {
+  const { data, loading, error, refetch } = useQuery(TemplateDraftQuery, {
     variables: { documentId: templateId ?? '' },
     fetchPolicy: 'network-only',
     skip: templateId === undefined,
   })
   const [variant] = data?.documentVariants?.nodes ?? []
-  return { draft: variant?.draftMetadata as DraftMetadata | null, loading }
+  return {
+    draft: variant?.draftMetadata as DraftMetadata | null,
+    loading,
+    reload: error ? refetch : null,
+  }
 }
 
 /** The properties of what a document starts from: a type's defaults, or the values a template holds. */
 export function useStartProperties(start: DocumentStart | null) {
   const { documentTypeRegistry: types } = useWorkspaceConfig()
   const { type, templateId }: StartIds = start ?? {}
-  const { draft, loading } = useTemplateDraft(templateId)
+  const { draft, loading, reload } = useTemplateDraft(templateId)
   const properties = useMemo(
     () =>
       templateId === undefined
@@ -76,5 +80,12 @@ export function useStartProperties(start: DocumentStart | null) {
         : typeProperties(ownValue(types, draft?.type), draft?.fields ?? {}),
     [types, type, templateId, draft],
   )
-  return { properties, loading }
+  return {
+    properties,
+    loading,
+    /** Asks once more for a template's values that did not arrive; null otherwise. */
+    reload,
+    /** Whether there is nothing to fill in after the details. */
+    singlePage: !loading && !reload && !properties,
+  }
 }

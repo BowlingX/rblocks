@@ -39,7 +39,15 @@ const answer = (
   holderName,
 })
 
-function setup(checks: SlugCheck[], { properties = true } = {}) {
+interface SetupOptions {
+  properties?: boolean
+  reload?: () => Promise<unknown>
+}
+
+function setup(
+  checks: SlugCheck[],
+  { properties = true, reload }: SetupOptions = {},
+) {
   const harness = createHarness(
     checks.map((checkTreeSlug) => ({
       request: {
@@ -62,6 +70,8 @@ function setup(checks: SlugCheck[], { properties = true } = {}) {
         },
         start: START,
         properties: properties ? PROPERTIES : null,
+        reload: reload ?? null,
+        singlePage: !properties && !reload,
         values: VALUES,
         createFailed: { id: 'failed', defaultMessage: 'Could not create it.' },
         onCreate,
@@ -115,6 +125,32 @@ test('creates at once without properties', async () => {
     parentId: null,
     type: 'landing',
   })
+})
+
+test('drops the answer of a check once the details changed', async () => {
+  const flow = setup([answer()])
+  await act(async () => {
+    const submitted = flow.steps().submitDetails()
+    flow.steps().editDetails()
+    await submitted
+  })
+  expect(flow.steps()).toMatchObject({ page: 'details', submitting: false })
+})
+
+test('asks again for the values of a template before it goes on', async () => {
+  const reload = vi.fn(async () => {})
+  reload.mockRejectedValueOnce(new Error('offline'))
+  const flow = setup([answer()], { properties: false, reload })
+  await flow.submitDetails()
+  expect(flow.steps()).toMatchObject({
+    page: 'details',
+    errors: { details: { __errors: ['Could not create it.'] } },
+  })
+
+  await flow.submitDetails()
+  expect(reload).toHaveBeenCalledTimes(2)
+  expect(flow.steps().errors.details).toBeUndefined()
+  expect(flow.onCreate).not.toHaveBeenCalled()
 })
 
 test('stays on the details for a slug that is taken, naming its holder', async () => {

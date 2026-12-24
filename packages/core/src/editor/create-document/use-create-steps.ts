@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import type { ErrorSchema } from '@rjsf/utils'
 
@@ -88,6 +88,8 @@ interface CreateStepsOptions {
   details: DetailsFormData
   start: DocumentStart | null
   properties: StartProperties | null
+  reload: (() => Promise<unknown>) | null
+  singlePage: boolean
   values: PropertyValues
   createFailed: MessageDescriptor
   onCreate: CreateDocument
@@ -102,6 +104,8 @@ export function useCreateSteps({
   details,
   start,
   properties,
+  reload,
+  singlePage,
   values,
   createFailed,
   onCreate,
@@ -109,6 +113,7 @@ export function useCreateSteps({
 }: CreateStepsOptions) {
   const intl = useIntl()
   const [page, setPage] = useState<CreatePage>('details')
+  const edits = useRef(0)
   const {
     extraErrors,
     setExtraErrors,
@@ -121,7 +126,6 @@ export function useCreateSteps({
   const run = useCallback(
     async (step: () => Promise<void>) => {
       setSubmitting(true)
-      setExtraErrors(undefined)
       try {
         await step()
       } catch (error) {
@@ -150,29 +154,39 @@ export function useCreateSteps({
   const submitDetails = useCallback(
     () =>
       run(async () => {
-        if (!properties) return create()
+        if (singlePage) return create()
+        const asked = edits.current
+        await reload?.()
         const issue = await checkSlug(slugTargetOf(details))
+        if (edits.current !== asked) return
         if (issue) setExtraErrors(issue)
         else setPage('properties')
       }),
-    [run, checkSlug, details, properties, create, setExtraErrors],
+    [run, checkSlug, details, reload, singlePage, create, setExtraErrors],
   )
   const submitProperties = useCallback(() => run(create), [run, create])
   const back = useCallback(() => {
     setPage('details')
     clearExtraErrors()
   }, [clearExtraErrors])
+  /** An answer still out is about what was typed before. */
+  const editDetails = useCallback(() => {
+    edits.current += 1
+    back()
+  }, [back])
 
+  const shownPage = properties ? page : 'details'
   const errors: Partial<Record<CreatePage, typeof extraErrors>> = {
-    [page]: extraErrors,
+    [shownPage]: extraErrors,
   }
   return {
-    page,
+    page: shownPage,
     submitting,
     errors,
     clearExtraErrors,
     submitDetails,
     submitProperties,
     back,
+    editDetails,
   }
 }

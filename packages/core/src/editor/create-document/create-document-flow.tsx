@@ -64,14 +64,14 @@ function useCreatePages({
     onCreate,
     onCreated,
   })
-  const { page, submitting, errors, clearExtraErrors, back } = steps
+  const { page, submitting, errors, clearExtraErrors, editDetails } = steps
 
   const handleDetails = useCallback(
     (patch: Partial<DetailsFormData>) => {
       setDetails(patch)
-      back()
+      editDetails()
     },
-    [setDetails, back],
+    [setDetails, editDetails],
   )
   const handleValues = useCallback(
     (values: PropertyValues) => {
@@ -97,7 +97,7 @@ function useCreatePages({
           onSubmit={steps.submitDetails}
         >
           <CreateNodeFormActions
-            next={loading || properties !== null}
+            next={!form.singlePage}
             disabled={loading}
             submitting={submitting}
             onCancel={onCancel}
@@ -128,7 +128,7 @@ function useCreatePages({
       ),
     })
   }
-  return { pages, back }
+  return { pages, back: steps.back }
 }
 
 function CreatePages(props: CreatePagesProps) {
