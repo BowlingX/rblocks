@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 import { expect, test } from 'vitest'
 
 import { withAnonymous, withUser } from '../helpers/pg-session.js'
+import { makePage, makeSymbol, makeTemplate } from '../helpers/restore.js'
+import { addTreeFolder, addTypedTreeFolder } from '../helpers/tree.js'
 
 type Tree = 'document' | 'symbol' | 'template' | 'asset'
 
@@ -31,34 +33,6 @@ async function check(
   return rows[0]!
 }
 
-async function add(
-  client: PoolClient,
-  tree: Tree,
-  { slug, name, parent }: { slug?: string; name: string; parent?: string },
-) {
-  const isPage = tree === 'document'
-  const folder = slug === undefined || !isPage
-  const documentId = folder ? null : randomUUID()
-  if (documentId) {
-    await client.query(
-      `select app_public.create_document_with_content($1, '')`,
-      [documentId],
-    )
-  }
-  const { rows } = await client.query<{ id: string }>(
-    isPage
-      ? `select id from app_public.add_tree_node(
-           $1, $2, p_name => $3, p_document_id => $4,
-           p_node_type => case when $4::uuid is null then 'folder' else 'document' end::app_public.document_tree_node_type
-         )`
-      : `select id from app_public.add_${tree}_node(
-           $1, $2, 'folder', p_name => $3, p_document_id => $4
-         )`,
-    [parent ?? null, slug ?? null, name, documentId],
-  )
-  return rows[0]!.id
-}
-
 const free = (slug_path: string) => ({
   slug_path,
   problem: null,
@@ -75,16 +49,9 @@ const refused = (problem: string, slug_path: string | null = null) => ({
 
 test('answers the path a page gets, through folders that add nothing to it', () =>
   withUser(async (client) => {
-    const products = await add(client, 'document', {
-      slug: 'products',
-      name: 'Products',
-    })
-    const folder = await add(client, 'document', { name: 'Archive' })
-    const page = await add(client, 'document', {
-      slug: 'old',
-      name: 'Old',
-      parent: folder,
-    })
+    const { nodeId: products } = await makePage(client, 'products')
+    const { id: folder } = await addTreeFolder(client, null, 'Archive')
+    const { nodeId: page } = await makePage(client, 'old', 'Old', folder)
 
     expect(await check(client, 'document', 'about')).toEqual(free('about'))
     expect(
@@ -101,15 +68,17 @@ test('answers the path a page gets, through folders that add nothing to it', () 
     })
   }))
 
-test.each(['symbol', 'template'] as const)(
-  'counts folders in the path of a %s and names what holds it',
-  (tree) =>
+test.each([
+  { tree: 'symbol', addNode: 'add_symbol_node', make: makeSymbol },
+  { tree: 'template', addNode: 'add_template_node', make: makeTemplate },
+] as const)(
+  'counts folders in the path of a $tree and names what holds it',
+  ({ tree, addNode, make }) =>
     withUser(async (client) => {
-      const parent = await add(client, tree, { slug: 'nav', name: 'Nav' })
-      const holder = await add(client, tree, {
-        slug: 'main',
+      const parent = await addTypedTreeFolder(client, addNode, 'nav')
+      const { nodeId: holder } = await make(client, 'main', {
         name: 'Main',
-        parent,
+        parentId: parent,
       })
 
       expect(await check(client, tree, 'footer', { parent })).toEqual(
@@ -127,13 +96,9 @@ test.each(['symbol', 'template'] as const)(
 
 test('leaves a renamed node out and takes its own parent', () =>
   withUser(async (client) => {
-    const parent = await add(client, 'document', { slug: 'a', name: 'A' })
-    const node = await add(client, 'document', { slug: 'b', name: 'B', parent })
-    const other = await add(client, 'document', {
-      slug: 'c',
-      name: 'C',
-      parent,
-    })
+    const { nodeId: parent } = await makePage(client, 'a')
+    const { nodeId: node } = await makePage(client, 'b', 'B', parent)
+    const { nodeId: other } = await makePage(client, 'c', 'C', parent)
 
     expect(await check(client, 'document', 'b', { node })).toEqual(free('a/b'))
     expect(await check(client, 'document', 'c', { node })).toMatchObject({
@@ -147,8 +112,8 @@ test('leaves a renamed node out and takes its own parent', () =>
 
 test('allows one homepage, at the root and without pages below it', () =>
   withUser(async (client) => {
-    const parent = await add(client, 'document', { slug: 'a', name: 'A' })
-    await add(client, 'document', { slug: 'b', name: 'B', parent })
+    const { nodeId: parent } = await makePage(client, 'a')
+    await makePage(client, 'b', 'B', parent)
 
     expect(await check(client, 'document', '')).toEqual(free(''))
     expect(await check(client, 'document', '', { parent })).toEqual(
@@ -158,7 +123,7 @@ test('allows one homepage, at the root and without pages below it', () =>
       refused('HOMEPAGE_NESTING'),
     )
 
-    const home = await add(client, 'document', { slug: '', name: 'Home' })
+    const { nodeId: home } = await makePage(client, '', 'Home')
     expect(await check(client, 'document', '')).toEqual({
       slug_path: '',
       problem: 'HOMEPAGE_TAKEN',

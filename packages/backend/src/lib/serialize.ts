@@ -13,6 +13,8 @@ import * as Y from 'yjs'
 
 import type { ReferenceKind as DbReferenceKind } from '#gql-types.js'
 
+import { contentHash } from './content-hash.js'
+
 type SameKinds<A, B> = [A] extends [B] ? ([B] extends [A] ? A : never) : never
 
 interface SerializedRefs {
@@ -60,6 +62,12 @@ export function serializeFromBinary(binary: Buffer) {
   Y.applyUpdate(ydoc, new Uint8Array(binary))
   using doc = createPageDocument({ ydoc, registry: {} })
   return serializePageDocument(doc)
+}
+
+/** A draft as its variant stores it; the hash tells whether a later save changes anything. */
+export function hashedSnapshot(result: SerializedResult) {
+  const { staticDoc, metadata } = result
+  return { ...result, hash: contentHash({ content: staticDoc, metadata }) }
 }
 
 /**

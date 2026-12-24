@@ -5,12 +5,7 @@ import { access, type Step } from 'postgraphile/grafast'
 import { extendSchema, gql } from 'postgraphile/utils'
 import * as z from 'zod'
 
-import type {
-  CreatePageInput,
-  CreateSymbolInput,
-  CreateTemplateInput,
-  TreeKind,
-} from '#gql-types.js'
+import type { CreatePageInput, TreeKind } from '#gql-types.js'
 import type { TypedFieldArgs } from '#pg/types.js'
 
 import { invalidInput, parse } from '#pg/plugins/validation.js'
@@ -158,8 +153,10 @@ const typeDefs = gql`
 
 const PropertiesSchema = z.record(z.string(), z.unknown())
 
-type CreateInput = CreateSymbolInput &
-  Pick<CreatePageInput, 'type' | 'templateId' | 'properties' | 'fields'>
+type ContentTree = Exclude<TreeKind, 'asset'>
+
+/** Templates take the same input as pages, symbols a part of it. */
+type CreateInput = CreatePageInput
 
 async function templateState(client: PgClient, templateId: string) {
   const { rows } = await client.query<{ data: Buffer | null }>({
@@ -192,8 +189,7 @@ async function seedOf(client: PgClient, input: CreateInput) {
 }
 
 const createIn =
-  (tree: Exclude<TreeKind, 'asset'>) =>
-  async (client: PgClient, input: CreateInput) => {
+  (tree: ContentTree) => async (client: PgClient, input: CreateInput) => {
     const seed = await seedOf(client, input)
     const { rows } = await client.query<{ id: string; documentId: string }>({
       text: `select app_private.create_document_node(
@@ -209,7 +205,7 @@ const createIn =
         input.name,
         input.orderIndex ?? null,
         seed.state,
-        JSON.stringify(seed.content),
+        JSON.stringify(seed.staticDoc),
         JSON.stringify(seed.metadata),
         seed.hash,
         seed.refs.kinds,
@@ -227,14 +223,9 @@ export const DocumentCreatePlugin = extendSchema((build) => {
     return found
   }
 
-  const createPlan = (tree: Exclude<TreeKind, 'asset'>) => {
+  const createPlan = (tree: ContentTree) => {
     const { executor } = resource(`${tree}_tree`)
-    return (
-      _$root: Step,
-      fieldArgs: TypedFieldArgs<{
-        input: CreatePageInput | CreateTemplateInput | CreateSymbolInput
-      }>,
-    ) =>
+    return (_$root: Step, fieldArgs: TypedFieldArgs<{ input: CreateInput }>) =>
       sideEffectWithPgClientTransaction(
         executor,
         fieldArgs.getRaw('input'),
@@ -242,7 +233,7 @@ export const DocumentCreatePlugin = extendSchema((build) => {
       )
   }
 
-  const payloadOf = (tree: Exclude<TreeKind, 'asset'>) => ({
+  const payloadOf = (tree: ContentTree) => ({
     plans: {
       result: ($payload: Step<{ id: string }>) =>
         resource(`${tree}_tree`).get({ id: access($payload, 'id') }),
