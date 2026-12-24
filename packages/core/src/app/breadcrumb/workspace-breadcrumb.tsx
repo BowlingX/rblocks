@@ -1,17 +1,16 @@
 'use client'
 
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 import { useFragment } from '@apollo/client/react'
 import { type IntlShape, useIntl } from 'react-intl'
-import { type NavigateFunction, useNavigate } from 'react-router'
+
+import type {
+  WorkspaceKind,
+  WorkspaceTarget,
+} from '#app/routes/editor/workspace-path.js'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
-import {
-  type WorkspaceKind,
-  type WorkspaceTarget,
-  workspaceBasePath,
-} from '#app/routes/editor/workspace-path.js'
 import { WorkspaceBreadcrumbDocumentFragment } from '#cms/document-tree'
 import { useDocumentVariants } from '#cms/document-variants'
 import { SymbolTreeRowFragment, useSymbolNameMap } from '#cms/symbol-tree'
@@ -65,38 +64,27 @@ function documentLabel(
 
 function buildSymbolItems(
   intl: IntlShape,
-  stack: DocumentNavigationContextValue['stack'],
-  basePath: string,
-  navigate: NavigateFunction,
+  { stack, popTo }: DocumentNavigationContextValue,
   nameMap: Map<string, string>,
 ): BreadcrumbItem[] {
   const symbolEntries = stack.slice(1)
   const lastIndex = symbolEntries.length - 1
   return symbolEntries.map((entry, index) => {
     const isLast = index === lastIndex
-    const stackToHere = symbolEntries
-      .slice(0, index + 1)
-      .map((e) => e.symbolId)
-      .filter(Boolean) as string[]
     const name = entry.symbolId ? nameMap.get(entry.symbolId)?.trim() : null
     return {
       key: `symbol:${entry.symbolId ?? 'unknown'}:${index}`,
       label: name || intl.formatMessage(messages.symbol),
       current: isLast,
-      onClick: isLast
-        ? undefined
-        : () => navigate(`${basePath}/${stackToHere.join('/')}`),
+      onClick: isLast ? undefined : () => popTo(index + 1),
     }
   })
 }
 
 interface ItemsArgs {
   intl: IntlShape
-  basePath: string
   rootLabelText: string
   navigation: DocumentNavigationContextValue | null
-  navigate: NavigateFunction
-  navigateToRoot: () => void
   variantName: string | null
   symbolNameMap: Map<string, string>
 }
@@ -131,28 +119,20 @@ function decorateWithVariant(
 
 function buildBreadcrumbItems({
   intl,
-  basePath,
   rootLabelText,
   navigation,
-  navigate,
-  navigateToRoot,
   variantName,
   symbolNameMap,
 }: ItemsArgs): BreadcrumbItem[] {
-  const stack = navigation?.stack ?? []
-  const symbolItems = buildSymbolItems(
-    intl,
-    stack,
-    basePath,
-    navigate,
-    symbolNameMap,
-  )
+  const symbolItems = navigation
+    ? buildSymbolItems(intl, navigation, symbolNameMap)
+    : []
   const isFirstLevel = symbolItems.length === 0
   const rootItem: BreadcrumbItem = {
     key: 'root',
     label: rootLabelText,
     current: isFirstLevel,
-    onClick: isFirstLevel ? undefined : navigateToRoot,
+    onClick: isFirstLevel ? undefined : () => navigation?.popTo(0),
   }
   return decorateWithVariant(
     [rootItem, ...symbolItems],
@@ -195,38 +175,19 @@ function useBreadcrumbItems(target: WorkspaceTarget | null) {
   const kind = target?.kind ?? null
   const rootLabelText = useRootLabel(treeRowId, kind)
   const navigation = useDocumentNavigation()
-  const navigate = useNavigate()
   const variantName = useActiveVariantName()
   const symbolNameMap = useSymbolNameMap()
 
-  const basePath = treeRowId && kind ? workspaceBasePath(kind, treeRowId) : null
-
-  const navigateToRoot = useCallback(() => {
-    if (basePath) navigate(basePath)
-  }, [basePath, navigate])
-
   return useMemo<BreadcrumbItem[] | null>(() => {
-    if (!basePath || rootLabelText === null) return null
+    if (rootLabelText === null) return null
     return buildBreadcrumbItems({
       intl,
-      basePath,
       rootLabelText,
       navigation,
-      navigate,
-      navigateToRoot,
       variantName,
       symbolNameMap,
     })
-  }, [
-    intl,
-    basePath,
-    rootLabelText,
-    navigation,
-    navigate,
-    navigateToRoot,
-    variantName,
-    symbolNameMap,
-  ])
+  }, [intl, rootLabelText, navigation, variantName, symbolNameMap])
 }
 
 export function WorkspaceBreadcrumb() {
