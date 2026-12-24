@@ -290,7 +290,6 @@ function ConfiguredForm<T>({
       experimental_defaultFormStateBehavior={DEFAULT_FORM_STATE_BEHAVIOR}
       focusOnFirstError
       showErrorList="top"
-      extraErrorsBlockSubmit
       translateString={translateString ?? uiTranslateString}
       onSubmit={handleSubmit}
       onError={handleError}
