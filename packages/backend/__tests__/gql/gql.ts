@@ -85,6 +85,7 @@ type Documents = {
     "\n  mutation CreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slug\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n": typeof types.CreatePageDocument,
     "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n": typeof types.CreateTemplateDocument,
     "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n": typeof types.CreateSymbolDocument,
+    "\n  query CheckTreeSlug($slug: String!, $nodeId: UUID) {\n    checkTreeSlug(pTree: document, pSlug: $slug, pNodeId: $nodeId) {\n      slugPath\n      problem\n      holderId\n      holderName\n    }\n  }\n": typeof types.CheckTreeSlugDocument,
     "\n  query DocumentItemsWithAncestors(\n    $filter: JSON\n    $context: DocumentVariantContextInput\n  ) {\n    documentItemsList(pPublished: true, pFilter: $filter, pContext: $context) {\n      name\n      treePath\n      variant {\n        displayName\n      }\n      ancestorsList {\n        name\n        variant {\n          displayName\n        }\n      }\n    }\n  }\n": typeof types.DocumentItemsWithAncestorsDocument,
     "\n  query DocumentItemsBatch($queries: [DocumentItemsRead!]!) {\n    documentItemsBatch(queries: $queries, published: true) {\n      items {\n        name\n        variant {\n          displayName\n        }\n      }\n    }\n  }\n": typeof types.DocumentItemsBatchDocument,
     "\n  query DocumentItemsDraftBatch($queries: [DocumentItemsRead!]!) {\n    documentItemsBatch(queries: $queries) {\n      items {\n        name\n      }\n    }\n  }\n": typeof types.DocumentItemsDraftBatchDocument,
@@ -254,6 +255,7 @@ const documents: Documents = {
     "\n  mutation CreatePage($input: CreatePageInput!) {\n    createPage(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slug\n        name\n        ... on PageNode {\n          slugPath\n          type\n          documentId\n        }\n      }\n    }\n  }\n": types.CreatePageDocument,
     "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n": types.CreateTemplateDocument,
     "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n": types.CreateSymbolDocument,
+    "\n  query CheckTreeSlug($slug: String!, $nodeId: UUID) {\n    checkTreeSlug(pTree: document, pSlug: $slug, pNodeId: $nodeId) {\n      slugPath\n      problem\n      holderId\n      holderName\n    }\n  }\n": types.CheckTreeSlugDocument,
     "\n  query DocumentItemsWithAncestors(\n    $filter: JSON\n    $context: DocumentVariantContextInput\n  ) {\n    documentItemsList(pPublished: true, pFilter: $filter, pContext: $context) {\n      name\n      treePath\n      variant {\n        displayName\n      }\n      ancestorsList {\n        name\n        variant {\n          displayName\n        }\n      }\n    }\n  }\n": types.DocumentItemsWithAncestorsDocument,
     "\n  query DocumentItemsBatch($queries: [DocumentItemsRead!]!) {\n    documentItemsBatch(queries: $queries, published: true) {\n      items {\n        name\n        variant {\n          displayName\n        }\n      }\n    }\n  }\n": types.DocumentItemsBatchDocument,
     "\n  query DocumentItemsDraftBatch($queries: [DocumentItemsRead!]!) {\n    documentItemsBatch(queries: $queries) {\n      items {\n        name\n      }\n    }\n  }\n": types.DocumentItemsDraftBatchDocument,
@@ -650,6 +652,10 @@ export function graphql(source: "\n  mutation CreateTemplate($input: CreateTempl
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        rowId\n        slugPath\n      }\n    }\n  }\n"];
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query CheckTreeSlug($slug: String!, $nodeId: UUID) {\n    checkTreeSlug(pTree: document, pSlug: $slug, pNodeId: $nodeId) {\n      slugPath\n      problem\n      holderId\n      holderName\n    }\n  }\n"): (typeof documents)["\n  query CheckTreeSlug($slug: String!, $nodeId: UUID) {\n    checkTreeSlug(pTree: document, pSlug: $slug, pNodeId: $nodeId) {\n      slugPath\n      problem\n      holderId\n      holderName\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

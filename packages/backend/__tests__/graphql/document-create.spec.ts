@@ -67,6 +67,17 @@ const CreateSymbolMutation = graphql(`
   }
 `)
 
+const SlugCheckQuery = graphql(`
+  query CheckTreeSlug($slug: String!, $nodeId: UUID) {
+    checkTreeSlug(pTree: document, pSlug: $slug, pNodeId: $nodeId) {
+      slugPath
+      problem
+      holderId
+      holderName
+    }
+  }
+`)
+
 type Placed<T> = Omit<T, 'name' | 'slug'> & { slug?: string }
 
 async function editor(name: string) {
@@ -250,6 +261,36 @@ test('leaves no document behind when the slug is refused', async () => {
   expect(errorCode(taken.errors)).toBe('SLUG_CONFLICT')
   expect(errorCode(invalid.errors)).toBe('INVALID_SLUG')
   expect(await draftOf(documentId)).toBeUndefined()
+})
+
+test('tells a taken slug with its holder before the page is created', async () => {
+  const { headers } = await signedInUser('check-slug')
+  const slug = uniqueId('checked')
+  const check = async (nodeId?: string) => {
+    const { data } = await runAuthenticatedGraphQLQuery(
+      SlugCheckQuery,
+      headers,
+      { slug, nodeId },
+    )
+    return data?.checkTreeSlug
+  }
+  expect(await check()).toMatchObject({ slugPath: slug, problem: null })
+
+  const { data } = await runAuthenticatedGraphQLQuery(
+    CreatePageMutation,
+    headers,
+    { input: { name: 'First', slug, type: 'landing' } },
+  )
+
+  const holderId = data!.createPage!.id
+  expect(await check()).toEqual({
+    slugPath: slug,
+    problem: 'SLUG_CONFLICT',
+    holderId,
+    holderName: 'First',
+  })
+  expect(await check(holderId)).toMatchObject({ problem: null })
+  expect(await check(randomUUID())).toBeNull()
 })
 
 test('refuses a type beside a template, an unknown template and properties that are no object', async () => {

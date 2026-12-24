@@ -7850,6 +7850,8 @@ export type Query = Node & {
   cacheChangeById?: Maybe<CacheChange>;
   /** Changes to published content after `since` other than publishes, oldest first: what a cache subscriber missed while it was disconnected. Covers the last day. */
   cacheChangesSinceList?: Maybe<Array<Maybe<CacheChange>>>;
+  /** Whether a slug is free for a new node under `pParentId`, null being the root, or for a rename of the node `pNodeId`, which keeps its own parent. Null when that node is gone. Sees the nodes the caller may read; creating and renaming check again. */
+  checkTreeSlug?: Maybe<TreeSlugCheck>;
   /** Get a single `Collection`. */
   collection?: Maybe<Collection>;
   /** Reads a single `Collection` using its globally unique `ID`. */
@@ -8558,6 +8560,15 @@ export type QueryCacheChangesSinceListArgs = {
   first?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
   pSince?: InputMaybe<Scalars['Datetime']['input']>;
+};
+
+
+/** The root query type which gives access points into the data universe. */
+export type QueryCheckTreeSlugArgs = {
+  pNodeId?: InputMaybe<Scalars['UUID']['input']>;
+  pParentId?: InputMaybe<Scalars['UUID']['input']>;
+  pSlug?: InputMaybe<Scalars['String']['input']>;
+  pTree?: InputMaybe<TreeKind>;
 };
 
 
@@ -11068,6 +11079,26 @@ export type TreePosition =
   | 'after'
   | 'before'
   | 'inside';
+
+/** The answer to a slug check. */
+export type TreeSlugCheck = {
+  __typename?: 'TreeSlugCheck';
+  /** The node that holds the path already; null unless the problem is `SLUG_CONFLICT` or `HOMEPAGE_TAKEN`. */
+  holderId?: Maybe<Scalars['UUID']['output']>;
+  holderName?: Maybe<Scalars['String']['output']>;
+  /** Null when the slug is free. */
+  problem?: Maybe<TreeSlugProblem>;
+  /** The full path the node would get, an empty string for the homepage. Null for a missing parent and a nested homepage. */
+  slugPath?: Maybe<Scalars['String']['output']>;
+};
+
+/** Why a slug cannot be used: the error code creating or renaming the node would answer with. */
+export type TreeSlugProblem =
+  | 'HOMEPAGE_NESTING'
+  | 'HOMEPAGE_TAKEN'
+  | 'INVALID_SLUG'
+  | 'SLUG_CONFLICT'
+  | 'TREE_PARENT_MISSING';
 
 /** All input for the `unbanUser` mutation. */
 export type UnbanUserInput = {
