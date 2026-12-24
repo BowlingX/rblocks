@@ -190,6 +190,7 @@ async function seedOf(client: PgClient, input: CreateInput) {
 
 const createIn =
   (tree: ContentTree) => async (client: PgClient, input: CreateInput) => {
+    await client.query({ text: 'select app_private.assert_content_write()' })
     const seed = await seedOf(client, input)
     const { rows } = await client.query<{ id: string; documentId: string }>({
       text: `select app_private.create_document_node(
