@@ -345,6 +345,18 @@ test('answers a token that writes but does not read with the ids alone', async (
   })
 })
 
+test('refuses a token that only reads before it looks at the input', async () => {
+  const reader = await serviceBearerHeaders(['content:read'])
+
+  const { errors } = await runAuthenticatedGraphQLQuery(
+    CreatePageMutation,
+    reader,
+    { input: { name: 'New', slug: 'new', properties: ['a'] } },
+  )
+
+  expect(errorCode(errors)).toBe('FORBIDDEN')
+})
+
 test('refuses a visitor', async () => {
   const { errors } = await runAnonymousGraphQLQuery(CreatePageMutation, {
     input: { name: 'New', slug: 'new', type: 'landing' },
