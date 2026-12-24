@@ -698,13 +698,13 @@ export const mockDeleteTreeNodeMutationBlocks = (
   options?: RequestHandlerOptions,
 ) => blocks.mutation<DeleteTreeNodeMutation, DeleteTreeNodeMutationVariables>(Gql.DeleteTreeNodeDocument, resolver, options)
 
-export type CreatePageWithDocumentMutation = Unmasked<Gql.CreatePageWithDocumentMutation>
-export type CreatePageWithDocumentMutationVariables = Gql.CreatePageWithDocumentMutationVariables
+export type CreatePageMutation = Unmasked<Gql.CreatePageMutation>
+export type CreatePageMutationVariables = Gql.CreatePageMutationVariables
 
-export const mockCreatePageWithDocumentMutationBlocks = (
-  resolver: GraphQLResponseResolver<CreatePageWithDocumentMutation, CreatePageWithDocumentMutationVariables>,
+export const mockCreatePageMutationBlocks = (
+  resolver: GraphQLResponseResolver<CreatePageMutation, CreatePageMutationVariables>,
   options?: RequestHandlerOptions,
-) => blocks.mutation<CreatePageWithDocumentMutation, CreatePageWithDocumentMutationVariables>(Gql.CreatePageWithDocumentDocument, resolver, options)
+) => blocks.mutation<CreatePageMutation, CreatePageMutationVariables>(Gql.CreatePageDocument, resolver, options)
 
 export type RenameTreeNodeMutation = Unmasked<Gql.RenameTreeNodeMutation>
 export type RenameTreeNodeMutationVariables = Gql.RenameTreeNodeMutationVariables
@@ -1206,6 +1206,14 @@ export const mockCreateSymbolMutationBlocks = (
   options?: RequestHandlerOptions,
 ) => blocks.mutation<CreateSymbolMutation, CreateSymbolMutationVariables>(Gql.CreateSymbolDocument, resolver, options)
 
+export type CreateSymbolFromContentMutation = Unmasked<Gql.CreateSymbolFromContentMutation>
+export type CreateSymbolFromContentMutationVariables = Gql.CreateSymbolFromContentMutationVariables
+
+export const mockCreateSymbolFromContentMutationBlocks = (
+  resolver: GraphQLResponseResolver<CreateSymbolFromContentMutation, CreateSymbolFromContentMutationVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.mutation<CreateSymbolFromContentMutation, CreateSymbolFromContentMutationVariables>(Gql.CreateSymbolFromContentDocument, resolver, options)
+
 export type UpdateSymbolNodeMutation = Unmasked<Gql.UpdateSymbolNodeMutation>
 export type UpdateSymbolNodeMutationVariables = Gql.UpdateSymbolNodeMutationVariables
 
@@ -1296,13 +1304,13 @@ export const mockTemplateTreeChangedSubscriptionBlocks = (
   options?: GraphQLSubscriptionHandlerOptions,
 ) => blocks.subscription<TemplateTreeChangedSubscription, TemplateTreeChangedSubscriptionVariables>(Gql.TemplateTreeChangedDocument, resolver, options)
 
-export type CreateTemplateWithDocumentMutation = Unmasked<Gql.CreateTemplateWithDocumentMutation>
-export type CreateTemplateWithDocumentMutationVariables = Gql.CreateTemplateWithDocumentMutationVariables
+export type CreateTemplateMutation = Unmasked<Gql.CreateTemplateMutation>
+export type CreateTemplateMutationVariables = Gql.CreateTemplateMutationVariables
 
-export const mockCreateTemplateWithDocumentMutationBlocks = (
-  resolver: GraphQLResponseResolver<CreateTemplateWithDocumentMutation, CreateTemplateWithDocumentMutationVariables>,
+export const mockCreateTemplateMutationBlocks = (
+  resolver: GraphQLResponseResolver<CreateTemplateMutation, CreateTemplateMutationVariables>,
   options?: RequestHandlerOptions,
-) => blocks.mutation<CreateTemplateWithDocumentMutation, CreateTemplateWithDocumentMutationVariables>(Gql.CreateTemplateWithDocumentDocument, resolver, options)
+) => blocks.mutation<CreateTemplateMutation, CreateTemplateMutationVariables>(Gql.CreateTemplateDocument, resolver, options)
 
 export type UpdateTemplateNodeMutation = Unmasked<Gql.UpdateTemplateNodeMutation>
 export type UpdateTemplateNodeMutationVariables = Gql.UpdateTemplateNodeMutationVariables

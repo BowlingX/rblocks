@@ -90,3 +90,67 @@ $$ language plpgsql volatile security definer set search_path = pg_catalog, publ
 comment on function app_public.create_document_from_template(uuid, uuid) is 'Creates a document by copying the baseline content and draft meta of an existing template, returning the new document id and the template''s page type.';
 
 grant execute on function app_public.create_document_from_template(uuid, uuid) to ":DB_ROLE_USER";
+
+create or replace function app_private.template_seed(p_template_id uuid) returns bytea as $$
+declare
+  v_data bytea;
+begin
+  perform app_private.assert_content_write();
+  select dv.data into v_data
+  from app_public.template_tree t
+  join app_public.document_variant dv on dv.id = app_private.baseline_variant_id(t.document_id)
+  where t.document_id = p_template_id;
+  return v_data;
+end;
+$$ language plpgsql stable security definer set search_path = pg_catalog, public;
+
+comment on function app_private.template_seed(uuid) is 'The baseline draft of the template with this document id, null when there is none. Requires `content_write`.';
+
+grant execute on function app_private.template_seed(uuid) to ":DB_ROLE_USER";
+
+create or replace function app_private.create_document_node(
+  p_tree app_public.tree_kind,
+  p_document_id uuid,
+  p_parent_id uuid,
+  p_slug text,
+  p_name text,
+  p_order_index text,
+  p_data bytea,
+  p_content jsonb,
+  p_metadata jsonb,
+  p_content_hash text,
+  p_ref_kinds app_public.reference_kind[],
+  p_ref_ids uuid[]
+) returns uuid as $$
+declare
+  v_node_id uuid;
+begin
+  perform app_private.assert_content_write();
+
+  insert into app_public.document (id) values (p_document_id);
+  insert into app_public.document_variant
+    (id, document_id, display_name, data, current_content, current_metadata, order_index)
+  values (p_document_id, p_document_id, 'Default', p_data, p_content, p_metadata, 'a0');
+
+  if p_tree = 'document' then
+    v_node_id := app_private.add_document_node_impl(
+      p_parent_id, p_slug, 'document', p_document_id, p_order_index, p_name, p_metadata ->> 'type'
+    );
+  else
+    v_node_id := app_private.add_tree_node_impl(
+      format('app_public.%I', p_tree || '_tree'), p_parent_id, p_slug, p_document_id, p_order_index, p_tree::text, p_name
+    );
+  end if;
+
+  perform app_private.write_variant_refs(p_document_id, p_ref_kinds, p_ref_ids);
+
+  -- After the tree insert so the content_hash change queues publish_content for the new node.
+  update app_public.document_variant set content_hash = p_content_hash where id = p_document_id;
+
+  return v_node_id;
+end;
+$$ language plpgsql volatile security definer set search_path = pg_catalog, public;
+
+comment on function app_private.create_document_node(app_public.tree_kind, uuid, uuid, text, text, text, bytea, jsonb, jsonb, text, app_public.reference_kind[], uuid[]) is 'Creates a page, symbol or template with its serialized first draft and returns the id of its tree node. A page takes its type from the draft meta. Requires `content_write`.';
+
+grant execute on function app_private.create_document_node(app_public.tree_kind, uuid, uuid, text, text, text, bytea, jsonb, jsonb, text, app_public.reference_kind[], uuid[]) to ":DB_ROLE_USER";

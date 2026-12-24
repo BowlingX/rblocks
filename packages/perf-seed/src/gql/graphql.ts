@@ -104,51 +104,54 @@ export type CreateDocumentVariantInput = {
   pVariantId?: string | null | undefined;
 };
 
-/** All input for the `createPageWithDocument` mutation. */
-export type CreatePageWithDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  pData?: string | null | undefined;
-  pDocumentId?: string | null | undefined;
-  pName?: string | null | undefined;
-  pOrderIndex?: string | null | undefined;
-  pParentId?: string | null | undefined;
-  pSlug?: string | null | undefined;
-  pTemplateId?: string | null | undefined;
-  pType?: string | null | undefined;
+export type CreatePageInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: string | null | undefined;
+  /** Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed. */
+  fields?: Array<string> | null | undefined;
+  name: string;
+  /** Fractional sibling key; null places the page after the last child of its parent. */
+  orderIndex?: string | null | undefined;
+  /** Page or folder to create the page under; null creates it at the root. */
+  parentId?: string | null | undefined;
+  /** Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given. */
+  properties?: unknown;
+  /** Empty only for the homepage, a page at the root. */
+  slug: string;
+  /** Document id of the template whose content and properties the page starts from. */
+  templateId?: string | null | undefined;
+  /** Document type of a blank page. A page from a template takes the template's type. */
+  type?: string | null | undefined;
 };
 
-/** All input for the `createSymbolWithDocument` mutation. */
-export type CreateSymbolWithDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  pData?: string | null | undefined;
-  pName?: string | null | undefined;
-  pOrderIndex?: string | null | undefined;
-  pParentId?: string | null | undefined;
-  pSlug?: string | null | undefined;
-  pSymbolId?: string | null | undefined;
+export type CreateSymbolInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: string | null | undefined;
+  name: string;
+  /** Fractional sibling key; null places the symbol after the last child of its parent. */
+  orderIndex?: string | null | undefined;
+  /** Folder to create the symbol in; null creates it at the root. */
+  parentId?: string | null | undefined;
+  slug: string;
 };
 
-/** All input for the `createTemplateWithDocument` mutation. */
-export type CreateTemplateWithDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: string | null | undefined;
-  pData?: string | null | undefined;
-  pDocumentId?: string | null | undefined;
-  pName?: string | null | undefined;
-  pOrderIndex?: string | null | undefined;
-  pParentId?: string | null | undefined;
-  pSlug?: string | null | undefined;
+export type CreateTemplateInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: string | null | undefined;
+  /** Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed. */
+  fields?: Array<string> | null | undefined;
+  name: string;
+  /** Fractional sibling key; null places the template after the last child of its parent. */
+  orderIndex?: string | null | undefined;
+  /** Folder to create the template in; null creates it at the root. */
+  parentId?: string | null | undefined;
+  /** Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given. */
+  properties?: unknown;
+  slug: string;
+  /** Document id of the template whose content and properties the new one starts from. */
+  templateId?: string | null | undefined;
+  /** Document type of a blank template. A template from another one takes its type. */
+  type?: string | null | undefined;
 };
 
 /** All input for the `deleteAssetNode` mutation. */
@@ -566,11 +569,11 @@ export type SeedListCollectionItemsQueryVariables = Exact<{
 export type SeedListCollectionItemsQuery = { collectionItemsList: Array<{ rowId: string, draftTitle: string | null } | null> | null };
 
 export type SeedCreatePageMutationVariables = Exact<{
-  input: CreatePageWithDocumentInput;
+  input: CreatePageInput;
 }>;
 
 
-export type SeedCreatePageMutation = { createPageWithDocument: { result: { rowId: string } | null } | null };
+export type SeedCreatePageMutation = { createPage: { id: string } | null };
 
 export type SeedAddPageFolderMutationVariables = Exact<{
   input: AddTreeNodeInput;
@@ -587,11 +590,11 @@ export type SeedAddSymbolFolderMutationVariables = Exact<{
 export type SeedAddSymbolFolderMutation = { addSymbolNode: { result: { rowId: string } | null } | null };
 
 export type SeedCreateSymbolMutationVariables = Exact<{
-  input: CreateSymbolWithDocumentInput;
+  input: CreateSymbolInput;
 }>;
 
 
-export type SeedCreateSymbolMutation = { createSymbolWithDocument: { result: { rowId: string } | null } | null };
+export type SeedCreateSymbolMutation = { createSymbol: { id: string } | null };
 
 export type SeedAddTemplateFolderMutationVariables = Exact<{
   input: AddTemplateNodeInput;
@@ -601,11 +604,11 @@ export type SeedAddTemplateFolderMutationVariables = Exact<{
 export type SeedAddTemplateFolderMutation = { addTemplateNode: { result: { rowId: string } | null } | null };
 
 export type SeedCreateTemplateMutationVariables = Exact<{
-  input: CreateTemplateWithDocumentInput;
+  input: CreateTemplateInput;
 }>;
 
 
-export type SeedCreateTemplateMutation = { createTemplateWithDocument: { result: { rowId: string } | null } | null };
+export type SeedCreateTemplateMutation = { createTemplate: { id: string } | null };
 
 export type SeedCreateDocumentVariantMutationVariables = Exact<{
   input: CreateDocumentVariantInput;
@@ -642,10 +645,10 @@ export const SeedDeleteDocumentVariantDocument = {"kind":"Document","definitions
 export const SeedUnpublishVariantDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedUnpublishVariant"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"QueueVariantUnpublishInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"queueVariantUnpublish"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"clientMutationId"}}]}}]}}]} as unknown as DocumentNode<SeedUnpublishVariantMutation, SeedUnpublishVariantMutationVariables>;
 export const SeedImportCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedImportCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"items"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"JSON"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"importCollectionItems"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"ObjectValue","fields":[{"kind":"ObjectField","name":{"kind":"Name","value":"collection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"ObjectField","name":{"kind":"Name","value":"items"},"value":{"kind":"Variable","name":{"kind":"Name","value":"items"}}}]}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"created"}}]}}]}}]} as unknown as DocumentNode<SeedImportCollectionItemsMutation, SeedImportCollectionItemsMutationVariables>;
 export const SeedListCollectionItemsDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"SeedListCollectionItems"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"collection"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"String"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"first"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"Int"}}}},{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"after"}},"type":{"kind":"NamedType","name":{"kind":"Name","value":"UUID"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"collectionItemsList"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"pCollection"},"value":{"kind":"Variable","name":{"kind":"Name","value":"collection"}}},{"kind":"Argument","name":{"kind":"Name","value":"pPublished"},"value":{"kind":"BooleanValue","value":false}},{"kind":"Argument","name":{"kind":"Name","value":"pFirst"},"value":{"kind":"Variable","name":{"kind":"Name","value":"first"}}},{"kind":"Argument","name":{"kind":"Name","value":"pAfter"},"value":{"kind":"Variable","name":{"kind":"Name","value":"after"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}},{"kind":"Field","name":{"kind":"Name","value":"draftTitle"}}]}}]}}]} as unknown as DocumentNode<SeedListCollectionItemsQuery, SeedListCollectionItemsQueryVariables>;
-export const SeedCreatePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreatePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePageWithDocumentInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPageWithDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedCreatePageMutation, SeedCreatePageMutationVariables>;
+export const SeedCreatePageDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreatePage"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreatePageInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createPage"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SeedCreatePageMutation, SeedCreatePageMutationVariables>;
 export const SeedAddPageFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedAddPageFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AddTreeNodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTreeNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedAddPageFolderMutation, SeedAddPageFolderMutationVariables>;
 export const SeedAddSymbolFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedAddSymbolFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AddSymbolNodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addSymbolNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedAddSymbolFolderMutation, SeedAddSymbolFolderMutationVariables>;
-export const SeedCreateSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreateSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateSymbolWithDocumentInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSymbolWithDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedCreateSymbolMutation, SeedCreateSymbolMutationVariables>;
+export const SeedCreateSymbolDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreateSymbol"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateSymbolInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createSymbol"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SeedCreateSymbolMutation, SeedCreateSymbolMutationVariables>;
 export const SeedAddTemplateFolderDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedAddTemplateFolder"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"AddTemplateNodeInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"addTemplateNode"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedAddTemplateFolderMutation, SeedAddTemplateFolderMutationVariables>;
-export const SeedCreateTemplateDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreateTemplate"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateTemplateWithDocumentInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createTemplateWithDocument"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedCreateTemplateMutation, SeedCreateTemplateMutationVariables>;
+export const SeedCreateTemplateDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreateTemplate"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateTemplateInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createTemplate"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}}]}}]}}]} as unknown as DocumentNode<SeedCreateTemplateMutation, SeedCreateTemplateMutationVariables>;
 export const SeedCreateDocumentVariantDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"mutation","name":{"kind":"Name","value":"SeedCreateDocumentVariant"},"variableDefinitions":[{"kind":"VariableDefinition","variable":{"kind":"Variable","name":{"kind":"Name","value":"input"}},"type":{"kind":"NonNullType","type":{"kind":"NamedType","name":{"kind":"Name","value":"CreateDocumentVariantInput"}}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"createDocumentVariant"},"arguments":[{"kind":"Argument","name":{"kind":"Name","value":"input"},"value":{"kind":"Variable","name":{"kind":"Name","value":"input"}}}],"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"result"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"rowId"}}]}}]}}]}}]} as unknown as DocumentNode<SeedCreateDocumentVariantMutation, SeedCreateDocumentVariantMutationVariables>;

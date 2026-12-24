@@ -8,14 +8,12 @@ import {
   ContentUpsertCollectionItemMutation,
 } from '@rblocks/core/internal/content/collections/operations.js'
 import { generateKeyBetween } from 'fractional-indexing'
-import { v7 as uuidv7 } from 'uuid'
 
 import type { Run } from './api.js'
 import type { SeedActor } from './db.js'
 
 import { createApi } from './api.js'
 import { times } from './arrays.js'
-import { blankDocument } from './content/document.js'
 import { ADMIN_SQL, CATEGORY_PARENT_SQL } from './targets.js'
 import { CreatePage } from './write/trees.js'
 
@@ -152,12 +150,10 @@ function benches({
       run: (as, run) =>
         as(CreatePage, {
           input: {
-            pParentId: pages.parentId,
-            pName: `Bench ${run}`,
-            pSlug: `bench-${run}`,
-            pDocumentId: uuidv7(),
-            pData: blankDocument('page'),
-            pType: 'page',
+            parentId: pages.parentId,
+            name: `Bench ${run}`,
+            slug: `bench-${run}`,
+            type: 'page',
           },
         }),
     },

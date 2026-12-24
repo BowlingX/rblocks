@@ -144,21 +144,25 @@ export const SymbolTreeChangedSubscription = graphql(`
 `)
 
 export const CreateSymbolMutation = graphql(`
-  mutation CreateSymbol(
+  mutation CreateSymbol($input: CreateSymbolInput!) {
+    created: createSymbol(input: $input) {
+      documentId
+      result {
+        ...SymbolTreeRow
+      }
+    }
+  }
+`)
+
+export const CreateSymbolFromContentMutation = graphql(`
+  mutation CreateSymbolFromContent(
     $symbolId: UUID!
     $data: Base64EncodedBinary!
     $name: String!
     $slug: String!
-    $parentId: UUID
   ) {
-    createSymbolWithDocument(
-      input: {
-        pSymbolId: $symbolId
-        pData: $data
-        pName: $name
-        pSlug: $slug
-        pParentId: $parentId
-      }
+    created: createSymbolWithDocument(
+      input: { pSymbolId: $symbolId, pData: $data, pName: $name, pSlug: $slug }
     ) {
       result {
         ...SymbolTreeRow

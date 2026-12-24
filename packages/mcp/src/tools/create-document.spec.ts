@@ -3,7 +3,6 @@ import type { SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import { beforeEach, expect, it } from 'vitest'
-import * as Y from 'yjs'
 import * as z from 'zod'
 
 import { connectClient, ROUTE_OPTIONS } from '#__fixtures__/handler.js'
@@ -62,7 +61,10 @@ function createDocument(client: Client, args: CreateDocumentInput) {
 
 function treeNode(rowId: string, slug: string) {
   return answer(CreatePageMutation, {
-    createPageWithDocument: { result: { rowId, slug, slugPath: slug } },
+    created: {
+      documentId: `${rowId}-doc`,
+      result: { rowId, slug, slugPath: slug },
+    },
   })
 }
 
@@ -103,6 +105,7 @@ it('create_document: creates the content row and the tree node in one mutation',
   expect(gql.operationNames()).toEqual(['McpCreatePage'])
   expect(result.structuredContent).toMatchObject({
     kind: 'page',
+    documentId: 'r1-doc',
     rowId: 'r1',
     slugPath: 'about',
   })
@@ -142,11 +145,11 @@ it('create_document: leaves the append key to the server, which allocates it und
     type: 'page',
   })
 
-  expect(gql.lastCall().variables).not.toHaveProperty('orderIndex')
+  expect(gql.lastCall().variables['input']).not.toHaveProperty('orderIndex')
   await client.close()
 })
 
-it('create_document: seeds the content row with a blank document carrying the type', async () => {
+it('create_document: names the type of a blank page', async () => {
   gql.queue(treeNode('r1', 'x'))
   const client = await connect(WRITER)
 
@@ -157,19 +160,15 @@ it('create_document: seeds the content row with a blank document carrying the ty
     type: 'page',
   })
 
-  const ydoc = new Y.Doc()
-  Y.applyUpdate(
-    ydoc,
-    Buffer.from(String(gql.sent[0]!.variables['data']), 'base64'),
-  )
-  expect(ydoc.getMap('meta').get('type')).toBe('page')
+  expect(gql.lastCall().variables['input']).toMatchObject({ type: 'page' })
   await client.close()
 })
 
 it('create_document: creates a symbol in a single atomic mutation', async () => {
   gql.queue(
     answer(CreateSymbolMutation, {
-      createSymbolWithDocument: {
+      created: {
+        documentId: 's1-doc',
         result: { rowId: 's1', slug: 'footer', slugPath: 'footer' },
       },
     }),
@@ -216,7 +215,9 @@ it('create_document: seeds a page from a template', async () => {
   })
 
   expect(gql.operationNames()).toEqual(['McpResolveTemplate', 'McpCreatePage'])
-  expect(gql.lastCall().variables).toMatchObject({ templateId: 'tpl-doc' })
+  expect(gql.lastCall().variables).toMatchObject({
+    input: { templateId: 'tpl-doc' },
+  })
   await client.close()
 })
 

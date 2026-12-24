@@ -10,7 +10,7 @@ import {
   useCreateDocument,
 } from '#cms/document-tree'
 import { templateTreeDescriptor } from '#cms/template-tree'
-import { useTreeData } from '#cms/tree-core'
+import { type CreatedNode, useTreeData } from '#cms/tree-core'
 import {
   type CreateNodeFormProps,
   CreateNodeJsonForm,
@@ -31,12 +31,6 @@ import {
 import { CreateLocationScope } from './create-location-scope.js'
 import { templateControls } from './template-tree-select-control.js'
 
-export interface CreateDocumentResult {
-  documentTreeRowId: string
-  documentId: string
-  slug: string
-}
-
 function useHomepageExists() {
   const { allNodes } = useTreeData(documentTreeDescriptor, 'cache-first')
   return useMemo(() => hasHomepage(allNodes), [allNodes])
@@ -54,7 +48,7 @@ function useHasTemplates() {
 export function CreateDocumentForm({
   onCreated,
   onCancel,
-}: CreateNodeFormProps<CreateDocumentResult>) {
+}: CreateNodeFormProps<CreatedNode>) {
   const { hasTemplates, loading } = useHasTemplates()
   if (loading) {
     return <LazyFallback />
@@ -77,7 +71,7 @@ export function CreateDocumentForm({
   )
 }
 
-interface CreateDocumentFormInnerProps extends CreateNodeFormProps<CreateDocumentResult> {
+interface CreateDocumentFormInnerProps extends CreateNodeFormProps<CreatedNode> {
   initialParent: string
   hasTemplates: boolean
 }

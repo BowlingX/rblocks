@@ -1,6 +1,5 @@
 import type { Faker } from '@faker-js/faker'
 
-import { encodeBlankDocBase64 } from '@rblocks/core/cms'
 import { createPageDocument } from '@rblocks/core/cms/document.js'
 import { makeYDoc } from '@rblocks/core/yjs'
 import { documentTypeRegistry } from '@rblocks/next-integration/cms/document-types'
@@ -31,16 +30,4 @@ export function buildDocument(
   })
   fill(doc)
   return Buffer.from(Y.encodeStateAsUpdate(ydoc))
-}
-
-const blank = new Map<DocumentType, string>()
-
-/** What the editor creates a new document from. */
-export function blankDocument(type: DocumentType) {
-  let encoded = blank.get(type)
-  if (!encoded) {
-    encoded = encodeBlankDocBase64(type)
-    blank.set(type, encoded)
-  }
-  return encoded
 }

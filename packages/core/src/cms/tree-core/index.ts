@@ -6,6 +6,7 @@ export {
   type ReorderRequest,
   type TreeRows,
 } from './compute-drop-target.js'
+export { createdNode, type CreatedNode } from './created-node.js'
 export { computeSortPath } from './compute-sort-path.js'
 export {
   deleteVariables,
@@ -29,7 +30,7 @@ export {
   FolderNameConflictError,
   isFolderNameConflict,
 } from './folder-errors.js'
-export { isSlugConflict, SlugConflictError } from './slug-errors.js'
+export { isSlugConflict } from './slug-errors.js'
 export { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
 export {
   appendSubtreeRow,

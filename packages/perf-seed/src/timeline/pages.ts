@@ -2,7 +2,6 @@ import { nextOrderIndex } from '@rblocks/core/cms/tree-order'
 import { linkMarker } from '@rblocks/core/fields'
 import { slugify } from '@rblocks/core/internal/editor/create-node/slugify.js'
 
-import { blankDocument } from '#content/document.js'
 import { title } from '#content/text.js'
 import { graphql } from '#gql/gql.js'
 import { type Archetype, type PlannedPage, slugPathOf } from '#plan/site.js'
@@ -129,22 +128,19 @@ async function createCampaignPage(
     ? world.faker.helpers.arrayElement(world.content.templates)
     : null
   const source = template
-    ? { pTemplateId: template.documentId }
-    : { pData: blankDocument('page'), pType: 'page' }
-  const { createPageWithDocument } = await world.api.as(world.actorAt(index))(
-    CreatePage,
-    {
-      input: {
-        pDocumentId: page.documentId,
-        pSlug: page.slug,
-        pName: page.name,
-        pOrderIndex: page.orderKey,
-        pParentId: nodeId(world, folder),
-        ...source,
-      },
+    ? { templateId: template.documentId }
+    : { type: 'page' }
+  const { createPage } = await world.api.as(world.actorAt(index))(CreatePage, {
+    input: {
+      documentId: page.documentId,
+      slug: page.slug!,
+      name: page.name,
+      orderIndex: page.orderKey,
+      parentId: nodeId(world, folder),
+      ...source,
     },
-  )
-  world.nodeIds.set(page, createPageWithDocument!.result!.rowId)
+  })
+  world.nodeIds.set(page, createPage!.id)
   folder.children.push(page)
   world.content.pages.push(page)
   return template ? [] : [page]

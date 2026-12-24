@@ -3176,42 +3176,53 @@ export type CreateFromTemplateResult = {
   type?: Maybe<Scalars['String']['output']>;
 };
 
-/** All input for the `createPageWithDocument` mutation. */
-export type CreatePageWithDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
-  pName?: InputMaybe<Scalars['String']['input']>;
-  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
-  pParentId?: InputMaybe<Scalars['UUID']['input']>;
-  pSlug?: InputMaybe<Scalars['String']['input']>;
-  pTemplateId?: InputMaybe<Scalars['UUID']['input']>;
-  pType?: InputMaybe<Scalars['String']['input']>;
+export type CreatePageInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  name: Scalars['String']['input'];
+  /** Fractional sibling key; null places the page after the last child of its parent. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Page or folder to create the page under; null creates it at the root. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given. */
+  properties?: InputMaybe<Scalars['JSON']['input']>;
+  /** Empty only for the homepage, a page at the root. */
+  slug: Scalars['String']['input'];
+  /** Document id of the template whose content and properties the page starts from. */
+  templateId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Document type of a blank page. A page from a template takes the template's type. */
+  type?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** The output of our `createPageWithDocument` mutation. */
-export type CreatePageWithDocumentPayload = {
-  __typename?: 'CreatePageWithDocumentPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** An edge for our `DocumentTree`. May be used by Relay 1. */
-  documentTreeEdge?: Maybe<DocumentTreeEdge>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
+export type CreatePagePayload = {
+  __typename?: 'CreatePagePayload';
+  documentId: Scalars['UUID']['output'];
+  /** Id of the page's tree node. */
+  id: Scalars['UUID']['output'];
+  /** The new page; null when the token may not read it, as with `content_write` alone. */
   result?: Maybe<DocumentTree>;
 };
 
+export type CreateSymbolInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  name: Scalars['String']['input'];
+  /** Fractional sibling key; null places the symbol after the last child of its parent. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Folder to create the symbol in; null creates it at the root. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  slug: Scalars['String']['input'];
+};
 
-/** The output of our `createPageWithDocument` mutation. */
-export type CreatePageWithDocumentPayloadDocumentTreeEdgeArgs = {
-  orderBy?: Array<DocumentTreeOrderBy>;
+export type CreateSymbolPayload = {
+  __typename?: 'CreateSymbolPayload';
+  documentId: Scalars['UUID']['output'];
+  /** Id of the symbol's tree node. */
+  id: Scalars['UUID']['output'];
+  /** The new symbol; null when the token may not read it, as with `content_write` alone. */
+  result?: Maybe<SymbolTree>;
 };
 
 /** All input for the `createSymbolWithDocument` mutation. */
@@ -3250,40 +3261,32 @@ export type CreateSymbolWithDocumentPayloadSymbolTreeEdgeArgs = {
   orderBy?: Array<SymbolTreeOrderBy>;
 };
 
-/** All input for the `createTemplateWithDocument` mutation. */
-export type CreateTemplateWithDocumentInput = {
-  /**
-   * An arbitrary string value with no semantic meaning. Will be included in the
-   * payload verbatim. May be used to track mutations by the client.
-   */
-  clientMutationId?: InputMaybe<Scalars['String']['input']>;
-  pData?: InputMaybe<Scalars['Base64EncodedBinary']['input']>;
-  pDocumentId?: InputMaybe<Scalars['UUID']['input']>;
-  pName?: InputMaybe<Scalars['String']['input']>;
-  pOrderIndex?: InputMaybe<Scalars['String']['input']>;
-  pParentId?: InputMaybe<Scalars['UUID']['input']>;
-  pSlug?: InputMaybe<Scalars['String']['input']>;
+export type CreateTemplateInput = {
+  /** Id of the new document; null generates one. */
+  documentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Top-level properties to set, default the keys of `properties`; a named property `properties` lacks is removed. */
+  fields?: InputMaybe<Array<Scalars['String']['input']>>;
+  name: Scalars['String']['input'];
+  /** Fractional sibling key; null places the template after the last child of its parent. */
+  orderIndex?: InputMaybe<Scalars['String']['input']>;
+  /** Folder to create the template in; null creates it at the root. */
+  parentId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Values of the properties to set, over the template's. The app validates them against its document type; the backend stores them as given. */
+  properties?: InputMaybe<Scalars['JSON']['input']>;
+  slug: Scalars['String']['input'];
+  /** Document id of the template whose content and properties the new one starts from. */
+  templateId?: InputMaybe<Scalars['UUID']['input']>;
+  /** Document type of a blank template. A template from another one takes its type. */
+  type?: InputMaybe<Scalars['String']['input']>;
 };
 
-/** The output of our `createTemplateWithDocument` mutation. */
-export type CreateTemplateWithDocumentPayload = {
-  __typename?: 'CreateTemplateWithDocumentPayload';
-  /**
-   * The exact same `clientMutationId` that was provided in the mutation input,
-   * unchanged and unused. May be used by a client to track mutations.
-   */
-  clientMutationId?: Maybe<Scalars['String']['output']>;
-  /** Our root query field type. Allows us to run any query from our mutation payload. */
-  query?: Maybe<Query>;
+export type CreateTemplatePayload = {
+  __typename?: 'CreateTemplatePayload';
+  documentId: Scalars['UUID']['output'];
+  /** Id of the template's tree node. */
+  id: Scalars['UUID']['output'];
+  /** The new template; null when the token may not read it, as with `content_write` alone. */
   result?: Maybe<TemplateTree>;
-  /** An edge for our `TemplateTree`. May be used by Relay 1. */
-  templateTreeEdge?: Maybe<TemplateTreeEdge>;
-};
-
-
-/** The output of our `createTemplateWithDocument` mutation. */
-export type CreateTemplateWithDocumentPayloadTemplateTreeEdgeArgs = {
-  orderBy?: Array<TemplateTreeOrderBy>;
 };
 
 /** All input for the `currentDraftPublish` mutation. */
@@ -5649,12 +5652,14 @@ export type Mutation = {
   createIdentityProvider?: Maybe<IdentityProviderPayload>;
   /** Creates a machine or app OAuth client. Requires the `user_manage` permission. */
   createOauthClient?: Maybe<OauthClientSecretPayload>;
-  /** Creates a page document, its baseline variant and its tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. Seeds from `pTemplateId` when given, taking the template's page type; otherwise from `pData` with `pType`. */
-  createPageWithDocument?: Maybe<CreatePageWithDocumentPayload>;
-  /** Creates a document, baseline variant, and symbol tree node atomically. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent. */
+  /** Creates a page with its document and first draft in one transaction, blank with a `type` or from a template, so a refused slug leaves nothing behind. Needs `content_write`. */
+  createPage?: Maybe<CreatePagePayload>;
+  /** Creates an empty symbol with its document in one transaction. Needs `content_write`. */
+  createSymbol?: Maybe<CreateSymbolPayload>;
+  /** Creates a symbol from existing content, such as a node taken out of a page, with its document and tree node in one transaction; `createSymbol` creates an empty one. `pOrderIndex` is the fractional sibling key; null places the symbol after the last child of its parent. */
   createSymbolWithDocument?: Maybe<CreateSymbolWithDocumentPayload>;
-  /** Creates a template document, its baseline variant and its template tree node in one transaction, so a failed insert (such as a slug conflict) leaves nothing behind. */
-  createTemplateWithDocument?: Maybe<CreateTemplateWithDocumentPayload>;
+  /** Creates a template with its document and first draft in one transaction, blank with a `type` or from another template. Needs `content_write`. */
+  createTemplate?: Maybe<CreateTemplatePayload>;
   /** Returns the caller's open draft publish, creating one if none exists. */
   currentDraftPublish?: Maybe<CurrentDraftPublishPayload>;
   /** Deletes an asset tree node. Descendants are removed via cascade; unreferenced assets are soft-deleted. */
@@ -5957,8 +5962,14 @@ export type MutationCreateOauthClientArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreatePageWithDocumentArgs = {
-  input: CreatePageWithDocumentInput;
+export type MutationCreatePageArgs = {
+  input: CreatePageInput;
+};
+
+
+/** The root mutation type which contains root level fields which mutate data. */
+export type MutationCreateSymbolArgs = {
+  input: CreateSymbolInput;
 };
 
 
@@ -5969,8 +5980,8 @@ export type MutationCreateSymbolWithDocumentArgs = {
 
 
 /** The root mutation type which contains root level fields which mutate data. */
-export type MutationCreateTemplateWithDocumentArgs = {
-  input: CreateTemplateWithDocumentInput;
+export type MutationCreateTemplateArgs = {
+  input: CreateTemplateInput;
 };
 
 

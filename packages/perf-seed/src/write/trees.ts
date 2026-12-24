@@ -3,15 +3,12 @@ import type { Api, Run } from '#api.js'
 import type { PlannedEntry, PlannedFolder } from '#plan/library.js'
 import type { PlannedPage } from '#plan/site.js'
 
-import { blankDocument } from '#content/document.js'
 import { graphql } from '#gql/gql.js'
 
 export const CreatePage = graphql(`
-  mutation SeedCreatePage($input: CreatePageWithDocumentInput!) {
-    createPageWithDocument(input: $input) {
-      result {
-        rowId
-      }
+  mutation SeedCreatePage($input: CreatePageInput!) {
+    createPage(input: $input) {
+      id
     }
   }
 `)
@@ -37,11 +34,9 @@ const AddSymbolFolder = graphql(`
 `)
 
 const CreateSymbol = graphql(`
-  mutation SeedCreateSymbol($input: CreateSymbolWithDocumentInput!) {
-    createSymbolWithDocument(input: $input) {
-      result {
-        rowId
-      }
+  mutation SeedCreateSymbol($input: CreateSymbolInput!) {
+    createSymbol(input: $input) {
+      id
     }
   }
 `)
@@ -57,11 +52,9 @@ const AddTemplateFolder = graphql(`
 `)
 
 const CreateTemplate = graphql(`
-  mutation SeedCreateTemplate($input: CreateTemplateWithDocumentInput!) {
-    createTemplateWithDocument(input: $input) {
-      result {
-        rowId
-      }
+  mutation SeedCreateTemplate($input: CreateTemplateInput!) {
+    createTemplate(input: $input) {
+      id
     }
   }
 `)
@@ -74,27 +67,28 @@ async function createPage(
   parentId: string | null,
 ) {
   const run = api.as(actorAt(index))
-  const common = {
-    pParentId: parentId,
-    pName: page.name,
-    pOrderIndex: page.orderKey,
-  }
   if (!page.documentId) {
     const { addTreeNode } = await run(AddPageFolder, {
-      input: { ...common, pNodeType: 'folder' },
+      input: {
+        pParentId: parentId,
+        pName: page.name,
+        pOrderIndex: page.orderKey,
+        pNodeType: 'folder',
+      },
     })
     return addTreeNode!.result!.rowId
   }
-  const { createPageWithDocument } = await run(CreatePage, {
+  const { createPage: created } = await run(CreatePage, {
     input: {
-      ...common,
-      pDocumentId: page.documentId,
-      pSlug: page.slug,
-      pData: blankDocument('page'),
-      pType: 'page',
+      parentId,
+      name: page.name,
+      orderIndex: page.orderKey,
+      documentId: page.documentId,
+      slug: page.slug!,
+      type: 'page',
     },
   })
-  return createPageWithDocument!.result!.rowId
+  return created!.id
 }
 
 /** Creates the page tree as editors would, parents first; returns the tree node id of every planned node. */
@@ -129,10 +123,11 @@ interface LibraryWriter {
 
 function entryInput(entry: PlannedEntry<string>, parentId: string) {
   return {
-    pName: entry.name,
-    pSlug: entry.slug,
-    pParentId: parentId,
-    pOrderIndex: entry.orderKey,
+    documentId: entry.documentId,
+    name: entry.name,
+    slug: entry.slug,
+    parentId,
+    orderIndex: entry.orderKey,
   }
 }
 
@@ -140,13 +135,7 @@ const SYMBOLS: LibraryWriter = {
   folder: async (run, input) =>
     (await run(AddSymbolFolder, { input })).addSymbolNode!.result!.rowId,
   entry: (run, entry, parentId) =>
-    run(CreateSymbol, {
-      input: {
-        pSymbolId: entry.documentId,
-        pData: blankDocument('symbol'),
-        ...entryInput(entry, parentId),
-      },
-    }),
+    run(CreateSymbol, { input: entryInput(entry, parentId) }),
 }
 
 const TEMPLATES: LibraryWriter = {
@@ -154,11 +143,7 @@ const TEMPLATES: LibraryWriter = {
     (await run(AddTemplateFolder, { input })).addTemplateNode!.result!.rowId,
   entry: (run, entry, parentId) =>
     run(CreateTemplate, {
-      input: {
-        pDocumentId: entry.documentId,
-        pData: blankDocument('page'),
-        ...entryInput(entry, parentId),
-      },
+      input: { ...entryInput(entry, parentId), type: 'page' },
     }),
 }
 

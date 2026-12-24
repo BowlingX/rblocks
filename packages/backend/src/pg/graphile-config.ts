@@ -46,6 +46,7 @@ import { CollectionValidationPlugin } from '#pg/plugins/collection-validation.js
 import { CollectionItemsBatchPlugin } from '#pg/plugins/collections/items-batch.js'
 import { CollectionReferencedByPlugin } from '#pg/plugins/collections/referenced-by.js'
 import { CollectionWritesPlugin } from '#pg/plugins/collections/writes.js'
+import { DocumentCreatePlugin } from '#pg/plugins/documents/create.js'
 import { DocumentItemsBatchPlugin } from '#pg/plugins/documents/items-batch.js'
 import { IndexSpecPlugin } from '#pg/plugins/index-spec.js'
 import { ListPageArgsPlugin } from '#pg/plugins/list-page-args.js'
@@ -171,6 +172,7 @@ const plugins = [
   CollectionNestingPlugin,
   CollectionItemsBatchPlugin,
   CollectionReferencedByPlugin,
+  DocumentCreatePlugin,
   DocumentItemsBatchPlugin,
   ListPageArgsPlugin,
   ResolveDocumentPlugin,
