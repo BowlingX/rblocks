@@ -1436,33 +1436,6 @@
       ],
       "description": "What a form edits: a node's props, or the properties of the open document."
     },
-    "FormValue": {
-      "type": "object",
-      "properties": {
-        "target": {
-          "$ref": "#/$defs/FormTarget"
-        },
-        "value": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/RichTextPlaceholder"
-              },
-              {
-                "$ref": "#/$defs/JsonValue"
-              }
-            ]
-          },
-          "description": "The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
-        }
-      },
-      "required": ["target", "value"],
-      "additionalProperties": false
-    },
     "FrameLayout": {
       "type": "object",
       "properties": {
@@ -1674,16 +1647,6 @@
       "additionalProperties": false,
       "description": "Edges of the web view that native chrome covers, in web view coordinates."
     },
-    "InspectorDescribePayload": {
-      "type": "object",
-      "properties": {
-        "target": {
-          "$ref": "#/$defs/FormTarget"
-        }
-      },
-      "required": ["target"],
-      "additionalProperties": false
-    },
     "InspectorDescribeReply": {
       "type": "object",
       "properties": {
@@ -1804,6 +1767,16 @@
       "required": ["nodeId", "path"],
       "additionalProperties": false
     },
+    "InspectorTarget": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/FormTarget"
+        }
+      },
+      "required": ["target"],
+      "additionalProperties": false
+    },
     "InspectorUpdatePayload": {
       "type": "object",
       "properties": {
@@ -1859,6 +1832,33 @@
         }
       },
       "required": ["issues", "pending"],
+      "additionalProperties": false
+    },
+    "InspectorValidatePayload": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/FormTarget"
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        }
+      },
+      "required": ["target", "value"],
       "additionalProperties": false
     },
     "InspectorValidateReply": {
@@ -3042,7 +3042,7 @@
                   "const": "inspector.describe"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorDescribePayload"
+                  "$ref": "#/$defs/InspectorTarget"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
@@ -3065,7 +3065,7 @@
                   "const": "inspector.validate"
                 },
                 "payload": {
-                  "$ref": "#/$defs/FormValue"
+                  "$ref": "#/$defs/InspectorValidatePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
@@ -3111,7 +3111,7 @@
                   "const": "inspector.discard"
                 },
                 "payload": {
-                  "$ref": "#/$defs/InspectorDescribePayload"
+                  "$ref": "#/$defs/InspectorTarget"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
