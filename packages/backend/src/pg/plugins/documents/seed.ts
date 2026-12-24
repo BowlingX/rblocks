@@ -2,8 +2,7 @@ import { createPageDocument } from '@rblocks/core/cms/document.js'
 import { makeYDoc } from '@rblocks/core/yjs'
 import * as Y from 'yjs'
 
-import { contentHash } from '#lib/content-hash.js'
-import { serializePageDocument } from '#lib/serialize.js'
+import { hashedSnapshot, serializePageDocument } from '#lib/serialize.js'
 
 interface DocumentSeed {
   /** Yjs state to start from; null starts a blank document. */
@@ -38,12 +37,8 @@ export function seedDocument({ state, type, ...values }: DocumentSeed) {
     ...(type ? { type } : {}),
   })
   setProperties(doc, values)
-  const { staticDoc, refs, metadata } = serializePageDocument(doc)
   return {
     state: Buffer.from(Y.encodeStateAsUpdate(ydoc)),
-    content: staticDoc,
-    metadata,
-    refs,
-    hash: contentHash({ content: staticDoc, metadata }),
+    ...hashedSnapshot(serializePageDocument(doc)),
   }
 }

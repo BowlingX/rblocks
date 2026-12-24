@@ -5,9 +5,8 @@ import { Database } from '@hocuspocus/extension-database'
 import { logger } from '@rblocks/core/logger'
 
 import { config } from '#config.js'
-import { contentHash } from '#lib/content-hash.js'
 import { DEFAULT_ROLE } from '#lib/permissions.js'
-import { serializeFromBinary } from '#lib/serialize.js'
+import { hashedSnapshot, serializeFromBinary } from '#lib/serialize.js'
 
 import type { CollabContext } from './context.js'
 
@@ -94,25 +93,14 @@ async function fetchDocumentState(
   return data
 }
 
-interface SerializedSnapshot {
-  staticDoc: ReturnType<typeof serializeFromBinary>['staticDoc']
-  refs: ReturnType<typeof serializeFromBinary>['refs']
-  metadata: ReturnType<typeof serializeFromBinary>['metadata']
-  hash: string
-}
+type SerializedSnapshot = ReturnType<typeof hashedSnapshot>
 
 function trySerialize(
   state: Buffer,
   variantId: string,
 ): SerializedSnapshot | null {
   try {
-    const { staticDoc, refs, metadata } = serializeFromBinary(state)
-    return {
-      staticDoc,
-      refs,
-      metadata,
-      hash: contentHash({ content: staticDoc, metadata }),
-    }
+    return hashedSnapshot(serializeFromBinary(state))
   } catch (err) {
     logger.warn(
       { err, variantId, component: 'collaboration' },
