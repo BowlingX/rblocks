@@ -3476,6 +3476,34 @@ type CacheChange implements Node {
   createdAt: Datetime!
 }
 
+"""The answer to a slug check."""
+type TreeSlugCheck {
+  """
+  The full path the node would get, an empty string for the homepage. Null for a missing parent and a nested homepage.
+  """
+  slugPath: String
+
+  """Null when the slug is free."""
+  problem: TreeSlugProblem
+
+  """
+  The node that holds the path already; null unless the problem is `SLUG_CONFLICT` or `HOMEPAGE_TAKEN`.
+  """
+  holderId: UUID
+  holderName: String
+}
+
+"""
+Why a slug cannot be used: the error code creating or renaming the node would answer with.
+"""
+enum TreeSlugProblem {
+  INVALID_SLUG
+  SLUG_CONFLICT
+  HOMEPAGE_NESTING
+  HOMEPAGE_TAKEN
+  TREE_PARENT_MISSING
+}
+
 """A connection to a list of `Collection` values."""
 type CollectionConnection {
   """A list of `Collection` objects."""
@@ -8458,6 +8486,11 @@ type Query implements Node {
     """Skip the first `n` values."""
     offset: Int
   ): [CacheChange]
+
+  """
+  Whether a slug is free for a new node under `pParentId`, null being the root, or for a rename of the node `pNodeId`, which keeps its own parent. Null when that node is gone. Sees the nodes the caller may read; creating and renaming check again.
+  """
+  checkTreeSlug(pTree: TreeKind, pSlug: String, pParentId: UUID, pNodeId: UUID): TreeSlugCheck
 
   """
   References from documents and other items to the given items and to the items a delete would trash with them, ordered by referencing variant or item. Skips references among these items and from trashed documents or deleted items. Requires `content_read`.
