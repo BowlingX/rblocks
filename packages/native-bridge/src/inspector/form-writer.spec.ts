@@ -229,10 +229,11 @@ describe('createFormWriter', () => {
     expect(writer.updateSeq(target)).toBe(3)
   })
 
-  it('tells every write until stopped', () => {
+  it('tells every write of its form until stopped', () => {
     const { value, writer, target } = quote()
     const heard: string[] = []
-    const stop = writer.subscribe(() => heard.push('write'))
+    const stop = writer.subscribe(target, () => heard.push('write'))
+    writer.subscribe({ kind: 'document' }, () => heard.push('document'))
     writer.update({ target, value: value(), path: null, seq: 7 })
     stop()
     writer.update({ target, value: value(), path: null, seq: 8 })
@@ -248,7 +249,7 @@ describe('createFormWriter', () => {
       path: ['author'],
       seq: 1,
     })
-    writer.subscribe(() => heard.push('told'))
+    writer.subscribe(target, () => heard.push('told'))
     writer.discard({ kind: 'document' })
     expect(heard).toEqual([])
     writer.discard(target)

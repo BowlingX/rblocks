@@ -116,7 +116,11 @@ function WatchedValue({
       subject: targetKey(target),
     },
   )
-  useFormInvalidation(values.observe, invalidate, writer.subscribe)
+  const subscribe = useCallback(
+    (listener: () => void) => writer.subscribe(target, listener),
+    [writer, target],
+  )
+  useFormInvalidation(values.observe, invalidate, subscribe)
   useEffect(
     () => onSettledEdits(ydoc, values.read, invalidate),
     [ydoc, values, invalidate],
