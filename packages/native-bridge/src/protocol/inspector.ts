@@ -64,18 +64,18 @@ const formSchema = named(
   }),
 )
 
-const targetSchema = z.strictObject({ target: formTargetSchema })
-
-const formValueSchema = named(
-  'FormValue',
-  z.strictObject({
-    target: formTargetSchema,
-    value: described(
-      propsSchema,
-      'The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
-    ),
-  }),
+const targetSchema = named(
+  'InspectorTarget',
+  z.strictObject({ target: formTargetSchema }),
 )
+
+const formValueSchema = z.strictObject({
+  target: formTargetSchema,
+  value: described(
+    propsSchema,
+    'The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
+  ),
+})
 
 const issuesSchema = z.array(formIssueSchema)
 
