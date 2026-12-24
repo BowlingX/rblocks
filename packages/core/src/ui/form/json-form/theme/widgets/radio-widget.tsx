@@ -56,13 +56,20 @@ export function RadioWidget<
     onBlur,
   )
   const labelProps = useMemo(() => ({ id, htmlFor: undefined }), [id])
-  const { rawErrors, onBlur: onLeave, suffix, labelPosition } = useFieldHeader()
+  const {
+    rawErrors,
+    info,
+    onBlur: onLeave,
+    suffix,
+    labelPosition,
+  } = useFieldHeader()
 
   return (
     <Field
       helperText={schema.description}
       labelProps={labelProps}
       error={rawErrors[0] ?? null}
+      info={info}
       label={label}
       name={name}
       suffix={suffix}

@@ -19,6 +19,7 @@ import { isEqual } from 'es-toolkit'
 import { Field } from '#ui/form/field'
 import { useFormSubmitted } from '#ui/form/json-form/theme/errors-context.jsx'
 import { FieldHeaderContext } from '#ui/form/json-form/theme/field-header-context.jsx'
+import { useFieldInfo } from '#ui/form/json-form/theme/field-info-context.jsx'
 import { ExternalFieldSuffix } from '#ui/form/json-form/theme/fields/external-field-status.jsx'
 import {
   classifyProperty,
@@ -90,6 +91,7 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
     }
   }) {
   const fieldPath = fieldPathOf(fieldPathId)
+  const info = useFieldInfo(fieldPath)
   const { external } = uiOptions
   const labelPosition =
     ADDITIONAL_PROPERTY_FLAG in schema
@@ -98,13 +100,14 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
   const header = useMemo(
     () => ({
       rawErrors: showErrors ? rawErrors : EMPTY_ERRORS,
+      info,
       onBlur,
       suffix: external ? (
         <ExternalFieldSuffix fieldPath={fieldPath} />
       ) : undefined,
       labelPosition,
     }),
-    [showErrors, rawErrors, onBlur, external, fieldPath, labelPosition],
+    [showErrors, rawErrors, info, onBlur, external, fieldPath, labelPosition],
   )
   if (rendersOwnLabel(schema, uiSchema)) {
     return <FieldHeaderContext value={header}>{children}</FieldHeaderContext>
@@ -120,6 +123,7 @@ function FieldBody<T, S extends StrictRJSFSchema, F extends FormContextType>({
       multiline={uiOptions.widget === 'TextareaWidget'}
       onBlur={onBlur}
       suffix={header.suffix}
+      info={info}
     >
       {children}
     </Field>

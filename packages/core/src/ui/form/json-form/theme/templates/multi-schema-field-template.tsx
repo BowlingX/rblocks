@@ -24,7 +24,7 @@ export function MultiSchemaFieldTemplate<
   const uiOptions = getUiOptions<T, S, F>(uiSchema)
   const label = (uiOptions.title as string) ?? schema.title
   const description = uiOptions.description as string | undefined
-  const { rawErrors, onBlur, suffix, labelPosition } = useFieldHeader()
+  const { rawErrors, info, onBlur, suffix, labelPosition } = useFieldHeader()
   const error = rawErrors.length > 0 ? rawErrors[0] : null
 
   return (
@@ -33,6 +33,7 @@ export function MultiSchemaFieldTemplate<
         label={label}
         helperText={description}
         error={error}
+        info={info}
         suffix={suffix}
         labelPosition={labelPosition}
         onBlur={onBlur}

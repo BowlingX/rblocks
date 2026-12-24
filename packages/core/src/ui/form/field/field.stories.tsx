@@ -58,6 +58,26 @@ export const LabelOnTop = meta.story({
 })
 
 /**
+ * A line under the control says something about the value; `success` adds a
+ * check mark.
+ */
+export const WithInfo = meta.story({
+  args: {
+    label: 'Slug',
+    info: { message: '/summer-sale', status: 'success' },
+  },
+})
+
+/** The error takes the info's place, so the field keeps its height. */
+export const WithInfoAndError = meta.story({
+  args: {
+    label: 'Slug',
+    info: { message: '/about', status: 'success' },
+    error: '“About us” already uses /about',
+  },
+})
+
+/**
  * Top label combined with a controlled error: the error icon sits inline
  * next to the control group.
  */
