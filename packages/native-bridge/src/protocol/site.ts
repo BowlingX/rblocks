@@ -188,7 +188,7 @@ export const siteNativeMessages = defineMessages({
     siteSummarySchema,
   ),
   'site.preview': request(
-    "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session. A target without a page in that state is rejected, with the site's reason.",
+    "The page of an item or document on the site. Draft starts draft preview with the page's own session, so it shows in the web views of this session; live answers the published page, for a web view without that session. A target without a page in that state is not_found; what the site refuses is rejected, with its reason.",
     z.strictObject({ target: previewTargetSchema, live: z.boolean() }),
     z.strictObject({ href: z.string().min(1) }),
   ),
