@@ -46,7 +46,8 @@ describe('richtext store', () => {
   })
 
   it('keeps a newer editor on a stale release', () => {
-    const store = createRichtextStore(BODY)
+    const store = createRichtextStore()
+    activate(store, BODY)
     const release = attachEditor(store, BODY, EDITOR, ASSETS)
     const next = {} as FieldEditor
     attachEditor(store, BODY, next, ASSETS)

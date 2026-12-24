@@ -5,13 +5,18 @@ import { defineCollection, field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
 
+import type { SchemaRef } from '#protocol'
+
+import { demoDocumentTypes } from '#__fixtures__/demo-document.js'
+
 import {
-  collectionDefaults,
   csvText,
-  describeCollectionForm,
   describeSite,
-  parseItem,
+  describeValueForm,
+  parseValue,
   readCsvPart,
+  valueDefaults,
+  valueSchemaOf,
 } from './index.js'
 
 const authors = defineCollection({
@@ -69,6 +74,13 @@ const posts = defineCollection({
 })
 
 const collections = { authors, posts }
+
+const ITEM: SchemaRef = { kind: 'collection', collection: 'posts' }
+const ARTICLE: SchemaRef = { kind: 'documentType', type: 'article' }
+
+function schemaOf(ref: SchemaRef) {
+  return valueSchemaOf({ collections, documentTypes: demoDocumentTypes }, ref)
+}
 
 describe('describeSite', () => {
   it('describes each collection with its columns and the keys the backend sorts and matches by', async () => {
@@ -201,22 +213,40 @@ describe('describeSite', () => {
     )
   })
 
-  it('describes a site without collections', async () => {
+  it('describes the document types with their icon and the names of their properties', async () => {
+    const site = await describeSite({
+      documentTypes: demoDocumentTypes,
+      assetMetadata: false,
+      preview: false,
+      revision: null,
+      locale: 'en',
+    })
+    expect(site.documentTypes).toEqual([
+      {
+        type: 'article',
+        label: 'Article',
+        icon: { svg: expect.stringContaining('lucide-megaphone') },
+        fields: ['title', 'teaser', 'sections'],
+      },
+      { type: 'landing', label: 'landing', icon: null, fields: [] },
+    ])
+  })
+
+  it('describes a site without collections and document types', async () => {
     expect(
       await describeSite({
-        collections: undefined,
         assetMetadata: false,
         preview: false,
         revision: null,
         locale: 'en',
       }),
-    ).toMatchObject({ collections: [], revision: null })
+    ).toMatchObject({ collections: [], documentTypes: [], revision: null })
   })
 })
 
-describe('item forms', () => {
+describe('value forms', () => {
   it('describes the form in a language', async () => {
-    const form = await describeCollectionForm(posts, {
+    const form = await describeValueForm(schemaOf(ITEM), {
       locale: 'de',
       resolve: () => null,
       label: async () => 'Ruhig',
@@ -230,12 +260,12 @@ describe('item forms', () => {
   })
 
   it("starts a new item from the collection's defaults and keeps a stored one's values", () => {
-    expect(collectionDefaults(posts, null)).toMatchObject({
+    expect(valueDefaults(schemaOf(ITEM), null)).toMatchObject({
       title: 'Untitled',
       featured: false,
     })
     expect(
-      collectionDefaults(posts, { title: 'Launch', featured: true }),
+      valueDefaults(schemaOf(ITEM), { title: 'Launch', featured: true }),
     ).toMatchObject({ title: 'Launch', featured: true })
   })
 
@@ -246,12 +276,12 @@ describe('item forms', () => {
       id: '6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f',
     }
     expect(
-      parseItem(posts, { title: 'Launch', slug: ' launch ', author }),
+      parseValue(schemaOf(ITEM), { title: 'Launch', slug: ' launch ', author }),
     ).toEqual({
       issues: [],
       data: { title: 'Launch', slug: 'launch', featured: false, author },
     })
-    const refused = parseItem(posts, {
+    const refused = parseValue(schemaOf(ITEM), {
       title: 'Launch',
       slug: 'launch',
       author,
@@ -265,6 +295,37 @@ describe('item forms', () => {
         message: 'Ends before it starts',
       }),
     ])
+  })
+})
+
+describe("a document type's properties", () => {
+  it("start from the type's defaults, and from a template's values", () => {
+    expect(valueDefaults(schemaOf(ARTICLE), null)).toMatchObject({
+      title: 'Untitled',
+    })
+    expect(valueDefaults(schemaOf(ARTICLE), { title: 'Weekly' })).toMatchObject(
+      { title: 'Weekly' },
+    )
+  })
+
+  it('parse to the value as it is, or the issues with their paths', () => {
+    const value = { title: 'Launch', sections: [], stray: true }
+    expect(parseValue(schemaOf(ARTICLE), value)).toEqual({
+      issues: [],
+      data: value,
+    })
+    expect(parseValue(schemaOf(ARTICLE), { title: 'L', sections: [] })).toEqual(
+      {
+        issues: [expect.objectContaining({ path: ['title'] })],
+        data: null,
+      },
+    )
+  })
+
+  it('refuses a type the site lacks', () => {
+    expect(() => schemaOf({ kind: 'documentType', type: 'gone' })).toThrow(
+      expect.objectContaining({ code: 'not_found' }),
+    )
   })
 })
 

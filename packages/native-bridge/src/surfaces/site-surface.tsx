@@ -4,10 +4,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
-import type { CollectionRegistry } from '@rblocks/core/schema'
 import type * as z from 'zod'
 
 import type { NativeMessages } from '#protocol'
+import type { SiteSchemas } from '#site'
 import type { MessageHandlers } from '#transport'
 
 import { Configured, useBridge, useBridgeHandlers } from '#bridge'
@@ -19,22 +19,22 @@ import {
 import { useFormLanguage } from '#inspector/form-language.js'
 import { useLookupAndColorHandlers } from '#inspector/lookup-and-color-handlers.js'
 import {
-  collectionDefaults,
   csvText,
-  describeCollectionForm,
   describeSite,
-  parseItem,
+  describeValueForm,
+  parseValue,
   readCsvPart,
+  valueDefaults,
+  valueSchemaOf,
 } from '#site'
-import { collectionNamed } from '#site/collection-named.js'
+import { collectionNamed } from '#site/value-schema.js'
 import { BridgeError } from '#transport'
 
 import type { SitePreview } from './site-preview.js'
 
-export interface SiteSurfaceProps {
+export interface SiteSurfaceProps extends SiteSchemas {
   /** The site's components, whose previews the page draws for native to photograph; without them, `components.render` is answered `unsupported`. */
   registry?: ComponentRegistry<SchemaRegistry> | undefined
-  collections?: CollectionRegistry | undefined
   /** The site's own asset metadata, which the page describes and validates for native's asset library. */
   assetMetadataSchema?: z.ZodType | undefined
   /** Runs the lookups of item and asset fields; without one, native's lookups are answered `unsupported`. */
@@ -61,7 +61,7 @@ function previewOf(preview: SitePreview | undefined) {
 function useSiteChanged(
   revision: string | null,
   locale: string,
-  collections: unknown,
+  schemas: unknown,
   metadata: unknown,
   previews: boolean,
 ) {
@@ -71,20 +71,21 @@ function useSiteChanged(
     if (!described.current) return
     described.current = false
     runtime.emit('site.changed', { revision, locale })
-  }, [runtime, revision, locale, collections, metadata, previews])
+  }, [runtime, revision, locale, schemas, metadata, previews])
   return useCallback(() => {
     described.current = true
   }, [])
 }
 
-function itemHandlers(collections: SiteSurfaceProps['collections']) {
-  const collectionOf = (name: string) => collectionNamed(collections, name)
+function valueHandlers(schemas: SiteSchemas) {
+  const collectionOf = (name: string) =>
+    collectionNamed(schemas.collections, name)
   return {
-    'collections.defaults': ({ collection, value }) => ({
-      value: collectionDefaults(collectionOf(collection), value),
+    'forms.defaults': ({ schema, value }) => ({
+      value: valueDefaults(valueSchemaOf(schemas, schema), value),
     }),
-    'collections.parse': ({ collection, value }) =>
-      parseItem(collectionOf(collection), value),
+    'forms.parse': ({ schema, value }) =>
+      parseValue(valueSchemaOf(schemas, schema), value),
     'csv.read': ({ collection, ...part }) =>
       readCsvPart(collectionOf(collection), part),
     'csv.write': async ({ collection, ...part }) => ({
@@ -107,6 +108,7 @@ function previewHandlers(preview: SiteSurfaceProps['preview']) {
 
 function SiteHandlers({
   collections,
+  documentTypes,
   assetMetadataSchema,
   lookups,
   preview,
@@ -114,10 +116,14 @@ function SiteHandlers({
 }: Omit<SiteSurfaceProps, 'registry'>) {
   const language = useFormLanguage()
   const { locale } = language
+  const schemas = useMemo(
+    () => ({ collections, documentTypes }),
+    [collections, documentTypes],
+  )
   const described = useSiteChanged(
     revision,
     locale,
-    collections,
+    schemas,
     assetMetadataSchema,
     preview !== undefined,
   )
@@ -127,7 +133,7 @@ function SiteHandlers({
       'site.describe': () => {
         described()
         return describeSite({
-          collections,
+          ...schemas,
           assetMetadata: assetMetadataSchema !== undefined,
           preview: preview !== undefined,
           revision,
@@ -135,13 +141,15 @@ function SiteHandlers({
           label: language.label,
         })
       },
-      'collections.describeForm': async ({ collection }) => {
+      'forms.describe': async ({ schema }) => {
         described()
-        const named = collectionNamed(collections, collection)
-        const form = await describeCollectionForm(named, language)
+        const form = await describeValueForm(
+          valueSchemaOf(schemas, schema),
+          language,
+        )
         return { form, locale }
       },
-      ...itemHandlers(collections),
+      ...valueHandlers(schemas),
       ...previewHandlers(preview),
       'assets.describeMetadata': async () => {
         described()
@@ -153,7 +161,7 @@ function SiteHandlers({
       }),
     }
   }, [
-    collections,
+    schemas,
     assetMetadataSchema,
     preview,
     revision,
@@ -167,9 +175,9 @@ function SiteHandlers({
 
 /**
  * The page native keeps per signed-in session without a document: describes
- * the site's collections and asset metadata in the page's language, gives an
- * item's form, defaults and parsed value, reads and writes CSV, runs lookups
- * and colors, opens previews and draws component previews once native
+ * the site's collections, document types and asset metadata in the page's
+ * language, gives the form, defaults and parsed value of an item or of a
+ * document's properties, reads and writes CSV, runs lookups and colors, opens previews and draws component previews once native
  * configured it. Says `site.changed` when what it described changes.
  */
 export function SiteSurface({ registry, ...props }: SiteSurfaceProps) {

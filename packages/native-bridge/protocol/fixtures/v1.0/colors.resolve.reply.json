@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "colors.resolve",
-  "id": "req-40",
+  "id": "req-41",
   "result": {
     "colors": ["rgb(79, 70, 229)", "rgb(64, 177, 183)", null]
   }

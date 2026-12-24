@@ -14,10 +14,8 @@ import { useStore } from 'zustand'
 
 import type { RichtextField } from '#protocol'
 
-import { useBridge } from '#bridge'
-
 import { useRichtext } from './richtext-context.js'
-import { useFieldSession } from './richtext-session.js'
+import { FieldSession } from './richtext-session.js'
 import {
   attachEditor,
   deactivate,
@@ -28,11 +26,6 @@ import {
 } from './richtext-store.js'
 
 const INACTIVE: RichTextActivationState = { active: false }
-
-const FULL_SCREEN: RichTextActivationState = {
-  active: true,
-  focusOnMount: true,
-}
 
 function useTargetOf(
   frameId: string | null,
@@ -61,12 +54,6 @@ export function CanvasField(props: RichTextActivationFieldProps) {
   return <>{props.children(state)}</>
 }
 
-/** The one field of the full screen editor, active and focused at its end while editing is on. */
-export function FullScreenField({ children }: RichTextActivationFieldProps) {
-  const { readOnly } = useBridge().configure
-  return <>{children(readOnly ? INACTIVE : FULL_SCREEN)}</>
-}
-
 /** Runs the session of the active field, which native names by its index path. */
 export function RichtextChrome({
   editor,
@@ -91,6 +78,14 @@ export function RichtextChrome({
       attachEditor(store, { nodeId, fieldPath }, attached, options),
     [store, nodeId, fieldPath],
   )
-  useFieldSession({ editor, field, attach, singleBlock, features, assets })
-  return null
+  return (
+    <FieldSession
+      editor={editor}
+      field={field}
+      attach={attach}
+      singleBlock={singleBlock}
+      features={features}
+      assets={assets}
+    />
+  )
 }

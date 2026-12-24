@@ -20,7 +20,7 @@ export interface FieldKey {
   fieldPath: string
 }
 
-/** A richtext field in one canvas frame; the full screen editor has none. */
+/** A richtext field in one canvas frame; null outside one. */
 export interface PlacedField extends FieldKey {
   frameId: string | null
 }
@@ -54,9 +54,9 @@ export interface RichtextState {
   pressed: PressedField | null
 }
 
-export function createRichtextStore(target: RichtextTarget | null = null) {
+export function createRichtextStore() {
   return createStore<RichtextState>()(() => ({
-    target,
+    target: null,
     editor: null,
     assets: null,
     fieldRect: null,

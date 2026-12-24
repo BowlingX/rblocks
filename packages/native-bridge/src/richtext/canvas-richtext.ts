@@ -4,6 +4,7 @@ import { useEffect, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
+import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { watchFragmentGone } from '@rblocks/core/internal/editor/richtext/watch-fragment-gone.js'
 
 import type { Point } from '#protocol'
@@ -24,14 +25,11 @@ import { useRichtext } from './richtext-context.js'
 import {
   activeField,
   deactivate,
+  type FieldKey,
   type RichtextStore,
   setPressed,
 } from './richtext-store.js'
-import {
-  activatesByIndexPath,
-  type RichtextHost,
-  useRichtextBridge,
-} from './use-richtext-bridge.js'
+import { type RichtextHost, useRichtextBridge } from './use-richtext-bridge.js'
 import { wordAtPoint } from './word-at.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -95,6 +93,14 @@ function listenForEditGestures(
   }
 }
 
+/** The field native names by its index path, by the `data-richtext-field` path the page edits by; null where the node holds none. */
+function pageField(doc: Doc, { nodeId, fieldPath }: FieldKey): FieldKey | null {
+  const domPath = fieldDomPath(doc, nodeId, fieldPath)
+  return domPath && doc.getRichTextFragment(nodeId, domPath)
+    ? { nodeId, fieldPath: domPath }
+    : null
+}
+
 function canvasHost(
   canvas: CanvasValue,
   doc: Doc,
@@ -102,12 +108,13 @@ function canvasHost(
 ): RichtextHost {
   return {
     active: () => activeField(store),
-    activate: activatesByIndexPath(doc, (field, selection) => {
-      if (!doc.getRichTextFragment(field.nodeId, field.fieldPath)) return false
-      const placed = placeSelection(canvas, field, selection)
+    activate({ field: named, initialSelection }) {
+      const field = named.kind === 'node' ? pageField(doc, named) : null
+      if (!field) return false
+      const placed = placeSelection(canvas, field, initialSelection)
       if (placed) startEditing(store, { ...field, ...placed })
       return placed !== null
-    }),
+    },
     deactivate: () => deactivate(store),
     project(rect) {
       const frameId = store.getState().target?.frameId

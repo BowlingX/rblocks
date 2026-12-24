@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { createPanelDocument } from '#__fixtures__/demo-document.js'
+import {
+  createPanelDocument,
+  createSymbolDocument,
+} from '#__fixtures__/demo-document.js'
 import { stepHistory } from '#commands/node-edits.js'
 
 import { createEditorApis } from './editor-apis.js'
@@ -42,6 +45,15 @@ describe('selectedNodeOf', () => {
     expect(selected?.actions[2]?.icon).toBeNull()
   })
 
+  it('names the symbol a node shows', async () => {
+    const { doc, ids } = createSymbolDocument()
+    const symbolId = doc.getSymbolRefId(ids.symbolRef)
+    expect(symbolId).not.toBeNull()
+    expect(
+      await selectedNodeOf(doc, createEditorApis(), ids.symbolRef),
+    ).toMatchObject({ actions: [], knobs: [], symbolId })
+  })
+
   it('answers no actions for components without them, no parent at the root, and null once the node is gone', async () => {
     const { doc, apis, ids } = demo()
     expect(await selectedNodeOf(doc, apis, ids.container)).toEqual({
@@ -49,6 +61,7 @@ describe('selectedNodeOf', () => {
       parentId: null,
       actions: [],
       knobs: [],
+      symbolId: null,
       insertsAfter: true,
     })
     doc.deleteNode(ids.panel)

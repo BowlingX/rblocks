@@ -47,15 +47,15 @@ Different major versions require read-only mode until the older side updates. A 
 
 Open `/rblocks/native` with the parameters for the task. Draft preview runs on the site's own page.
 
-| Parameter                                            | Meaning                                                                                                |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `node=<treeRowId>`                                   | Tree row to open on the canvas                                                                         |
-| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                          |
-| `variant=<variantId>`                                | The variant to open; the default variant without it                                                    |
-| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end                       |
-| `surface=site`                                       | The site page: no document and no collaboration connection; see [Site page](#site-page)                |
-| `surface=richtextValue`                              | The value page: richtext fields of collection items, without a document; see [Value page](#value-page) |
-| `group=<id>`                                         | Groups web views from one editor so they hide each other’s presence                                    |
+| Parameter                                            | Meaning                                                                                                                                  |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `node=<treeRowId>`                                   | Tree row to open on the canvas                                                                                                           |
+| `kind=document\|symbol\|template`                    | The tree the row is in; `document` by default                                                                                            |
+| `variant=<variantId>`                                | The variant to open; the default variant without it                                                                                      |
+| `surface=richtext&target=<nodeId>&field=<fieldPath>` | The full screen richtext editor for one field instead, with the caret at its end; without `target`, a field of the document's properties |
+| `surface=site`                                       | The site page: no document and no collaboration connection; see [Site page](#site-page)                                                  |
+| `surface=richtextValue`                              | The value page: richtext fields of collection items, without a document; see [Value page](#value-page)                                   |
+| `group=<id>`                                         | Groups web views from one editor so they hide each other’s presence                                                                      |
 
 Field paths name list items by index, for example `items.0.body`, in the URL and in every message.
 
@@ -90,6 +90,10 @@ Use **`route.opened`** as the boundary between documents. WebKit may deliver the
 
 A canvas route must stay on the canvas and a full-screen rich text route must stay in that editor. Changing surfaces in place returns `rejected`. If another route supersedes a pending one, both requests complete with the later navigation. Unmounting before completion returns `internal`.
 
+## Symbols
+
+The canvas shows a symbol's content as one node. `selection.node` names its document as `symbolId`, null for a component. `symbol.open` asks the app to open the symbol a mouse double-clicked, also in a read-only document. The app maps the document to its row in the symbol tree and opens it with `route.open`.
+
 ## Outline
 
 `outline.snapshot` lists nodes in document order, with localized labels. `outline.icons` supplies new icons by key. `outline.reveal` asks the app to expand ancestors and scroll to a node.
@@ -98,11 +102,13 @@ For a drag, request `node.dropTargets` once to find destinations that accept the
 
 ## Inspector
 
-1. Request `inspector.describe` for the localized JSON Schema, UI schema, props and external field state. After `inspector.invalidated`, request the visible forms again.
-2. Send `inspector.watch` to receive `inspector.value` updates.
+Every message names a `target`: a node's props with `{ kind: 'node', nodeId }`, or the properties of the open document with `{ kind: 'document' }`. The form is null for a node or a document without one, such as a symbol.
+
+1. Request `inspector.describe` for the localized JSON Schema, UI schema, values and a node's external field state. After `inspector.invalidated`, request the visible forms again.
+2. Send `inspector.watch` to receive `inspector.value` updates of one form.
 3. Send `inspector.update` with an increasing `seq`. Check each incoming `updateSeq` against the latest edit before replacing local values.
 
-An invalid edit appears as `pending: true`. The document retains its last valid props until the next valid update merges with concurrent edits.
+An invalid edit appears as `pending: true`. The document retains its last valid values until the next valid update merges with concurrent edits. The edit stays with its form while you watch another; `inspector.discard` drops it.
 
 ### Field values
 
@@ -119,26 +125,28 @@ Refresh one external field by passing its path to `inspector.refreshExternal`, o
 
 The app keeps one hidden `?surface=site` page per signed-in session. It needs no document or collaboration connection.
 
-| Message                                              | Result                                                                                                                            |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `site.describe`                                      | Schema revision, collections, columns, sort and filter keys, upsert keys, deletion rules, asset metadata and preview availability |
-| `collections.describeForm`, `collections.defaults`   | Form definition and initial values for an existing or new item                                                                    |
-| `collections.parse`                                  | Validated data to save or validation issues                                                                                       |
-| `csv.read`, `csv.write`                              | Import a chunk or export items. Pass the unfinished input and header back with the next read.                                     |
-| `assets.describeMetadata`, `assets.validateMetadata` | Site-specific [asset metadata](/docs/schema/assets) and validation                                                                |
-| `site.preview`, `site.endPreview`                    | Open a document or item preview, or end draft preview                                                                             |
+| Message                                              | Result                                                                                                                                                                      |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.describe`                                      | Schema revision, collections, columns, sort and filter keys, upsert keys, deletion rules, document types with their property names, asset metadata and preview availability |
+| `forms.describe`, `forms.defaults`                   | Form definition and initial values of a collection item, or of the properties of a new document                                                                             |
+| `forms.parse`                                        | Validated data to save or validation issues                                                                                                                                 |
+| `csv.read`, `csv.write`                              | Import a chunk or export items. Pass the unfinished input and header back with the next read.                                                                               |
+| `assets.describeMetadata`, `assets.validateMetadata` | Site-specific [asset metadata](/docs/schema/assets) and validation                                                                                                          |
+| `site.preview`, `site.endPreview`                    | Open a document or item preview, or end draft preview                                                                                                                       |
+
+The `forms` messages name whose fields they mean: `{ kind: 'collection', collection }` or `{ kind: 'documentType', type }`.
 
 `site.changed` signals a language or revision change or a development refresh. A full reload starts with `hello` again. After deployment, `siteSchemaChanged` tells the app to reload its site and canvas pages.
 
 ## Value page
 
-Use `?surface=richtextValue` for collection item rich text. This page works without a document connection. Each value has independent undo history.
+Use `?surface=richtextValue` for the rich text of collection items and of a new document's properties. This page works without a document connection. Each value has independent undo history.
 
 1. Send `richtext.load` with a higher `seq` for each value. Editable fields place the caret at the end and announce `richtext.activated`.
 2. Match `richtext.valueChanged` to its load sequence. The first edit arrives immediately, later edits at most once every 250 ms.
 3. Await `richtext.flush` before saving. Loading another value or sending `richtext.unload` also flushes pending edits. Unloading a superseded sequence leaves the newer value open.
 
-`richtext.activated` and `richtext.deactivated` identify a document field by node ID and field path, or a collection field by collection, item ID and field path.
+`richtext.activated` and `richtext.deactivated` identify a field of the open document by node ID and field path, or by field path alone for its properties, and a value's field by its schema, item ID and field path.
 
 ## Preview page
 
@@ -164,7 +172,7 @@ If the API or collaboration server rejects the session, the page requests `sessi
 | `@rblocks/native-bridge/session`                                   | `NativeBridge`, the page `@rblocks/next` mounts at `/rblocks/native`                                                         |
 | `@rblocks/native-bridge/surfaces`                                  | The canvas and full screen richtext surfaces over an already open document, and the site and value surfaces without one      |
 | `@rblocks/native-bridge/inspector`                                 | `describeComponentForm()`, for a component form without an open document                                                     |
-| `@rblocks/native-bridge/site`                                      | `describeSite()`, the item form helpers and the CSV parts                                                                    |
+| `@rblocks/native-bridge/site`                                      | `describeSite()`, the value form helpers and the CSV parts                                                                   |
 | `@rblocks/native-bridge/preview`                                   | `NativePreviewControls`, which `@rblocks/next`'s `PreviewToolbar` shows in the native app's web view in place of the toolbar |
 | `@rblocks/native-bridge/protocol.schema.json`                      | The JSON Schema of every message                                                                                             |
 | `@rblocks/native-bridge/protocol/fixtures/v<major>.<minor>/*.json` | One sample envelope per message, for the native side's contract tests                                                        |

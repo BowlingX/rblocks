@@ -19,7 +19,12 @@ import {
   storyRegistry,
 } from '@rblocks/core/internal/editor/stories/dnd.story-fixtures.jsx'
 import { pm } from '@rblocks/core/internal/tiptap/__fixtures__/pm-builder.js'
-import { defineComponent, editorApi, field } from '@rblocks/core/schema'
+import {
+  defineComponent,
+  defineDocument,
+  editorApi,
+  field,
+} from '@rblocks/core/schema'
 import {
   AlignCenter,
   AlignLeft,
@@ -278,6 +283,58 @@ export function createLinesDocument() {
   })
   doc.undoManager.clear()
   return { doc, ids: { lines } }
+}
+
+/** The document types of the demo site: an article with properties and a landing page without any. */
+export const demoDocumentTypes = {
+  article: defineDocument({
+    type: 'article',
+    displayLabel: 'Article',
+    treeIcon: createElement(Megaphone),
+    meta: field.object({
+      title: field.string({ label: 'Title' }).min(2),
+      teaser: field
+        .richtext({ label: 'Teaser', singleBlock: { tag: 'paragraph' } })
+        .optional(),
+      sections: field.array(
+        field.object({ body: field.richtext({ label: 'Body' }) }),
+        { label: 'Sections' },
+      ),
+    }),
+    defaultMeta: () => ({ title: 'Untitled' }),
+  }),
+  landing: defineDocument({ type: 'landing', meta: field.object({}) }),
+}
+
+/** An empty document of `type`; nothing to undo yet. */
+function createTypedDocument(type: keyof typeof demoDocumentTypes) {
+  const doc = createPageDocument({
+    ydoc: new Y.Doc(),
+    registry: demoSchemas,
+    documentTypeRegistry: demoDocumentTypes,
+  })
+  doc.getMeta().set('type', type)
+  doc.undoManager.clear()
+  return { doc, ids: {} }
+}
+
+/** An article whose properties were never set. */
+export function createBlankArticle() {
+  return createTypedDocument('article')
+}
+
+/** An article with a title, two sections and no teaser; nothing to undo yet. */
+export function createArticleDocument() {
+  const article = createBlankArticle()
+  Object.assign(article.doc.getMetaFieldsProxy(), {
+    title: 'Launch',
+    sections: [
+      { body: pm.doc(pm.p('Alpha')) },
+      { body: pm.doc(pm.p('Bravo')) },
+    ],
+  })
+  article.doc.undoManager.clear()
+  return article
 }
 
 /** A banner turned into a symbol, in a document whose id differs from its ydoc's guid as a stored page's does; nothing to undo yet. */

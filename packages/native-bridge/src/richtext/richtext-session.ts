@@ -23,7 +23,7 @@ export type AttachEditor = (
 ) => () => void
 
 /** A field's editor while it is edited, with what its tools adapt to. */
-export interface FieldSession extends ToolField {
+interface FieldSessionProps extends ToolField {
   editor: FieldEditor
   /** The field as `richtext.activated` and `richtext.deactivated` name it; a new one says both again. */
   field: RichtextField
@@ -31,19 +31,19 @@ export interface FieldSession extends ToolField {
 }
 
 /**
- * The session of the field being edited, while its editor is active: hands
- * the editor to the surface, says `richtext.activated` with the field's tools
- * and `richtext.deactivated` when it ends, and reports `richtext.state`
+ * The session of the field being edited, rendered while its editor is active:
+ * hands the editor to the surface, says `richtext.activated` with the field's
+ * tools and `richtext.deactivated` when it ends, and reports `richtext.state`
  * whenever the tools change.
  */
-export function useFieldSession({
+export function FieldSession({
   editor,
   field,
   attach,
   singleBlock,
   features,
   assets,
-}: FieldSession) {
+}: FieldSessionProps) {
   const { runtime } = useBridge()
   const layout = useMemo(
     () => toolLayout(editor, { singleBlock, features, assets }),
@@ -74,4 +74,5 @@ export function useFieldSession({
     { state },
   )
   useEffect(() => onToolStateChange(editor, invalidate), [editor, invalidate])
+  return null
 }

@@ -7,11 +7,15 @@ import {
 import { resolveActionFrom } from '@rblocks/core/internal/cms/__tests__/resolver-helpers.js'
 import { expect, fn, waitFor } from 'storybook/test'
 
+import type { FormTarget } from '#protocol'
+
 import preview from '#.storybook/preview'
 import { canvasStories, surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
+  createArticleDocument,
   createPriceDocument,
   createQuoteDocument,
+  demoDocumentTypes,
   demoRegistry,
   firstText,
 } from '#__fixtures__/demo-document.js'
@@ -62,16 +66,28 @@ const priced = surfaceStories(
   ),
 )
 
+const article = surfaceStories(createArticleDocument, 'canvas', ({ doc }) => (
+  <CanvasSurface
+    doc={doc}
+    registry={demoRegistry}
+    documentTypes={demoDocumentTypes}
+  />
+))
+
+function nodeTarget(nodeId: string): FormTarget {
+  return { kind: 'node', nodeId }
+}
+
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())
   const { form, locale } = await peer.client.request('inspector.describe', {
-    nodeId,
+    target: nodeTarget(nodeId),
   })
   expect(locale).toBe('en')
   return form
 }
 
-/** Describes a node's form, streams its props while native watches it without repeating the describe reply, each value with the seq of the last update it took, validates and writes edits as undo steps, streams an invalid value held back as pending until native watches again, runs lookups and resolves colors. */
+/** Describes a node's form, streams its props while native watches it without repeating the describe reply, each value with the seq of the last update it took, validates and writes edits as undo steps, keeps an invalid value held back as pending while native watches another form until native discards it, runs lookups and resolves colors. */
 export const Inspect = meta.story({
   beforeEach: withLookups.fresh({ input: 'touch' }),
   render: withLookups.render,
@@ -92,10 +108,14 @@ export const Inspect = meta.story({
       value: { author: 'Ada', align: 'start' },
     })
     await expect(
-      peer.client.request('inspector.describe', { nodeId: 'missing' }),
+      peer.client.request('inspector.describe', {
+        target: nodeTarget('missing'),
+      }),
     ).rejects.toMatchObject({ code: 'not_found' })
 
-    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    await peer.client.emit('inspector.watch', {
+      target: nodeTarget(ids.quote),
+    })
     doc.updateNode(ids.quote, { author: 'Ann' })
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({
@@ -106,7 +126,7 @@ export const Inspect = meta.story({
     const value = form!.value
     expect(
       await peer.client.request('inspector.update', {
-        nodeId: ids.quote,
+        target: nodeTarget(ids.quote),
         value: { ...value, author: 'Grace' },
         path: ['author'],
         seq: 1,
@@ -114,7 +134,7 @@ export const Inspect = meta.story({
     ).toEqual({ issues: [], pending: false })
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({
-        nodeId: ids.quote,
+        target: nodeTarget(ids.quote),
         value: { author: 'Grace' },
         pending: false,
         updateSeq: 1,
@@ -133,7 +153,7 @@ export const Inspect = meta.story({
 
     const invalid = { ...value, author: 'A' }
     const { issues } = await peer.client.request('inspector.validate', {
-      nodeId: ids.quote,
+      target: nodeTarget(ids.quote),
       value: invalid,
     })
     expect(issues).toEqual([
@@ -141,7 +161,7 @@ export const Inspect = meta.story({
     ])
     expect(
       await peer.client.request('inspector.update', {
-        nodeId: ids.quote,
+        target: nodeTarget(ids.quote),
         value: invalid,
         path: ['author'],
         seq: 2,
@@ -155,7 +175,22 @@ export const Inspect = meta.story({
       }),
     )
     expect(doc.getNodeProps(ids.quote)).toMatchObject({ author: 'Ada' })
-    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    await peer.client.emit('inspector.watch', { target: { kind: 'document' } })
+    await describeQuote(peer, ids.quote)
+    await peer.client.emit('inspector.watch', {
+      target: nodeTarget(ids.quote),
+    })
+    const held = peer.all('inspector.value').length
+    await waitFor(() =>
+      expect(peer.all('inspector.value').length).toBeGreaterThan(held),
+    )
+    expect(peer.last('inspector.value')).toMatchObject({
+      value: { author: 'A' },
+      pending: true,
+    })
+    await peer.client.request('inspector.discard', {
+      target: nodeTarget(ids.quote),
+    })
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({
         value: { author: 'Ada' },
@@ -163,10 +198,10 @@ export const Inspect = meta.story({
       }),
     )
 
-    await peer.client.emit('inspector.watch', { nodeId: null })
+    await peer.client.emit('inspector.watch', { target: null })
     const streamed = peer.all('inspector.value').length
     await peer.client.request('inspector.update', {
-      nodeId: ids.quote,
+      target: nodeTarget(ids.quote),
       value: { ...value, author: 'Ida' },
       path: ['author'],
       seq: 3,
@@ -250,7 +285,9 @@ export const TextPreviews = meta.story({
       heading: { type: 'doc', $rt: true, text: 'Quoted heading' },
       note: { type: 'doc', $rt: true, text: '' },
     })
-    await peer.client.emit('inspector.watch', { nodeId: ids.quote })
+    await peer.client.emit('inspector.watch', {
+      target: nodeTarget(ids.quote),
+    })
     firstText(doc, ids.quote, 'heading').insert(0, 'Misheard: ')
     await waitFor(() =>
       expect(peer.last('inspector.value')).toMatchObject({
@@ -267,7 +304,7 @@ export const TextPreviews = meta.story({
     )
     expect(
       await peer.client.request('inspector.update', {
-        nodeId: ids.quote,
+        target: nodeTarget(ids.quote),
         value: { ...form!.value, author: 'A' },
         path: ['author'],
         seq: 1,
@@ -300,11 +337,13 @@ export const LanguageAndEditing = meta.story({
     })
     await waitFor(() => expect(peer.all('inspector.invalidated')).toEqual([{}]))
     expect(
-      await peer.client.request('inspector.describe', { nodeId: ids.quote }),
+      await peer.client.request('inspector.describe', {
+        target: nodeTarget(ids.quote),
+      }),
     ).toMatchObject({ form: { type: 'quote' }, locale: 'de' })
     await expect(
       peer.client.request('inspector.update', {
-        nodeId: ids.quote,
+        target: nodeTarget(ids.quote),
         value: form!.value,
         path: null,
         seq: 1,
@@ -343,10 +382,14 @@ export const ExternalFields = meta.story({
     }
     await waitFor(async () =>
       expect(
-        await peer.client.request('inspector.describe', { nodeId: ids.price }),
+        await peer.client.request('inspector.describe', {
+          target: nodeTarget(ids.price),
+        }),
       ).toMatchObject({ external: resolved }),
     )
-    await peer.client.emit('inspector.watch', { nodeId: ids.price })
+    await peer.client.emit('inspector.watch', {
+      target: nodeTarget(ids.price),
+    })
     await waitFor(() =>
       expect(peer.last('inspector.external')).toEqual(resolved),
     )
@@ -367,5 +410,58 @@ export const ExternalFields = meta.story({
     }
     await refresh(['product'])
     await refresh(null)
+  },
+})
+
+/** Describes, streams and writes the document's own properties as it does a node's props, and drops an edit held back as invalid when native asks. */
+export const DocumentProperties = meta.story({
+  beforeEach: article.fresh(),
+  render: article.render,
+  play: async () => {
+    const { peer, doc } = article.current()
+    const target: FormTarget = { kind: 'document' }
+    await waitFor(() => expect(peer.last('document.status')).toBeDefined())
+    const { form, external } = await peer.client.request('inspector.describe', {
+      target,
+    })
+    expect(form).toMatchObject({
+      type: 'article',
+      title: 'Article',
+      value: { title: 'Launch' },
+    })
+    expect(external).toBeUndefined()
+    await peer.client.emit('inspector.watch', { target })
+    doc.getMetaFieldsProxy()['title'] = 'Relaunch'
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        target,
+        value: { title: 'Relaunch' },
+      }),
+    )
+    const value = peer.last('inspector.value')!.value
+    expect(
+      await peer.client.request('inspector.update', {
+        target,
+        value: { ...value, title: 'R' },
+        path: ['title'],
+        seq: 1,
+      }),
+    ).toMatchObject({ pending: true })
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { title: 'R' },
+        pending: true,
+      }),
+    )
+    expect(await peer.client.request('inspector.discard', { target })).toEqual(
+      {},
+    )
+    await waitFor(() =>
+      expect(peer.last('inspector.value')).toMatchObject({
+        value: { title: 'Relaunch' },
+        pending: false,
+        updateSeq: 1,
+      }),
+    )
   },
 })

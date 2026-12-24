@@ -6,7 +6,7 @@ import { defineCollection, defineLookup, field } from '@rblocks/core/schema'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import * as z from 'zod'
 
-import type { ComponentBatch } from '#protocol'
+import type { ComponentBatch, SchemaRef } from '#protocol'
 
 import preview from '#.storybook/preview'
 import {
@@ -14,7 +14,7 @@ import {
   expectAssetMetadataAnswers,
 } from '#__fixtures__/asset-metadata-story.js'
 import { NativeLanguage } from '#__fixtures__/canvas-story.jsx'
-import { demoRegistry } from '#__fixtures__/demo-document.js'
+import { demoDocumentTypes, demoRegistry } from '#__fixtures__/demo-document.js'
 import { createNativePeer, type NativePeer } from '#__fixtures__/native-peer.js'
 import { BridgeSession } from '#bridge'
 import { SiteSurface } from '#surfaces'
@@ -41,6 +41,8 @@ const trips = defineCollection({
 })
 
 const COLLECTIONS = { trips }
+
+const TRIPS: SchemaRef = { kind: 'collection', collection: 'trips' }
 
 const SEASONS = [
   { value: 'summer', label: 'Summer' },
@@ -78,6 +80,7 @@ function SiteStory({ withPreview }: { withPreview: boolean }) {
         <SiteSurface
           registry={demoRegistry}
           collections={COLLECTIONS}
+          documentTypes={demoDocumentTypes}
           assetMetadataSchema={ASSET_METADATA}
           lookups={lookups}
           preview={withPreview ? sitePreview : undefined}
@@ -93,7 +96,7 @@ async function said(peer: NativePeer) {
   return peer.last('hello')!
 }
 
-/** Says hello as a page that opens no routes, describes the site and answers an item's form, defaults and parsed value. */
+/** Says hello as a page that opens no routes, describes the site and answers the form, defaults and parsed value of an item and of a document type's properties. */
 export const Described = meta.story({
   beforeEach: fresh,
   render: () => <SiteStory withPreview />,
@@ -105,35 +108,42 @@ export const Described = meta.story({
       revision: 'v1:story',
       locale: 'en',
       collections: [{ name: 'trips', label: 'Trips', titleField: 'title' }],
+      documentTypes: [{ type: 'article' }, { type: 'landing' }],
       assetMetadata: true,
       preview: true,
     })
     expect(
-      await peer.client.request('collections.describeForm', {
-        collection: 'trips',
+      await peer.client.request('forms.describe', {
+        schema: TRIPS,
       }),
     ).toMatchObject({
       form: { jsonSchema: { type: 'object' } },
       locale: 'en',
     })
     expect(
-      await peer.client.request('collections.defaults', {
-        collection: 'trips',
+      await peer.client.request('forms.defaults', {
+        schema: TRIPS,
         value: null,
       }),
     ).toEqual({ value: { title: 'New trip' } })
     expect(
-      await peer.client.request('collections.parse', {
-        collection: 'trips',
+      await peer.client.request('forms.parse', {
+        schema: TRIPS,
         value: { title: '' },
       }),
     ).toEqual({
       issues: [expect.objectContaining({ path: ['title'] })],
       data: null,
     })
+    expect(
+      await peer.client.request('forms.defaults', {
+        schema: { kind: 'documentType', type: 'article' },
+        value: null,
+      }),
+    ).toMatchObject({ value: { title: 'Untitled' } })
     await expect(
-      peer.client.request('collections.parse', {
-        collection: 'missing',
+      peer.client.request('forms.parse', {
+        schema: { kind: 'collection', collection: 'missing' },
         value: {},
       }),
     ).rejects.toMatchObject({ code: 'not_found' })

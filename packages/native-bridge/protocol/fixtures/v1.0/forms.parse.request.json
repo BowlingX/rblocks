@@ -1,0 +1,14 @@
+{
+  "kind": "request",
+  "type": "forms.parse",
+  "id": "req-49",
+  "payload": {
+    "schema": {
+      "kind": "collection",
+      "collection": "posts"
+    },
+    "value": {
+      "title": ""
+    }
+  }
+}

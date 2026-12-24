@@ -45,6 +45,7 @@ export {
   replyTo,
   type RequestEnvelope,
 } from './envelope.js'
+export type { SchemaRef } from './forms.js'
 export type { Configure } from './handshake.js'
 export {
   type ExternalField,
@@ -94,6 +95,8 @@ export {
   type Camera,
   cameraSchema,
   colorSchema,
+  type DocumentField,
+  type FormTarget,
   type Graphic,
   graphicSchema,
   type Insets,

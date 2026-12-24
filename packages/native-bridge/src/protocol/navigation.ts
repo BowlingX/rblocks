@@ -2,7 +2,7 @@ import * as z from 'zod'
 
 import { defineMessages, event, request } from './catalog.js'
 import { documentKindSchema } from './document.js'
-import { emptySchema, fieldRefSchema, idSchema } from './primitives.js'
+import { documentFieldSchema, emptySchema, idSchema } from './primitives.js'
 import { described, named } from './registry.js'
 
 const routeSchema = named(
@@ -18,7 +18,7 @@ const routeSchema = named(
       "The variant to open; null, or one the row's document does not have, opens its default variant.",
     ),
     richtext: described(
-      fieldRefSchema.nullable(),
+      documentFieldSchema.nullable(),
       'The field the full screen richtext editor edits; null shows the canvas.',
     ),
   }),
@@ -33,6 +33,12 @@ export const navigationNativeMessages = defineMessages({
 })
 
 export const navigationPageMessages = defineMessages({
+  'symbol.open': event(
+    'Asks native to open the symbol a mouse double-clicked on the canvas.',
+    z.strictObject({
+      symbolId: described(idSchema, "The symbol's document."),
+    }),
+  ),
   'route.opened': event(
     'Starts a route that route.open opened: every message the page posted before it belongs to the previous route, every one after it to this one. Native drops what it kept of the previous route here rather than at the reply to route.open, which WebKit may deliver after later messages.',
     routeSchema,

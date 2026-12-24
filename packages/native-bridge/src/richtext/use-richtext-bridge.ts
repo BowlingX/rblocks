@@ -2,9 +2,6 @@
 
 import { useMemo } from 'react'
 
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-
-import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { showSelectedAssetCaption } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
 
 import type { MessageHandlers } from '#transport'
@@ -12,7 +9,7 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
-import type { FieldAssets, FieldEditor, FieldKey } from './richtext-store.js'
+import type { FieldAssets, FieldEditor } from './richtext-store.js'
 
 import { editAsset, insertAsset } from './asset-blocks.js'
 import { selectionRect } from './selection-rect.js'
@@ -21,10 +18,6 @@ import { runTool, selectLink } from './tool-model.js'
 type Handlers = MessageHandlers<NativeMessages>
 
 type ActivateRequest = PayloadOutput<NativeMessages, 'richtext.activate'>
-
-type InitialSelection = ActivateRequest['initialSelection']
-
-type Doc = PageDocument<SchemaRegistry>
 
 /** The editor of the field being edited and what it does with assets. */
 export interface ActiveEditor {
@@ -41,20 +34,6 @@ export interface RichtextHost {
   deactivate: () => void
   /** A rect in the edited field's document in world coordinates; null when it is not placed. */
   project: (rect: Rect) => Rect | null
-}
-
-/** Starts editing a field of `doc` that native names by its index path, with `activate` taking the `data-richtext-field` path the page edits by. */
-export function activatesByIndexPath(
-  doc: Doc,
-  activate: (field: FieldKey, selection: InitialSelection) => boolean,
-) {
-  return ({ nodeId, fieldPath, initialSelection }: ActivateRequest) => {
-    const domPath = fieldDomPath(doc, nodeId, fieldPath)
-    return (
-      domPath !== null &&
-      activate({ nodeId, fieldPath: domPath }, initialSelection)
-    )
-  }
 }
 
 function onActive(host: RichtextHost, edit: (active: ActiveEditor) => boolean) {

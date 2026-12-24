@@ -1,7 +1,7 @@
 {
   "kind": "reply",
   "type": "site.describe",
-  "id": "req-41",
+  "id": "req-42",
   "result": {
     "revision": "v1:4f2a",
     "locale": "de",
@@ -95,6 +95,22 @@
             "field": "category"
           }
         ]
+      }
+    ],
+    "documentTypes": [
+      {
+        "type": "article",
+        "label": "Artikel",
+        "icon": {
+          "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"></svg>"
+        },
+        "fields": ["title", "teaser"]
+      },
+      {
+        "type": "landing",
+        "label": "Landingpage",
+        "icon": null,
+        "fields": []
       }
     ],
     "assetMetadata": true,

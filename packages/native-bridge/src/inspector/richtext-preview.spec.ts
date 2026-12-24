@@ -270,7 +270,11 @@ describe('onSettledEdits', () => {
     const { doc, ids } = createQuoteDocument()
     const other = doc.addNode('root', 'banner', { text: 'Other' })
     const settled = vi.fn()
-    const stop = onSettledEdits(doc, ids.quote, settled)
+    const stop = onSettledEdits(
+      doc.ydoc,
+      () => doc.getNodeProps(ids.quote),
+      settled,
+    )
     return { doc, id: ids.quote, other, settled, stop }
   }
 

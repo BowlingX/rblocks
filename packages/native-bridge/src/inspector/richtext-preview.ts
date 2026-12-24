@@ -1,4 +1,3 @@
-import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type * as Y from 'yjs'
 
 import {
@@ -14,6 +13,8 @@ import {
 } from '@rblocks/core/internal/yjs/proxy/richtext.js'
 import { ITEM_ID_KEY } from '@rblocks/core/internal/yjs/proxy/types.js'
 import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
+
+import { isRichtextNode } from './form-source.js'
 
 type XmlNode = Y.XmlElement | Y.XmlText
 
@@ -152,13 +153,12 @@ export function withPreviewsOf<Value>(value: Value, live: unknown): Value {
 }
 
 /**
- * Calls `settled` once the edits inside a node's richtext fields have
- * paused, and returns what stops it. The tree leaves those edits out of its
- * node events, so typing reaches the previews only through this.
+ * Calls `settled` once the edits inside the richtext fields of the values
+ * `read` answers have paused, and returns what stops it.
  */
 export function onSettledEdits(
-  doc: PageDocument<SchemaRegistry>,
-  nodeId: string,
+  ydoc: Y.Doc,
+  read: () => unknown,
   settled: () => void,
 ) {
   const burst = createBurstScheduler(settled, {
@@ -167,18 +167,18 @@ export function onSettledEdits(
   })
   const afterTransaction = ({ changed, changedParentTypes }: Y.Transaction) => {
     const below: ReadonlyMap<unknown, unknown> = changedParentTypes
-    const props = getYTarget(doc.getNodeProps(nodeId))
-    if (!props || !below.has(props)) return
+    const values = getYTarget(read())
+    if (!values || !below.has(values)) return
     for (const type of changed.keys()) {
-      if ('toDOM' in type) {
+      if (isRichtextNode(type)) {
         burst.schedule()
         return
       }
     }
   }
-  doc.ydoc.on('afterTransaction', afterTransaction)
+  ydoc.on('afterTransaction', afterTransaction)
   return () => {
-    doc.ydoc.off('afterTransaction', afterTransaction)
+    ydoc.off('afterTransaction', afterTransaction)
     burst.cancel()
   }
 }

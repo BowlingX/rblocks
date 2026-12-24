@@ -7,12 +7,16 @@ import {
 import { labelOf } from '#render'
 
 import { describeComponentForm } from './component-form.js'
-import { describeNode } from './node-form.js'
+import { describeForm } from './target-form.js'
 
 it('describes a component type in English without a document, as inspector.describe does a node of it', async () => {
   const { doc, ids } = createQuoteDocument()
   const english = { locale: 'en', resolve: () => null, label: labelOf }
-  const node = await describeNode(doc, ids.quote, english)
+  const node = await describeForm(
+    { doc },
+    { kind: 'node', nodeId: ids.quote },
+    english,
+  )
   const { value: _, ...form } = node!
   expect(await describeComponentForm(demoSchemas, 'quote')).toEqual(form)
   expect(form).toMatchObject({ type: 'quote', title: 'Quote' })

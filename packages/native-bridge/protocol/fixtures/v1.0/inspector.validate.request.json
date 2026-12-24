@@ -3,7 +3,9 @@
   "type": "inspector.validate",
   "id": "req-25",
   "payload": {
-    "nodeId": "hero",
+    "target": {
+      "kind": "document"
+    },
     "value": {
       "title": ""
     }

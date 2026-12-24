@@ -35,7 +35,11 @@ const posts = defineCollection({
 
 const ITEM = '7d1e2f3a-4b5c-4d6e-8f9a-0b1c2d3e4f5a'
 const PHOTO = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
-const BODY = { collection: 'posts', itemId: ITEM, fieldPath: 'body' }
+const BODY = {
+  schema: { kind: 'collection', collection: 'posts' },
+  itemId: ITEM,
+  fieldPath: 'body',
+} as const
 const BODY_FIELD: RichtextField = { kind: 'value', ...BODY }
 
 function text(line: string) {

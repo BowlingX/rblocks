@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "components.render",
-  "id": "req-44",
+  "id": "req-45",
   "payload": {
     "types": ["Teaser", "Slide"],
     "tile": {

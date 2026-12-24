@@ -2,7 +2,10 @@
   "kind": "event",
   "type": "inspector.value",
   "payload": {
-    "nodeId": "hero",
+    "target": {
+      "kind": "node",
+      "nodeId": "hero"
+    },
     "value": {
       "title": "Welcome",
       "body": {

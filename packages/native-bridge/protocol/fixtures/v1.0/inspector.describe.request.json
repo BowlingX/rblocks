@@ -3,6 +3,9 @@
   "type": "inspector.describe",
   "id": "req-24",
   "payload": {
-    "nodeId": "hero"
+    "target": {
+      "kind": "node",
+      "nodeId": "hero"
+    }
   }
 }

@@ -3,11 +3,11 @@ import * as z from 'zod'
 import { defineMessages, event, request } from './catalog.js'
 import {
   emptySchema,
+  formTargetSchema,
   idSchema,
   jsonObjectSchema,
   jsonValueSchema,
   languageTagSchema,
-  nodeRefSchema,
   nonNegativeIntSchema,
   pathSchema,
 } from './primitives.js'
@@ -64,13 +64,15 @@ const formSchema = named(
   }),
 )
 
-const nodeValueSchema = named(
-  'NodeValue',
+const targetSchema = z.strictObject({ target: formTargetSchema })
+
+const formValueSchema = named(
+  'FormValue',
   z.strictObject({
-    nodeId: idSchema,
+    target: formTargetSchema,
     value: described(
       propsSchema,
-      'The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
+      'The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged.',
     ),
   }),
 )
@@ -128,11 +130,11 @@ const externalReportSchema = named(
 
 export const inspectorPageMessages = defineMessages({
   'inspector.value': event(
-    'The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
-    nodeValueSchema.extend({
+    'The values of the watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited.',
+    formValueSchema.extend({
       pending: described(
         z.boolean(),
-        'An invalid edit is held back; the document keeps the props from before it.',
+        'An invalid edit is held back; the document keeps the values from before it.',
       ),
       updateSeq: described(
         updateSeqSchema.nullable(),
@@ -152,10 +154,13 @@ export const inspectorPageMessages = defineMessages({
 
 export const inspectorNativeMessages = defineMessages({
   'inspector.describe': request(
-    'The form of a node: its JSON and UI schema and its props.',
-    nodeRefSchema,
+    "The form of a node, or of the open document's properties: its JSON and UI schema and its values.",
+    targetSchema,
     z.strictObject({
-      form: described(formSchema.nullable(), 'Null for a node without a form.'),
+      form: described(
+        formSchema.nullable(),
+        'Null for a node without a form, and for a document without a type that has one, such as a symbol.',
+      ),
       locale: described(
         languageTagSchema,
         'The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.',
@@ -167,17 +172,17 @@ export const inspectorNativeMessages = defineMessages({
     }),
   ),
   'inspector.watch': event(
-    'Streams inspector.value for a node; null stops.',
-    z.strictObject({ nodeId: idSchema.nullable() }),
+    'Streams inspector.value for a form; null stops. An edit held back as invalid stays with its form until inspector.discard.',
+    z.strictObject({ target: formTargetSchema.nullable() }),
   ),
   'inspector.validate': request(
-    "Validates props against the node's schema, refinements included.",
-    nodeValueSchema,
+    "Validates a form's values against its schema, refinements included.",
+    formValueSchema,
     z.strictObject({ issues: issuesSchema }),
   ),
   'inspector.update': request(
-    'Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere.',
-    nodeValueSchema.extend({
+    'Writes values edited at path, or every changed top-level value for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere.',
+    formValueSchema.extend({
       path: pathSchema.nullable(),
       seq: updateSeqSchema,
     }),
@@ -185,6 +190,11 @@ export const inspectorNativeMessages = defineMessages({
       issues: issuesSchema,
       pending: described(z.boolean(), 'The value is held back as invalid.'),
     }),
+  ),
+  'inspector.discard': request(
+    'Drops the edit a form holds back as invalid, so inspector.value goes back to what the document holds; does nothing without one.',
+    targetSchema,
+    emptySchema,
   ),
   'inspector.refreshExternal': request(
     'Loads external fields of the watched node again: the one at path, or every one in scope for a null path. Their progress arrives in inspector.external; a node that is gone is not_found.',

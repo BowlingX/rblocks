@@ -20,7 +20,7 @@ import { Hocuspocus } from '@rblocks/core/sync'
 import { ThemeProvider } from '@rblocks/core/ui/theme'
 import { browser } from 'react-dom'
 
-import type { FieldKey } from '#richtext'
+import type { DocumentField } from '#protocol'
 
 import { BridgeSession } from '#bridge'
 import {
@@ -59,10 +59,11 @@ function OpenedDocument({
   richtext,
 }: {
   session: SessionStatus
-  richtext: FieldKey | null
+  richtext: DocumentField | null
 }) {
   const { doc, externalDataStore, ready } = useOpenDocument()
-  const { componentRegistry, lookup } = useWorkspaceConfig()
+  const { componentRegistry, documentTypeRegistry, lookup } =
+    useWorkspaceConfig()
   const fieldLabel = useWorkspaceFieldLabel()
   if (!doc || !ready) {
     return <DocumentStatusReporter session={session} history={NO_HISTORY} />
@@ -73,9 +74,8 @@ function OpenedDocument({
         <RichtextSurface
           key={doc.ydoc.guid}
           doc={doc}
-          registry={componentRegistry}
-          nodeId={richtext.nodeId}
-          fieldPath={richtext.fieldPath}
+          documentTypes={documentTypeRegistry}
+          field={richtext}
           session={session}
         />
       ) : (
@@ -83,6 +83,7 @@ function OpenedDocument({
           key={doc.ydoc.guid}
           doc={doc}
           registry={componentRegistry}
+          documentTypes={documentTypeRegistry}
           externalDataStore={externalDataStore}
           lookups={lookup}
           session={session}
@@ -109,8 +110,13 @@ function renderDocument(params: NativeRouteParams) {
 }
 
 function NativeSite({ revision }: { revision: string | null }) {
-  const { componentRegistry, collections, assetMetadataSchema, lookup } =
-    useWorkspaceConfig()
+  const {
+    componentRegistry,
+    collections,
+    documentTypeRegistry,
+    assetMetadataSchema,
+    lookup,
+  } = useWorkspaceConfig()
   const fieldLabel = useWorkspaceFieldLabel()
   const preview = useSitePreview()
   return (
@@ -118,6 +124,7 @@ function NativeSite({ revision }: { revision: string | null }) {
       <SiteSurface
         registry={componentRegistry}
         collections={collections}
+        documentTypes={documentTypeRegistry}
         assetMetadataSchema={assetMetadataSchema}
         lookups={lookup}
         preview={preview}
@@ -128,8 +135,13 @@ function NativeSite({ revision }: { revision: string | null }) {
 }
 
 function NativeValues() {
-  const { collections } = useWorkspaceConfig()
-  return <RichtextValueSurface collections={collections} />
+  const { collections, documentTypeRegistry } = useWorkspaceConfig()
+  return (
+    <RichtextValueSurface
+      collections={collections}
+      documentTypes={documentTypeRegistry}
+    />
+  )
 }
 
 /** Whether each surface edits an open document. */

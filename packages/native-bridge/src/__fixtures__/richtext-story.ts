@@ -243,8 +243,7 @@ export function activateField(
   initialSelection: number | Point | 'end' = 'end',
 ) {
   return peer.client.request('richtext.activate', {
-    nodeId,
-    fieldPath,
+    field: { kind: 'node', nodeId, fieldPath },
     initialSelection,
   })
 }

@@ -1,34 +1,50 @@
+import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
+
 import { describe, expect, it } from 'vitest'
 
-import type { JsonValue } from '#protocol'
+import type { FormTarget, JsonValue } from '#protocol'
 
 import {
+  createBlankArticle,
   createLinesDocument,
   createNotesDocument,
   createQuoteDocument,
+  demoDocumentTypes,
 } from '#__fixtures__/demo-document.js'
 
-import { nodeValue } from './node-form.js'
-import { createNodeWriter } from './node-writer.js'
+import { createFormWriter } from './form-writer.js'
+import { formValue } from './target-form.js'
+
+function nodeTarget(nodeId: string): FormTarget {
+  return { kind: 'node', nodeId }
+}
+
+function writing(doc: PageDocument<SchemaRegistry>, target: FormTarget) {
+  const document = { doc, documentTypes: demoDocumentTypes }
+  return {
+    doc,
+    target,
+    value: () => formValue(document, target),
+    writer: createFormWriter(document),
+  }
+}
 
 function quote() {
   const { doc, ids } = createQuoteDocument()
-  const value = () => nodeValue(doc, ids.quote)
-  return { doc, nodeId: ids.quote, value, writer: createNodeWriter(doc) }
+  return { nodeId: ids.quote, ...writing(doc, nodeTarget(ids.quote)) }
 }
 
 function notes() {
   const { doc, ids } = createNotesDocument()
-  const value = () => nodeValue(doc, ids.notes)
-  return { doc, nodeId: ids.notes, value, writer: createNodeWriter(doc) }
+  return { nodeId: ids.notes, ...writing(doc, nodeTarget(ids.notes)) }
 }
 
-describe('createNodeWriter', () => {
+describe('createFormWriter', () => {
   it('writes the edited field', () => {
-    const { nodeId, value, writer } = quote()
+    const { value, writer, target } = quote()
     expect(
       writer.update({
-        nodeId,
+        target,
         value: { ...value(), author: 'Grace' },
         path: ['author'],
         seq: 1,
@@ -38,10 +54,10 @@ describe('createNodeWriter', () => {
   })
 
   it('holds an invalid value back until a valid one merges the form', () => {
-    const { doc, nodeId, value, writer } = quote()
+    const { doc, nodeId, value, writer, target } = quote()
     const invalid = { ...value(), author: 'A' }
     expect(
-      writer.update({ nodeId, value: invalid, path: ['author'], seq: 2 }),
+      writer.update({ target, value: invalid, path: ['author'], seq: 2 }),
     ).toMatchObject({
       pending: true,
     })
@@ -49,7 +65,7 @@ describe('createNodeWriter', () => {
     doc.updateNode(nodeId, { align: 'center' })
     expect(
       writer.update({
-        nodeId,
+        target,
         value: { ...invalid, author: 'Al' },
         path: ['author'],
         seq: 3,
@@ -59,9 +75,9 @@ describe('createNodeWriter', () => {
   })
 
   it('writes every changed prop without a path', () => {
-    const { nodeId, value, writer } = quote()
+    const { value, writer, target } = quote()
     writer.update({
-      nodeId,
+      target,
       value: { ...value(), author: 'Grace', align: 'center' },
       path: null,
       seq: 4,
@@ -70,13 +86,13 @@ describe('createNodeWriter', () => {
   })
 
   it('leaves a richtext field alone whose placeholder comes back, whatever text it carries', () => {
-    const { doc, nodeId, value, writer } = quote()
+    const { doc, nodeId, value, writer, target } = quote()
     const stale = {
       ...value(),
       body: { type: 'doc', $rt: true, text: 'An older preview' },
       author: 'Grace',
     }
-    expect(writer.update({ nodeId, value: stale, path: null, seq: 1 })).toEqual(
+    expect(writer.update({ target, value: stale, path: null, seq: 1 })).toEqual(
       { issues: [], pending: false },
     )
     expect(value()).toMatchObject({
@@ -91,9 +107,9 @@ describe('createNodeWriter', () => {
   })
 
   it('keeps the richtext items of a list that comes back with their text', () => {
-    const { nodeId, value, writer } = notes()
+    const { value, writer, target } = notes()
     writer.update({
-      nodeId,
+      target,
       value: { ...value(), title: 'Renamed' },
       path: null,
       seq: 1,
@@ -105,34 +121,34 @@ describe('createNodeWriter', () => {
   })
 
   it('writes nothing for a value that comes back as it was sent', () => {
-    const { doc, nodeId, value, writer } = notes()
+    const { doc, value, writer, target } = notes()
     let updates = 0
     doc.ydoc.on('update', () => {
       updates += 1
     })
-    writer.update({ nodeId, value: value(), path: null, seq: 1 })
+    writer.update({ target, value: value(), path: null, seq: 1 })
     expect(updates).toBe(0)
   })
 
   it('keeps the order another editor gave a list the held-back form left alone', () => {
-    const { doc, nodeId, value, writer } = notes()
+    const { doc, value, writer, target } = notes()
     const sent = value()
     expect(
       writer.update({
-        nodeId,
+        target,
         value: { ...sent, title: 'A' },
         path: null,
         seq: 1,
       }),
     ).toMatchObject({ pending: true })
-    createNodeWriter(doc).update({
-      nodeId,
+    createFormWriter({ doc }).update({
+      target,
       value: { ...sent, items: (sent['items'] as JsonValue[]).toReversed() },
       path: ['items'],
       seq: 1,
     })
     writer.update({
-      nodeId,
+      target,
       value: { ...sent, title: 'Grace' },
       path: null,
       seq: 2,
@@ -144,33 +160,33 @@ describe('createNodeWriter', () => {
   })
 
   it('holds a form back without the text its placeholders came with', () => {
-    const { nodeId, value, writer } = quote()
+    const { value, writer, target } = quote()
     writer.update({
-      nodeId,
+      target,
       value: { ...value(), author: 'A' },
       path: ['author'],
       seq: 1,
     })
-    expect(writer.pendingOf(nodeId)).toMatchObject({
+    expect(writer.pendingOf(target)).toMatchObject({
       author: 'A',
       body: { type: 'doc', $rt: true },
     })
-    expect(writer.pendingOf(nodeId)?.['body']).not.toHaveProperty('text')
+    expect(writer.pendingOf(target)?.['body']).not.toHaveProperty('text')
   })
 
   it('copies the text of a list item that comes back twice', () => {
     const { doc, ids } = createLinesDocument()
-    const writer = createNodeWriter(doc)
-    const { items } = nodeValue(doc, ids.lines) as {
+    const writer = createFormWriter({ doc })
+    const { items } = formValue({ doc }, nodeTarget(ids.lines)) as {
       items: Record<string, JsonValue>[]
     }
     writer.update({
-      nodeId: ids.lines,
+      target: nodeTarget(ids.lines),
       value: { items: [items[0]!, items[0]!, items[1]!] },
       path: ['items'],
       seq: 1,
     })
-    expect(nodeValue(doc, ids.lines)).toMatchObject({
+    expect(formValue({ doc }, nodeTarget(ids.lines))).toMatchObject({
       items: [
         { body: { text: 'Alpha' } },
         { body: { text: 'Alpha' } },
@@ -180,15 +196,15 @@ describe('createNodeWriter', () => {
   })
 
   it('undoes edits in a row as one step, as the web form does', () => {
-    const { doc, nodeId, value, writer } = quote()
+    const { doc, value, writer, target } = quote()
     writer.update({
-      nodeId,
+      target,
       value: { ...value(), author: 'Grace' },
       path: ['author'],
       seq: 5,
     })
     writer.update({
-      nodeId,
+      target,
       value: { ...value(), align: 'center' },
       path: ['align'],
       seq: 6,
@@ -198,27 +214,76 @@ describe('createNodeWriter', () => {
   })
 
   it('tells the seq of the last update it took, also of one that failed', () => {
-    const { nodeId, value, writer } = quote()
+    const { value, writer, target } = quote()
     expect(writer.updateSeq()).toBeNull()
-    writer.update({ nodeId, value: value(), path: null, seq: 3 })
+    writer.update({ target, value: value(), path: null, seq: 3 })
     expect(writer.updateSeq()).toBe(3)
     expect(() =>
-      writer.update({ nodeId: 'missing', value: {}, path: null, seq: 4 }),
+      writer.update({
+        target: nodeTarget('missing'),
+        value: {},
+        path: null,
+        seq: 4,
+      }),
     ).toThrow(expect.objectContaining({ code: 'not_found' }))
     expect(writer.updateSeq()).toBe(4)
   })
 
-  it('tells what it holds back until cleared, and every write', () => {
-    const { nodeId, value, writer } = quote()
+  it('tells every write until stopped', () => {
+    const { value, writer, target } = quote()
     const heard: string[] = []
     const stop = writer.subscribe(() => heard.push('write'))
-    const invalid = { ...value(), author: 'A' }
-    writer.update({ nodeId, value: invalid, path: ['author'], seq: 7 })
-    expect(writer.pendingOf(nodeId)).toMatchObject({ author: 'A' })
-    writer.clear()
-    expect(writer.pendingOf(nodeId)).toBeNull()
+    writer.update({ target, value: value(), path: null, seq: 7 })
     stop()
-    writer.update({ nodeId, value: value(), path: null, seq: 8 })
+    writer.update({ target, value: value(), path: null, seq: 8 })
     expect(heard).toEqual(['write'])
+  })
+
+  it('drops what one form holds back and tells it', () => {
+    const { target, value, writer } = quote()
+    const heard: string[] = []
+    writer.update({
+      target,
+      value: { ...value(), author: 'A' },
+      path: ['author'],
+      seq: 1,
+    })
+    writer.subscribe(() => heard.push('told'))
+    writer.discard({ kind: 'document' })
+    expect(heard).toEqual([])
+    writer.discard(target)
+    expect(heard).toEqual(['told'])
+    expect(writer.pendingOf(target)).toBeNull()
+    writer.update({
+      target,
+      value: { ...value(), align: 'center' },
+      path: ['align'],
+      seq: 2,
+    })
+    expect(value()).toMatchObject({ author: 'Ada', align: 'center' })
+  })
+
+  it("writes a document's properties, its first ones too, as undo steps", () => {
+    const { doc } = createBlankArticle()
+    const { target, value, writer } = writing(doc, { kind: 'document' })
+    expect(value()).toEqual({})
+    expect(
+      writer.update({
+        target,
+        value: { title: 'L', sections: [] },
+        path: ['title'],
+        seq: 1,
+      }),
+    ).toMatchObject({ pending: true })
+    expect(doc.getMetaFields()).toBeNull()
+    writer.update({
+      target,
+      value: { title: 'Launch', sections: [] },
+      path: ['title'],
+      seq: 2,
+    })
+    expect(value()).toEqual({ title: 'Launch', sections: [] })
+    doc.undoManager.undo()
+    expect(value()).toEqual({})
   })
 })

@@ -1,7 +1,7 @@
 import * as z from 'zod'
 
 import { defineMessages, request } from './catalog.js'
-import { collectionNameSchema } from './collections.js'
+import { collectionNameSchema } from './forms.js'
 import { formIssueSchema } from './inspector.js'
 import {
   idSchema,

@@ -430,104 +430,6 @@
       "additionalProperties": false,
       "description": "A value a text field takes, with its label."
     },
-    "CollectionsDefaultsPayload": {
-      "type": "object",
-      "properties": {
-        "collection": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A collection site.describe lists; another is not_found."
-        },
-        "value": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/JsonObject"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Null for a new item."
-        }
-      },
-      "required": ["collection", "value"],
-      "additionalProperties": false
-    },
-    "CollectionsDefaultsReply": {
-      "type": "object",
-      "properties": {
-        "value": {
-          "$ref": "#/$defs/JsonObject"
-        }
-      },
-      "required": ["value"],
-      "additionalProperties": false
-    },
-    "CollectionsDescribeFormPayload": {
-      "type": "object",
-      "properties": {
-        "collection": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A collection site.describe lists; another is not_found."
-        }
-      },
-      "required": ["collection"],
-      "additionalProperties": false
-    },
-    "CollectionsDescribeFormReply": {
-      "type": "object",
-      "properties": {
-        "form": {
-          "$ref": "#/$defs/SchemaForm"
-        },
-        "locale": {
-          "description": "The language the form is described in.",
-          "$ref": "#/$defs/LanguageTag"
-        }
-      },
-      "required": ["form", "locale"],
-      "additionalProperties": false
-    },
-    "CollectionsParsePayload": {
-      "type": "object",
-      "properties": {
-        "collection": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A collection site.describe lists; another is not_found."
-        },
-        "value": {
-          "$ref": "#/$defs/JsonObject"
-        }
-      },
-      "required": ["collection", "value"],
-      "additionalProperties": false
-    },
-    "CollectionsParseReply": {
-      "type": "object",
-      "properties": {
-        "issues": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/FormIssue"
-          }
-        },
-        "data": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/JsonObject"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The parsed value the backend stores, with the fields' transforms and defaults applied; null with issues."
-        }
-      },
-      "required": ["issues", "data"],
-      "additionalProperties": false
-    },
     "CollectionSummary": {
       "type": "object",
       "properties": {
@@ -1104,6 +1006,47 @@
       "additionalProperties": false,
       "description": "What a site serves at /.well-known/rblocks, read by the native app before it signs in."
     },
+    "DocumentField": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "nodeId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fieldPath": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+            },
+            "kind": {
+              "type": "string",
+              "const": "node"
+            }
+          },
+          "required": ["nodeId", "fieldPath", "kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "document"
+            },
+            "fieldPath": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A richtext field of the document's properties, as a dotted path like that of a node's."
+            }
+          },
+          "required": ["kind", "fieldPath"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "A richtext field of the open document: a node's, or one of the document's properties."
+    },
     "DocumentStatusPayload": {
       "type": "object",
       "properties": {
@@ -1187,6 +1130,40 @@
       },
       "required": ["treeRowId", "kind", "documentId", "variantId"],
       "additionalProperties": false
+    },
+    "DocumentTypeSummary": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Graphic"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null without an icon, or one that renders no single svg."
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The names of its properties, which forms.describe describes; empty for a type without properties."
+        }
+      },
+      "required": ["type", "label", "icon", "fields"],
+      "additionalProperties": false,
+      "description": "A type of page a site defines."
     },
     "EditedField": {
       "type": "object",
@@ -1301,22 +1278,6 @@
       "required": ["path", "id"],
       "additionalProperties": false
     },
-    "FieldRef": {
-      "type": "object",
-      "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "fieldPath": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
-        }
-      },
-      "required": ["nodeId", "fieldPath"],
-      "additionalProperties": false
-    },
     "FormIssue": {
       "type": "object",
       "properties": {
@@ -1350,6 +1311,156 @@
         }
       },
       "required": ["message", "path"],
+      "additionalProperties": false
+    },
+    "FormsDefaultsPayload": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/SchemaRef"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonObject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null for a new one."
+        }
+      },
+      "required": ["schema", "value"],
+      "additionalProperties": false
+    },
+    "FormsDefaultsReply": {
+      "type": "object",
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "FormsDescribePayload": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/SchemaRef"
+        }
+      },
+      "required": ["schema"],
+      "additionalProperties": false
+    },
+    "FormsDescribeReply": {
+      "type": "object",
+      "properties": {
+        "form": {
+          "$ref": "#/$defs/SchemaForm"
+        },
+        "locale": {
+          "description": "The language the form is described in.",
+          "$ref": "#/$defs/LanguageTag"
+        }
+      },
+      "required": ["form", "locale"],
+      "additionalProperties": false
+    },
+    "FormsParsePayload": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "$ref": "#/$defs/SchemaRef"
+        },
+        "value": {
+          "$ref": "#/$defs/JsonObject"
+        }
+      },
+      "required": ["schema", "value"],
+      "additionalProperties": false
+    },
+    "FormsParseReply": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FormIssue"
+          }
+        },
+        "data": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/JsonObject"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the backend stores: an item's value with the fields' transforms and defaults applied, a document's properties as they are; null with issues."
+        }
+      },
+      "required": ["issues", "data"],
+      "additionalProperties": false
+    },
+    "FormTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "node"
+            },
+            "nodeId": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["kind", "nodeId"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "document"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "What a form edits: a node's props, or the properties of the open document."
+    },
+    "FormValue": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/FormTarget"
+        },
+        "value": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/RichTextPlaceholder"
+              },
+              {
+                "$ref": "#/$defs/JsonValue"
+              }
+            ]
+          },
+          "description": "The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+        }
+      },
+      "required": ["target", "value"],
       "additionalProperties": false
     },
     "FrameLayout": {
@@ -1563,6 +1674,16 @@
       "additionalProperties": false,
       "description": "Edges of the web view that native chrome covers, in web view coordinates."
     },
+    "InspectorDescribePayload": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/FormTarget"
+        }
+      },
+      "required": ["target"],
+      "additionalProperties": false
+    },
     "InspectorDescribeReply": {
       "type": "object",
       "properties": {
@@ -1575,7 +1696,7 @@
               "type": "null"
             }
           ],
-          "description": "Null for a node without a form."
+          "description": "Null for a node without a form, and for a document without a type that has one, such as a symbol."
         },
         "locale": {
           "description": "The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.",
@@ -1686,9 +1807,8 @@
     "InspectorUpdatePayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
+        "target": {
+          "$ref": "#/$defs/FormTarget"
         },
         "value": {
           "type": "object",
@@ -1705,7 +1825,7 @@
               }
             ]
           },
-          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+          "description": "The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
         },
         "path": {
           "anyOf": [
@@ -1721,7 +1841,7 @@
           "$ref": "#/$defs/UpdateSeq"
         }
       },
-      "required": ["nodeId", "value", "path", "seq"],
+      "required": ["target", "value", "path", "seq"],
       "additionalProperties": false
     },
     "InspectorUpdateReply": {
@@ -1757,9 +1877,8 @@
     "InspectorValuePayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
+        "target": {
+          "$ref": "#/$defs/FormTarget"
         },
         "value": {
           "type": "object",
@@ -1776,11 +1895,11 @@
               }
             ]
           },
-          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
+          "description": "The values as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
         },
         "pending": {
           "type": "boolean",
-          "description": "An invalid edit is held back; the document keeps the props from before it."
+          "description": "An invalid edit is held back; the document keeps the values from before it."
         },
         "updateSeq": {
           "anyOf": [
@@ -1794,17 +1913,16 @@
           "description": "The seq of the last inspector.update the page took before it read this value, also one that failed once taken, though none refused as read_only or invalid_payload; null before the first. A value with an older seq than the update native sent last may predate that update."
         }
       },
-      "required": ["nodeId", "value", "pending", "updateSeq"],
+      "required": ["target", "value", "pending", "updateSeq"],
       "additionalProperties": false
     },
     "InspectorWatchPayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
+        "target": {
           "anyOf": [
             {
-              "type": "string",
-              "minLength": 1
+              "$ref": "#/$defs/FormTarget"
             },
             {
               "type": "null"
@@ -1812,7 +1930,7 @@
           ]
         }
       },
-      "required": ["nodeId"],
+      "required": ["target"],
       "additionalProperties": false
     },
     "JsonObject": {
@@ -2354,7 +2472,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "Streams inspector.value for a node; null stops."
+              "description": "Streams inspector.value for a form; null stops. An edit held back as invalid stays with its form until inspector.discard."
             },
             {
               "type": "object",
@@ -2924,12 +3042,12 @@
                   "const": "inspector.describe"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeRef"
+                  "$ref": "#/$defs/InspectorDescribePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The form of a node: its JSON and UI schema and its props."
+              "description": "The form of a node, or of the open document's properties: its JSON and UI schema and its values."
             },
             {
               "type": "object",
@@ -2947,12 +3065,12 @@
                   "const": "inspector.validate"
                 },
                 "payload": {
-                  "$ref": "#/$defs/NodeValue"
+                  "$ref": "#/$defs/FormValue"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Validates props against the node's schema, refinements included."
+              "description": "Validates a form's values against its schema, refinements included."
             },
             {
               "type": "object",
@@ -2975,7 +3093,30 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Writes props edited at path, or every changed top-level prop for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere."
+              "description": "Writes values edited at path, or every changed top-level value for a null path. An invalid value is held back until a valid one merges the form over edits made elsewhere."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "inspector.discard"
+                },
+                "payload": {
+                  "$ref": "#/$defs/InspectorDescribePayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Drops the edit a form holds back as invalid, so inspector.value goes back to what the document holds; does nothing without one."
             },
             {
               "type": "object",
@@ -3090,7 +3231,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Starts inline editing of a node's field; ran is false when the field cannot be edited in place. The value page edits what richtext.load shows."
+              "description": "Starts inline editing of a field; ran is false when the field cannot be edited in place, as a document property never can on the canvas. The value page edits what richtext.load shows."
             },
             {
               "type": "object",
@@ -3228,7 +3369,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection the site does not have or a path that names no richtext field of it."
+              "description": "Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection or document type the site does not have or a path that names no richtext field of it."
             },
             {
               "type": "object",
@@ -3343,7 +3484,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The site's collections, asset metadata and preview, in the page's language."
+              "description": "The site's collections, document types, asset metadata and preview, in the page's language."
             },
             {
               "type": "object",
@@ -3450,15 +3591,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.describeForm"
+                  "const": "forms.describe"
                 },
                 "payload": {
-                  "$ref": "#/$defs/CollectionsDescribeFormPayload"
+                  "$ref": "#/$defs/FormsDescribePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "An item form of a collection in the page's language."
+              "description": "The form of a collection's items or a document type's properties, in the page's language."
             },
             {
               "type": "object",
@@ -3473,15 +3614,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.defaults"
+                  "const": "forms.defaults"
                 },
                 "payload": {
-                  "$ref": "#/$defs/CollectionsDefaultsPayload"
+                  "$ref": "#/$defs/FormsDefaultsPayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "An item's value as its form starts: a stored one with the form's defaults filled in, or a new item's with the collection's defaults."
+              "description": "A value as its form starts: a stored one, or the properties a template holds, with the form's defaults filled in, or a new one with the defaults of the collection or type."
             },
             {
               "type": "object",
@@ -3496,15 +3637,15 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.parse"
+                  "const": "forms.parse"
                 },
                 "payload": {
-                  "$ref": "#/$defs/CollectionsParsePayload"
+                  "$ref": "#/$defs/FormsParsePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Validates an item's value against the collection, refinements included, and answers what a save writes."
+              "description": "Validates a value, refinements included, and answers what a save writes."
             },
             {
               "type": "object",
@@ -4138,34 +4279,6 @@
       "additionalProperties": false,
       "description": "Where nodes go: before or after targetId, or inside it; inside a slot (nodeId:slotName) puts them in that slot, inside a component in its first slot."
     },
-    "NodeValue": {
-      "type": "object",
-      "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "value": {
-          "type": "object",
-          "propertyNames": {
-            "type": "string"
-          },
-          "additionalProperties": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/RichTextPlaceholder"
-              },
-              {
-                "$ref": "#/$defs/JsonValue"
-              }
-            ]
-          },
-          "description": "The props as JSON. The __id of list items and every RichTextPlaceholder, at any depth, must come back unchanged."
-        }
-      },
-      "required": ["nodeId", "value"],
-      "additionalProperties": false
-    },
     "OutlineIconsPayload": {
       "type": "object",
       "properties": {
@@ -4376,6 +4489,25 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "symbol.open"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SymbolOpenPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Asks native to open the symbol a mouse double-clicked on the canvas."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "route.opened"
                 },
                 "payload": {
@@ -4555,7 +4687,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The props of the watched node whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
+              "description": "The values of the watched form whenever they change, after its describe reply; while an invalid edit is held back, the value as edited."
             },
             {
               "type": "object",
@@ -5401,6 +5533,28 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "inspector.discard"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Empty"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
                   "const": "inspector.refreshExternal"
                 },
                 "id": {
@@ -5841,14 +5995,14 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.describeForm"
+                  "const": "forms.describe"
                 },
                 "id": {
                   "type": "string",
                   "minLength": 1
                 },
                 "result": {
-                  "$ref": "#/$defs/CollectionsDescribeFormReply"
+                  "$ref": "#/$defs/FormsDescribeReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -5863,14 +6017,14 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.defaults"
+                  "const": "forms.defaults"
                 },
                 "id": {
                   "type": "string",
                   "minLength": 1
                 },
                 "result": {
-                  "$ref": "#/$defs/CollectionsDefaultsReply"
+                  "$ref": "#/$defs/FormsDefaultsReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -5885,14 +6039,14 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "collections.parse"
+                  "const": "forms.parse"
                 },
                 "id": {
                   "type": "string",
                   "minLength": 1
                 },
                 "result": {
-                  "$ref": "#/$defs/CollectionsParseReply"
+                  "$ref": "#/$defs/FormsParseReply"
                 }
               },
               "required": ["kind", "type", "id", "result"],
@@ -6491,14 +6645,8 @@
     "RichtextActivatePayload": {
       "type": "object",
       "properties": {
-        "nodeId": {
-          "type": "string",
-          "minLength": 1
-        },
-        "fieldPath": {
-          "type": "string",
-          "minLength": 1,
-          "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+        "field": {
+          "$ref": "#/$defs/DocumentField"
         },
         "initialSelection": {
           "anyOf": [
@@ -6518,7 +6666,7 @@
           "description": "Where the caret goes: the end of the field, a document position, or the position nearest a point: in world coordinates on the canvas, in web view coordinates on the full-screen editor."
         }
       },
-      "required": ["nodeId", "fieldPath", "initialSelection"],
+      "required": ["field", "initialSelection"],
       "additionalProperties": false
     },
     "RichtextAssetCaptionPayload": {
@@ -6695,10 +6843,24 @@
         {
           "type": "object",
           "properties": {
-            "collection": {
+            "kind": {
+              "type": "string",
+              "const": "document"
+            },
+            "fieldPath": {
               "type": "string",
               "minLength": 1,
-              "description": "A collection site.describe lists; another is not_found."
+              "description": "A richtext field of the document's properties, as a dotted path like that of a node's."
+            }
+          },
+          "required": ["kind", "fieldPath"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "schema": {
+              "$ref": "#/$defs/SchemaRef"
             },
             "itemId": {
               "anyOf": [
@@ -6710,23 +6872,23 @@
                   "type": "null"
                 }
               ],
-              "description": "Null for an item not created yet."
+              "description": "The collection item; null for one not created yet, and for a new document's properties."
             },
             "fieldPath": {
               "type": "string",
               "minLength": 1,
-              "description": "The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths."
+              "description": "The richtext field of the value, as a dotted path that names list items by index (sections.0.body), like form paths."
             },
             "kind": {
               "type": "string",
               "const": "value"
             }
           },
-          "required": ["collection", "itemId", "fieldPath", "kind"],
+          "required": ["schema", "itemId", "fieldPath", "kind"],
           "additionalProperties": false
         }
       ],
-      "description": "The field an editor edits: a node's on canvas and full screen pages, an item's on the value page."
+      "description": "The field an editor edits: a node's on canvas and full screen pages, a document property on full screen pages, a value's on the value page."
     },
     "RichtextInsertAssetPayload": {
       "type": "object",
@@ -6899,7 +7061,7 @@
         "richtext": {
           "anyOf": [
             {
-              "$ref": "#/$defs/FieldRef"
+              "$ref": "#/$defs/DocumentField"
             },
             {
               "type": "null"
@@ -6925,6 +7087,43 @@
       "required": ["jsonSchema", "uiSchema"],
       "additionalProperties": false,
       "description": "A form that is no node's, such as the site's asset metadata or a collection item."
+    },
+    "SchemaRef": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "collection"
+            },
+            "collection": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A collection site.describe lists; another is not_found."
+            }
+          },
+          "required": ["kind", "collection"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "documentType"
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A document type site.describe lists; another is not_found."
+            }
+          },
+          "required": ["kind", "type"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "Whose fields a form edits outside an open document: a collection's items, or the properties of a document type."
     },
     "SelectedNode": {
       "type": "object",
@@ -6959,12 +7158,31 @@
           },
           "description": "The component's spacing knobs in the order its schema lists them."
         },
+        "symbolId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The document of the symbol the node shows; null for a component."
+        },
         "insertsAfter": {
           "type": "boolean",
           "description": "A component can be added after the node."
         }
       },
-      "required": ["nodeId", "parentId", "actions", "knobs", "insertsAfter"],
+      "required": [
+        "nodeId",
+        "parentId",
+        "actions",
+        "knobs",
+        "symbolId",
+        "insertsAfter"
+      ],
       "additionalProperties": false
     },
     "SelectionAtPayload": {
@@ -7110,6 +7328,13 @@
           },
           "description": "The collections the site defines, which the backend may not have synced yet."
         },
+        "documentTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DocumentTypeSummary"
+          },
+          "description": "The types a new page or template can have, in the order the site lists them; empty for a site without types, whose pages have no properties."
+        },
         "assetMetadata": {
           "type": "boolean",
           "description": "The site defines its own asset metadata, which assets.describeMetadata describes."
@@ -7123,6 +7348,7 @@
         "revision",
         "locale",
         "collections",
+        "documentTypes",
         "assetMetadata",
         "preview"
       ],
@@ -7202,6 +7428,18 @@
       ],
       "additionalProperties": false,
       "description": "A spacing knob on one of the component's edges, bound to one of its number props."
+    },
+    "SymbolOpenPayload": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The symbol's document."
+        }
+      },
+      "required": ["symbolId"],
+      "additionalProperties": false
     },
     "TextFieldHint": {
       "type": "object",
@@ -7577,10 +7815,8 @@
     "ValueFieldRef": {
       "type": "object",
       "properties": {
-        "collection": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A collection site.describe lists; another is not_found."
+        "schema": {
+          "$ref": "#/$defs/SchemaRef"
         },
         "itemId": {
           "anyOf": [
@@ -7592,17 +7828,17 @@
               "type": "null"
             }
           ],
-          "description": "Null for an item not created yet."
+          "description": "The collection item; null for one not created yet, and for a new document's properties."
         },
         "fieldPath": {
           "type": "string",
           "minLength": 1,
-          "description": "The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths."
+          "description": "The richtext field of the value, as a dotted path that names list items by index (sections.0.body), like form paths."
         }
       },
-      "required": ["collection", "itemId", "fieldPath"],
+      "required": ["schema", "itemId", "fieldPath"],
       "additionalProperties": false,
-      "description": "A richtext field of a collection item."
+      "description": "A richtext field of a collection item or of a new document's properties."
     },
     "ViewportPreset": {
       "type": "object",

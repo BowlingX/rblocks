@@ -106,6 +106,31 @@ export const fieldRefSchema = named(
   }),
 )
 
+/** A richtext field of the open document: a node's prop, or one of the document's properties. */
+export const documentFieldSchema = named(
+  'DocumentField',
+  z.discriminatedUnion('kind', [
+    fieldRefSchema.extend({ kind: z.literal('node') }),
+    z.strictObject({
+      kind: z.literal('document'),
+      fieldPath: described(
+        z.string().min(1),
+        "A richtext field of the document's properties, as a dotted path like that of a node's.",
+      ),
+    }),
+  ]),
+  "A richtext field of the open document: a node's, or one of the document's properties.",
+)
+
+export const formTargetSchema = named(
+  'FormTarget',
+  z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('node'), nodeId: idSchema }),
+    z.strictObject({ kind: z.literal('document') }),
+  ]),
+  "What a form edits: a node's props, or the properties of the open document.",
+)
+
 export const languageTagSchema = named(
   'LanguageTag',
   z.string().min(1),
@@ -141,6 +166,8 @@ export const ranSchema = named(
   }),
 )
 
+export type DocumentField = z.infer<typeof documentFieldSchema>
+export type FormTarget = z.infer<typeof formTargetSchema>
 export type Point = z.infer<typeof pointSchema>
 export type Rect = z.infer<typeof rectSchema>
 export type Insets = z.infer<typeof insetsSchema>
