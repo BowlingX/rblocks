@@ -1,3 +1,4 @@
+import { CombinedGraphQLErrors } from '@apollo/client'
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -68,6 +69,22 @@ export const Homepage = meta.story({
         icon: null,
       }),
     )
+  },
+})
+
+/** An empty slug while another page is the homepage marks the slug. */
+export const HomepageTaken = meta.story({
+  ...Homepage.input,
+  play: async () => {
+    onSave.mockRejectedValueOnce(
+      new CombinedGraphQLErrors({
+        errors: [{ message: 'Taken', extensions: { code: 'HOMEPAGE_TAKEN' } }],
+      }),
+    )
+    const slug = await screen.findByLabelText('Slug')
+    await userEvent.clear(slug)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(slug).toBeInvalid())
   },
 })
 
