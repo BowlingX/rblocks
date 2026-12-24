@@ -84,6 +84,10 @@ Structural edits go through SQL functions surfaced as GraphQL mutations; they ma
 | Resolve path       | `resolve_tree_path`                   | `resolve_symbol_path`                            | `resolve_template_path`                       | `resolve_asset_path`                    |
 | Search             | `find_documents`                      | `find_symbols`                                   | `find_templates`                              | `asset_search_nodes`                    |
 
+The `createPage`, `createTemplate` and `createSymbol` mutations create a document, its first draft and its tree node in one transaction, so a refused slug leaves nothing behind. Pages and templates start blank with a `type` or as a copy of a template, with the given `properties` on top.
+
+`check_tree_slug` answers whether a slug is free under a parent or for a rename, with the full path and the node that holds it. It sees only what the caller may read; creating and renaming check again.
+
 The document-bearing trees also expose the editor's default variant on their nodes: `document_tree_default_variant` and its symbol and template equivalents. See [Variants](/docs/architecture/variants) for resolution semantics.
 
 See [publish flow](/docs/architecture/publish-flow) for the effects of structural edits and [trash recovery](/docs/architecture/history-restore#restoring-deleted-nodes) for deleted nodes.

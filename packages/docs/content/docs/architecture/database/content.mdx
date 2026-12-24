@@ -18,11 +18,11 @@ The table holds `id` (UUIDv7), `deleted_at`, `created_at` and `updated_at`. Vari
 
 Removing the last reference from the page, symbol or template tree sets `deleted_at`. Reattaching the document clears it. See [restoring deleted nodes](/docs/architecture/history-restore#restoring-deleted-nodes).
 
-Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`); real mutations go through functions such as `create_document_with_content`.
+Column grants restrict direct writes (insert only `id, created_at`; update only `updated_at`); real mutations go through functions such as `create_document_node`.
 
 ## `document_variant` content
 
-`create_document_with_content` creates a document and its first variant (`Default`, order key `a0`) with the same ID. The lowest order key identifies the baseline. See [variants](/docs/architecture/variants) for scheduling and selection.
+Creating a [page, symbol or template](/docs/architecture/database/trees#functions) creates its document and first variant (`Default`, order key `a0`) with the same ID. The lowest order key identifies the baseline. See [variants](/docs/architecture/variants) for scheduling and selection.
 
 | Column                                  | Notes                                                                                                                                                                                 |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
