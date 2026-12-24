@@ -15,6 +15,7 @@ import {
 import {
   exitSitePreview,
   livePreviewHref,
+  NoPreviewPageError,
   resolveSitePreviewUrl,
 } from '@rblocks/core/internal/app/routes/preview/resolve-site-preview-url.js'
 import { useOptionalWorkspaceConfig } from '@rblocks/core/internal/app/workspace-config.jsx'
@@ -57,11 +58,15 @@ async function refusedAs<T>(open: () => Promise<T>) {
     return await open()
   } catch (error) {
     if (error instanceof BridgeError || !(error instanceof Error)) throw error
-    throw new BridgeError({ code: 'rejected', message: error.message })
+    const code = error instanceof NoPreviewPageError ? 'not_found' : 'rejected'
+    throw new BridgeError({ code, message: error.message })
   }
 }
 
-/** The web editor's preview flow for a page signed in with the app's session; the site's refusals answer `rejected`. */
+/**
+ * The web editor's preview flow for a page signed in with the app's session. The site's refusals answer `rejected`,
+ * a target without a page `not_found`.
+ */
 export function createSitePreview({
   collections,
   ...options

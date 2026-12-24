@@ -36,6 +36,9 @@ interface Options extends TargetOptions {
   auth: Pick<AppAuthClient, '$fetch'>
 }
 
+/** The target has no page as asked for, such as a live one before its first publish. */
+export class NoPreviewPageError extends Error {}
+
 const authorizationFailed = (intl: IntlShape) =>
   new Error(
     intl.formatMessage({
@@ -71,7 +74,7 @@ async function targetPath(
     options.resolveDocumentHref,
   )
   if (!href)
-    throw new Error(
+    throw new NoPreviewPageError(
       intl.formatMessage({
         defaultMessage:
           'This item has no page at the selected date, variant, or publication state.',
