@@ -60,7 +60,7 @@ services:
   # Dev-only signing key/salt (the imgproxy docs example pair); production uses
   # its own secrets via IMGPROXY_KEY/IMGPROXY_SALT in the backend env.
   imgproxy:
-    image: darthsim/imgproxy:v4.0.20@sha256:f5db62d528ab08e7b12f14e759fd7d62c09aeabf2e629d0e2a3963da692d0130
+    image: darthsim/imgproxy:v4.0.27@sha256:16085e1d720e75f90df61eb4beaadb02726f32204a827419d38ccdf4d79301c4
     depends_on:
       - rustfs
     environment:
