@@ -3259,6 +3259,20 @@
       "value": "Publisher"
     }
   ],
+  "KeiV4d": [
+    {
+      "type": 0,
+      "value": "Zurück zu „"
+    },
+    {
+      "type": 1,
+      "value": "page"
+    },
+    {
+      "type": 0,
+      "value": "“"
+    }
+  ],
   "KeviPm": [
     {
       "type": 0,
