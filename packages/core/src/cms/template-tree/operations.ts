@@ -177,3 +177,18 @@ export const DuplicateTemplateNodeMutation = graphql(`
     }
   }
 `)
+
+export const TemplateDraftQuery = graphql(`
+  query TemplateDraft($documentId: UUID!) {
+    documentVariants(
+      condition: { documentId: $documentId }
+      orderBy: [ORDER_INDEX_ASC]
+      first: 1
+    ) {
+      nodes {
+        rowId
+        draftMetadata
+      }
+    }
+  }
+`)

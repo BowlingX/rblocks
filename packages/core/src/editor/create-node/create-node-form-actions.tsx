@@ -5,11 +5,25 @@ import { Panel } from '#ui/panel'
 
 interface CreateNodeFormActionsProps {
   submitting: boolean
+  /** Submitting leads to another page before anything is created. */
+  next?: boolean
+  disabled?: boolean
   onCancel?: () => void
+}
+
+function SubmitLabel({
+  submitting,
+  next,
+}: Pick<CreateNodeFormActionsProps, 'submitting' | 'next'>) {
+  if (next) return <FormattedMessage defaultMessage="Next" />
+  if (submitting) return <FormattedMessage defaultMessage="Creating…" />
+  return <FormattedMessage defaultMessage="Create" />
 }
 
 export function CreateNodeFormActions({
   submitting,
+  next = false,
+  disabled = false,
   onCancel,
 }: CreateNodeFormActionsProps) {
   return (
@@ -25,12 +39,13 @@ export function CreateNodeFormActions({
           <FormattedMessage defaultMessage="Cancel" />
         </Button>
       )}
-      <Button type="submit" variant="primary" size="sm" disabled={submitting}>
-        {submitting ? (
-          <FormattedMessage defaultMessage="Creating…" />
-        ) : (
-          <FormattedMessage defaultMessage="Create" />
-        )}
+      <Button
+        type="submit"
+        variant="primary"
+        size="sm"
+        disabled={submitting || disabled}
+      >
+        <SubmitLabel submitting={submitting} next={next} />
       </Button>
     </Panel.Footer>
   )

@@ -9,6 +9,7 @@ import { symbolTreeDescriptor } from '#cms/symbol-tree'
 import { templateTreeDescriptor } from '#cms/template-tree'
 import { type SubtreeSource, useCreateTreeFolder } from '#cms/tree-core'
 import {
+  CreateLocationScope,
   type CreateNodeFormProps,
   CreateNodeJsonForm,
   CreateNodePopover,
@@ -23,7 +24,6 @@ import {
   type CreateFolderFormData,
   useCreateFolderSchemaProps,
 } from './create-folder-schema.js'
-import { CreateLocationScope } from './create-location-scope.js'
 
 const FOLDER_TREES: Record<WorkspaceKind, SubtreeSource> = {
   document: documentTreeDescriptor,

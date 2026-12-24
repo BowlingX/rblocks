@@ -32,6 +32,7 @@ function node(
     parentId,
     hasChildren: nodeType === 'folder',
     slug: id,
+    slugPath: id,
     name,
     nodeType,
   }

@@ -591,12 +591,6 @@
       "value": "Pick a location."
     }
   ],
-  "2Era3X": [
-    {
-      "type": 0,
-      "value": "Please select a template."
-    }
-  ],
   "2FVKCi": [
     {
       "type": 0,
@@ -1675,20 +1669,6 @@
       "value": "New document"
     }
   ],
-  "A3b7dX": [
-    {
-      "type": 0,
-      "value": "A document with slug \""
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "\" already exists at this level."
-    }
-  ],
   "A3ptul": [
     {
       "type": 0,
@@ -2435,12 +2415,6 @@
       "value": "Could not move the asset. Please try again."
     }
   ],
-  "FDHrXx": [
-    {
-      "type": 0,
-      "value": "Start from a blank document type, or create from an existing template."
-    }
-  ],
   "FPi1nM": [
     {
       "type": 0,
@@ -2908,6 +2882,12 @@
     {
       "type": 0,
       "value": "Confirm it’s you to see where you’re signed in."
+    }
+  ],
+  "Itcl1/": [
+    {
+      "type": 0,
+      "value": "Choose what to start from."
     }
   ],
   "IvjoDS": [
@@ -4335,20 +4315,6 @@
       "value": "Select parent node"
     }
   ],
-  "SPEUj3": [
-    {
-      "type": 0,
-      "value": "A symbol with slug \""
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "\" already exists at this level."
-    }
-  ],
   "SZFgR1": [
     {
       "type": 0,
@@ -4957,12 +4923,6 @@
     {
       "type": 0,
       "value": "Describe the image"
-    }
-  ],
-  "WV86p5": [
-    {
-      "type": 0,
-      "value": "Select a template…"
     }
   ],
   "WWs2If": [
@@ -6057,12 +6017,6 @@
       "value": " disabled"
     }
   ],
-  "dQvZ+J": [
-    {
-      "type": 0,
-      "value": "Use template"
-    }
-  ],
   "dROGNi": [
     {
       "type": 0,
@@ -6544,6 +6498,16 @@
       "value": "Caption of the asset"
     }
   ],
+  "gMdVM7": [
+    {
+      "type": 1,
+      "value": "type"
+    },
+    {
+      "type": 0,
+      "value": " properties"
+    }
+  ],
   "gOiDT6": [
     {
       "type": 0,
@@ -6698,10 +6662,22 @@
       "value": "Every other device has to sign in again."
     }
   ],
+  "hd3haP": [
+    {
+      "type": 0,
+      "value": "Start from"
+    }
+  ],
   "he9IcT": [
     {
       "type": 0,
       "value": "Original"
+    }
+  ],
+  "hrJRMj": [
+    {
+      "type": 0,
+      "value": "Blank"
     }
   ],
   "hsYiB1": [
@@ -8572,6 +8548,24 @@
       "value": "Justify"
     }
   ],
+  "uf1JOI": [
+    {
+      "type": 0,
+      "value": "“"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "” already uses "
+    },
+    {
+      "type": 1,
+      "value": "path"
+    }
+  ],
   "uhCZsS": [
     {
       "type": 0,
@@ -9194,20 +9188,6 @@
     {
       "type": 0,
       "value": "Passkey added"
-    }
-  ],
-  "ypCHIE": [
-    {
-      "type": 0,
-      "value": "A template with slug \""
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "\" already exists at this level."
     }
   ],
   "ys7QsB": [

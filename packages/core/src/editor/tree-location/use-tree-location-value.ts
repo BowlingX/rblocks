@@ -29,6 +29,7 @@ export function useTreeLocationValue(
       parentId: null,
       hasChildren: false,
       slug: null,
+      slugPath: '',
       name: intl.formatMessage(messages.root),
       nodeType: 'root',
     }
@@ -42,6 +43,18 @@ export function useTreeLocationValue(
       isNodeSelectable: location.isNodeSelectable,
     }
   }, [location, getNodeLabel, intl])
+}
+
+/** The slug path new nodes at a location continue: its own, or that of the nearest ancestor with one. */
+export function locationSlugPath(
+  { source }: TreeLocationValue,
+  location: string,
+) {
+  let node = source.getNode(location)
+  while (node && node.slugPath === null) {
+    node = node.parentId ? source.getNode(node.parentId) : null
+  }
+  return node?.slugPath ?? ''
 }
 
 /** The nearest selectable ancestor-or-self of `nodeId`, else the root option. */
