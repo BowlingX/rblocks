@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router'
 import type { CreatedNode } from '#cms/tree-core'
 
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
+import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
 import { useWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useDocumentNavigation } from '#editor/document-navigation.jsx'
 import { TrashButton } from '#editor/restore'
@@ -31,21 +32,21 @@ export function AppShellLeftPanelHeaderSuffix() {
 
   const handleCreatedDocument = useCallback(
     ({ rowId }: CreatedNode) => {
-      navigate(`/documents/${rowId}`)
+      navigate(workspaceBasePath('document', rowId))
     },
     [navigate],
   )
 
   const handleCreatedSymbol = useCallback(
     ({ rowId }: CreatedNode) => {
-      navigate(`/symbols/${rowId}`)
+      navigate(workspaceBasePath('symbol', rowId))
     },
     [navigate],
   )
 
   const handleCreatedTemplate = useCallback(
     ({ rowId }: CreatedNode) => {
-      navigate(`/templates/${rowId}`)
+      navigate(workspaceBasePath('template', rowId))
     },
     [navigate],
   )
