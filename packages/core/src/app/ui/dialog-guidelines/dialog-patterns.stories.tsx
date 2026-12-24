@@ -2,7 +2,7 @@ import { lazy, useId, useState } from 'react'
 
 import { LayoutDashboard, Settings2 } from 'lucide-react'
 import { MemoryRouter } from 'react-router'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { FormActions } from '#app/ui/form-actions'
@@ -103,6 +103,7 @@ export const Form = meta.story({
   parameters: iframe(520),
   render: function Render() {
     const [open, setOpen] = useState(true)
+    const [errors, setErrors] = useState<typeof serverErrors>()
     const close = () => setOpen(false)
     return (
       <FormDialog open={open} onClose={close} label="Invite user">
@@ -113,8 +114,8 @@ export const Form = meta.story({
           uiSchema={inviteForm.uiSchema}
           validator={inviteForm.validator}
           formData={{ email: 'ada@example.com', name: 'Ada' }}
-          extraErrors={serverErrors}
-          onSubmit={close}
+          extraErrors={errors}
+          onSubmit={() => setErrors(serverErrors)}
         >
           <FormActions
             panel
@@ -131,9 +132,13 @@ export const Form = meta.story({
     await userEvent.click(
       await body.findByRole('button', { name: 'Send invite' }),
     )
-    await expect(
-      await body.findByText('A user with this email already exists.'),
-    ).toBeVisible()
+    await body.findByText(/^Invitations are paused/u)
+    await userEvent.click(body.getByRole('textbox', { name: 'Email' }))
+    await waitFor(() =>
+      expect(
+        body.getByText('A user with this email already exists.'),
+      ).toBeVisible(),
+    )
   },
 })
 
