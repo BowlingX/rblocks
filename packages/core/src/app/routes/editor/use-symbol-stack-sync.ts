@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { useIntl } from 'react-intl'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 
 import { type IsSymbolTrashed, useSymbolStackFallback } from '#cms/symbol-tree'
 import { useToast } from '#ui/toast'
@@ -14,7 +14,8 @@ import { parseWorkspaceSplat } from './workspace-splat.js'
 
 /**
  * Reads the symbol stack from the URL splat (`/<kind>/:treeRowId/*`) and
- * returns a setter that navigates to the new URL when the stack changes.
+ * returns a setter that navigates to the new URL when the stack changes. The
+ * search stays: `v` names the variant of the document below the stack.
  */
 export function useSymbolStackSync(
   target: WorkspaceTarget | null,
@@ -22,6 +23,7 @@ export function useSymbolStackSync(
 ) {
   const params = useParams()
   const navigate = useNavigate()
+  const { search } = useLocation()
   const intl = useIntl()
   const toast = useToast()
   const splat = target ? params['*'] : undefined
@@ -32,9 +34,9 @@ export function useSymbolStackSync(
   const setSymbolStack = useCallback(
     (next: string[]) => {
       if (!base) return
-      navigate(next.length === 0 ? base : `${base}/${next.join('/')}`)
+      navigate({ pathname: [base, ...next].join('/'), search })
     },
-    [base, navigate],
+    [base, navigate, search],
   )
 
   const fallbackToBase = useCallback(() => {
