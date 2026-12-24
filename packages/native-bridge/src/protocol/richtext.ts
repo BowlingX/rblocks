@@ -1,11 +1,11 @@
 import * as z from 'zod'
 
 import { defineMessages, event, request } from './catalog.js'
-import { collectionNameSchema } from './collections.js'
 import { historySchema } from './document.js'
+import { schemaRefSchema } from './forms.js'
 import {
+  documentFieldSchema,
   emptySchema,
-  fieldRefSchema,
   idSchema,
   jsonObjectSchema,
   nonNegativeIntSchema,
@@ -271,23 +271,26 @@ const initialSelectionSchema = described(
 const valueFieldRefSchema = named(
   'ValueFieldRef',
   z.strictObject({
-    collection: collectionNameSchema,
-    itemId: described(idSchema.nullable(), 'Null for an item not created yet.'),
+    schema: schemaRefSchema,
+    itemId: described(
+      idSchema.nullable(),
+      "The collection item; null for one not created yet, and for a new document's properties.",
+    ),
     fieldPath: described(
       z.string().min(1),
-      'The richtext field of the item, as a dotted path that names list items by index (sections.0.body), like form paths.',
+      'The richtext field of the value, as a dotted path that names list items by index (sections.0.body), like form paths.',
     ),
   }),
-  'A richtext field of a collection item.',
+  "A richtext field of a collection item or of a new document's properties.",
 )
 
 const richtextFieldSchema = named(
   'RichtextField',
   z.discriminatedUnion('kind', [
-    fieldRefSchema.extend({ kind: z.literal('node') }),
+    ...documentFieldSchema.options,
     valueFieldRefSchema.extend({ kind: z.literal('value') }),
   ]),
-  "The field an editor edits: a node's on canvas and full screen pages, an item's on the value page.",
+  "The field an editor edits: a node's on canvas and full screen pages, a document property on full screen pages, a value's on the value page.",
 )
 
 const seqSchema = described(
@@ -329,8 +332,11 @@ export const richtextPageMessages = defineMessages({
 
 export const richtextNativeMessages = defineMessages({
   'richtext.activate': request(
-    "Starts inline editing of a node's field; ran is false when the field cannot be edited in place. The value page edits what richtext.load shows.",
-    fieldRefSchema.extend({ initialSelection: initialSelectionSchema }),
+    'Starts inline editing of a field; ran is false when the field cannot be edited in place, as a document property never can on the canvas. The value page edits what richtext.load shows.',
+    z.strictObject({
+      field: documentFieldSchema,
+      initialSelection: initialSelectionSchema,
+    }),
     ranSchema,
   ),
   'richtext.command': request(
@@ -380,7 +386,7 @@ export const richtextNativeMessages = defineMessages({
   ),
   'richtext.deactivate': event('Ends inline editing.', emptySchema),
   'richtext.load': request(
-    'Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection the site does not have or a path that names no richtext field of it.',
+    'Shows a value on the value page in place of the one shown so far, editable with the caret at its end unless readOnly, and answers once it shows. Fails with not_found for a collection or document type the site does not have or a path that names no richtext field of it.',
     z.strictObject({
       seq: seqSchema,
       field: valueFieldRefSchema,

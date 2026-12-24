@@ -22,7 +22,7 @@ import { useIntl } from 'react-intl'
 
 import type { PreviewTarget } from '#protocol'
 
-import { collectionNamed } from '#site/collection-named.js'
+import { collectionNamed } from '#site/value-schema.js'
 import { BridgeError } from '#transport'
 
 /** Opens pages of the site for `site.preview` and `site.endPreview`. */

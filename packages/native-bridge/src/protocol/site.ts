@@ -116,6 +116,23 @@ const collectionSummarySchema = named(
   }),
 )
 
+const documentTypeSchema = named(
+  'DocumentTypeSummary',
+  z.strictObject({
+    type: z.string().min(1),
+    label: z.string(),
+    icon: described(
+      graphicSchema.nullable(),
+      'Null without an icon, or one that renders no single svg.',
+    ),
+    fields: described(
+      z.array(z.string().min(1)),
+      'The names of its properties, which forms.describe describes; empty for a type without properties.',
+    ),
+  }),
+  'A type of page a site defines.',
+)
+
 const siteSummarySchema = named(
   'SiteSummary',
   z.strictObject({
@@ -127,6 +144,10 @@ const siteSummarySchema = named(
     collections: described(
       z.array(collectionSummarySchema),
       'The collections the site defines, which the backend may not have synced yet.',
+    ),
+    documentTypes: described(
+      z.array(documentTypeSchema),
+      'The types a new page or template can have, in the order the site lists them; empty for a site without types, whose pages have no properties.',
     ),
     assetMetadata: described(
       z.boolean(),
@@ -162,7 +183,7 @@ export const sitePageMessages = defineMessages({
 
 export const siteNativeMessages = defineMessages({
   'site.describe': request(
-    "The site's collections, asset metadata and preview, in the page's language.",
+    "The site's collections, document types, asset metadata and preview, in the page's language.",
     emptySchema,
     siteSummarySchema,
   ),

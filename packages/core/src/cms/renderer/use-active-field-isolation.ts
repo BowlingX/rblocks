@@ -13,7 +13,7 @@ function swallow(event: Event) {
 export function useActiveFieldIsolation(
   editor: Editor | null,
   active: boolean,
-  onExit: (() => void) | undefined,
+  onExit?: () => void,
 ) {
   const exit = useEffectEvent(() => onExit?.())
   useEffect(() => {

@@ -1,0 +1,10 @@
+{
+  "kind": "request",
+  "type": "inspector.discard",
+  "id": "req-39",
+  "payload": {
+    "target": {
+      "kind": "document"
+    }
+  }
+}

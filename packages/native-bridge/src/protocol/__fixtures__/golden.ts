@@ -48,10 +48,10 @@ const heroRects = {
 const heading = { nodeId: 'heading', fieldPath: 'title' }
 const headingField = { kind: 'node', ...heading } as const
 const postBody = {
-  collection: 'posts',
+  schema: { kind: 'collection', collection: 'posts' },
   itemId: ITEM_ID,
   fieldPath: 'sections.0.body',
-}
+} as const
 const bodyValue = {
   type: 'doc',
   content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Hello' }] }],
@@ -117,7 +117,7 @@ const route = {
   treeRowId: 'c9a1f0de-2b7e-4c55-9e1a-0f6b8d2c4e11',
   kind: 'document',
   variantId: null,
-  richtext: heading,
+  richtext: headingField,
 } as const
 
 const EVENTS: Events = {
@@ -220,6 +220,7 @@ const EVENTS: Events = {
           text: 'Padding top: 72px',
         },
       ],
+      symbolId: null,
       insertsAfter: true,
     },
   },
@@ -266,7 +267,7 @@ const EVENTS: Events = {
   },
   'outline.reveal': { nodeId: 'hero' },
   'inspector.value': {
-    nodeId: 'hero',
+    target: { kind: 'node', nodeId: 'hero' },
     value: {
       title: 'Welcome',
       body: { type: 'doc', $rt: true, text: 'Welcome to the hotel' },
@@ -291,6 +292,7 @@ const EVENTS: Events = {
     values: ['var(--brand)'],
     colors: ['rgb(129, 140, 248)'],
   },
+  'symbol.open': { symbolId: DOCUMENT_ID },
   'site.changed': { revision: 'v1:4f2a', locale: 'de' },
   'richtext.activated': {
     field: headingField,
@@ -375,7 +377,7 @@ const EVENTS: Events = {
   'knob.set': { nodeId: 'hero', key: 'paddingTop:top:inside', value: 80 },
   'knob.step': { nodeId: 'hero', key: 'paddingTop:top:inside', steps: -10 },
   'knob.end': { cancel: false },
-  'inspector.watch': { nodeId: 'hero' },
+  'inspector.watch': { target: { kind: 'document' } },
   'richtext.deactivate': {},
 }
 
@@ -516,7 +518,7 @@ const EXCHANGES: Exchanges = {
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
   'outline.rename': [{ nodeId: 'hero', name: 'Landing hero' }, {}],
   'inspector.describe': [
-    { nodeId: 'hero' },
+    { target: { kind: 'node', nodeId: 'hero' } },
     {
       form: {
         type: 'Hero',
@@ -541,11 +543,16 @@ const EXCHANGES: Exchanges = {
     },
   ],
   'inspector.validate': [
-    { nodeId: 'hero', value: { title: '' } },
+    { target: { kind: 'document' }, value: { title: '' } },
     { issues: [issue] },
   ],
   'inspector.update': [
-    { nodeId: 'hero', value: { title: '' }, path: ['title'], seq: 7 },
+    {
+      target: { kind: 'node', nodeId: 'hero' },
+      value: { title: '' },
+      path: ['title'],
+      seq: 7,
+    },
     {
       issues: [
         {
@@ -570,7 +577,7 @@ const EXCHANGES: Exchanges = {
     { options: [{ ...helpOption, parent: 'support' }] },
   ],
   'richtext.activate': [
-    { ...heading, initialSelection: { x: 212, y: 120 } },
+    { field: headingField, initialSelection: { x: 212, y: 120 } },
     { ran: true },
   ],
   'richtext.command': [
@@ -628,6 +635,7 @@ const EXCHANGES: Exchanges = {
     { ran: true },
   ],
   'richtext.assetCaption': [{ shown: true }, { ran: false }],
+  'inspector.discard': [{ target: { kind: 'document' } }, {}],
   'inspector.refreshExternal': [
     { nodeId: 'hero', path: ['related', 0, 'product'] },
     {},
@@ -720,6 +728,15 @@ const EXCHANGES: Exchanges = {
           removedOnDelete: [{ collection: 'posts', field: 'category' }],
         },
       ],
+      documentTypes: [
+        {
+          type: 'article',
+          label: 'Artikel',
+          icon: { svg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>' },
+          fields: ['title', 'teaser'],
+        },
+        { type: 'landing', label: 'Landingpage', icon: null, fields: [] },
+      ],
       assetMetadata: true,
       preview: true,
     },
@@ -744,8 +761,8 @@ const EXCHANGES: Exchanges = {
     { late: ['Slide'] },
   ],
   'components.clear': [{}, {}],
-  'collections.describeForm': [
-    { collection: 'posts' },
+  'forms.describe': [
+    { schema: { kind: 'documentType', type: 'article' } },
     {
       form: {
         jsonSchema: {
@@ -757,12 +774,15 @@ const EXCHANGES: Exchanges = {
       locale: 'de',
     },
   ],
-  'collections.defaults': [
-    { collection: 'posts', value: null },
+  'forms.defaults': [
+    { schema: { kind: 'documentType', type: 'article' }, value: null },
     { value: { title: '', featured: false } },
   ],
-  'collections.parse': [
-    { collection: 'posts', value: { title: '' } },
+  'forms.parse': [
+    {
+      schema: { kind: 'collection', collection: 'posts' },
+      value: { title: '' },
+    },
     { issues: [{ ...issue, path: ['title'] }], data: null },
   ],
   'csv.read': [

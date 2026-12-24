@@ -9,11 +9,11 @@ import {
   type PayloadInput,
   type RequestType,
 } from './catalog.js'
-import { collectionsNativeMessages } from './collections.js'
 import { colorsNativeMessages, colorsPageMessages } from './colors.js'
 import { componentsNativeMessages } from './components.js'
 import { csvNativeMessages } from './csv.js'
 import { documentNativeMessages, documentPageMessages } from './document.js'
+import { formsNativeMessages } from './forms.js'
 import { handshakeNativeMessages, handshakePageMessages } from './handshake.js'
 import { inspectorNativeMessages, inspectorPageMessages } from './inspector.js'
 import { lookupNativeMessages } from './lookups.js'
@@ -65,7 +65,7 @@ export const nativeMessages = combineCatalogs(
   assetsNativeMessages,
   siteNativeMessages,
   componentsNativeMessages,
-  collectionsNativeMessages,
+  formsNativeMessages,
   csvNativeMessages,
   previewNativeMessages,
 )

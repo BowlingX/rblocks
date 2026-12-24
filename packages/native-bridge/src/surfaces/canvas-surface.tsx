@@ -3,6 +3,7 @@
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
+import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 
 import {
   type ComponentRegistry,
@@ -49,6 +50,7 @@ import { HistoryStatus } from './history-status.js'
 import { usePointerHover } from './pointer-hover.js'
 import { PointerPresence } from './pointer-presence.js'
 import { IN_MEMORY_SESSION, type SessionStatus } from './session-status.js'
+import { useSymbolOpening } from './symbol-opening.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -56,6 +58,8 @@ export interface CanvasSurfaceProps {
   /** The open document the canvas renders and edits. */
   doc: Doc
   registry: ComponentRegistry<SchemaRegistry>
+  /** The types whose properties the document can have; without them, native's inspector finds no form for the document. */
+  documentTypes?: DocumentTypeRegistry | undefined
   externalDataStore?: ExternalDataStore<SchemaRegistry>
   /** Runs the lookups of the inspector's lookup fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
@@ -72,6 +76,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
   useSelectionBridge(doc, claim)
   useCanvasRichtext(doc)
   usePointerHover(doc)
+  useSymbolOpening(doc)
   useOverlayReporter(doc)
   useCommandHandlers(doc)
   useNodeQueries(doc)
@@ -88,11 +93,13 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
 
 function EditingCanvas({
   doc,
+  documentTypes,
   content,
   externalDataStore,
   lookups,
 }: {
   doc: Doc
+  documentTypes: DocumentTypeRegistry | undefined
   content: ReactNode
   externalDataStore: ExternalDataStore<SchemaRegistry> | undefined
   lookups: LookupTransport | undefined
@@ -108,6 +115,7 @@ function EditingCanvas({
       <SurfaceBridges doc={doc} />
       <InspectorBridge
         doc={doc}
+        documentTypes={documentTypes}
         externalDataStore={externalDataStore}
         lookups={lookups}
       />
@@ -119,7 +127,9 @@ function EditingCanvas({
  * The canvas surface of the native page: renders an open document in the
  * canvas frames and streams its overlay, selection, outline and status to
  * native, answering native's camera, selection, node, drag, outline, richtext,
- * inspector, asset metadata and history messages. Double clicks and long presses edit richtext in place.
+ * inspector, asset metadata and history messages. Double clicks and long
+ * presses edit richtext in place, and a double click on a symbol asks native
+ * to open it.
  * Renders inside `BridgeSession` and an intl provider; the overlay shows what
  * the users of an enclosing `RemotePresence` edit, and in a room the canvas
  * shares the native user's pointer and reports the other users'.
@@ -127,6 +137,7 @@ function EditingCanvas({
 export function CanvasSurface({
   doc,
   registry,
+  documentTypes,
   externalDataStore,
   lookups,
   session = IN_MEMORY_SESSION,
@@ -156,6 +167,7 @@ export function CanvasSurface({
             <Configured>
               <EditingCanvas
                 doc={doc}
+                documentTypes={documentTypes}
                 content={content}
                 externalDataStore={externalDataStore}
                 lookups={lookups}

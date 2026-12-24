@@ -51,10 +51,9 @@ it('opens the full screen editor on a field named by target and field', () => {
   })
 })
 
-it('shows the canvas for another surface or without a target or field', () => {
+it('shows the canvas for another surface or without a field', () => {
   for (const search of [
     '?node=n1&surface=canvas&target=hero&field=body',
-    '?node=n1&surface=richtext&field=body',
     '?node=n1&surface=richtext&target=hero&field=',
   ]) {
     expect(readRouteParams(search).richtext).toBeNull()
@@ -81,7 +80,7 @@ it('writes every part of a route as the page reads it back', () => {
     treeRowId: 'n3',
     kind: 'symbol',
     variantId: 'v3',
-    richtext: { nodeId: 'hero', fieldPath: 'items.0.body' },
+    richtext: { kind: 'node', nodeId: 'hero', fieldPath: 'items.0.body' },
   } as const
   const search = routeSearch('?group=g1', route)
   expect(search).toBe(
@@ -93,9 +92,21 @@ it('writes every part of a route as the page reads it back', () => {
   ).toBe('?group=g1&kind=symbol&variant=v3')
 })
 
+it("names a field of the document's properties without a target", () => {
+  const route = {
+    treeRowId: 'n3',
+    kind: 'document',
+    variantId: null,
+    richtext: { kind: 'document', fieldPath: 'teaser' },
+  } as const
+  const search = routeSearch('', route)
+  expect(search).toBe('?node=n3&surface=richtext&field=teaser')
+  expect(readRouteParams(search)).toEqual({ ...route, group: null })
+})
+
 it('shows a field on the richtext surface and anything else on the canvas', () => {
   expect(
-    routeSurface({ richtext: { nodeId: 'hero', fieldPath: 'body' } }),
+    routeSurface({ richtext: { kind: 'document', fieldPath: 'teaser' } }),
   ).toBe('richtext')
   expect(routeSurface({ richtext: null })).toBe('canvas')
 })

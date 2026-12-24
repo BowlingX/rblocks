@@ -1,6 +1,8 @@
-import { defineCollection, field } from '@rblocks/core/schema'
+import { defineCollection, defineDocument, field } from '@rblocks/core/schema'
 import { describe, expect, it } from 'vitest'
 import * as z from 'zod'
+
+import type { SchemaRef } from '#protocol'
 
 import { valueFieldOf } from './value-field.js'
 
@@ -26,21 +28,32 @@ const posts = defineCollection({
   }),
 })
 
-const collections = { posts }
+const article = defineDocument({
+  type: 'article',
+  meta: field.object({ summary: field.richtext({ label: 'Summary' }) }),
+})
 
-function ref(fieldPath: string, collection = 'posts') {
-  return { collection, itemId: null, fieldPath }
+const schemas = { collections: { posts }, documentTypes: { article } }
+
+const POSTS: SchemaRef = { kind: 'collection', collection: 'posts' }
+
+function ofType(type: string): SchemaRef {
+  return { kind: 'documentType', type }
+}
+
+function ref(fieldPath: string, schema = POSTS) {
+  return { schema, itemId: null, fieldPath }
 }
 
 describe('valueFieldOf', () => {
   it("reads a field's blocks, assets, placeholder and label, in lists too", () => {
-    expect(valueFieldOf(collections, ref('teaser'))).toMatchObject({
+    expect(valueFieldOf(schemas, ref('teaser'))).toMatchObject({
       singleBlock: { tag: 'paragraph' },
       assets: null,
       placeholder: 'A line for the list',
       label: 'Teaser',
     })
-    expect(valueFieldOf(collections, ref('sections.0.body'))).toMatchObject({
+    expect(valueFieldOf(schemas, ref('sections.0.body'))).toMatchObject({
       singleBlock: null,
       assets: {},
       placeholder: null,
@@ -48,17 +61,24 @@ describe('valueFieldOf', () => {
     })
   })
 
-  it('refuses a path that names no richtext field, and another collection', () => {
-    for (const [path, collection] of [
-      ['title', 'posts'],
-      ['sections.0.missing', 'posts'],
-      ['teaser', 'pages'],
+  it("reads a field of a document type's properties", () => {
+    expect(
+      valueFieldOf(schemas, ref('summary', ofType('article'))),
+    ).toMatchObject({ label: 'Summary' })
+  })
+
+  it('refuses a path that names no richtext field, and a schema the site lacks', () => {
+    for (const [path, schema] of [
+      ['title', POSTS],
+      ['sections.0.missing', POSTS],
+      ['teaser', { kind: 'collection', collection: 'pages' }],
+      ['summary', ofType('landing')],
     ] as const) {
-      expect(() => valueFieldOf(collections, ref(path, collection))).toThrow(
+      expect(() => valueFieldOf(schemas, ref(path, schema))).toThrow(
         expect.objectContaining({ code: 'not_found' }),
       )
     }
-    expect(() => valueFieldOf(undefined, ref('teaser'))).toThrow(
+    expect(() => valueFieldOf({}, ref('teaser'))).toThrow(
       expect.objectContaining({ code: 'not_found' }),
     )
   })

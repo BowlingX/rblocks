@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 
-import type { CollectionRegistry, CollectionSchema } from '@rblocks/core/schema'
+import type {
+  CollectionSchema,
+  DocumentTypeRegistry,
+} from '@rblocks/core/schema'
 import type * as z from 'zod'
 
 import {
@@ -24,14 +27,15 @@ import type { ReplyOutput } from '#protocol/catalog.js'
 
 import { graphicOf, labelOf } from '#render'
 
+import type { SiteSchemas } from './value-schema.js'
+
 export type SiteSummary = ReplyOutput<NativeMessages, 'site.describe'>
 
 type CollectionSummary = SiteSummary['collections'][number]
 
 type OptionLabelOf = (node: ReactNode) => ReturnType<typeof labelOf>
 
-export interface SiteSources {
-  collections: CollectionRegistry | undefined
+export interface SiteSources extends SiteSchemas {
   /** The site's own asset metadata. */
   assetMetadata: boolean
   /** The site has a preview route. */
@@ -152,9 +156,26 @@ async function describeCollection(
   }
 }
 
-/** What `site.describe` answers: the site's collections with the keys the backend indexes, sorts and matches by. */
+async function describeDocumentType({
+  type,
+  meta,
+  displayLabel,
+  treeIcon,
+}: DocumentTypeRegistry[string]): Promise<
+  SiteSummary['documentTypes'][number]
+> {
+  return {
+    type,
+    label: displayLabel ?? type,
+    icon: treeIcon ? await graphicOf(treeIcon) : null,
+    fields: Object.keys(meta.shape),
+  }
+}
+
+/** What `site.describe` answers: the site's collections with the keys the backend indexes, sorts and matches by, and its document types. */
 export async function describeSite({
   collections = {},
+  documentTypes = {},
   label = labelOf,
   ...site
 }: SiteSources): Promise<SiteSummary> {
@@ -165,6 +186,9 @@ export async function describeSite({
     locale: site.locale,
     collections: await Promise.all(
       all.map((collection) => describeCollection(collection, spec, label)),
+    ),
+    documentTypes: await Promise.all(
+      Object.values(documentTypes).map((type) => describeDocumentType(type)),
     ),
     assetMetadata: site.assetMetadata,
     preview: site.preview,

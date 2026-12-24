@@ -4,9 +4,10 @@ import { expect, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { surfaceStories } from '#__fixtures__/canvas-story.jsx'
 import {
+  createArticleDocument,
   createLinesDocument,
   createQuoteDocument,
-  demoRegistry,
+  demoDocumentTypes,
 } from '#__fixtures__/demo-document.js'
 import {
   activatedSingleBlock,
@@ -19,6 +20,7 @@ import {
   focusedAtEnd,
   readOnlyEnds,
 } from '#__fixtures__/richtext-story.js'
+import { formValue } from '#inspector/target-form.js'
 
 import { RichtextSurface } from './richtext-surface.js'
 
@@ -31,9 +33,7 @@ function fullScreenStories(fieldPath: string) {
   return surfaceStories(createQuoteDocument, 'richtext', ({ doc, ids }) => (
     <RichtextSurface
       doc={doc}
-      registry={demoRegistry}
-      nodeId={ids.quote}
-      fieldPath={fieldPath}
+      field={{ kind: 'node', nodeId: ids.quote, fieldPath }}
     />
   ))
 }
@@ -41,12 +41,22 @@ function fullScreenStories(fieldPath: string) {
 const line = surfaceStories(createLinesDocument, 'richtext', ({ doc, ids }) => (
   <RichtextSurface
     doc={doc}
-    registry={demoRegistry}
-    nodeId={ids.lines}
-    fieldPath="items.1.body"
+    field={{ kind: 'node', nodeId: ids.lines, fieldPath: 'items.1.body' }}
   />
 ))
 
+function propertyStories(fieldPath: string) {
+  return surfaceStories(createArticleDocument, 'richtext', ({ doc }) => (
+    <RichtextSurface
+      doc={doc}
+      documentTypes={demoDocumentTypes}
+      field={{ kind: 'document', fieldPath }}
+    />
+  ))
+}
+
+const section = propertyStories('sections.1.body')
+const teaser = propertyStories('teaser')
 const body = fullScreenStories('body')
 const note = fullScreenStories('note')
 const author = fullScreenStories('author')
@@ -217,5 +227,59 @@ export const ListItem = meta.story({
     expect(await activateField(peer, item.nodeId, item.fieldPath, 1)).toEqual({
       ran: true,
     })
+  },
+})
+
+/** Edits a richtext field of the document's own properties, follows it as its list is reordered and ends once it goes away. */
+export const DocumentProperty = meta.story({
+  beforeEach: section.fresh(),
+  render: section.render,
+  play: async ({ canvasElement }) => {
+    const { peer, doc } = section.current()
+    const field = { kind: 'document', fieldPath: 'sections.1.body' } as const
+    await activatedWithBlocks(peer, field)
+    await focusedAtEnd(canvasElement)
+    const editor = mountedEditor(canvasElement)
+    expect(
+      await peer.client.request('richtext.activate', {
+        field,
+        initialSelection: 1,
+      }),
+    ).toEqual({ ran: true })
+    const sections = doc.getMetaFieldsProxy()['sections'] as unknown[]
+    sections.reverse()
+    editor.commands.insertContent('Oh ')
+    expect(formValue({ doc }, { kind: 'document' })).toMatchObject({
+      sections: [{ body: { text: 'Oh Bravo' } }, { body: { text: 'Alpha' } }],
+    })
+    expect(peer.all('richtext.deactivated')).toEqual([])
+    sections.shift()
+    await waitFor(() =>
+      expect(peer.all('richtext.deactivated')).toEqual([{ field }]),
+    )
+    expect(canvasElement.querySelector('.ProseMirror')).toBeNull()
+  },
+})
+
+/** Starts a property the document holds no text for, which leaves nothing to undo until something is typed. */
+export const StartedProperty = meta.story({
+  beforeEach: teaser.fresh(),
+  render: teaser.render,
+  play: async ({ canvasElement }) => {
+    const { peer, doc } = teaser.current()
+    await waitFor(() =>
+      expect(peer.last('richtext.activated')).toMatchObject({
+        field: { kind: 'document', fieldPath: 'teaser' },
+      }),
+    )
+    expect(doc.undoManager.canUndo()).toBe(false)
+    mountedEditor(canvasElement).commands.insertContent('Soon')
+    await waitFor(() =>
+      expect(formValue({ doc }, { kind: 'document' })).toMatchObject({
+        teaser: { text: 'Soon' },
+      }),
+    )
+    expect(await peer.client.request('history.undo', {})).toEqual({ ran: true })
+    expect(peer.all('richtext.deactivated')).toEqual([])
   },
 })

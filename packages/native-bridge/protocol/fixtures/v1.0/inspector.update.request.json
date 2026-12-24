@@ -3,7 +3,10 @@
   "type": "inspector.update",
   "id": "req-26",
   "payload": {
-    "nodeId": "hero",
+    "target": {
+      "kind": "node",
+      "nodeId": "hero"
+    },
     "value": {
       "title": ""
     },

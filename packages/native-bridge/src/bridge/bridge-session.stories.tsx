@@ -113,6 +113,7 @@ const DESCRIBED_SITE = {
   revision: null,
   locale: 'en',
   collections: [],
+  documentTypes: [],
   assetMetadata: false,
   preview: false,
 }

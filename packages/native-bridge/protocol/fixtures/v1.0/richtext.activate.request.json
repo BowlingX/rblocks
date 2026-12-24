@@ -3,8 +3,11 @@
   "type": "richtext.activate",
   "id": "req-29",
   "payload": {
-    "nodeId": "heading",
-    "fieldPath": "title",
+    "field": {
+      "kind": "node",
+      "nodeId": "heading",
+      "fieldPath": "title"
+    },
     "initialSelection": {
       "x": 212,
       "y": 120

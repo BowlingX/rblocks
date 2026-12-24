@@ -1,11 +1,11 @@
 import type { WorkspaceKind } from '@rblocks/core/app/document-session'
 
 import type { Hello } from '#bridge/bridge-runtime.js'
-import type { FieldKey } from '#richtext/richtext-store.js'
+import type { DocumentField } from '#protocol'
 
 import { documentKindSchema } from '#protocol'
 
-/** What the native page opens, read from its URL: `?node=<treeRowId>&kind=<kind>&variant=<variantId>`, for the full screen editor with `&surface=richtext&target=<nodeId>&field=<fieldPath>`, and `&group=<id>` for the pages of one native editor. */
+/** What the native page opens, read from its URL: `?node=<treeRowId>&kind=<kind>&variant=<variantId>`, for the full screen editor with `&surface=richtext&field=<fieldPath>`, of a node with `&target=<nodeId>` and else of the document's properties, and `&group=<id>` for the pages of one native editor. */
 export interface NativeRouteParams {
   /** The tree row to open; null opens none. */
   treeRowId: string | null
@@ -14,7 +14,7 @@ export interface NativeRouteParams {
   /** The variant to open; null opens the node's default. */
   variantId: string | null
   /** The field the full screen editor edits, by its index path; null shows the canvas. */
-  richtext: FieldKey | null
+  richtext: DocumentField | null
   /** Names the pages of one native editor, which count each other as their own client in the room; null for none. */
   group: string | null
 }
@@ -27,7 +27,8 @@ const ROUTE_PARAMS = {
   kind: (route) => (route.kind === 'document' ? null : route.kind),
   variant: (route) => route.variantId,
   surface: (route) => route.richtext && 'richtext',
-  target: (route) => route.richtext?.nodeId ?? null,
+  target: ({ richtext }) =>
+    richtext?.kind === 'node' ? richtext.nodeId : null,
   field: (route) => route.richtext?.fieldPath ?? null,
 } satisfies Record<string, (route: NativeRoute) => string | null>
 
@@ -38,13 +39,13 @@ function kindOf(value: string | null): WorkspaceKind {
   return kind.success ? kind.data : 'document'
 }
 
-function richtextOf(params: URLSearchParams): FieldKey | null {
+function richtextOf(params: URLSearchParams): DocumentField | null {
   const nodeId = params.get('target')
   const fieldPath = params.get('field')
-  if (params.get('surface') !== 'richtext' || !nodeId || !fieldPath) {
-    return null
-  }
-  return { nodeId, fieldPath }
+  if (params.get('surface') !== 'richtext' || !fieldPath) return null
+  return nodeId
+    ? { kind: 'node', nodeId, fieldPath }
+    : { kind: 'document', fieldPath }
 }
 
 /** What the native page opens, read from the query string of its URL. */

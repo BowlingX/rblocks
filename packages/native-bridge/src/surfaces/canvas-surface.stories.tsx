@@ -22,7 +22,7 @@ import {
   createPanelDocument,
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
-import { pointerAt } from '#__fixtures__/richtext-story.js'
+import { doubleClick, pointerAt } from '#__fixtures__/richtext-story.js'
 import { WORLD } from '#canvas'
 import { CAPABILITIES } from '#protocol'
 
@@ -396,6 +396,25 @@ export const SymbolSelection = meta.story({
         extend: false,
       }),
     ).toEqual({ nodeIds: [ids.symbolRef] })
+  },
+})
+
+/** Names the symbol of a selected ref and asks native to open it on a double click, also while the document is read-only. */
+export const SymbolOpening = meta.story({
+  beforeEach: symbols.fresh({ readOnly: true }),
+  render: symbols.render,
+  play: async ({ canvasElement }) => {
+    const { peer, doc, ids } = symbols.current()
+    await showFrames(peer)
+    const symbolId = doc.getSymbolRefId(ids.symbolRef)!
+    const rect = await selectedRect(peer, ids.symbolRef)
+    await waitFor(() =>
+      expect(peer.last('selection.node')?.node).toMatchObject({ symbolId }),
+    )
+    const root = within(canvasElement).getByTestId('native-canvas')
+    const inside = clientPointIn(root, centerOf(rect))
+    doubleClick(root, inside)
+    await waitFor(() => expect(peer.all('symbol.open')).toEqual([{ symbolId }]))
   },
 })
 

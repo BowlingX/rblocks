@@ -1,0 +1,11 @@
+{
+  "kind": "request",
+  "type": "forms.describe",
+  "id": "req-47",
+  "payload": {
+    "schema": {
+      "kind": "documentType",
+      "type": "article"
+    }
+  }
+}
