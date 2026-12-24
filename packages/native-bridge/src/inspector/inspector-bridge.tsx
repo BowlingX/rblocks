@@ -75,6 +75,20 @@ function useFormInvalidation(
   }, [observe, invalidate, subscribe])
 }
 
+/** A form's values as edited while an invalid edit is held back, else `live`, those of the document. */
+function shownValue(writer: FormWriter, target: FormTarget, live: JsonObject) {
+  const edited = writer.pendingOf(target) as JsonObject | null
+  return edited ? withPreviewsOf(edited, live) : live
+}
+
+function withShownValue<Form extends { value: JsonObject }>(
+  writer: FormWriter,
+  target: FormTarget,
+  form: Form | null,
+) {
+  return form && { ...form, value: shownValue(writer, target, form.value) }
+}
+
 function WatchedValue({
   ydoc,
   values,
@@ -89,15 +103,12 @@ function WatchedValue({
   const [read] = useState(() => formValueReader(values))
   const invalidate = useFrameChannel(
     'inspector.value',
-    () => {
-      const edited = writer.pendingOf(target) as JsonObject | null
-      return {
-        target,
-        value: edited ? withPreviewsOf(edited, read()) : read(),
-        pending: edited !== null,
-        updateSeq: writer.updateSeq(),
-      }
-    },
+    () => ({
+      target,
+      value: shownValue(writer, target, read()),
+      pending: writer.pendingOf(target) !== null,
+      updateSeq: writer.updateSeq(),
+    }),
     described
       ? { ...described, pending: false, updateSeq: writer.updateSeq() }
       : undefined,
@@ -223,7 +234,11 @@ export function InspectorBridge({
     () => ({
       'inspector.describe': async ({ target }) => {
         describing(language.locale)
-        const form = await describeForm(document, target, language)
+        const form = withShownValue(
+          writer,
+          target,
+          await describeForm(document, target, language),
+        )
         described(form && { target, value: form.value })
         const external =
           target.kind === 'node'

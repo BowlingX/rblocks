@@ -15,7 +15,10 @@ import type * as Y from 'yjs'
 
 import { richTextFragmentIn } from '@rblocks/core/internal/cms/document/page-document-nodes.js'
 import { StandaloneRichTextEditor } from '@rblocks/core/internal/cms/renderer/standalone-rich-text-editor.jsx'
-import { domPathIn } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+import {
+  domPathIn,
+  indexPathIn,
+} from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { UndoManagerProvider } from '@rblocks/core/internal/editor/undo-context.jsx'
 import { setPath } from '@rblocks/core/internal/utils/set-path/index.js'
 import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
@@ -78,9 +81,26 @@ function useFragment(ydoc: Y.Doc, { read }: FormValues, domPath: string) {
   return useSyncExternalStore(subscribe, () => fragmentAt(read(), domPath))
 }
 
+interface FieldPaths {
+  /** The index path native named the field by as it opened. */
+  fieldPath: string
+  /** The field's `__id`-keyed path, which follows its list item. */
+  domPath: string
+}
+
+/** The index path the field has now; null once its list item is gone. */
+function currentPath(values: unknown, { fieldPath, domPath }: FieldPaths) {
+  return domPath === fieldPath ? fieldPath : indexPathIn(values, domPath)
+}
+
 /** Gives a field without text yet an empty one to edit, unless what would hold it is gone. */
-function startField(ydoc: Y.Doc, { read, write }: FormValues, path: string) {
-  if (fragmentAt(read(), path)) return
+function startField(
+  ydoc: Y.Doc,
+  { read, write }: FormValues,
+  paths: FieldPaths,
+) {
+  const path = currentPath(read(), paths)
+  if (!path || fragmentAt(read(), path)) return
   ydoc.transact(() => {
     const target = write()
     if (target) setPath(target, path.split('.'), EMPTY_FIELD)
@@ -88,14 +108,18 @@ function startField(ydoc: Y.Doc, { read, write }: FormValues, path: string) {
 }
 
 /** Starts a field once the document can be edited, and never again, so one that goes away stays gone. */
-function useStartedField(ydoc: Y.Doc, values: FormValues, fieldPath: string) {
+function useStartedField(
+  ydoc: Y.Doc,
+  values: FormValues,
+  { fieldPath, domPath }: FieldPaths,
+) {
   const { readOnly } = useBridge().configure
   const started = useRef(false)
   useEffect(() => {
     if (started.current || readOnly) return
     started.current = true
-    startField(ydoc, values, fieldPath)
-  }, [ydoc, values, fieldPath, readOnly])
+    startField(ydoc, values, { fieldPath, domPath })
+  }, [ydoc, values, fieldPath, domPath, readOnly])
 }
 
 function fieldOptions(
@@ -133,7 +157,7 @@ function FieldView({
 }) {
   const { readOnly } = useBridge().configure
   const style = useInsetStyle()
-  useStartedField(doc.ydoc, values, field.fieldPath)
+  useStartedField(doc.ydoc, values, { fieldPath: field.fieldPath, domPath })
   const fragment = useFragment(doc.ydoc, values, domPath)
   const source = useMemo(() => fragment && { fragment }, [fragment])
   if (!source) return null

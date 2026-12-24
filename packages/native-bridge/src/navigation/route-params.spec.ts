@@ -47,7 +47,10 @@ it('opens the full screen editor on a field named by target and field', () => {
     readRouteParams('?node=n1&surface=richtext&target=hero&field=items.0.body'),
   ).toMatchObject({
     treeRowId: 'n1',
-    richtext: { nodeId: 'hero', fieldPath: 'items.0.body' },
+    richtext: {
+      target: { kind: 'node', nodeId: 'hero' },
+      fieldPath: 'items.0.body',
+    },
   })
 })
 

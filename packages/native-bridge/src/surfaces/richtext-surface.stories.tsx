@@ -272,6 +272,29 @@ export const DocumentProperty = meta.story({
   },
 })
 
+/** Starts nothing once editing turns on for a field whose list item went away while the page was read-only. */
+export const ItemGoneWhileReadOnly = meta.story({
+  beforeEach: section.fresh({ readOnly: true }),
+  render: section.render,
+  play: async ({ canvasElement }) => {
+    const { peer, doc } = section.current()
+    await waitFor(() => expect(mountedEditor(canvasElement)).toBeDefined())
+    const sections = doc.getMetaFieldsProxy()['sections'] as unknown[]
+    sections.pop()
+    await waitFor(() =>
+      expect(canvasElement.querySelector('.ProseMirror')).toBeNull(),
+    )
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      readOnly: false,
+    })
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    expect(sections).toHaveLength(1)
+    expect(peer.all('richtext.activated')).toEqual([])
+  },
+})
+
 /** Starts a property the document holds no text for, which leaves nothing to undo until something is typed. */
 export const StartedProperty = meta.story({
   beforeEach: teaser.fresh(),

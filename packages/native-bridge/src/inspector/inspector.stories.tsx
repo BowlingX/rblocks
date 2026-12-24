@@ -173,7 +173,9 @@ export const Inspect = meta.story({
     )
     expect(doc.getNodeProps(ids.quote)).toMatchObject({ author: 'Ada' })
     await peer.client.emit('inspector.watch', { target: { kind: 'document' } })
-    await describeQuote(peer, ids.quote)
+    expect(await describeQuote(peer, ids.quote)).toMatchObject({
+      value: { author: 'A' },
+    })
     await peer.client.emit('inspector.watch', {
       target: nodeTarget(ids.quote),
     })
