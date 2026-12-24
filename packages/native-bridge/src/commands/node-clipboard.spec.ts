@@ -1,6 +1,7 @@
 import { createIntl } from 'react-intl'
 import { describe, expect, it } from 'vitest'
 
+import { createSymbolDocument } from '#__fixtures__/demo-document.js'
 import { createDemoEdit, refusal } from '#__fixtures__/demo-edits.js'
 
 import { copyNode, nodeCommands, pasteNode } from './node-clipboard.js'
@@ -82,6 +83,7 @@ describe('nodeCommands', () => {
           disabled: false,
         },
       ],
+      symbolId: null,
     })
     expect(nodeCommands(doc, [ids.first, ids.second], null)).toEqual({
       moveUp: false,
@@ -89,8 +91,17 @@ describe('nodeCommands', () => {
       paste: false,
       parentId: ids.section,
       insert: [],
+      symbolId: null,
     })
     expect(nodeCommands(doc, [ids.banner], card).parentId).toBeNull()
+  })
+
+  it('names the symbol one node shows', () => {
+    const { doc, ids } = createSymbolDocument()
+    const symbolId = doc.getSymbolRefId(ids.symbolRef)
+    expect(symbolId).not.toBeNull()
+    expect(nodeCommands(doc, [ids.symbolRef], null).symbolId).toBe(symbolId)
+    expect(nodeCommands(doc, [], null).symbolId).toBeNull()
   })
 
   it('moves nodes up or down only within one slot', () => {

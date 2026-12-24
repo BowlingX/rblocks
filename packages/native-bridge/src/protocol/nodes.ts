@@ -89,6 +89,10 @@ const commandStateSchema = named(
       z.array(insertPlaceSchema),
       'Where a component can be added for one node: before it, after it and inside each of its slots; empty for none or several nodes.',
     ),
+    symbolId: described(
+      idSchema.nullable(),
+      'The document of the symbol the one node shows; null for a component, and for none or several nodes.',
+    ),
   }),
 )
 

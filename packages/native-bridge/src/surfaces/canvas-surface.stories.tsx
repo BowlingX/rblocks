@@ -399,7 +399,7 @@ export const SymbolSelection = meta.story({
   },
 })
 
-/** Names the symbol of a selected ref and asks native to open it on a double click, also while the document is read-only. */
+/** Asks native to open a symbol on a double click, also while the document is read-only. */
 export const SymbolOpening = meta.story({
   beforeEach: symbols.fresh({ readOnly: true }),
   render: symbols.render,
@@ -408,9 +408,6 @@ export const SymbolOpening = meta.story({
     await showFrames(peer)
     const symbolId = doc.getSymbolRefId(ids.symbolRef)!
     const rect = await selectedRect(peer, ids.symbolRef)
-    await waitFor(() =>
-      expect(peer.last('selection.node')?.node).toMatchObject({ symbolId }),
-    )
     const root = within(canvasElement).getByTestId('native-canvas')
     const inside = clientPointIn(root, centerOf(rect))
     doubleClick(root, inside)

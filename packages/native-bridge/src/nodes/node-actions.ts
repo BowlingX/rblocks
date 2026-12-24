@@ -61,7 +61,7 @@ async function nodeActionOf(
   }
 }
 
-/** What the toolbar and knobs of the selected node `nodeId` show, and the symbol it shows, with an action whose state fails disabled; null once the node is gone. */
+/** What the toolbar and knobs of the selected node `nodeId` show, with an action whose state fails disabled; null once the node is gone. */
 export async function selectedNodeOf(
   doc: Doc,
   apis: EditorApis,
@@ -79,7 +79,6 @@ export async function selectedNodeOf(
       ),
     ),
     knobs: knobBindingsOf(doc, nodeId).map((knob) => spacingKnobOf(knob)),
-    symbolId: doc.getSymbolRefId(nodeId),
     insertsAfter: insertsAfter(doc, nodeId),
   }
 }

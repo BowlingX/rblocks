@@ -90,6 +90,7 @@ export function nodeCommands(
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
     parentId: first ? selectableParentOf(doc, first) : null,
     insert: insertPlaces(doc, nodeIds),
+    symbolId: first && nodeIds.length === 1 ? doc.getSymbolRefId(first) : null,
   }
 }
 

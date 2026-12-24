@@ -3796,9 +3796,28 @@
             "$ref": "#/$defs/InsertPlace"
           },
           "description": "Where a component can be added for one node: before it, after it and inside each of its slots; empty for none or several nodes."
+        },
+        "symbolId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The document of the symbol the one node shows; null for a component, and for none or several nodes."
         }
       },
-      "required": ["moveUp", "moveDown", "paste", "parentId", "insert"],
+      "required": [
+        "moveUp",
+        "moveDown",
+        "paste",
+        "parentId",
+        "insert",
+        "symbolId"
+      ],
       "additionalProperties": false
     },
     "NodeCopyReply": {
@@ -6982,31 +7001,12 @@
           },
           "description": "The component's spacing knobs in the order its schema lists them."
         },
-        "symbolId": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The document of the symbol the node shows; null for a component."
-        },
         "insertsAfter": {
           "type": "boolean",
           "description": "A component can be added after the node."
         }
       },
-      "required": [
-        "nodeId",
-        "parentId",
-        "actions",
-        "knobs",
-        "symbolId",
-        "insertsAfter"
-      ],
+      "required": ["nodeId", "parentId", "actions", "knobs", "insertsAfter"],
       "additionalProperties": false
     },
     "SelectionAtPayload": {
