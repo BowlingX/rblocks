@@ -28,7 +28,10 @@ export interface FrameScheduler<C extends Catalog> {
   channel<T extends EventType<C>>(
     type: T,
     measure: () => PayloadInput<C, T>,
-    options?: { sent?: PayloadInput<C, T> | undefined; subject?: string },
+    options?: {
+      sent?: PayloadInput<C, T> | undefined
+      subject?: string | undefined
+    },
   ): FrameChannel
   /** Reports the invalidated channels now instead of on the next frame. */
   flush(): void

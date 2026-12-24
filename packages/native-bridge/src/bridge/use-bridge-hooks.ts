@@ -29,7 +29,7 @@ export function useFrameChannel<T extends PageEvent>(
     subject,
   }: {
     sent?: PayloadInput<PageMessages, T> | undefined
-    subject?: string
+    subject?: string | undefined
   } = {},
 ) {
   const runtime = useBridgeRuntime()
@@ -43,10 +43,7 @@ export function useFrameChannel<T extends PageEvent>(
     const channel = runtime.scheduler.channel(
       type,
       () => measureRef.current(),
-      {
-        sent: sentRef.current,
-        ...(subject !== undefined && { subject }),
-      },
+      { sent: sentRef.current, subject },
     )
     channelRef.current = channel
     return () => {

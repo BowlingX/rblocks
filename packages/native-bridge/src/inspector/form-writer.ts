@@ -14,16 +14,16 @@ type Update = PayloadOutput<NativeMessages, 'inspector.update'>
  * target, as the web's forms do: an invalid value is held back until a valid
  * one merges the form over edits made elsewhere meanwhile. The form takes each
  * richtext placeholder without the text it came back with. `discard` drops
- * what a target holds back; `subscribe` hears every write and discard;
+ * what a target holds back; `subscribe` hears a target's writes and discards;
  * `updateSeq` is the seq of a target's last update it took, also one that
  * failed.
  */
 export function createFormWriter(document: FormDocument) {
   const sessions = new Map<string, FormSession>()
-  const listeners = new Set<() => void>()
+  const listeners = new Map<string, Set<() => void>>()
   const seqs = new Map<string, number>()
-  const tell = () => {
-    for (const listener of listeners) listener()
+  const tell = (key: string) => {
+    for (const listener of listeners.get(key) ?? []) listener()
   }
   return {
     update({ target, value, path, seq }: Update) {
@@ -44,19 +44,21 @@ export function createFormWriter(document: FormDocument) {
         })
       })
       if (!pending) sessions.delete(key)
-      tell()
+      tell(key)
       return { issues, pending }
     },
     pendingOf: (target: FormTarget) =>
       sessions.get(targetKey(target))?.formData() ?? null,
     discard(target: FormTarget) {
-      if (sessions.delete(targetKey(target))) tell()
+      const key = targetKey(target)
+      if (sessions.delete(key)) tell(key)
     },
     updateSeq: (target: FormTarget) => seqs.get(targetKey(target)) ?? null,
-    subscribe(listener: () => void) {
-      listeners.add(listener)
+    subscribe(target: FormTarget, listener: () => void) {
+      const heard = getOrCreate(listeners, targetKey(target), () => new Set())
+      heard.add(listener)
       return () => {
-        listeners.delete(listener)
+        heard.delete(listener)
       }
     },
   }
