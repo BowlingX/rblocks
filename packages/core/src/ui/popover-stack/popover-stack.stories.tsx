@@ -38,7 +38,7 @@ function StepPanel({ step, onNext }: StepPanelProps) {
   return (
     <Panel.Root>
       <Panel.Header title={step.label} prefix={<PopoverStackBack />} />
-      <Panel.Body>
+      <Panel.Body gap="sm">
         {fields.map((label) => (
           <Field key={label} label={label}>
             <Input />
