@@ -85,8 +85,11 @@ export function useCreateForm(
     [starts, startId],
   )
   const startGone = starts !== null && start === null
-  const { properties, loading } = useStartProperties(start)
-  const { values, setValues } = usePropertyValues(startId, properties?.initial)
+  const startProperties = useStartProperties(start)
+  const { values, setValues } = usePropertyValues(
+    startId,
+    startProperties.properties?.initial,
+  )
   return {
     // A template deleted meanwhile leaves the choice open again.
     details: useMemo(
@@ -96,8 +99,7 @@ export function useCreateForm(
     setDetails,
     homepage,
     start,
-    properties,
-    loading,
+    ...startProperties,
     values,
     setValues,
   }

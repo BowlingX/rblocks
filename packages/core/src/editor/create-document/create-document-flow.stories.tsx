@@ -66,6 +66,22 @@ async function startFrom(details: Page, body: Page, name: string) {
   await userEvent.click(await body.findByRole('treeitem', { name }))
 }
 
+/** Goes from the details to the properties a template brings. */
+async function openWinterCampaign(canvasElement: HTMLElement) {
+  const { canvas, body, details, properties } = await openForm(canvasElement)
+  await nameIt(details, 'Winter')
+  await startFrom(details, body, 'Winter campaign')
+  await waitFor(() =>
+    expect(details.getByRole('button', { name: 'Next' })).toBeEnabled(),
+  )
+  await press(details, 'Next')
+  const page = await properties()
+  await expect(await page.findByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Winter sale',
+  )
+  return { canvas, page }
+}
+
 /** The name makes the slug, which says its address and whether it is free; the type's properties follow on the next page. */
 export const WithProperties = meta.story({
   play: async ({ canvasElement }) => {
@@ -196,18 +212,7 @@ export const CreationFails = meta.story({
 /** A template brings its own values, to change or clear before the page exists. */
 export const FromTemplate = meta.story({
   play: async ({ canvasElement }) => {
-    const { canvas, body, details, properties } = await openForm(canvasElement)
-    await nameIt(details, 'Winter')
-    await startFrom(details, body, 'Winter campaign')
-    await waitFor(() =>
-      expect(details.getByRole('button', { name: 'Next' })).toBeEnabled(),
-    )
-    await press(details, 'Next')
-
-    const page = await properties()
-    await expect(
-      await page.findByRole('textbox', { name: 'Title' }),
-    ).toHaveValue('Winter sale')
+    const { canvas, page } = await openWinterCampaign(canvasElement)
     await userEvent.clear(page.getByRole('textbox', { name: 'Teaser' }))
     await press(page, 'Create')
 
@@ -220,6 +225,17 @@ export const FromTemplate = meta.story({
     })
     await expect(input).not.toHaveProperty('type')
     await expect(input.properties).not.toHaveProperty('teaser')
+  },
+})
+
+/** Next asks again for a template's values that did not arrive, so its properties are never skipped. */
+export const TemplateLoadsLate = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...createSite({ draftFailures: 1 }))
+  },
+  play: async ({ canvasElement }) => {
+    await openWinterCampaign(canvasElement)
+    await expect(createSpy).not.toHaveBeenCalled()
   },
 })
 

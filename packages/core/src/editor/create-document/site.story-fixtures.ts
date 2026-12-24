@@ -85,11 +85,27 @@ interface SiteOptions {
   taken?: string
   /** How many creations fail before one gets through. */
   failures?: number
+  /** How many times a template's values fail to load. */
+  draftFailures?: number
+}
+
+/** Answers `times` requests with a network error. */
+function failing(times: number) {
+  let left = times
+  return () => {
+    left -= 1
+    return left >= 0
+  }
 }
 
 /** A site with a homepage and an About page. */
-export function createSite({ taken, failures = 0 }: SiteOptions = {}) {
-  let failuresLeft = failures
+export function createSite({
+  taken,
+  failures = 0,
+  draftFailures = 0,
+}: SiteOptions = {}) {
+  const creationFails = failing(failures)
+  const draftFails = failing(draftFailures)
   const pages = [pageRow('Home', ''), pageRow('About us', 'about')]
   const holderOf = (slug: string) => pages.find((page) => page.slug === slug)
   return [
@@ -107,8 +123,9 @@ export function createSite({ taken, failures = 0 }: SiteOptions = {}) {
         },
       }),
     ),
-    mockTemplateDraftQueryBlocks(({ variables }) =>
-      HttpResponse.json({
+    mockTemplateDraftQueryBlocks(({ variables }) => {
+      if (draftFails()) return HttpResponse.error()
+      return HttpResponse.json({
         data: {
           documentVariants: {
             __typename: 'DocumentVariantConnection',
@@ -124,8 +141,8 @@ export function createSite({ taken, failures = 0 }: SiteOptions = {}) {
             ],
           },
         },
-      }),
-    ),
+      })
+    }),
     mockCheckTreeSlugQueryBlocks(async ({ variables: { slug } }) => {
       await delay(50)
       return HttpResponse.json({
@@ -141,10 +158,7 @@ export function createSite({ taken, failures = 0 }: SiteOptions = {}) {
     mockCreatePageMutationBlocks(async ({ variables: { input } }) => {
       await delay(50)
       createSpy(input)
-      if (failuresLeft > 0) {
-        failuresLeft -= 1
-        return HttpResponse.error()
-      }
+      if (creationFails()) return HttpResponse.error()
       if (input.slug === taken) pages.push(pageRow('Someone else', input.slug))
       if (holderOf(input.slug)) {
         return HttpResponse.json({
