@@ -122,11 +122,8 @@ export function serializeDocument<TRegistry extends SchemaRegistry>(
 export function serializeMetaFields<TRegistry extends SchemaRegistry>(
   doc: PageDocument<TRegistry>,
 ) {
-  if (!doc.getMetaFields()) return null
-  return serializeWithFragments(doc.getMetaFieldsProxy()) as Record<
-    string,
-    unknown
-  >
+  const fields = doc.readMetaFields()
+  return fields && (serializeWithFragments(fields) as Record<string, unknown>)
 }
 
 /** A node with its subtree; null for an id the document does not hold. */

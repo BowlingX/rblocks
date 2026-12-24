@@ -52,7 +52,6 @@ function editedField(
   { target, editor }: { target: PlacedField; editor: FieldEditor },
 ): EditedField | null {
   const { frameId, nodeId, fieldPath } = target
-  if (!frameId) return null
   const read = rects.inFrame(
     frameId,
     `edited\u0000${stateIdOf(editor.state)}`,
@@ -77,13 +76,11 @@ function shownRect(
   rects: NodeRectCache,
   { frameId, nodeId, fieldPath }: PlacedField,
 ) {
-  const read =
-    frameId &&
-    rects.inFrame(
-      frameId,
-      `textField\u0000${nodeId}\u0000${fieldPath}`,
-      (frameDocument) => visibleFieldIn(frameDocument, { nodeId, fieldPath }),
-    )
+  const read = rects.inFrame(
+    frameId,
+    `textField\u0000${nodeId}\u0000${fieldPath}`,
+    (frameDocument) => visibleFieldIn(frameDocument, { nodeId, fieldPath }),
+  )
   return read
     ? { frameId: read.frameId, rect: read.project(read.value.rect) }
     : null

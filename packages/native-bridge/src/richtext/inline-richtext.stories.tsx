@@ -89,7 +89,11 @@ export const TouchEditing = meta.story({
     lift()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
-        field: { kind: 'node', nodeId: ids.quote, fieldPath: 'body' },
+        field: {
+          kind: 'document',
+          target: { kind: 'node', nodeId: ids.quote },
+          fieldPath: 'body',
+        },
         layout: expect.arrayContaining([{ kind: 'tool', tool: 'bold' }]),
       }),
     )
@@ -143,7 +147,7 @@ async function tapOutside(
   ).toEqual({ nodeIds: [] })
   await waitFor(() =>
     expect(peer.last('richtext.deactivated')).toEqual({
-      field: { kind: 'node', nodeId, fieldPath },
+      field: { kind: 'document', target: { kind: 'node', nodeId }, fieldPath },
     }),
   )
   await waitFor(() => expect(peer.last('overlay')?.richtext).toBeNull())
@@ -282,7 +286,11 @@ export const PointerEditing = meta.story({
       expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
     expect(peer.last('richtext.deactivated')).toEqual({
-      field: { kind: 'node', nodeId: ids.quote, fieldPath: 'heading' },
+      field: {
+        kind: 'document',
+        target: { kind: 'node', nodeId: ids.quote },
+        fieldPath: 'heading',
+      },
     })
     await waitFor(() =>
       expect(selectedText(canvasElement, 'page-1')).toBe('Hello'),
@@ -364,8 +372,8 @@ export const NativeActivation = meta.story({
       expect(peer.last('richtext.activated')?.field.fieldPath).toBe('body'),
     )
     await readOnlyEnds(peer, {
-      kind: 'node',
-      nodeId: ids.quote,
+      kind: 'document',
+      target: { kind: 'node', nodeId: ids.quote },
       fieldPath: 'body',
     })
     await expect(activateField(peer, ids.quote, 'body')).rejects.toMatchObject({
@@ -423,7 +431,11 @@ export const ListItems = meta.story({
     await peer.client.emit('richtext.deactivate', {})
     await waitFor(() =>
       expect(peer.last('richtext.deactivated')).toEqual({
-        field: { kind: 'node', ...item },
+        field: {
+          kind: 'document',
+          target: { kind: 'node', nodeId: item.nodeId },
+          fieldPath: item.fieldPath,
+        },
       }),
     )
   },

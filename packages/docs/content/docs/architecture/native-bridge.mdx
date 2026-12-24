@@ -125,16 +125,15 @@ Refresh one external field by passing its path to `inspector.refreshExternal`, o
 
 The app keeps one hidden `?surface=site` page per signed-in session. It needs no document or collaboration connection.
 
-| Message                                              | Result                                                                                                                                                                      |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `site.describe`                                      | Schema revision, collections, columns, sort and filter keys, upsert keys, deletion rules, document types with their property names, asset metadata and preview availability |
-| `forms.describe`, `forms.defaults`                   | Form definition and initial values of a collection item, or of the properties of a new document                                                                             |
-| `forms.parse`                                        | Validated data to save or validation issues                                                                                                                                 |
-| `csv.read`, `csv.write`                              | Import a chunk or export items. Pass the unfinished input and header back with the next read.                                                                               |
-| `assets.describeMetadata`, `assets.validateMetadata` | Site-specific [asset metadata](/docs/schema/assets) and validation                                                                                                          |
-| `site.preview`, `site.endPreview`                    | Open a document or item preview, or end draft preview                                                                                                                       |
+| Message                            | Result                                                                                                                                                                      |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `site.describe`                    | Schema revision, collections, columns, sort and filter keys, upsert keys, deletion rules, document types with their property names, asset metadata and preview availability |
+| `forms.describe`, `forms.defaults` | Form definition and initial values of a collection item, of the properties of a new document, or of an asset's [own metadata](/docs/schema/assets)                          |
+| `forms.parse`                      | Validated data to save or validation issues                                                                                                                                 |
+| `csv.read`, `csv.write`            | Import a chunk or export items. Pass the unfinished input and header back with the next read.                                                                               |
+| `site.preview`, `site.endPreview`  | Open a document or item preview, or end draft preview                                                                                                                       |
 
-The `forms` messages name whose fields they mean: `{ kind: 'collection', collection }` or `{ kind: 'documentType', type }`.
+The `forms` messages name whose fields they mean: `{ kind: 'collection', collection }`, `{ kind: 'documentType', type }` or `{ kind: 'assetMetadata' }`.
 
 `site.changed` signals a language or revision change or a development refresh. A full reload starts with `hello` again. After deployment, `siteSchemaChanged` tells the app to reload its site and canvas pages.
 

@@ -11,7 +11,6 @@ import { createYMapProxy, isListContainer, resolveListSegment } from '#yjs'
 import type { PageDocumentContext } from './page-document-context.js'
 
 import {
-  type PropsMap,
   nodeMapMeta,
   nodeMapProps,
   nodeMapSlotName,
@@ -29,7 +28,7 @@ import {
   type SchemaRegistry,
 } from './types.js'
 
-function resolveYjsFieldPath(root: PropsMap, fieldPath: string): unknown {
+function resolveYjsFieldPath(root: Y.Map<unknown>, fieldPath: string): unknown {
   let current: unknown = root
 
   for (const part of fieldPath.split('.')) {
@@ -48,6 +47,12 @@ function resolveYjsFieldPath(root: PropsMap, fieldPath: string): unknown {
   }
 
   return current
+}
+
+/** The richtext fragment at a field path of `root`, whose list segments are ids or indexes; null where it holds none. */
+export function richTextFragmentIn(root: Y.Map<unknown>, fieldPath: string) {
+  const resolved = resolveYjsFieldPath(root, fieldPath)
+  return resolved instanceof Y.XmlFragment ? resolved : null
 }
 
 function propsMapOf(
@@ -146,9 +151,7 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
 
     getRichTextFragment(nodeId: string, fieldPath: string) {
       const propsMap = propsMapOf(ctx, nodeId)
-      if (!propsMap) return null
-      const resolved = resolveYjsFieldPath(propsMap, fieldPath)
-      return resolved instanceof Y.XmlFragment ? resolved : null
+      return propsMap ? richTextFragmentIn(propsMap, fieldPath) : null
     },
 
     /** Read a single prop value at a dot-separated field path. */
@@ -171,9 +174,6 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
       const schema = fieldSchemaOf(nodeId, fieldPath)
       return schema ? (getFieldMeta(schema) ?? null) : null
     },
-
-    /** The schema of a node's field at an index path; null for an unknown node or path. */
-    getNodeFieldSchema: fieldSchemaOf,
 
     updateNode<TType extends ComponentType>(
       nodeId: string,

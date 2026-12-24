@@ -18,6 +18,7 @@ import {
   demoDocumentTypes,
   demoRegistry,
   firstText,
+  nodeTarget,
 } from '#__fixtures__/demo-document.js'
 import { type NativePeer } from '#__fixtures__/native-peer.js'
 import { CanvasSurface } from '#surfaces'
@@ -73,10 +74,6 @@ const article = surfaceStories(createArticleDocument, 'canvas', ({ doc }) => (
     documentTypes={demoDocumentTypes}
   />
 ))
-
-function nodeTarget(nodeId: string): FormTarget {
-  return { kind: 'node', nodeId }
-}
 
 async function describeQuote(peer: NativePeer, nodeId: string) {
   await waitFor(() => expect(peer.last('overlay')).toBeDefined())

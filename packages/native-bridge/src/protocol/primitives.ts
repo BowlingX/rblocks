@@ -106,22 +106,6 @@ export const fieldRefSchema = named(
   }),
 )
 
-/** A richtext field of the open document: a node's prop, or one of the document's properties. */
-export const documentFieldSchema = named(
-  'DocumentField',
-  z.discriminatedUnion('kind', [
-    fieldRefSchema.extend({ kind: z.literal('node') }),
-    z.strictObject({
-      kind: z.literal('document'),
-      fieldPath: described(
-        z.string().min(1),
-        "A richtext field of the document's properties, as a dotted path like that of a node's.",
-      ),
-    }),
-  ]),
-  "A richtext field of the open document: a node's, or one of the document's properties.",
-)
-
 export const formTargetSchema = named(
   'FormTarget',
   z.discriminatedUnion('kind', [
@@ -129,6 +113,18 @@ export const formTargetSchema = named(
     z.strictObject({ kind: z.literal('document') }),
   ]),
   "What a form edits: a node's props, or the properties of the open document.",
+)
+
+export const documentFieldSchema = named(
+  'DocumentField',
+  z.strictObject({
+    target: formTargetSchema,
+    fieldPath: described(
+      z.string().min(1),
+      'A richtext field of the form, as a dotted path that names list items by index (items.0.body), like inspector paths and presence.',
+    ),
+  }),
+  "A richtext field of the open document: a node's, or one of the document's properties.",
 )
 
 export const languageTagSchema = named(

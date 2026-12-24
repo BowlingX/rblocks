@@ -28,13 +28,14 @@ export const schemaRefSchema = named(
         'A document type site.describe lists; another is not_found.',
       ),
     }),
+    z.strictObject({ kind: z.literal('assetMetadata') }),
   ]),
-  "Whose fields a form edits outside an open document: a collection's items, or the properties of a document type.",
+  "Whose fields a form edits outside an open document: a collection's items, the properties of a document type, or the site's own asset metadata, not_found where it defines none.",
 )
 
 export const formsNativeMessages = defineMessages({
   'forms.describe': request(
-    "The form of a collection's items or a document type's properties, in the page's language.",
+    "The form of a schema's values, in the page's language.",
     z.strictObject({ schema: schemaRefSchema }),
     z.strictObject({
       form: schemaFormSchema,
@@ -45,7 +46,7 @@ export const formsNativeMessages = defineMessages({
     }),
   ),
   'forms.defaults': request(
-    "A value as its form starts: a stored one, or the properties a template holds, with the form's defaults filled in, or a new one with the defaults of the collection or type.",
+    "A value as its form starts: a stored one, or the properties a template holds, with the form's defaults filled in, or a new one with the schema's own defaults.",
     z.strictObject({
       schema: schemaRefSchema,
       value: described(jsonObjectSchema.nullable(), 'Null for a new one.'),
@@ -59,7 +60,7 @@ export const formsNativeMessages = defineMessages({
       issues: z.array(formIssueSchema),
       data: described(
         jsonObjectSchema.nullable(),
-        "What the backend stores: an item's value with the fields' transforms and defaults applied, a document's properties as they are; null with issues.",
+        "What the backend stores: an item's value with the fields' transforms and defaults applied, any other as it is; null with issues.",
       ),
     }),
   ),

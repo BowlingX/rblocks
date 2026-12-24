@@ -86,7 +86,6 @@ function RichTextFieldEditor({
     labelledProps,
     state.active,
     state.initialSelection,
-    state.focusOnMount,
   )
   useActiveFieldIsolation(editor, state.active, state.onExit)
 

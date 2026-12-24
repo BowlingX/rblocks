@@ -33,7 +33,9 @@ function useTargetOf(
 ) {
   const select = useCallback(
     ({ target }: RichtextState) =>
-      samePlacement(target, { frameId, nodeId, fieldPath }) ? target : null,
+      frameId !== null && samePlacement(target, { frameId, nodeId, fieldPath })
+        ? target
+        : null,
     [frameId, nodeId, fieldPath],
   )
   return useStore(useRichtext(), select)
@@ -67,8 +69,8 @@ export function RichtextChrome({
   const store = useRichtext()
   const field = useMemo<RichtextField>(
     () => ({
-      kind: 'node',
-      nodeId,
+      kind: 'document',
+      target: { kind: 'node', nodeId },
       fieldPath: fieldIndexPath(doc, nodeId, fieldPath) ?? fieldPath,
     }),
     [doc, nodeId, fieldPath],

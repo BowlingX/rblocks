@@ -32,8 +32,6 @@ export interface RichTextActivationState {
   slashHint?: string | null
   /** Caret placement when the field activates; its end by default. */
   initialSelection?: RichTextInitialSelection
-  /** Also focuses a field that mounts active, e.g. the only field of a full screen editor; only a field that turns active takes focus by default. */
-  focusOnMount?: boolean
   /** Called on Escape while the field is active; the field stays active until its state says otherwise. */
   onExit?: () => void
 }

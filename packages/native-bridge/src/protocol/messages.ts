@@ -1,6 +1,5 @@
 import type { EnvelopeFrom } from './envelope.js'
 
-import { assetsNativeMessages } from './assets.js'
 import { canvasNativeMessages, canvasPageMessages } from './canvas.js'
 import {
   type Catalog,
@@ -62,7 +61,6 @@ export const nativeMessages = combineCatalogs(
   lookupNativeMessages,
   colorsNativeMessages,
   richtextNativeMessages,
-  assetsNativeMessages,
   siteNativeMessages,
   componentsNativeMessages,
   formsNativeMessages,

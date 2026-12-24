@@ -6,8 +6,10 @@
     "kind": "document",
     "variantId": null,
     "richtext": {
-      "kind": "node",
-      "nodeId": "heading",
+      "target": {
+        "kind": "node",
+        "nodeId": "heading"
+      },
       "fieldPath": "title"
     }
   }

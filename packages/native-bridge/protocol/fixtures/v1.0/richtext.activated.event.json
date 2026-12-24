@@ -3,8 +3,11 @@
   "type": "richtext.activated",
   "payload": {
     "field": {
-      "kind": "node",
-      "nodeId": "heading",
+      "kind": "document",
+      "target": {
+        "kind": "node",
+        "nodeId": "heading"
+      },
       "fieldPath": "title"
     },
     "layout": [

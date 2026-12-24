@@ -40,6 +40,6 @@ export function parseValue(
 ): { issues: FormIssue[]; data: JsonObject | null } {
   const parsed = fields.safeParse(value)
   return parsed.success
-    ? { issues: [], data: storesParsed ? asJson(parsed.data) : value }
+    ? { issues: [], data: storesParsed ? asJson(parsed.data as object) : value }
     : { issues: formIssuesOf(fields, parsed.error.issues), data: null }
 }

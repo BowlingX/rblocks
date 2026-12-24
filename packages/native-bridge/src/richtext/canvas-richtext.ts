@@ -7,7 +7,7 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import { fieldDomPath } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { watchFragmentGone } from '@rblocks/core/internal/editor/richtext/watch-fragment-gone.js'
 
-import type { Point } from '#protocol'
+import type { DocumentField, Point } from '#protocol'
 
 import { useBridge, useNativeCapability } from '#bridge'
 import { type CanvasValue, useCanvas } from '#canvas'
@@ -93,8 +93,13 @@ function listenForEditGestures(
   }
 }
 
-/** The field native names by its index path, by the `data-richtext-field` path the page edits by; null where the node holds none. */
-function pageField(doc: Doc, { nodeId, fieldPath }: FieldKey): FieldKey | null {
+/** The node's field native names by its index path, by the `data-richtext-field` path the page edits by; null where the document holds none. */
+function pageField(
+  doc: Doc,
+  { target, fieldPath }: DocumentField,
+): FieldKey | null {
+  if (target.kind !== 'node') return null
+  const { nodeId } = target
   const domPath = fieldDomPath(doc, nodeId, fieldPath)
   return domPath && doc.getRichTextFragment(nodeId, domPath)
     ? { nodeId, fieldPath: domPath }
@@ -109,7 +114,7 @@ function canvasHost(
   return {
     active: () => activeField(store),
     activate({ field: named, initialSelection }) {
-      const field = named.kind === 'node' ? pageField(doc, named) : null
+      const field = pageField(doc, named)
       if (!field) return false
       const placed = placeSelection(canvas, field, initialSelection)
       if (placed) startEditing(store, { ...field, ...placed })

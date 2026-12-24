@@ -17,14 +17,21 @@ import type { RichTextFieldRef } from './rich-text-activation.js'
 import { useActivatedEditor } from './use-activated-editor.js'
 import { useActiveFieldIsolation } from './use-active-field-isolation.js'
 
-interface RichTextValueEditorProps extends Pick<
+/** What the editor edits: a live fragment, or a stored value. */
+type RichTextSource =
+  | { fragment: Y.XmlFragment }
+  | {
+      /** A ProseMirror document; anything else starts empty. */
+      value: unknown
+      /** Runs after each edit; the editor's `getJSON()` reads the value. */
+      onUpdate?: (editor: Editor) => void
+    }
+
+interface StandaloneRichTextEditorProps extends Pick<
   RichTextFieldRef,
   'singleBlock' | 'assets'
 > {
-  /** The stored value, a ProseMirror document; anything else starts empty. */
-  value?: unknown
-  /** The live fragment to edit in place of a value. */
-  fragment?: Y.XmlFragment | null
+  source: RichTextSource
   features?: RichTextFieldMeta['features']
   placeholder?: string | null
   /** The accessible name of the editor's textbox. */
@@ -32,21 +39,27 @@ interface RichTextValueEditorProps extends Pick<
   editable: boolean
   /** Focuses the editor at its end as it mounts editable, too. */
   focusOnMount?: boolean
-  /** Runs after each edit; the editor's `getJSON()` reads the value. */
-  onUpdate?: (editor: Editor) => void
   /** Rendered beside the editor, such as its chrome. */
   children?: (editor: Editor) => ReactNode
 }
 
+function contentOf(source: RichTextSource) {
+  if ('fragment' in source) return {}
+  const { value, onUpdate } = source
+  return {
+    content: editorContentFrom(value),
+    onUpdate: ({ editor }: { editor: Editor }) => onUpdate?.(editor),
+  }
+}
+
 /**
  * A rich-text field edited on its own, outside a rendered page, in the
- * editor's reset styles: a live fragment, or a value with the extensions of
- * the web's item form and its own undo history. A new value needs a new
- * editor, e.g. through a `key`.
+ * editor's reset styles; a value edits with the extensions of the web's item
+ * form and its own undo history. Another source needs a new editor, e.g.
+ * through a `key`.
  */
-export function RichTextValueEditor({
-  value,
-  fragment,
+export function StandaloneRichTextEditor({
+  source,
   singleBlock,
   features,
   assets,
@@ -54,11 +67,10 @@ export function RichTextValueEditor({
   label,
   editable,
   focusOnMount = false,
-  onUpdate,
   children,
-}: RichTextValueEditorProps) {
+}: StandaloneRichTextEditorProps) {
   const extensions = useTiptapExtensions({
-    fragment,
+    fragment: 'fragment' in source ? source.fragment : undefined,
     singleBlock,
     features,
     assets,
@@ -69,17 +81,10 @@ export function RichTextValueEditor({
       ? { ...editorAttributes, 'aria-label': label }
       : editorAttributes,
   }
-  const editor = useActivatedEditor(
-    extensions,
-    editorProps,
-    editable,
-    'end',
+  const editor = useActivatedEditor(extensions, editorProps, editable, 'end', {
     focusOnMount,
-    {
-      content: fragment ? undefined : editorContentFrom(value),
-      onUpdate: ({ editor: edited }) => onUpdate?.(edited),
-    },
-  )
+    ...contentOf(source),
+  })
   useActiveFieldIsolation(editor, editable)
   return (
     <>

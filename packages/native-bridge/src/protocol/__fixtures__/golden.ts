@@ -46,10 +46,12 @@ const heroRects = {
   ],
 }
 const heading = { nodeId: 'heading', fieldPath: 'title' }
-const headingField = { kind: 'node', ...heading } as const
+const headingField = {
+  target: { kind: 'node', nodeId: 'heading' },
+  fieldPath: 'title',
+} as const
 const postBody = {
   schema: { kind: 'collection', collection: 'posts' },
-  itemId: ITEM_ID,
   fieldPath: 'sections.0.body',
 } as const
 const bodyValue = {
@@ -295,7 +297,7 @@ const EVENTS: Events = {
   'symbol.open': { symbolId: DOCUMENT_ID },
   'site.changed': { revision: 'v1:4f2a', locale: 'de' },
   'richtext.activated': {
-    field: headingField,
+    field: { kind: 'document', ...headingField },
     layout: [
       { kind: 'tags', values: ['paragraph', 'h1', 'h2', 'h3'] },
       { kind: 'separator' },
@@ -577,7 +579,10 @@ const EXCHANGES: Exchanges = {
     { options: [{ ...helpOption, parent: 'support' }] },
   ],
   'richtext.activate': [
-    { field: headingField, initialSelection: { x: 212, y: 120 } },
+    {
+      field: headingField,
+      initialSelection: { x: 212, y: 120 },
+    },
     { ran: true },
   ],
   'richtext.command': [
@@ -600,23 +605,6 @@ const EXCHANGES: Exchanges = {
   ],
   'session.renew': [{ reason: 'graphql' }, { renewed: true }],
   'route.open': [route, {}],
-  'assets.describeMetadata': [
-    {},
-    {
-      form: {
-        jsonSchema: {
-          type: 'object',
-          properties: { credit: { type: 'string', minLength: 1 } },
-        },
-        uiSchema: { credit: { 'ui:placeholder': 'Photographer' } },
-      },
-      locale: 'de',
-    },
-  ],
-  'assets.validateMetadata': [
-    { value: { credit: '' } },
-    { issues: [{ ...issue, path: ['credit'] }] },
-  ],
   'richtext.insertAsset': [
     { asset: { $asset: true, id: ASSET_ID, kind: 'video' } },
     { ran: true },

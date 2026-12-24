@@ -80,7 +80,10 @@ it('writes every part of a route as the page reads it back', () => {
     treeRowId: 'n3',
     kind: 'symbol',
     variantId: 'v3',
-    richtext: { kind: 'node', nodeId: 'hero', fieldPath: 'items.0.body' },
+    richtext: {
+      target: { kind: 'node', nodeId: 'hero' },
+      fieldPath: 'items.0.body',
+    },
   } as const
   const search = routeSearch('?group=g1', route)
   expect(search).toBe(
@@ -97,7 +100,7 @@ it("names a field of the document's properties without a target", () => {
     treeRowId: 'n3',
     kind: 'document',
     variantId: null,
-    richtext: { kind: 'document', fieldPath: 'teaser' },
+    richtext: { target: { kind: 'document' }, fieldPath: 'teaser' },
   } as const
   const search = routeSearch('', route)
   expect(search).toBe('?node=n3&surface=richtext&field=teaser')
@@ -106,7 +109,9 @@ it("names a field of the document's properties without a target", () => {
 
 it('shows a field on the richtext surface and anything else on the canvas', () => {
   expect(
-    routeSurface({ richtext: { kind: 'document', fieldPath: 'teaser' } }),
+    routeSurface({
+      richtext: { target: { kind: 'document' }, fieldPath: 'teaser' },
+    }),
   ).toBe('richtext')
   expect(routeSurface({ richtext: null })).toBe('canvas')
 })

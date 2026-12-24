@@ -151,7 +151,7 @@ const siteSummarySchema = named(
     ),
     assetMetadata: described(
       z.boolean(),
-      'The site defines its own asset metadata, which assets.describeMetadata describes.',
+      'The site defines its own asset metadata, which forms.describe describes.',
     ),
     preview: described(
       z.boolean(),

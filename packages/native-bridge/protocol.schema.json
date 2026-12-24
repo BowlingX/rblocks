@@ -170,51 +170,6 @@
       "additionalProperties": false,
       "description": "An asset as fields and richtext store it: the asset and the keys an author set on this one placement. Priority, image, watermark and metadata apply to images only."
     },
-    "AssetsDescribeMetadataReply": {
-      "type": "object",
-      "properties": {
-        "form": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/SchemaForm"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Null when the site defines no asset metadata."
-        },
-        "locale": {
-          "description": "The language the form is described in.",
-          "$ref": "#/$defs/LanguageTag"
-        }
-      },
-      "required": ["form", "locale"],
-      "additionalProperties": false
-    },
-    "AssetsValidateMetadataPayload": {
-      "type": "object",
-      "properties": {
-        "value": {
-          "$ref": "#/$defs/JsonObject"
-        }
-      },
-      "required": ["value"],
-      "additionalProperties": false
-    },
-    "AssetsValidateMetadataReply": {
-      "type": "object",
-      "properties": {
-        "issues": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/FormIssue"
-          }
-        }
-      },
-      "required": ["issues"],
-      "additionalProperties": false
-    },
     "BridgeError": {
       "type": "object",
       "properties": {
@@ -1007,44 +962,19 @@
       "description": "What a site serves at /.well-known/rblocks, read by the native app before it signs in."
     },
     "DocumentField": {
-      "oneOf": [
-        {
-          "type": "object",
-          "properties": {
-            "nodeId": {
-              "type": "string",
-              "minLength": 1
-            },
-            "fieldPath": {
-              "type": "string",
-              "minLength": 1,
-              "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
-            },
-            "kind": {
-              "type": "string",
-              "const": "node"
-            }
-          },
-          "required": ["nodeId", "fieldPath", "kind"],
-          "additionalProperties": false
+      "type": "object",
+      "properties": {
+        "target": {
+          "$ref": "#/$defs/FormTarget"
         },
-        {
-          "type": "object",
-          "properties": {
-            "kind": {
-              "type": "string",
-              "const": "document"
-            },
-            "fieldPath": {
-              "type": "string",
-              "minLength": 1,
-              "description": "A richtext field of the document's properties, as a dotted path like that of a node's."
-            }
-          },
-          "required": ["kind", "fieldPath"],
-          "additionalProperties": false
+        "fieldPath": {
+          "type": "string",
+          "minLength": 1,
+          "description": "A richtext field of the form, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
         }
-      ],
+      },
+      "required": ["target", "fieldPath"],
+      "additionalProperties": false,
       "description": "A richtext field of the open document: a node's, or one of the document's properties."
     },
     "DocumentStatusPayload": {
@@ -1399,7 +1329,7 @@
               "type": "null"
             }
           ],
-          "description": "What the backend stores: an item's value with the fields' transforms and defaults applied, a document's properties as they are; null with issues."
+          "description": "What the backend stores: an item's value with the fields' transforms and defaults applied, any other as it is; null with issues."
         }
       },
       "required": ["issues", "data"],
@@ -3430,52 +3360,6 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "assets.describeMetadata"
-                },
-                "payload": {
-                  "$ref": "#/$defs/Empty"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "The form of the site's own asset metadata, which the asset edit form shows beside the built-in fields."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
-                  "const": "assets.validateMetadata"
-                },
-                "payload": {
-                  "$ref": "#/$defs/AssetsValidateMetadataPayload"
-                }
-              },
-              "required": ["kind", "id", "type", "payload"],
-              "additionalProperties": false,
-              "description": "Validates an asset's own metadata against the site's schema, refinements included; no issues when the site defines none."
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "request"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "type": {
-                  "type": "string",
                   "const": "site.describe"
                 },
                 "payload": {
@@ -3599,7 +3483,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "The form of a collection's items or a document type's properties, in the page's language."
+              "description": "The form of a schema's values, in the page's language."
             },
             {
               "type": "object",
@@ -3622,7 +3506,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "A value as its form starts: a stored one, or the properties a template holds, with the form's defaults filled in, or a new one with the defaults of the collection or type."
+              "description": "A value as its form starts: a stored one, or the properties a template holds, with the form's defaults filled in, or a new one with the schema's own defaults."
             },
             {
               "type": "object",
@@ -5841,50 +5725,6 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "assets.describeMetadata"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/AssetsDescribeMetadataReply"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
-                  "const": "assets.validateMetadata"
-                },
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "result": {
-                  "$ref": "#/$defs/AssetsValidateMetadataReply"
-                }
-              },
-              "required": ["kind", "type", "id", "result"],
-              "additionalProperties": false
-            },
-            {
-              "type": "object",
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "reply"
-                },
-                "type": {
-                  "type": "string",
                   "const": "site.describe"
                 },
                 "id": {
@@ -6823,37 +6663,20 @@
         {
           "type": "object",
           "properties": {
-            "nodeId": {
-              "type": "string",
-              "minLength": 1
+            "target": {
+              "$ref": "#/$defs/FormTarget"
             },
             "fieldPath": {
               "type": "string",
               "minLength": 1,
-              "description": "The richtext prop of the node, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
+              "description": "A richtext field of the form, as a dotted path that names list items by index (items.0.body), like inspector paths and presence."
             },
-            "kind": {
-              "type": "string",
-              "const": "node"
-            }
-          },
-          "required": ["nodeId", "fieldPath", "kind"],
-          "additionalProperties": false
-        },
-        {
-          "type": "object",
-          "properties": {
             "kind": {
               "type": "string",
               "const": "document"
-            },
-            "fieldPath": {
-              "type": "string",
-              "minLength": 1,
-              "description": "A richtext field of the document's properties, as a dotted path like that of a node's."
             }
           },
-          "required": ["kind", "fieldPath"],
+          "required": ["target", "fieldPath", "kind"],
           "additionalProperties": false
         },
         {
@@ -6861,18 +6684,6 @@
           "properties": {
             "schema": {
               "$ref": "#/$defs/SchemaRef"
-            },
-            "itemId": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "The collection item; null for one not created yet, and for a new document's properties."
             },
             "fieldPath": {
               "type": "string",
@@ -6884,7 +6695,7 @@
               "const": "value"
             }
           },
-          "required": ["schema", "itemId", "fieldPath", "kind"],
+          "required": ["schema", "fieldPath", "kind"],
           "additionalProperties": false
         }
       ],
@@ -7121,9 +6932,20 @@
           },
           "required": ["kind", "type"],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "assetMetadata"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
         }
       ],
-      "description": "Whose fields a form edits outside an open document: a collection's items, or the properties of a document type."
+      "description": "Whose fields a form edits outside an open document: a collection's items, the properties of a document type, or the site's own asset metadata, not_found where it defines none."
     },
     "SelectedNode": {
       "type": "object",
@@ -7337,7 +7159,7 @@
         },
         "assetMetadata": {
           "type": "boolean",
-          "description": "The site defines its own asset metadata, which assets.describeMetadata describes."
+          "description": "The site defines its own asset metadata, which forms.describe describes."
         },
         "preview": {
           "type": "boolean",
@@ -7818,25 +7640,13 @@
         "schema": {
           "$ref": "#/$defs/SchemaRef"
         },
-        "itemId": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The collection item; null for one not created yet, and for a new document's properties."
-        },
         "fieldPath": {
           "type": "string",
           "minLength": 1,
           "description": "The richtext field of the value, as a dotted path that names list items by index (sections.0.body), like form paths."
         }
       },
-      "required": ["schema", "itemId", "fieldPath"],
+      "required": ["schema", "fieldPath"],
       "additionalProperties": false,
       "description": "A richtext field of a collection item or of a new document's properties."
     },

@@ -20,9 +20,9 @@ export interface FieldKey {
   fieldPath: string
 }
 
-/** A richtext field in one canvas frame; null outside one. */
+/** A richtext field in one canvas frame. */
 export interface PlacedField extends FieldKey {
-  frameId: string | null
+  frameId: string
 }
 
 export interface RichtextTarget extends PlacedField {

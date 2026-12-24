@@ -28,7 +28,7 @@ const ROUTE_PARAMS = {
   variant: (route) => route.variantId,
   surface: (route) => route.richtext && 'richtext',
   target: ({ richtext }) =>
-    richtext?.kind === 'node' ? richtext.nodeId : null,
+    richtext?.target.kind === 'node' ? richtext.target.nodeId : null,
   field: (route) => route.richtext?.fieldPath ?? null,
 } satisfies Record<string, (route: NativeRoute) => string | null>
 
@@ -43,9 +43,10 @@ function richtextOf(params: URLSearchParams): DocumentField | null {
   const nodeId = params.get('target')
   const fieldPath = params.get('field')
   if (params.get('surface') !== 'richtext' || !fieldPath) return null
-  return nodeId
-    ? { kind: 'node', nodeId, fieldPath }
-    : { kind: 'document', fieldPath }
+  return {
+    target: nodeId ? { kind: 'node', nodeId } : { kind: 'document' },
+    fieldPath,
+  }
 }
 
 /** What the native page opens, read from the query string of its URL. */
