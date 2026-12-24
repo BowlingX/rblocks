@@ -51,11 +51,9 @@ interface DetailsPageProps extends DetailsOptions {
   onFormData: (patch: Partial<DetailsFormData>) => void
   extraErrors: ErrorSchema<unknown> | undefined
   onSubmit: () => void
-  /** The form's actions. */
   children: ReactNode
 }
 
-/** Name, location, slug and start of a new document. */
 export function DetailsPage({
   tree,
   title,

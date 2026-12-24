@@ -31,7 +31,6 @@ export {
   isFolderNameConflict,
 } from './folder-errors.js'
 export { CheckTreeSlugQuery } from './operations.js'
-export { isSlugConflict } from './slug-errors.js'
 export { ROOT_SUBTREE_VARS } from './root-subtree-vars.js'
 export {
   appendSubtreeRow,

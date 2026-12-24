@@ -10,7 +10,7 @@ import * as Y from 'yjs'
 import type { CreateSymbolInput } from '#gql/graphql.js'
 
 import { encodeUpdateBase64 } from '#cms/encode-doc.js'
-import { appendSubtreeRow, createdNode } from '#cms/tree-core'
+import { appendSubtreeRow, createdNode, treeRowAccess } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
 import {
@@ -22,15 +22,16 @@ type SymbolRow = NonNullable<
   ReturnType<typeof symbolTreeDescriptor.readSubtreeRows>
 >[number]
 
+const { readAddedRow } = treeRowAccess<SymbolRow>()
+
 function appendCreated(
   cache: ApolloCache,
-  payload: { result?: unknown } | null | undefined,
+  { data }: { data?: Parameters<typeof readAddedRow>[0] },
 ) {
-  if (!payload?.result) return
-  appendSubtreeRow(cache, symbolTreeDescriptor, payload.result as SymbolRow)
+  const row = readAddedRow(data)
+  if (row) appendSubtreeRow(cache, symbolTreeDescriptor, row)
 }
 
-/** Creates an empty symbol. */
 export function useCreateSymbol() {
   const client = useApolloClient()
   return useCallback(
@@ -38,8 +39,7 @@ export function useCreateSymbol() {
       const { data } = await client.mutate({
         mutation: CreateSymbolMutation,
         variables: { input },
-        update: (cache, { data: payload }) =>
-          appendCreated(cache, payload?.created),
+        update: appendCreated,
       })
       return createdNode(data?.created)
     },
@@ -65,8 +65,7 @@ export function useCreateSymbolFromContent() {
           ...symbol,
           data: encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc)),
         },
-        update: (cache, { data: payload }) =>
-          appendCreated(cache, payload?.created),
+        update: appendCreated,
       })
     },
     [client],

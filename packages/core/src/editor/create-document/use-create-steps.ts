@@ -8,96 +8,79 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 
 import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
 import type { CreatedNode } from '#cms/tree-core'
+import type { CreatePageInput } from '#gql/graphql.js'
 
+import { SLUG_FIELD_BY_CODE } from '#editor/create-node'
 import { parentIdOf } from '#editor/tree-location'
 import { ErrorCode } from '#errors'
-import { errorMessages } from '#errors/error-messages.js'
-import { extractErrorCode } from '#errors/extract-error-code.js'
-import { fieldErrorSchema } from '#ui/form/json-form'
+import {
+  fieldErrorSchema,
+  useErrorSchema,
+  useFormSubmitState,
+} from '#ui/form/json-form'
 
 import type { DetailsFormData } from './details-schema.js'
 import type { DocumentStart } from './start-source.js'
 import type { PropertyValues, StartProperties } from './use-start-properties.js'
 
 import {
-  type SlugCheck,
   type SlugTarget,
   useSlugPreflight,
   useSlugProblemMessage,
 } from './slug-check.js'
 
-/** What a create mutation takes; a symbol has neither a start nor properties. */
-export interface NewDocumentInput {
-  name: string
-  slug: string
-  parentId: string | null
-  type?: string
-  templateId?: string
-  properties?: PropertyValues
-  fields?: string[]
-}
-
-export type CreateDocument = (input: NewDocumentInput) => Promise<CreatedNode>
+export type CreateDocument = (input: CreatePageInput) => Promise<CreatedNode>
 
 /** The details field a refusal is about. */
 const FIELD_BY_CODE: Partial<Record<ErrorCode, 'slug' | 'parent'>> = {
-  [ErrorCode.SlugConflict]: 'slug',
-  [ErrorCode.InvalidSlug]: 'slug',
-  [ErrorCode.HomepageNesting]: 'slug',
-  [ErrorCode.HomepageTaken]: 'slug',
+  ...SLUG_FIELD_BY_CODE,
   [ErrorCode.TreeParentMissing]: 'parent',
   [ErrorCode.InvalidTreeParent]: 'parent',
 }
+
+const detailsFieldOf = (path: string) =>
+  path === 'templateId' ? 'start' : path
 
 const slugTargetOf = ({ slug, parent }: DetailsFormData): SlugTarget => ({
   slug: slug ?? '',
   parentId: parentIdOf(parent),
 })
 
-/** Turns a refused slug or location into errors of the details form. */
+/** Turns a refused slug, location or start into errors of the details form. */
 function useDetailsIssues(tree: WorkspaceKind) {
-  const intl = useIntl()
   const preflight = useSlugPreflight(tree)
   const problemMessage = useSlugProblemMessage()
+  const toErrorSchema = useErrorSchema(FIELD_BY_CODE, detailsFieldOf)
 
-  const issueOfCheck = useCallback(
-    (check: SlugCheck | null) => {
+  const checkSlug = useCallback(
+    async (target: SlugTarget) => {
+      const check = await preflight(target)
       if (!check?.problem) return null
       return fieldErrorSchema(
         problemMessage(check) ?? '',
         FIELD_BY_CODE[check.problem],
       )
     },
-    [problemMessage],
-  )
-
-  /** The mutation only says that a slug is refused; the check knows who holds it. */
-  const checkAgain = useCallback(
-    async (target: SlugTarget) => {
-      try {
-        return issueOfCheck(await preflight(target))
-      } catch {
-        return null
-      }
-    },
-    [issueOfCheck, preflight],
+    [preflight, problemMessage],
   )
 
   const issueOfError = useCallback(
     async (error: unknown, target: SlugTarget) => {
-      const code = extractErrorCode(error)
-      const field = code && FIELD_BY_CODE[code]
-      if (!field) return null
-      const named = field === 'slug' ? await checkAgain(target) : null
-      return (
-        named ??
-        fieldErrorSchema(intl.formatMessage(errorMessages[code]), field)
-      )
+      const issue: ErrorSchema<DetailsFormData> = toErrorSchema(error)
+      if (issue.slug) {
+        // The mutation only says that a slug is refused; the check knows who holds it.
+        try {
+          return (await checkSlug(target)) ?? issue
+        } catch {
+          return issue
+        }
+      }
+      return issue.parent || issue.start ? issue : null
     },
-    [intl, checkAgain],
+    [toErrorSchema, checkSlug],
   )
 
-  return { preflight, issueOfCheck, issueOfError }
+  return { checkSlug, issueOfError }
 }
 
 interface CreateStepsOptions {
@@ -113,7 +96,7 @@ interface CreateStepsOptions {
 
 type CreatePage = 'details' | 'properties'
 
-/** Steps through details and properties; a refused slug or location leads back to the details. */
+/** Steps through details and properties; a refused slug, location or start leads back to the details. */
 export function useCreateSteps({
   tree,
   details,
@@ -126,39 +109,32 @@ export function useCreateSteps({
 }: CreateStepsOptions) {
   const intl = useIntl()
   const [page, setPage] = useState<CreatePage>('details')
-  const [submitting, setSubmitting] = useState(false)
-  const [errors, setErrors] = useState<
-    Partial<Record<CreatePage, ErrorSchema<unknown>>>
-  >({})
-  const { preflight, issueOfCheck, issueOfError } = useDetailsIssues(tree)
-
-  const clearErrors = useCallback(
-    () =>
-      setErrors((current) =>
-        current.details || current.properties ? {} : current,
-      ),
-    [],
-  )
+  const {
+    extraErrors,
+    setExtraErrors,
+    submitting,
+    setSubmitting,
+    clearExtraErrors,
+  } = useFormSubmitState()
+  const { checkSlug, issueOfError } = useDetailsIssues(tree)
 
   const run = useCallback(
     async (step: () => Promise<void>) => {
       setSubmitting(true)
-      setErrors({})
+      setExtraErrors(undefined)
       try {
         await step()
       } catch (error) {
         const issue = await issueOfError(error, slugTargetOf(details))
         if (issue) setPage('details')
-        setErrors(
-          issue
-            ? { details: issue }
-            : { [page]: fieldErrorSchema(intl.formatMessage(createFailed)) },
+        setExtraErrors(
+          issue ?? fieldErrorSchema(intl.formatMessage(createFailed)),
         )
       } finally {
         setSubmitting(false)
       }
     },
-    [issueOfError, details, page, intl, createFailed],
+    [issueOfError, details, intl, createFailed, setExtraErrors, setSubmitting],
   )
 
   const create = useCallback(async () => {
@@ -174,21 +150,27 @@ export function useCreateSteps({
   const submitDetails = useCallback(
     () =>
       run(async () => {
-        const issue = issueOfCheck(await preflight(slugTargetOf(details)))
-        if (issue) setErrors({ details: issue })
-        else if (properties) setPage('properties')
-        else await create()
+        if (!properties) return create()
+        const issue = await checkSlug(slugTargetOf(details))
+        if (issue) setExtraErrors(issue)
+        else setPage('properties')
       }),
-    [run, issueOfCheck, preflight, details, properties, create],
+    [run, checkSlug, details, properties, create, setExtraErrors],
   )
   const submitProperties = useCallback(() => run(create), [run, create])
-  const back = useCallback(() => setPage('details'), [])
+  const back = useCallback(() => {
+    setPage('details')
+    clearExtraErrors()
+  }, [clearExtraErrors])
 
+  const errors: Partial<Record<CreatePage, typeof extraErrors>> = {
+    [page]: extraErrors,
+  }
   return {
     page,
     submitting,
     errors,
-    clearErrors,
+    clearExtraErrors,
     submitDetails,
     submitProperties,
     back,

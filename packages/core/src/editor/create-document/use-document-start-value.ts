@@ -57,7 +57,6 @@ export function useDocumentStartValue(skip: boolean) {
       getNodeLabel,
       searchable: templates !== null,
       initial: typeStartId(first.type),
-      startOf: (id) => source.getNode(id)?.start ?? null,
     }
   }, [skip, types, templates, getTemplateLabel, intl])
   return { value, loading }

@@ -56,14 +56,13 @@ function useLiveSlugCheck(
   skip: boolean,
 ) {
   const typed = useMemo(
-    () => ({ tree, slug, parentId }),
-    [tree, slug, parentId],
+    () => ({ variables: { tree, slug, parentId }, skip }),
+    [tree, slug, parentId, skip],
   )
   const settled = useDebouncedValue(typed, CHECK_DELAY_MS)
   const { data, loading } = useQuery(CheckTreeSlugQuery, {
-    variables: settled,
+    ...settled,
     fetchPolicy: 'network-only',
-    skip,
   })
   const answered = !loading && settled === typed
   return (answered && data?.checkTreeSlug) || null
@@ -75,12 +74,12 @@ export function useSlugProblemMessage() {
   return useCallback(
     ({ problem, holderName, slugPath }: SlugCheck) => {
       if (!problem) return null
-      return holderName === null
-        ? intl.formatMessage(errorMessages[problem])
-        : intl.formatMessage(messages.slugTaken, {
+      return holderName
+        ? intl.formatMessage(messages.slugTaken, {
             name: holderName,
             path: addressOf(slugPath),
           })
+        : intl.formatMessage(errorMessages[problem])
     },
     [intl],
   )

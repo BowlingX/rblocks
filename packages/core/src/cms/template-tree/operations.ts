@@ -141,6 +141,7 @@ export const TemplateTreeChangedSubscription = graphql(`
 export const CreateTemplateMutation = graphql(`
   mutation CreateTemplate($input: CreateTemplateInput!) {
     created: createTemplate(input: $input) {
+      id
       documentId
       result {
         ...TemplateTreeRow

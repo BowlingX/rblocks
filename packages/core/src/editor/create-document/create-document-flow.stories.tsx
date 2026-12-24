@@ -168,6 +168,31 @@ export const SlugTakenMeanwhile = meta.story({
   },
 })
 
+/** A creation that fails says so on its page, and Create tries again with what was typed. */
+export const CreationFails = meta.story({
+  beforeEach({ msw }) {
+    msw.use(...createSite({ failures: 1 }))
+  },
+  play: async ({ canvasElement }) => {
+    const { canvas, details, properties } = await openForm(canvasElement)
+    await nameIt(details, 'Contact')
+    await press(details, 'Next')
+    const page = await properties()
+    await userEvent.type(
+      await page.findByRole('textbox', { name: 'Title' }),
+      'Contact',
+    )
+    await press(page, 'Create')
+    await page.findByText(/^Could not create/u)
+    await waitFor(() =>
+      expect(page.getByRole('button', { name: 'Create' })).toBeEnabled(),
+    )
+
+    await press(page, 'Create')
+    await canvas.findByText('Created row-contact')
+  },
+})
+
 /** A template brings its own values, to change or clear before the page exists. */
 export const FromTemplate = meta.story({
   play: async ({ canvasElement }) => {
