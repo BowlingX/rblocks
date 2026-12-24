@@ -167,7 +167,7 @@ export const ExtraErrorsFocusField = meta.story({
   },
 })
 
-/** Injected `extraErrors` surface in the error summary, which a form with a submit button shows only after the first submit attempt. */
+/** Injected `extraErrors` surface in the error summary, which a form with a submit button shows only after the first submit attempt. They leave submitting to the server, which may accept the same values by then. */
 export const ExtraErrorsRendered = meta.story({
   args: {
     title: 'Extra errors',
@@ -187,7 +187,7 @@ export const ExtraErrorsRendered = meta.story({
       </Panel.Footer>
     ),
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement.ownerDocument.body)
 
     await canvas.findByRole('textbox', { name: 'Title' })
@@ -197,5 +197,6 @@ export const ExtraErrorsRendered = meta.story({
       name: /errors/iu,
     })
     await expectErrorList(errorsTrigger, /reserved/u)
+    await expect(args.onSubmit).toHaveBeenCalledOnce()
   },
 })
