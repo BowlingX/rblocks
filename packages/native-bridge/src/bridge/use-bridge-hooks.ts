@@ -24,7 +24,13 @@ type Handlers = MessageHandlers<NativeMessages>
 export function useFrameChannel<T extends PageEvent>(
   type: T,
   measure: () => PayloadInput<PageMessages, T>,
-  sent?: PayloadInput<PageMessages, T>,
+  {
+    sent,
+    subject,
+  }: {
+    sent?: PayloadInput<PageMessages, T> | undefined
+    subject?: string
+  } = {},
 ) {
   const runtime = useBridgeRuntime()
   const measureRef = useRef(measure)
@@ -37,14 +43,17 @@ export function useFrameChannel<T extends PageEvent>(
     const channel = runtime.scheduler.channel(
       type,
       () => measureRef.current(),
-      sentRef.current,
+      {
+        sent: sentRef.current,
+        ...(subject !== undefined && { subject }),
+      },
     )
     channelRef.current = channel
     return () => {
       channel.dispose()
       if (channelRef.current === channel) channelRef.current = null
     }
-  }, [runtime, type])
+  }, [runtime, type, subject])
   return useCallback(() => channelRef.current?.invalidate(), [])
 }
 

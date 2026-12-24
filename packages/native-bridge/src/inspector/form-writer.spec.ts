@@ -210,20 +210,23 @@ describe('createFormWriter', () => {
     expect(value()).toMatchObject({ author: 'Ada', align: 'start' })
   })
 
-  it('tells the seq of the last update it took, also of one that failed', () => {
+  it("tells the seq of a form's last update it took, also of one that failed", () => {
     const { value, writer, target } = quote()
-    expect(writer.updateSeq()).toBeNull()
+    const missing = nodeTarget('missing')
+    expect(writer.updateSeq(target)).toBeNull()
     writer.update({ target, value: value(), path: null, seq: 3 })
-    expect(writer.updateSeq()).toBe(3)
+    expect(writer.updateSeq(target)).toBe(3)
+    expect(writer.updateSeq(missing)).toBeNull()
     expect(() =>
       writer.update({
-        target: nodeTarget('missing'),
+        target: missing,
         value: {},
         path: null,
         seq: 4,
       }),
     ).toThrow(expect.objectContaining({ code: 'not_found' }))
-    expect(writer.updateSeq()).toBe(4)
+    expect(writer.updateSeq(missing)).toBe(4)
+    expect(writer.updateSeq(target)).toBe(3)
   })
 
   it('tells every write until stopped', () => {

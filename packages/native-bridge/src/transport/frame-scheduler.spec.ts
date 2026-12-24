@@ -84,13 +84,34 @@ it('sends only what changed', () => {
   expect(send).toHaveBeenCalledOnce()
 })
 
+it('reports each subject of a type on its own', () => {
+  const { clock, send, frameScheduler } = scheduler()
+  const report = (subject: string) =>
+    frameScheduler.channel(
+      'selection.changed',
+      () => ({ nodeIds: [subject] }),
+      { subject },
+    )
+  const hero = report('hero')
+  report('footer')
+  expect(() => report('hero')).toThrow('selection.changed hero')
+  clock.run()
+  expect(send).toHaveBeenCalledTimes(2)
+  hero.dispose()
+  report('hero')
+  clock.run()
+  expect(send).toHaveBeenLastCalledWith('selection.changed', {
+    nodeIds: ['hero'],
+  })
+})
+
 it('skips a first measure that another message sent already', () => {
   const { clock, send, frameScheduler } = scheduler()
   let nodeIds = ['hero']
   const selection = frameScheduler.channel(
     'selection.changed',
     () => ({ nodeIds }),
-    { nodeIds: ['hero'] },
+    { sent: { nodeIds: ['hero'] } },
   )
   clock.run()
   expect(send).not.toHaveBeenCalled()

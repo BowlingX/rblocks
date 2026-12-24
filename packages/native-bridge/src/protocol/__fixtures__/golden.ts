@@ -380,6 +380,7 @@ const EVENTS: Events = {
   'knob.step': { nodeId: 'hero', key: 'paddingTop:top:inside', steps: -10 },
   'knob.end': { cancel: false },
   'inspector.watch': { target: { kind: 'document' } },
+  'inspector.unwatch': { target: { kind: 'node', nodeId: 'n1' } },
   'richtext.deactivate': {},
 }
 

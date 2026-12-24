@@ -105,10 +105,10 @@ For a drag, request `node.dropTargets` once to find destinations that accept the
 Every message names a `target`: a node's props with `{ kind: 'node', nodeId }`, or the properties of the open document with `{ kind: 'document' }`. The form is null for a node or a document without one, such as a symbol.
 
 1. Request `inspector.describe` for the localized JSON Schema, UI schema, values and a node's external field state. After `inspector.invalidated`, request the visible forms again.
-2. Send `inspector.watch` to receive `inspector.value` updates of one form.
-3. Send `inspector.update` with an increasing `seq`. Check each incoming `updateSeq` against the latest edit before replacing local values.
+2. Send `inspector.watch` to receive `inspector.value` updates of a form until you send `inspector.unwatch`. You can watch several forms at once, such as a node's props and the document's properties.
+3. Send `inspector.update` with a `seq` that increases for the form. Check each incoming `updateSeq` against the form's latest edit before replacing local values.
 
-An invalid edit appears as `pending: true`. The document retains its last valid values until the next valid update merges with concurrent edits. The edit stays with its form while you watch another; `inspector.discard` drops it.
+An invalid edit appears as `pending: true`. The document retains its last valid values until the next valid update merges with concurrent edits. The edit stays with its form after `inspector.unwatch`; `inspector.discard` drops it.
 
 ### Field values
 

@@ -15,21 +15,22 @@ type Update = PayloadOutput<NativeMessages, 'inspector.update'>
  * one merges the form over edits made elsewhere meanwhile. The form takes each
  * richtext placeholder without the text it came back with. `discard` drops
  * what a target holds back; `subscribe` hears every write and discard;
- * `updateSeq` is the seq of the last update it took, also one that failed.
+ * `updateSeq` is the seq of a target's last update it took, also one that
+ * failed.
  */
 export function createFormWriter(document: FormDocument) {
   const sessions = new Map<string, FormSession>()
   const listeners = new Set<() => void>()
-  let updateSeq: number | null = null
+  const seqs = new Map<string, number>()
   const tell = () => {
     for (const listener of listeners) listener()
   }
   return {
     update({ target, value, path, seq }: Update) {
-      updateSeq = seq
+      const key = targetKey(target)
+      seqs.set(key, seq)
       const formData = withoutPreviews(value)
       const issues = validateForm(document, target, formData)
-      const key = targetKey(target)
       const session = getOrCreate(sessions, key, createFormSession)
       let pending = false
       const valid = issues.length === 0
@@ -51,7 +52,7 @@ export function createFormWriter(document: FormDocument) {
     discard(target: FormTarget) {
       if (sessions.delete(targetKey(target))) tell()
     },
-    updateSeq: () => updateSeq,
+    updateSeq: (target: FormTarget) => seqs.get(targetKey(target)) ?? null,
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => {
