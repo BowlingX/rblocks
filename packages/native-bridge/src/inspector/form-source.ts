@@ -1,13 +1,15 @@
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type * as Y from 'yjs'
-import type * as z from 'zod'
 
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
+import { isInsideRichTextFragment } from '@rblocks/core/internal/yjs/inside-richtext-fragment.js'
 
 import type { FormTarget } from '#protocol'
 
 import { BridgeError } from '#transport'
+
+import { componentSchema, type FormSchema } from './form-schema.js'
 
 type Values = Record<string, unknown>
 
@@ -15,13 +17,6 @@ type Values = Record<string, unknown>
 export interface FormDocument {
   doc: PageDocument<SchemaRegistry>
   documentTypes?: DocumentTypeRegistry | undefined
-}
-
-/** The schema of a form's values, with the type and title that name it. */
-export interface FormSchema {
-  type: string
-  title: string
-  schema: z.ZodType
 }
 
 /** Where the document holds a form's values. */
@@ -44,13 +39,7 @@ function nodeSchema({ doc }: FormDocument, nodeId: string): FormSchema | null {
   if (!type) {
     throw new BridgeError({ code: 'not_found', message: `No node ${nodeId}` })
   }
-  const component = ownValue(doc.registry, type)
-  if (!component) return null
-  return {
-    type,
-    title: component.displayLabel ?? type,
-    schema: component.props,
-  }
+  return componentSchema(doc.registry, type)
 }
 
 function documentSchema({
@@ -89,19 +78,18 @@ function nodeValues({ doc }: FormDocument, nodeId: string): FormValues {
   }
 }
 
-export function isRichtextNode(type: object) {
-  return 'toDOM' in type
-}
-
 function documentValues({ doc }: FormDocument): FormValues {
   return {
-    read: () => (doc.getMetaFields() ? doc.getMetaFieldsProxy() : null),
+    read: () => doc.readMetaFields(),
     write: () => doc.getMetaFieldsProxy(),
     observe(changed) {
-      const heard = (events: Y.YEvent<Y.AbstractType<unknown>>[]) => {
-        if (events.some(({ target }) => !isRichtextNode(target))) changed()
-      }
       const meta = doc.getMeta()
+      const heard = (events: Y.YEvent<Y.AbstractType<unknown>>[]) => {
+        if (
+          events.some(({ target }) => !isInsideRichTextFragment(meta, target))
+        )
+          changed()
+      }
       meta.observeDeep(heard)
       return () => meta.unobserveDeep(heard)
     },

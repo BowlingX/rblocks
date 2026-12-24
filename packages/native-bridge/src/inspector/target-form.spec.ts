@@ -12,6 +12,7 @@ import {
   createQuoteDocument,
   demoDocumentTypes,
   firstText,
+  nodeTarget,
 } from '#__fixtures__/demo-document.js'
 import { labelOf } from '#render'
 
@@ -27,10 +28,6 @@ import {
 
 const PROPERTIES: FormTarget = { kind: 'document' }
 
-function node(nodeId: string): FormTarget {
-  return { kind: 'node', nodeId }
-}
-
 function article() {
   return {
     doc: createArticleDocument().doc,
@@ -45,7 +42,11 @@ function language(locale: string): FormLanguage {
 describe('describeForm', () => {
   it('describes the form of a component with its props as JSON', async () => {
     const { doc, ids } = createQuoteDocument()
-    const form = await describeForm({ doc }, node(ids.quote), language('en'))
+    const form = await describeForm(
+      { doc },
+      nodeTarget(ids.quote),
+      language('en'),
+    )
     expect(form).toMatchObject({
       type: 'quote',
       title: 'Quote',
@@ -79,11 +80,11 @@ describe('describeForm', () => {
   it('labels the UI schema once per language', async () => {
     const { doc, ids } = createQuoteDocument()
     const first = language('x-first')
-    await describeForm({ doc }, node(ids.quote), first)
-    await describeForm({ doc }, node(ids.quote), first)
+    await describeForm({ doc }, nodeTarget(ids.quote), first)
+    await describeForm({ doc }, nodeTarget(ids.quote), first)
     expect(first.label).toHaveBeenCalledTimes(2)
     const second = language('x-second')
-    await describeForm({ doc }, node(ids.quote), second)
+    await describeForm({ doc }, nodeTarget(ids.quote), second)
     expect(second.label).toHaveBeenCalledTimes(2)
   })
 
@@ -116,10 +117,10 @@ describe('describeForm', () => {
   it('has no form for slots and refuses nodes that do not exist', async () => {
     const { doc, ids } = createDemoDocument()
     expect(
-      await describeForm({ doc }, node(ids.slot), language('en')),
+      await describeForm({ doc }, nodeTarget(ids.slot), language('en')),
     ).toBeNull()
     await expect(
-      describeForm({ doc }, node('missing'), language('en')),
+      describeForm({ doc }, nodeTarget('missing'), language('en')),
     ).rejects.toMatchObject({ code: 'not_found' })
   })
 })
@@ -127,8 +128,10 @@ describe('describeForm', () => {
 describe('formValue', () => {
   it('reads the props of a node as JSON', () => {
     const { doc, ids } = createDemoDocument()
-    expect(formValue({ doc }, node(ids.first))).toEqual({ label: 'First card' })
-    expect(formValue({ doc }, node('missing'))).toEqual({})
+    expect(formValue({ doc }, nodeTarget(ids.first))).toEqual({
+      label: 'First card',
+    })
+    expect(formValue({ doc }, nodeTarget('missing'))).toEqual({})
   })
 
   it("reads a document's properties without creating them", () => {
@@ -141,9 +144,9 @@ describe('formValue', () => {
 describe('formValueReader', () => {
   it('reads the props again once they or the text of a richtext field changed', () => {
     const { doc, ids } = createQuoteDocument()
-    const read = formValueReader(formValuesOf({ doc }, node(ids.quote)))
+    const read = formValueReader(formValuesOf({ doc }, nodeTarget(ids.quote)))
     const first = read()
-    expect(first).toEqual(formValue({ doc }, node(ids.quote)))
+    expect(first).toEqual(formValue({ doc }, nodeTarget(ids.quote)))
     expect(read()).toBe(first)
 
     firstText(doc, ids.quote, 'heading').insert(0, 'Mis')
@@ -171,10 +174,10 @@ describe('formValuesOf', () => {
 describe('validateForm', () => {
   it('lists what the schema refuses', () => {
     const { doc, ids } = createQuoteDocument()
-    const value = formValue({ doc }, node(ids.quote))
-    expect(validateForm({ doc }, node(ids.quote), value)).toEqual([])
+    const value = formValue({ doc }, nodeTarget(ids.quote))
+    expect(validateForm({ doc }, nodeTarget(ids.quote), value)).toEqual([])
     expect(
-      validateForm({ doc }, node(ids.quote), { ...value, author: 'A' }),
+      validateForm({ doc }, nodeTarget(ids.quote), { ...value, author: 'A' }),
     ).toEqual([
       expect.objectContaining({ code: 'too_small', path: ['author'] }),
     ])
@@ -182,7 +185,7 @@ describe('validateForm', () => {
 
   it('refuses nodes without a form', () => {
     const { doc, ids } = createDemoDocument()
-    expect(() => validateForm({ doc }, node(ids.slot), {})).toThrow(
+    expect(() => validateForm({ doc }, nodeTarget(ids.slot), {})).toThrow(
       expect.objectContaining({ code: 'not_found' }),
     )
   })

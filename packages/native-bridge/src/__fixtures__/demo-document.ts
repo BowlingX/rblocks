@@ -35,6 +35,8 @@ import {
 } from 'lucide-react'
 import * as Y from 'yjs'
 
+import type { FormTarget } from '#protocol'
+
 const iconBannerSchema = { ...bannerSchema, treeIcon: createElement(Megaphone) }
 
 const quoteSchema = defineComponent({
@@ -306,21 +308,20 @@ export const demoDocumentTypes = {
   landing: defineDocument({ type: 'landing', meta: field.object({}) }),
 }
 
-/** An empty document of `type`; nothing to undo yet. */
-function createTypedDocument(type: keyof typeof demoDocumentTypes) {
+/** An article whose properties were never set; nothing to undo yet. */
+export function createBlankArticle() {
   const doc = createPageDocument({
     ydoc: new Y.Doc(),
     registry: demoSchemas,
     documentTypeRegistry: demoDocumentTypes,
+    type: 'article',
   })
-  doc.getMeta().set('type', type)
-  doc.undoManager.clear()
   return { doc, ids: {} }
 }
 
-/** An article whose properties were never set. */
-export function createBlankArticle() {
-  return createTypedDocument('article')
+/** The form of a node's props. */
+export function nodeTarget(nodeId: string): FormTarget {
+  return { kind: 'node', nodeId }
 }
 
 /** An article with a title, two sections and no teaser; nothing to undo yet. */

@@ -79,14 +79,18 @@ function focuses(
   return turnedActive(prev, editor, isActive)
 }
 
-/** Editor for an in-canvas rich-text field that becomes editable, and focused at `initialSelection`, only while its field is being edited; with `focusOnMount` also when it mounts active. `content` and `onUpdate` are for an editor without a fragment. */
+interface EditorOptions extends Pick<UseEditorOptions, 'content' | 'onUpdate'> {
+  /** Focuses an editor that mounts active, too. */
+  focusOnMount?: boolean
+}
+
+/** Editor for an in-canvas rich-text field that becomes editable, and focused at `initialSelection`, only while its field is being edited. `content` and `onUpdate` are for an editor without a fragment. */
 export function useActivatedEditor(
   extensions: UseEditorOptions['extensions'],
   editorProps: UseEditorOptions['editorProps'],
   isActive: boolean,
   initialSelection: RichTextInitialSelection = 'end',
-  focusOnMount = false,
-  { content, onUpdate }: Pick<UseEditorOptions, 'content' | 'onUpdate'> = {},
+  { focusOnMount = false, content, onUpdate }: EditorOptions = {},
 ) {
   const editor = useEditor(
     {

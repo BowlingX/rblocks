@@ -50,6 +50,6 @@ export function valueFieldOf(
   if (field) return field
   throw new BridgeError({
     code: 'not_found',
-    message: `No richtext field ${fieldPath} in ${schema.kind === 'collection' ? schema.collection : schema.type}`,
+    message: `No richtext field ${fieldPath} in ${Object.values(schema).join(' ')}`,
   })
 }

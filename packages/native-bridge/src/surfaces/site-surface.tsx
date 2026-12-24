@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef } from 'react'
 
 import type { ComponentRegistry, SchemaRegistry } from '@rblocks/core/cms'
 import type { LookupTransport } from '@rblocks/core/cms/lookups'
-import type * as z from 'zod'
 
 import type { NativeMessages } from '#protocol'
 import type { SiteSchemas } from '#site'
@@ -12,10 +11,6 @@ import type { MessageHandlers } from '#transport'
 
 import { Configured, useBridge, useBridgeHandlers } from '#bridge'
 import { ComponentSheet } from '#components'
-import {
-  describeAssetMetadata,
-  validateAssetMetadata,
-} from '#inspector/asset-metadata.js'
 import { useFormLanguage } from '#inspector/form-language.js'
 import { useLookupAndColorHandlers } from '#inspector/lookup-and-color-handlers.js'
 import {
@@ -35,8 +30,6 @@ import type { SitePreview } from './site-preview.js'
 export interface SiteSurfaceProps extends SiteSchemas {
   /** The site's components, whose previews the page draws for native to photograph; without them, `components.render` is answered `unsupported`. */
   registry?: ComponentRegistry<SchemaRegistry> | undefined
-  /** The site's own asset metadata, which the page describes and validates for native's asset library. */
-  assetMetadataSchema?: z.ZodType | undefined
   /** Runs the lookups of item and asset fields; without one, native's lookups are answered `unsupported`. */
   lookups?: LookupTransport | undefined
   /** Without one, `site.preview` is answered `unsupported`. */
@@ -62,7 +55,6 @@ function useSiteChanged(
   revision: string | null,
   locale: string,
   schemas: unknown,
-  metadata: unknown,
   previews: boolean,
 ) {
   const { runtime } = useBridge()
@@ -71,7 +63,7 @@ function useSiteChanged(
     if (!described.current) return
     described.current = false
     runtime.emit('site.changed', { revision, locale })
-  }, [runtime, revision, locale, schemas, metadata, previews])
+  }, [runtime, revision, locale, schemas, previews])
   return useCallback(() => {
     described.current = true
   }, [])
@@ -117,14 +109,13 @@ function SiteHandlers({
   const language = useFormLanguage()
   const { locale } = language
   const schemas = useMemo(
-    () => ({ collections, documentTypes }),
-    [collections, documentTypes],
+    () => ({ collections, documentTypes, assetMetadataSchema }),
+    [collections, documentTypes, assetMetadataSchema],
   )
   const described = useSiteChanged(
     revision,
     locale,
     schemas,
-    assetMetadataSchema,
     preview !== undefined,
   )
   useLookupAndColorHandlers(lookups)
@@ -133,7 +124,8 @@ function SiteHandlers({
       'site.describe': () => {
         described()
         return describeSite({
-          ...schemas,
+          collections,
+          documentTypes,
           assetMetadata: assetMetadataSchema !== undefined,
           preview: preview !== undefined,
           revision,
@@ -151,17 +143,11 @@ function SiteHandlers({
       },
       ...valueHandlers(schemas),
       ...previewHandlers(preview),
-      'assets.describeMetadata': async () => {
-        described()
-        const form = await describeAssetMetadata(assetMetadataSchema, language)
-        return { form, locale }
-      },
-      'assets.validateMetadata': ({ value }) => ({
-        issues: validateAssetMetadata(assetMetadataSchema, value),
-      }),
     }
   }, [
     schemas,
+    collections,
+    documentTypes,
     assetMetadataSchema,
     preview,
     revision,
@@ -175,10 +161,11 @@ function SiteHandlers({
 
 /**
  * The page native keeps per signed-in session without a document: describes
- * the site's collections, document types and asset metadata in the page's
- * language, gives the form, defaults and parsed value of an item or of a
- * document's properties, reads and writes CSV, runs lookups and colors, opens previews and draws component previews once native
- * configured it. Says `site.changed` when what it described changes.
+ * the site's collections and document types in the page's language, gives the
+ * form, defaults and parsed value of an item, a document's properties or an
+ * asset's metadata, reads and writes CSV, runs lookups and colors, opens
+ * previews and draws component previews once native configured it. Says
+ * `site.changed` when what it described changes.
  */
 export function SiteSurface({ registry, ...props }: SiteSurfaceProps) {
   return (

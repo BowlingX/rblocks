@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 
-import { RichTextValueEditor } from '@rblocks/core/internal/cms/renderer/rich-text-value-editor.jsx'
+import { StandaloneRichTextEditor } from '@rblocks/core/internal/cms/renderer/standalone-rich-text-editor.jsx'
 
 import type { JsonObject, RichtextField } from '#protocol'
 
@@ -37,24 +37,22 @@ interface ValueEditorProps {
 export function ValueEditor({ shown, attach }: ValueEditorProps) {
   const { readOnly } = useBridge().configure
   const editable = !shown.readOnly && !readOnly
-  const { changes, target, field, answer } = shown
-  const onUpdate = useCallback(
-    (editor: FieldEditor) =>
-      changes.changed(() => editor.getJSON() as JsonObject),
-    [changes],
+  const { value, changes, target, field, answer } = shown
+  const source = useMemo(
+    () => ({
+      value,
+      onUpdate: (editor: FieldEditor) =>
+        changes.changed(() => editor.getJSON() as JsonObject),
+    }),
+    [value, changes],
   )
   useEffect(() => answer(), [answer])
   return (
-    <RichTextValueEditor
-      value={shown.value}
-      singleBlock={field.singleBlock}
-      features={field.features}
-      assets={field.assets}
-      placeholder={field.placeholder}
-      label={field.label}
+    <StandaloneRichTextEditor
+      {...field}
+      source={source}
       editable={editable}
       focusOnMount
-      onUpdate={onUpdate}
     >
       {(editor) =>
         editable && (
@@ -66,6 +64,6 @@ export function ValueEditor({ shown, attach }: ValueEditorProps) {
           />
         )
       }
-    </RichTextValueEditor>
+    </StandaloneRichTextEditor>
   )
 }

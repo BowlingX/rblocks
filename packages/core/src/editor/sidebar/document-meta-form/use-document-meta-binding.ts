@@ -57,9 +57,8 @@ function lookupSchema(
 }
 
 function extractMetaFields(rootDoc: PageDocument<SchemaRegistry>) {
-  if (!rootDoc.getMetaFields()) return { proxy: null, json: {} }
-  const proxy = rootDoc.getMetaFieldsProxy()
-  return { proxy, json: getFormSnapshot(proxy) ?? {} }
+  const proxy = rootDoc.readMetaFields()
+  return { proxy, json: (proxy && getFormSnapshot(proxy)) ?? {} }
 }
 
 function resolveBinding(

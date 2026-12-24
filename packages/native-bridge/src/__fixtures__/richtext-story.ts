@@ -185,10 +185,12 @@ export function caretIn(
 /** Waits until `field` activated, with the tools of a single block field. */
 export async function activatedSingleBlock(
   peer: NativePeer,
-  field: { nodeId: string; fieldPath: string },
+  { nodeId, fieldPath }: { nodeId: string; fieldPath: string },
 ) {
   await waitFor(() =>
-    expect(peer.last('richtext.activated')).toMatchObject({ field }),
+    expect(peer.last('richtext.activated')).toMatchObject({
+      field: { target: { nodeId }, fieldPath },
+    }),
   )
   expect(peer.last('richtext.activated')!.layout).not.toContainEqual(
     expect.objectContaining({ kind: 'list' }),
@@ -243,7 +245,10 @@ export function activateField(
   initialSelection: number | Point | 'end' = 'end',
 ) {
   return peer.client.request('richtext.activate', {
-    field: { kind: 'node', nodeId, fieldPath },
+    field: {
+      target: { kind: 'node', nodeId },
+      fieldPath,
+    },
     initialSelection,
   })
 }

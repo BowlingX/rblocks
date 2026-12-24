@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,18 +13,15 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { DocumentTypeRegistry } from '@rblocks/core/schema'
 import type * as Y from 'yjs'
 
-import { RichTextValueEditor } from '@rblocks/core/internal/cms/renderer/rich-text-value-editor.jsx'
-import {
-  domPathIn,
-  indexPathIn,
-} from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
+import { richTextFragmentIn } from '@rblocks/core/internal/cms/document/page-document-nodes.js'
+import { StandaloneRichTextEditor } from '@rblocks/core/internal/cms/renderer/standalone-rich-text-editor.jsx'
+import { domPathIn } from '@rblocks/core/internal/editor/presence/remote-editing/field-dom-path.js'
 import { UndoManagerProvider } from '@rblocks/core/internal/editor/undo-context.jsx'
 import { setPath } from '@rblocks/core/internal/utils/set-path/index.js'
-import { isRichText } from '@rblocks/core/internal/yjs/proxy/richtext.js'
+import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
 import { RemoteCaretFlags } from '@rblocks/core/tiptap/extensions'
-import { get } from 'es-toolkit/compat'
 
-import type { DocumentField, FormTarget } from '#protocol'
+import type { DocumentField, RichtextField } from '#protocol'
 
 import { Configured, useBridge } from '#bridge'
 import { useHistoryHandlers } from '#commands'
@@ -64,10 +62,9 @@ const EMPTY_FIELD = { type: 'doc', content: [] }
 /** Marks the start of a field the document holds no text for, which undo leaves alone. */
 const STARTED = Symbol('richtextStarted')
 
-function fragmentAt(values: unknown, domPath: string) {
-  const path = indexPathIn(values, domPath)
-  const value: unknown = path && get(values, path.split('.'))
-  return isRichText(value) ? value.fragment : null
+function fragmentAt(values: unknown, path: string) {
+  const root = getYTarget(values)
+  return root ? richTextFragmentIn(root, path) : null
 }
 
 function useFragment(ydoc: Y.Doc, { read }: FormValues, domPath: string) {
@@ -101,16 +98,9 @@ function useStartedField(ydoc: Y.Doc, values: FormValues, fieldPath: string) {
   }, [ydoc, values, fieldPath, readOnly])
 }
 
-function formTargetOf(field: DocumentField): FormTarget {
-  return field.kind === 'node'
-    ? { kind: 'node', nodeId: field.nodeId }
-    : { kind: 'document' }
-}
-
 function fieldOptions(
   document: FormDocument,
-  target: FormTarget,
-  fieldPath: string,
+  { target, fieldPath }: DocumentField,
 ) {
   if (target.kind === 'node' && !document.doc.getNodeType(target.nodeId)) {
     return null
@@ -121,11 +111,11 @@ function fieldOptions(
 
 /** Where the document holds `field` and what its editor adapts to; null for one its schema lacks. */
 function resolveField(document: FormDocument, field: DocumentField) {
-  const target = formTargetOf(field)
-  const values = formValuesOf(document, target)
-  const options = fieldOptions(document, target, field.fieldPath)
+  const values = formValuesOf(document, field.target)
+  const options = fieldOptions(document, field)
   const domPath = domPathIn(values.read(), field.fieldPath)
-  return options && domPath ? { values, options, domPath } : null
+  const named: RichtextField = { kind: 'document', ...field }
+  return options && domPath ? { values, options, domPath, named } : null
 }
 
 type Field = NonNullable<ReturnType<typeof resolveField>>
@@ -134,7 +124,7 @@ function FieldView({
   doc,
   field,
   host,
-  shown: { values, options, domPath },
+  shown: { values, options, domPath, named },
 }: {
   doc: Doc
   field: DocumentField
@@ -145,13 +135,14 @@ function FieldView({
   const style = useInsetStyle()
   useStartedField(doc.ydoc, values, field.fieldPath)
   const fragment = useFragment(doc.ydoc, values, domPath)
-  if (!fragment) return null
+  const source = useMemo(() => fragment && { fragment }, [fragment])
+  if (!source) return null
   return (
     <div className={styles['root']} style={style}>
-      <RichTextValueEditor
+      <StandaloneRichTextEditor
         {...options}
         placeholder={null}
-        fragment={fragment}
+        source={source}
         editable={!readOnly}
         focusOnMount
       >
@@ -162,13 +153,13 @@ function FieldView({
               <FieldSession
                 {...options}
                 editor={editor}
-                field={field}
+                field={named}
                 attach={host.attach}
               />
             )}
           </>
         )}
-      </RichTextValueEditor>
+      </StandaloneRichTextEditor>
     </div>
   )
 }

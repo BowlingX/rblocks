@@ -10,14 +10,11 @@ import {
   createNotesDocument,
   createQuoteDocument,
   demoDocumentTypes,
+  nodeTarget,
 } from '#__fixtures__/demo-document.js'
 
 import { createFormWriter } from './form-writer.js'
 import { formValue } from './target-form.js'
-
-function nodeTarget(nodeId: string): FormTarget {
-  return { kind: 'node', nodeId }
-}
 
 function writing(doc: PageDocument<SchemaRegistry>, target: FormTarget) {
   const document = { doc, documentTypes: demoDocumentTypes }

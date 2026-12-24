@@ -4,8 +4,10 @@
   "id": "req-29",
   "payload": {
     "field": {
-      "kind": "node",
-      "nodeId": "heading",
+      "target": {
+        "kind": "node",
+        "nodeId": "heading"
+      },
       "fieldPath": "title"
     },
     "initialSelection": {

@@ -7,12 +7,12 @@ import {
   type ResolveFieldLabel,
 } from '@rblocks/core/internal/ui/form/json-form/json-schema/ui-messages.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
-import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 
 import type { InspectorForm, JsonValue } from '#protocol'
 
 import { labelOf } from '#render'
 
+import { componentSchema } from './form-schema.js'
 import { asJson, type LabelOf, uiSchemaJson } from './ui-schema-json.js'
 
 type JsonObject = Record<string, JsonValue>
@@ -75,13 +75,10 @@ export async function describeComponentForm(
   type: string,
   language: FormLanguage = ENGLISH,
 ): Promise<ComponentForm | null> {
-  const schema = ownValue(registry, type)
-  if (!schema) return null
-  return {
-    type,
-    title: schema.displayLabel ?? type,
-    ...(await describeSchemaForm(schema.props, language)),
-  }
+  const component = componentSchema(registry, type)
+  if (!component) return null
+  const { title, schema } = component
+  return { type, title, ...(await describeSchemaForm(schema, language)) }
 }
 
 /**

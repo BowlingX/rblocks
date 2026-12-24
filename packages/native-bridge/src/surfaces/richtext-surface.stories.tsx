@@ -33,7 +33,7 @@ function fullScreenStories(fieldPath: string) {
   return surfaceStories(createQuoteDocument, 'richtext', ({ doc, ids }) => (
     <RichtextSurface
       doc={doc}
-      field={{ kind: 'node', nodeId: ids.quote, fieldPath }}
+      field={{ target: { kind: 'node', nodeId: ids.quote }, fieldPath }}
     />
   ))
 }
@@ -41,7 +41,10 @@ function fullScreenStories(fieldPath: string) {
 const line = surfaceStories(createLinesDocument, 'richtext', ({ doc, ids }) => (
   <RichtextSurface
     doc={doc}
-    field={{ kind: 'node', nodeId: ids.lines, fieldPath: 'items.1.body' }}
+    field={{
+      target: { kind: 'node', nodeId: ids.lines },
+      fieldPath: 'items.1.body',
+    }}
   />
 ))
 
@@ -50,7 +53,7 @@ function propertyStories(fieldPath: string) {
     <RichtextSurface
       doc={doc}
       documentTypes={demoDocumentTypes}
-      field={{ kind: 'document', fieldPath }}
+      field={{ target: { kind: 'document' }, fieldPath }}
     />
   ))
 }
@@ -69,7 +72,11 @@ export const FullScreen = meta.story({
     const { peer, ids } = body.current()
     await activatedWithBlocks(
       peer,
-      { kind: 'node', nodeId: ids.quote, fieldPath: 'body' },
+      {
+        kind: 'document',
+        target: { kind: 'node', nodeId: ids.quote },
+        fieldPath: 'body',
+      },
       { state: { tag: 'paragraph' } },
     )
     expect(peer.last('hello')?.surface).toBe('richtext')
@@ -155,8 +162,8 @@ export const EditingOff = meta.story({
     const { peer, ids, doc } = body.current()
     await waitFor(() => expect(peer.all('richtext.activated')).toHaveLength(1))
     await readOnlyEnds(peer, {
-      kind: 'node',
-      nodeId: ids.quote,
+      kind: 'document',
+      target: { kind: 'node', nodeId: ids.quote },
       fieldPath: 'body',
     })
     expect(mountedEditor(canvasElement).isEditable).toBe(false)
@@ -187,7 +194,7 @@ export const EmptyField = meta.story({
     const { peer, ids, doc } = note.current()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
-        field: { nodeId: ids.quote, fieldPath: 'note' },
+        field: { target: { nodeId: ids.quote }, fieldPath: 'note' },
       }),
     )
     expect(doc.getRichTextFragment(ids.quote, 'note')?.length).toBe(0)
@@ -236,8 +243,12 @@ export const DocumentProperty = meta.story({
   render: section.render,
   play: async ({ canvasElement }) => {
     const { peer, doc } = section.current()
-    const field = { kind: 'document', fieldPath: 'sections.1.body' } as const
-    await activatedWithBlocks(peer, field)
+    const field = {
+      target: { kind: 'document' },
+      fieldPath: 'sections.1.body',
+    } as const
+    const named = { kind: 'document', ...field } as const
+    await activatedWithBlocks(peer, named)
     await focusedAtEnd(canvasElement)
     const editor = mountedEditor(canvasElement)
     expect(
@@ -255,7 +266,7 @@ export const DocumentProperty = meta.story({
     expect(peer.all('richtext.deactivated')).toEqual([])
     sections.shift()
     await waitFor(() =>
-      expect(peer.all('richtext.deactivated')).toEqual([{ field }]),
+      expect(peer.all('richtext.deactivated')).toEqual([{ field: named }]),
     )
     expect(canvasElement.querySelector('.ProseMirror')).toBeNull()
   },
@@ -269,7 +280,7 @@ export const StartedProperty = meta.story({
     const { peer, doc } = teaser.current()
     await waitFor(() =>
       expect(peer.last('richtext.activated')).toMatchObject({
-        field: { kind: 'document', fieldPath: 'teaser' },
+        field: { target: { kind: 'document' }, fieldPath: 'teaser' },
       }),
     )
     expect(doc.undoManager.canUndo()).toBe(false)

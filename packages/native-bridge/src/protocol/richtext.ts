@@ -6,7 +6,6 @@ import { schemaRefSchema } from './forms.js'
 import {
   documentFieldSchema,
   emptySchema,
-  idSchema,
   jsonObjectSchema,
   nonNegativeIntSchema,
   pointSchema,
@@ -272,10 +271,6 @@ const valueFieldRefSchema = named(
   'ValueFieldRef',
   z.strictObject({
     schema: schemaRefSchema,
-    itemId: described(
-      idSchema.nullable(),
-      "The collection item; null for one not created yet, and for a new document's properties.",
-    ),
     fieldPath: described(
       z.string().min(1),
       'The richtext field of the value, as a dotted path that names list items by index (sections.0.body), like form paths.',
@@ -287,7 +282,7 @@ const valueFieldRefSchema = named(
 const richtextFieldSchema = named(
   'RichtextField',
   z.discriminatedUnion('kind', [
-    ...documentFieldSchema.options,
+    documentFieldSchema.extend({ kind: z.literal('document') }),
     valueFieldRefSchema.extend({ kind: z.literal('value') }),
   ]),
   "The field an editor edits: a node's on canvas and full screen pages, a document property on full screen pages, a value's on the value page.",

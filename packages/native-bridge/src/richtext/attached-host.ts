@@ -1,7 +1,7 @@
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { isEqual } from 'es-toolkit'
 
-import type { RichtextField } from '#protocol'
+import type { DocumentField } from '#protocol'
 
 import type { AttachEditor } from './richtext-session.js'
 import type { ActiveEditor, RichtextHost } from './use-richtext-bridge.js'
@@ -12,7 +12,7 @@ export interface AttachedHost extends RichtextHost {
 }
 
 /** The host of a page that shows one field at a time, whose editor `attach` hands over; `richtext.activate` moves the caret of `field` only, and is not answered without one. */
-export function attachedHost(field?: RichtextField): AttachedHost {
+export function attachedHost(field?: DocumentField): AttachedHost {
   let active: ActiveEditor | null = null
   return {
     active: () => active,

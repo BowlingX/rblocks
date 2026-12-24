@@ -49,9 +49,13 @@ function indexSegment(current: object, segment: string) {
   return index < 0 ? null : String(index)
 }
 
-/** Rewrites an `__id`-keyed path (`items.<id>.body`) of `values` into its index form; index paths pass through, null when unresolvable. */
-export function indexPathIn(values: unknown, domPath: string) {
-  let current = values
+/** Rewrites an `__id`-keyed path (`items.<id>.body`) of a node's props into its index form; index paths pass through, null when unresolvable. */
+export function fieldIndexPath(
+  doc: PageDocument<SchemaRegistry>,
+  nodeId: string,
+  domPath: string,
+) {
+  let current: unknown = doc.getNodeProps(nodeId)
   const segments: string[] = []
   for (const segment of domPath.split('.')) {
     if (current === null || typeof current !== 'object') return null
@@ -61,13 +65,4 @@ export function indexPathIn(values: unknown, domPath: string) {
     current = (current as Record<string, unknown>)[next]
   }
   return segments.join('.')
-}
-
-/** Rewrites a `data-richtext-field` path of a node's props into the index form; see {@link indexPathIn}. */
-export function fieldIndexPath(
-  doc: PageDocument<SchemaRegistry>,
-  nodeId: string,
-  domPath: string,
-) {
-  return indexPathIn(doc.getNodeProps(nodeId), domPath)
 }

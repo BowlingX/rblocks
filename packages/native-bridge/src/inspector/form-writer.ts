@@ -29,11 +29,8 @@ export function createFormWriter(document: FormDocument) {
       updateSeq = seq
       const formData = withoutPreviews(value)
       const issues = validateForm(document, target, formData)
-      const session = getOrCreate(
-        sessions,
-        targetKey(target),
-        createFormSession,
-      )
+      const key = targetKey(target)
+      const session = getOrCreate(sessions, key, createFormSession)
       let pending = false
       const valid = issues.length === 0
       const values = formValuesOf(document, target)
@@ -45,6 +42,7 @@ export function createFormWriter(document: FormDocument) {
           path: path ?? 'all',
         })
       })
+      if (!pending) sessions.delete(key)
       tell()
       return { issues, pending }
     },

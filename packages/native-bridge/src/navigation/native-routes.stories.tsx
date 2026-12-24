@@ -167,7 +167,10 @@ export const OpensRoutesInPlace = meta.story({
         treeRowId: 'n2',
         kind: 'document',
         variantId: null,
-        richtext: { kind: 'node', nodeId: 'hero', fieldPath: 'title' },
+        richtext: {
+          target: { kind: 'node', nodeId: 'hero' },
+          fieldPath: 'title',
+        },
       }),
     ).rejects.toMatchObject({ code: 'rejected' })
   },
@@ -212,7 +215,10 @@ export const KeepsItsSurface = meta.story({
     ).rejects.toMatchObject({ code: 'rejected' })
     await peer.client.request('route.open', {
       ...route,
-      richtext: { kind: 'node', nodeId: 'hero', fieldPath: 'items.0.body' },
+      richtext: {
+        target: { kind: 'node', nodeId: 'hero' },
+        fieldPath: 'items.0.body',
+      },
     })
     expect(canvas.getByTestId('route')).toHaveTextContent('items.0.body in g1')
     expect(new URLSearchParams(window.location.search).get('field')).toBe(

@@ -6,6 +6,7 @@ import { addToSetMap, removeFromSetMap } from '#utils/set-map.js'
 
 import { defineDisposeSymbols } from './dispose-symbol.js'
 import { directChildKey, eventBranchKey } from './event-branch-key.js'
+import { isInsideRichTextFragment } from './inside-richtext-fragment.js'
 
 defineDisposeSymbols()
 
@@ -252,18 +253,6 @@ export class Ytree<T = unknown> {
     }, REPAIR_ORIGIN)
   }
 
-  // Richtext fragment edits render via editor bindings and must not notify
-  // node subscribers; events on the fragment itself still do (the
-  // empty-field placeholder swap depends on that).
-  #isInsideRichTextFragment(target: Y.AbstractType<unknown>) {
-    let cursor = target.parent
-    while (cursor !== null && cursor !== this.#values) {
-      if (cursor instanceof Y.XmlFragment) return true
-      cursor = cursor.parent
-    }
-    return false
-  }
-
   #extractChangedNodeIds(events: Y.YEvent<Y.Map<T | null>>[]) {
     const changedNodeIds = new Set<string>()
 
@@ -274,7 +263,7 @@ export class Ytree<T = unknown> {
         }
       } else {
         const target = event.target as unknown as Y.AbstractType<unknown>
-        if (this.#isInsideRichTextFragment(target)) continue
+        if (isInsideRichTextFragment(this.#values, target)) continue
         const nodeKey = eventBranchKey(this.#values, target)
         if (nodeKey) {
           changedNodeIds.add(nodeKey)

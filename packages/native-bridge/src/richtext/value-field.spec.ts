@@ -42,7 +42,7 @@ function ofType(type: string): SchemaRef {
 }
 
 function ref(fieldPath: string, schema = POSTS) {
-  return { schema, itemId: null, fieldPath }
+  return { schema, fieldPath }
 }
 
 describe('valueFieldOf', () => {

@@ -14,8 +14,6 @@ import {
 import { ITEM_ID_KEY } from '@rblocks/core/internal/yjs/proxy/types.js'
 import { getYTarget } from '@rblocks/core/internal/yjs/proxy/unwrap.js'
 
-import { isRichtextNode } from './form-source.js'
-
 type XmlNode = Y.XmlElement | Y.XmlText
 
 const PREVIEW_LENGTH = 160
@@ -170,7 +168,7 @@ export function onSettledEdits(
     const values = getYTarget(read())
     if (!values || !below.has(values)) return
     for (const type of changed.keys()) {
-      if (isRichtextNode(type)) {
+      if ('toDOM' in type) {
         burst.schedule()
         return
       }

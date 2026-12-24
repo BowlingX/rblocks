@@ -154,6 +154,15 @@ export function createMetaOps({
       return getMetaFieldsOrNull()
     },
 
+    /** The properties as set so far; null while the document has none. */
+    readMetaFields() {
+      const fields = getMetaFieldsOrNull()
+      return (
+        fields && createYMapProxy<Record<string, unknown>>(fields, proxyConfig)
+      )
+    },
+
+    /** The properties to write, started where the document has none. */
     getMetaFieldsProxy() {
       let fields = getMetaFieldsOrNull()
       if (!fields) {
