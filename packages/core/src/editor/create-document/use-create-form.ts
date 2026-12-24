@@ -69,7 +69,6 @@ function usePropertyValues(startId: string, initial = NO_VALUES) {
   return { values: typed[startId] ?? initial, setValues }
 }
 
-/** What is typed into both pages of the create form. */
 export function useCreateForm(
   tree: WorkspaceKind,
   initialParent: string,
@@ -82,13 +81,18 @@ export function useCreateForm(
   )
   const { start: startId = '' } = details
   const start = useMemo(
-    () => starts?.startOf(startId) ?? null,
+    () => starts?.source.getNode(startId)?.start ?? null,
     [starts, startId],
   )
+  const startGone = starts !== null && start === null
   const { properties, loading } = useStartProperties(start)
   const { values, setValues } = usePropertyValues(startId, properties?.initial)
   return {
-    details,
+    // A template deleted meanwhile leaves the choice open again.
+    details: useMemo(
+      () => (startGone ? { ...details, start: '' } : details),
+      [details, startGone],
+    ),
     setDetails,
     homepage,
     start,

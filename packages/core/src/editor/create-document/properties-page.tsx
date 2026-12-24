@@ -21,11 +21,9 @@ interface PropertiesPageProps {
   submitting: boolean
   extraErrors: ErrorSchema<unknown> | undefined
   onSubmit: () => void
-  /** The form's actions. */
   children: ReactNode
 }
 
-/** The properties of the type a new document starts from. */
 export function PropertiesPage({
   title,
   form,

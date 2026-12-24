@@ -30,7 +30,7 @@ import { useCreateForm } from './use-create-form.js'
 import { type CreateDocument, useCreateSteps } from './use-create-steps.js'
 import { useDocumentStartValue } from './use-document-start-value.js'
 
-export interface CreateDocumentFlowProps extends CreateNodeFormProps<CreatedNode> {
+interface CreateDocumentFlowProps extends CreateNodeFormProps<CreatedNode> {
   tree: WorkspaceKind
   messages: {
     title: MessageDescriptor
@@ -64,21 +64,21 @@ function useCreatePages({
     onCreate,
     onCreated,
   })
-  const { page, submitting, errors, clearErrors } = steps
+  const { page, submitting, errors, clearExtraErrors, back } = steps
 
   const handleDetails = useCallback(
     (patch: Partial<DetailsFormData>) => {
       setDetails(patch)
-      clearErrors()
+      back()
     },
-    [setDetails, clearErrors],
+    [setDetails, back],
   )
   const handleValues = useCallback(
     (values: PropertyValues) => {
       setValues(values)
-      clearErrors()
+      clearExtraErrors()
     },
-    [setValues, clearErrors],
+    [setValues, clearExtraErrors],
   )
   const pages: PopoverStackPage[] = [
     {
@@ -128,7 +128,7 @@ function useCreatePages({
       ),
     })
   }
-  return { pages, back: steps.back }
+  return { pages, back }
 }
 
 function CreatePages(props: CreatePagesProps) {

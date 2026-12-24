@@ -80,8 +80,16 @@ function problemOf(slug: string, holder: PageRow | undefined) {
 
 export const createSpy = fn<(input: CreatePageInput) => void>()
 
-/** A site with a homepage and an About page; `taken` claims a slug after its check found it free. */
-export function createSite({ taken }: { taken?: string } = {}) {
+interface SiteOptions {
+  /** A slug that someone else takes after its check found it free. */
+  taken?: string
+  /** How many creations fail before one gets through. */
+  failures?: number
+}
+
+/** A site with a homepage and an About page. */
+export function createSite({ taken, failures = 0 }: SiteOptions = {}) {
+  let failuresLeft = failures
   const pages = [pageRow('Home', ''), pageRow('About us', 'about')]
   const holderOf = (slug: string) => pages.find((page) => page.slug === slug)
   return [
@@ -133,6 +141,10 @@ export function createSite({ taken }: { taken?: string } = {}) {
     mockCreatePageMutationBlocks(async ({ variables: { input } }) => {
       await delay(50)
       createSpy(input)
+      if (failuresLeft > 0) {
+        failuresLeft -= 1
+        return HttpResponse.error()
+      }
       if (input.slug === taken) pages.push(pageRow('Someone else', input.slug))
       if (holderOf(input.slug)) {
         return HttpResponse.json({
@@ -145,6 +157,7 @@ export function createSite({ taken }: { taken?: string } = {}) {
         data: {
           created: {
             __typename: 'CreatePagePayload',
+            id: result.rowId,
             documentId: result.documentId,
             result,
           },

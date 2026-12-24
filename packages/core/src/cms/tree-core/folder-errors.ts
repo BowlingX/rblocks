@@ -1,7 +1,6 @@
 import { ErrorCode } from '#errors'
 
 import { hasGraphQLErrorCode } from './has-graphql-error-code.js'
-import { isSlugConflict } from './slug-errors.js'
 
 export class FolderNameConflictError extends Error {
   constructor(public readonly folderName: string) {
@@ -15,6 +14,6 @@ export function isFolderNameConflict(error: unknown) {
   return (
     error instanceof FolderNameConflictError ||
     hasGraphQLErrorCode(error, ErrorCode.FolderNameConflict) ||
-    isSlugConflict(error)
+    hasGraphQLErrorCode(error, ErrorCode.SlugConflict)
   )
 }

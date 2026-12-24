@@ -24,9 +24,9 @@ const landing = defineDocument({
 
 const NODE = { rowId: 'row', documentId: 'document' }
 
-const refused = (code: string) =>
+const refused = (code: string, extensions = {}) =>
   new CombinedGraphQLErrors({
-    errors: [{ message: 'refused', extensions: { code } }],
+    errors: [{ message: 'refused', extensions: { code, ...extensions } }],
   })
 
 const answer = (
@@ -107,7 +107,7 @@ test('asks for the properties before it creates', async () => {
 })
 
 test('creates at once without properties', async () => {
-  const flow = setup([answer()], { properties: false })
+  const flow = setup([], { properties: false })
   await flow.submitDetails()
   expect(flow.onCreate).toHaveBeenCalledWith({
     name: 'About',
@@ -160,6 +160,18 @@ test('marks the location when its parent is gone', async () => {
   expect(flow.steps()).toMatchObject({
     page: 'details',
     errors: { details: { parent: { __errors: [expect.any(String)] } } },
+  })
+})
+
+test('marks what the document starts from when its template is gone', async () => {
+  const flow = setup([answer()])
+  const fieldErrors = [{ path: 'templateId', message: 'It is gone' }]
+  flow.onCreate.mockRejectedValueOnce(refused('INVALID_INPUT', { fieldErrors }))
+  await flow.submitDetails()
+  await flow.submitProperties()
+  expect(flow.steps()).toMatchObject({
+    page: 'details',
+    errors: { details: { start: { __errors: ['It is gone'] } } },
   })
 })
 

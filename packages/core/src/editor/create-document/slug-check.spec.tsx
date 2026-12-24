@@ -11,6 +11,7 @@ import {
   type TreeLocationNode,
   TreeLocationProvider,
 } from '#editor/tree-location'
+import { errorMessages } from '#errors/error-messages.js'
 
 import { type SlugCheck, useSlugInfo } from './slug-check.js'
 
@@ -49,9 +50,14 @@ interface Asked {
   location?: string
   slug?: string
   homepage?: boolean
+  /** The slug that gets the answer, when it is typed later. */
+  typed?: string
 }
 
-function setup(asked: Asked, check?: Omit<SlugCheck, '__typename'>) {
+function setup(
+  { typed, ...asked }: Asked,
+  check?: Omit<SlugCheck, '__typename'>,
+) {
   const options = {
     tree: 'document' as const,
     location: TREE_ROOT_OPTION_ID,
@@ -59,7 +65,8 @@ function setup(asked: Asked, check?: Omit<SlugCheck, '__typename'>) {
     homepage: false,
     ...asked,
   }
-  const { tree, slug, location } = options
+  const { tree, location } = options
+  const slug = typed ?? options.slug
   const parentId = location === TREE_ROOT_OPTION_ID ? null : location
   const { wrapper: Apollo, operations } = createHarness([
     {
@@ -78,7 +85,8 @@ function setup(asked: Asked, check?: Omit<SlugCheck, '__typename'>) {
         : { error: new Error('offline') }),
     },
   ])
-  const { result } = renderHook(() => useSlugInfo(options), {
+  const { result, rerender } = renderHook(useSlugInfo, {
+    initialProps: options,
     wrapper: ({ children }: PropsWithChildren) => (
       <IntlProvider locale="en">
         <Apollo>
@@ -89,7 +97,11 @@ function setup(asked: Asked, check?: Omit<SlugCheck, '__typename'>) {
       </IntlProvider>
     ),
   })
-  return { info: () => result.current, operations }
+  return {
+    info: () => result.current,
+    operations,
+    type: () => rerender({ ...options, slug }),
+  }
 }
 
 const FREE = { problem: null, holderName: null }
@@ -109,6 +121,18 @@ test('shows the path of the location before there is a slug, without asking', ()
   expect(setup({ slug: '', location: 'drafts' }).info()).toEqual({
     message: '/campaigns',
   })
+})
+
+test('asks once for a slug that starts to be typed', async () => {
+  const { info, operations, type } = setup(
+    { slug: '', typed: 'about' },
+    { ...FREE, slugPath: 'about' },
+  )
+  type()
+  await waitFor(() =>
+    expect(info()).toEqual({ message: '/about', status: 'success' }),
+  )
+  expect(operations).toHaveLength(1)
 })
 
 test('continues the path of the page a folder is in', () => {
@@ -135,6 +159,16 @@ test('names the holder of a slug, or the reason it cannot be used', async () => 
   await waitFor(() =>
     expect(taken.info()).toEqual({
       message: '“Team” already uses /about',
+      status: 'error',
+    }),
+  )
+  const unnamed = setup(
+    {},
+    { problem: 'SLUG_CONFLICT', holderName: '', slugPath: 'about' },
+  )
+  await waitFor(() =>
+    expect(unnamed.info()).toEqual({
+      message: errorMessages.SLUG_CONFLICT.defaultMessage,
       status: 'error',
     }),
   )

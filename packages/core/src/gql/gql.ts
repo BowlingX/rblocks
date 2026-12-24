@@ -111,7 +111,7 @@ type Documents = {
     "\n  mutation MoveTreeNode(\n    $nodeId: UUID!\n    $newParentId: UUID\n    $newOrderIndex: String\n  ) {\n    moveTreeNode(\n      input: {\n        pNodeId: $nodeId\n        pNewParentId: $newParentId\n        pNewOrderIndex: $newOrderIndex\n      }\n    ) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.MoveTreeNodeDocument,
     "\n  mutation ReorderTreeNode($nodeId: UUID!, $newOrderIndex: String!) {\n    reorderTreeNode(\n      input: { pNodeId: $nodeId, pNewOrderIndex: $newOrderIndex }\n    ) {\n      result {\n        rowId\n        orderIndex\n        sortPath\n      }\n    }\n  }\n": typeof types.ReorderTreeNodeDocument,
     "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n    deleteTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.DeleteTreeNodeDocument,
-    "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.CreatePageDocument,
+    "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      id\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.CreatePageDocument,
     "\n  mutation RenameTreeNode($rowId: UUID!, $name: String!) {\n    renameTreeNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.RenameTreeNodeDocument,
     "\n  mutation AddFolder($parentId: UUID, $name: String) {\n    created: addTreeNode(\n      input: { pParentId: $parentId, pName: $name, pNodeType: folder }\n    ) {\n      result {\n        rowId\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.AddFolderDocument,
     "\n  subscription DocumentTreeChanged {\n    documentTreeChanged {\n      event\n      id\n      row {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": typeof types.DocumentTreeChangedDocument,
@@ -181,7 +181,7 @@ type Documents = {
     "\n  mutation DeleteSymbolNode($nodeId: UUID!) {\n    deleteSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.DeleteSymbolNodeDocument,
     "\n  mutation RenameSymbolNode($rowId: UUID!, $name: String!) {\n    renameSymbolNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.RenameSymbolNodeDocument,
     "\n  subscription SymbolTreeChanged {\n    symbolTreeChanged {\n      event\n      id\n      row {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.SymbolTreeChangedDocument,
-    "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.CreateSymbolDocument,
+    "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.CreateSymbolDocument,
     "\n  mutation CreateSymbolFromContent(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n  ) {\n    created: createSymbolWithDocument(\n      input: { pSymbolId: $symbolId, pData: $data, pName: $name, pSlug: $slug }\n    ) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.CreateSymbolFromContentDocument,
     "\n  mutation UpdateSymbolNode(\n    $rowId: UUID!\n    $name: String!\n    $slug: String\n    $icon: String\n  ) {\n    updateSymbolNode(\n      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }\n    ) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.UpdateSymbolNodeDocument,
     "\n  mutation DuplicateSymbolNode($rowId: UUID!, $orderIndex: String!) {\n    duplicateSymbolNode(input: { pNodeId: $rowId, pOrderIndex: $orderIndex }) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": typeof types.DuplicateSymbolNodeDocument,
@@ -195,7 +195,7 @@ type Documents = {
     "\n  mutation DeleteTemplateNode($nodeId: UUID!) {\n    deleteTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": typeof types.DeleteTemplateNodeDocument,
     "\n  mutation RenameTemplateNode($rowId: UUID!, $name: String!) {\n    renameTemplateNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.RenameTemplateNodeDocument,
     "\n  subscription TemplateTreeChanged {\n    templateTreeChanged {\n      event\n      id\n      row {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.TemplateTreeChangedDocument,
-    "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.CreateTemplateDocument,
+    "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.CreateTemplateDocument,
     "\n  mutation UpdateTemplateNode(\n    $rowId: UUID!\n    $name: String!\n    $slug: String\n    $icon: String\n  ) {\n    updateTemplateNode(\n      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }\n    ) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.UpdateTemplateNodeDocument,
     "\n  mutation DuplicateTemplateNode($rowId: UUID!, $orderIndex: String!) {\n    duplicateTemplateNode(\n      input: { pNodeId: $rowId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": typeof types.DuplicateTemplateNodeDocument,
     "\n  query TemplateDraft($documentId: UUID!) {\n    documentVariants(\n      condition: { documentId: $documentId }\n      orderBy: [ORDER_INDEX_ASC]\n      first: 1\n    ) {\n      nodes {\n        rowId\n        draftMetadata\n      }\n    }\n  }\n": typeof types.TemplateDraftDocument,
@@ -326,7 +326,7 @@ const documents: Documents = {
     "\n  mutation MoveTreeNode(\n    $nodeId: UUID!\n    $newParentId: UUID\n    $newOrderIndex: String\n  ) {\n    moveTreeNode(\n      input: {\n        pNodeId: $nodeId\n        pNewParentId: $newParentId\n        pNewOrderIndex: $newOrderIndex\n      }\n    ) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.MoveTreeNodeDocument,
     "\n  mutation ReorderTreeNode($nodeId: UUID!, $newOrderIndex: String!) {\n    reorderTreeNode(\n      input: { pNodeId: $nodeId, pNewOrderIndex: $newOrderIndex }\n    ) {\n      result {\n        rowId\n        orderIndex\n        sortPath\n      }\n    }\n  }\n": types.ReorderTreeNodeDocument,
     "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n    deleteTreeNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.DeleteTreeNodeDocument,
-    "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.CreatePageDocument,
+    "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      id\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.CreatePageDocument,
     "\n  mutation RenameTreeNode($rowId: UUID!, $name: String!) {\n    renameTreeNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.RenameTreeNodeDocument,
     "\n  mutation AddFolder($parentId: UUID, $name: String) {\n    created: addTreeNode(\n      input: { pParentId: $parentId, pName: $name, pNodeType: folder }\n    ) {\n      result {\n        rowId\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.AddFolderDocument,
     "\n  subscription DocumentTreeChanged {\n    documentTreeChanged {\n      event\n      id\n      row {\n        ...DocumentTreeRow\n      }\n    }\n  }\n": types.DocumentTreeChangedDocument,
@@ -396,7 +396,7 @@ const documents: Documents = {
     "\n  mutation DeleteSymbolNode($nodeId: UUID!) {\n    deleteSymbolNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.DeleteSymbolNodeDocument,
     "\n  mutation RenameSymbolNode($rowId: UUID!, $name: String!) {\n    renameSymbolNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.RenameSymbolNodeDocument,
     "\n  subscription SymbolTreeChanged {\n    symbolTreeChanged {\n      event\n      id\n      row {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.SymbolTreeChangedDocument,
-    "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.CreateSymbolDocument,
+    "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.CreateSymbolDocument,
     "\n  mutation CreateSymbolFromContent(\n    $symbolId: UUID!\n    $data: Base64EncodedBinary!\n    $name: String!\n    $slug: String!\n  ) {\n    created: createSymbolWithDocument(\n      input: { pSymbolId: $symbolId, pData: $data, pName: $name, pSlug: $slug }\n    ) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.CreateSymbolFromContentDocument,
     "\n  mutation UpdateSymbolNode(\n    $rowId: UUID!\n    $name: String!\n    $slug: String\n    $icon: String\n  ) {\n    updateSymbolNode(\n      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }\n    ) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.UpdateSymbolNodeDocument,
     "\n  mutation DuplicateSymbolNode($rowId: UUID!, $orderIndex: String!) {\n    duplicateSymbolNode(input: { pNodeId: $rowId, pOrderIndex: $orderIndex }) {\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n": types.DuplicateSymbolNodeDocument,
@@ -410,7 +410,7 @@ const documents: Documents = {
     "\n  mutation DeleteTemplateNode($nodeId: UUID!) {\n    deleteTemplateNode(input: { pNodeId: $nodeId }) {\n      result\n    }\n  }\n": types.DeleteTemplateNodeDocument,
     "\n  mutation RenameTemplateNode($rowId: UUID!, $name: String!) {\n    renameTemplateNodeName(input: { pNodeId: $rowId, pNewName: $name }) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.RenameTemplateNodeDocument,
     "\n  subscription TemplateTreeChanged {\n    templateTreeChanged {\n      event\n      id\n      row {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.TemplateTreeChangedDocument,
-    "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.CreateTemplateDocument,
+    "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.CreateTemplateDocument,
     "\n  mutation UpdateTemplateNode(\n    $rowId: UUID!\n    $name: String!\n    $slug: String\n    $icon: String\n  ) {\n    updateTemplateNode(\n      input: { pNodeId: $rowId, pName: $name, pSlug: $slug, pIcon: $icon }\n    ) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.UpdateTemplateNodeDocument,
     "\n  mutation DuplicateTemplateNode($rowId: UUID!, $orderIndex: String!) {\n    duplicateTemplateNode(\n      input: { pNodeId: $rowId, pOrderIndex: $orderIndex }\n    ) {\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n": types.DuplicateTemplateNodeDocument,
     "\n  query TemplateDraft($documentId: UUID!) {\n    documentVariants(\n      condition: { documentId: $documentId }\n      orderBy: [ORDER_INDEX_ASC]\n      first: 1\n    ) {\n      nodes {\n        rowId\n        draftMetadata\n      }\n    }\n  }\n": types.TemplateDraftDocument,
@@ -849,7 +849,7 @@ export function graphql(source: "\n  mutation DeleteTreeNode($nodeId: UUID!) {\n
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      id\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreatePage($input: CreatePageInput!) {\n    created: createPage(input: $input) {\n      id\n      documentId\n      result {\n        ...DocumentTreeRow\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1129,7 +1129,7 @@ export function graphql(source: "\n  subscription SymbolTreeChanged {\n    symbo
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateSymbol($input: CreateSymbolInput!) {\n    created: createSymbol(input: $input) {\n      id\n      documentId\n      result {\n        ...SymbolTreeRow\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -1185,7 +1185,7 @@ export function graphql(source: "\n  subscription TemplateTreeChanged {\n    tem
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n"];
+export function graphql(source: "\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n"): (typeof documents)["\n  mutation CreateTemplate($input: CreateTemplateInput!) {\n    created: createTemplate(input: $input) {\n      id\n      documentId\n      result {\n        ...TemplateTreeRow\n      }\n    }\n  }\n"];
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

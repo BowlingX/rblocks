@@ -146,6 +146,7 @@ export const SymbolTreeChangedSubscription = graphql(`
 export const CreateSymbolMutation = graphql(`
   mutation CreateSymbol($input: CreateSymbolInput!) {
     created: createSymbol(input: $input) {
+      id
       documentId
       result {
         ...SymbolTreeRow
