@@ -248,9 +248,6 @@
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
-  "2Era3X": {
-    "defaultMessage": "Please select a template."
-  },
   "2FVKCi": {
     "defaultMessage": "New email address"
   },
@@ -728,9 +725,6 @@
   "9zmFMv": {
     "defaultMessage": "New document"
   },
-  "A3b7dX": {
-    "defaultMessage": "A document with slug \"{slug}\" already exists at this level."
-  },
   "A3ptul": {
     "defaultMessage": "Templates"
   },
@@ -1038,9 +1032,6 @@
   "F38z7A": {
     "defaultMessage": "Could not move the asset. Please try again."
   },
-  "FDHrXx": {
-    "defaultMessage": "Start from a blank document type, or create from an existing template."
-  },
   "FPi1nM": {
     "defaultMessage": "Date simulation active"
   },
@@ -1238,6 +1229,9 @@
   },
   "IolhnH": {
     "defaultMessage": "Confirm it’s you to see where you’re signed in."
+  },
+  "Itcl1/": {
+    "defaultMessage": "Choose what to start from."
   },
   "IvjoDS": {
     "defaultMessage": "Connected"
@@ -1827,9 +1821,6 @@
   "SOGttA": {
     "defaultMessage": "Select parent node"
   },
-  "SPEUj3": {
-    "defaultMessage": "A symbol with slug \"{slug}\" already exists at this level."
-  },
   "SZFgR1": {
     "defaultMessage": "Please enter a backup code."
   },
@@ -2069,9 +2060,6 @@
   },
   "WV/R7K": {
     "defaultMessage": "Describe the image"
-  },
-  "WV86p5": {
-    "defaultMessage": "Select a template…"
   },
   "WWs2If": {
     "defaultMessage": "Sign out all other sessions?"
@@ -2550,9 +2538,6 @@
   "dPH6n+": {
     "defaultMessage": "{name} disabled"
   },
-  "dQvZ+J": {
-    "defaultMessage": "Use template"
-  },
   "dROGNi": {
     "defaultMessage": "Used in"
   },
@@ -2727,6 +2712,9 @@
   "gFsbd3": {
     "defaultMessage": "Caption of the asset"
   },
+  "gMdVM7": {
+    "defaultMessage": "{type} properties"
+  },
   "gOiDT6": {
     "defaultMessage": "Uploading the new file"
   },
@@ -2793,8 +2781,14 @@
   "hZom5Y": {
     "defaultMessage": "Every other device has to sign in again."
   },
+  "hd3haP": {
+    "defaultMessage": "Start from"
+  },
   "he9IcT": {
     "defaultMessage": "Original"
+  },
+  "hrJRMj": {
+    "defaultMessage": "Blank"
   },
   "hsYiB1": {
     "defaultMessage": "Uploaded by"
@@ -3552,6 +3546,9 @@
   "uXKvtQ": {
     "defaultMessage": "Justify"
   },
+  "uf1JOI": {
+    "defaultMessage": "“{name}” already uses {path}"
+  },
   "uhCZsS": {
     "defaultMessage": "Drag from the Components panel or the Tree"
   },
@@ -3800,9 +3797,6 @@
   },
   "yiM5Wr": {
     "defaultMessage": "Passkey added"
-  },
-  "ypCHIE": {
-    "defaultMessage": "A template with slug \"{slug}\" already exists at this level."
   },
   "ys7QsB": {
     "defaultMessage": "Delete selected permanently"

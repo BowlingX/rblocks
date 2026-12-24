@@ -4,19 +4,21 @@ import { Plus } from 'lucide-react'
 
 import type { CreatedNode } from '#cms/tree-core'
 
+import { useCreateSymbol } from '#cms/symbol-tree'
+import { CreateDocumentFlow } from '#editor/create-document'
 import {
   CreateNodePopover,
   type CreateNodeTriggerProps,
 } from '#editor/create-node'
 
-import { CreateSymbolTreeForm } from './create-symbol-tree-form.js'
-import { messages } from './create-symbol-tree-form.lang.js'
+import { messages } from './create-symbol.lang.js'
 
 const TRIGGER_ICON = <Plus />
 
 export function CreateSymbolPopover(
   props: CreateNodeTriggerProps<CreatedNode>,
 ) {
+  const create = useCreateSymbol()
   return (
     <CreateNodePopover
       {...props}
@@ -24,7 +26,14 @@ export function CreateSymbolPopover(
       label={messages.ariaLabel}
       icon={TRIGGER_ICON}
     >
-      {(formProps) => <CreateSymbolTreeForm {...formProps} />}
+      {(formProps) => (
+        <CreateDocumentFlow
+          {...formProps}
+          tree="symbol"
+          messages={messages}
+          onCreate={create}
+        />
+      )}
     </CreateNodePopover>
   )
 }

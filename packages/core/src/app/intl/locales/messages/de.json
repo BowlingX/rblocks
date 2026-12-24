@@ -587,12 +587,6 @@
       "value": "Wähle einen Speicherort."
     }
   ],
-  "2Era3X": [
-    {
-      "type": 0,
-      "value": "Bitte wähle eine Vorlage aus."
-    }
-  ],
   "2FVKCi": [
     {
       "type": 0,
@@ -1671,20 +1665,6 @@
       "value": "Neues Dokument"
     }
   ],
-  "A3b7dX": [
-    {
-      "type": 0,
-      "value": "Ein Dokument mit dem Slug „"
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "“ existiert bereits auf dieser Ebene."
-    }
-  ],
   "A3ptul": [
     {
       "type": 0,
@@ -2439,12 +2419,6 @@
       "value": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
-  "FDHrXx": [
-    {
-      "type": 0,
-      "value": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
-    }
-  ],
   "FPi1nM": [
     {
       "type": 0,
@@ -2916,6 +2890,12 @@
     {
       "type": 0,
       "value": "Bestätige, dass du es bist, um zu sehen, wo du angemeldet bist."
+    }
+  ],
+  "Itcl1/": [
+    {
+      "type": 0,
+      "value": "Bitte wähle einen Ausgangspunkt."
     }
   ],
   "IvjoDS": [
@@ -4339,20 +4319,6 @@
       "value": "Übergeordneten Knoten auswählen"
     }
   ],
-  "SPEUj3": [
-    {
-      "type": 0,
-      "value": "Ein Symbol mit dem Slug „"
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "“ existiert bereits auf dieser Ebene."
-    }
-  ],
   "SZFgR1": [
     {
       "type": 0,
@@ -4949,12 +4915,6 @@
     {
       "type": 0,
       "value": "Beschreiben Sie das Bild"
-    }
-  ],
-  "WV86p5": [
-    {
-      "type": 0,
-      "value": "Vorlage auswählen…"
     }
   ],
   "WWs2If": [
@@ -6045,12 +6005,6 @@
       "value": " deaktiviert"
     }
   ],
-  "dQvZ+J": [
-    {
-      "type": 0,
-      "value": "Vorlage verwenden"
-    }
-  ],
   "dROGNi": [
     {
       "type": 0,
@@ -6520,6 +6474,16 @@
       "value": "Bildunterschrift des Assets"
     }
   ],
+  "gMdVM7": [
+    {
+      "type": 0,
+      "value": "Eigenschaften von "
+    },
+    {
+      "type": 1,
+      "value": "type"
+    }
+  ],
   "gOiDT6": [
     {
       "type": 0,
@@ -6674,10 +6638,22 @@
       "value": "Alle anderen Geräte müssen sich erneut anmelden."
     }
   ],
+  "hd3haP": [
+    {
+      "type": 0,
+      "value": "Ausgangspunkt"
+    }
+  ],
   "he9IcT": [
     {
       "type": 0,
       "value": "Original"
+    }
+  ],
+  "hrJRMj": [
+    {
+      "type": 0,
+      "value": "Leer"
     }
   ],
   "hsYiB1": [
@@ -8544,6 +8520,28 @@
       "value": "Blocksatz"
     }
   ],
+  "uf1JOI": [
+    {
+      "type": 0,
+      "value": "„"
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": "“ verwendet "
+    },
+    {
+      "type": 1,
+      "value": "path"
+    },
+    {
+      "type": 0,
+      "value": " bereits"
+    }
+  ],
   "uhCZsS": [
     {
       "type": 0,
@@ -9162,20 +9160,6 @@
     {
       "type": 0,
       "value": "Passkey hinzugefügt"
-    }
-  ],
-  "ypCHIE": [
-    {
-      "type": 0,
-      "value": "Eine Vorlage mit dem Slug „"
-    },
-    {
-      "type": 1,
-      "value": "slug"
-    },
-    {
-      "type": 0,
-      "value": "“ existiert bereits auf dieser Ebene."
     }
   ],
   "ys7QsB": [

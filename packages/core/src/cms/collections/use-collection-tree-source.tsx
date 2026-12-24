@@ -54,6 +54,7 @@ function treeSource(rows: readonly TreeRow[]): TreeDataSource<ItemTreeNode> {
         hasChildren: below.length > 0,
         name: item.draftTitle ?? '',
         slug: null,
+        slugPath: null,
         nodeType: 'item',
         status: item.status ?? 'draft',
         pathIds: item.tree?.ids ?? [item.id],

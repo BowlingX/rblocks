@@ -10,6 +10,8 @@ import { createTreeSelectSource } from '#ui/form/tree-select'
 export interface TreeLocationNode extends TreeNode {
   name: string
   slug: string | null
+  /** Null for a node that is no part of a path, such as a page folder. */
+  slugPath: string | null
   nodeType: string
 }
 

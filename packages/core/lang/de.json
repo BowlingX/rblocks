@@ -242,9 +242,6 @@
   "2E9pdT": {
     "defaultMessage": "Wähle einen Speicherort."
   },
-  "2Era3X": {
-    "defaultMessage": "Bitte wähle eine Vorlage aus."
-  },
   "2FVKCi": {
     "defaultMessage": "Neue E-Mail-Adresse"
   },
@@ -698,9 +695,6 @@
   "9zmFMv": {
     "defaultMessage": "Neues Dokument"
   },
-  "A3b7dX": {
-    "defaultMessage": "Ein Dokument mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
-  },
   "A3ptul": {
     "defaultMessage": "Vorlagen"
   },
@@ -999,9 +993,6 @@
   "F38z7A": {
     "defaultMessage": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
   },
-  "FDHrXx": {
-    "defaultMessage": "Beginne mit einem leeren Dokumenttyp oder erstelle aus einer bestehenden Vorlage."
-  },
   "FPi1nM": {
     "defaultMessage": "Datumssimulation aktiv"
   },
@@ -1193,6 +1184,9 @@
   },
   "IolhnH": {
     "defaultMessage": "Bestätige, dass du es bist, um zu sehen, wo du angemeldet bist."
+  },
+  "Itcl1/": {
+    "defaultMessage": "Bitte wähle einen Ausgangspunkt."
   },
   "IvjoDS": {
     "defaultMessage": "Verbunden"
@@ -1746,9 +1740,6 @@
   "SOGttA": {
     "defaultMessage": "Übergeordneten Knoten auswählen"
   },
-  "SPEUj3": {
-    "defaultMessage": "Ein Symbol mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
-  },
   "SZFgR1": {
     "defaultMessage": "Bitte gib einen Backup-Code ein."
   },
@@ -1982,9 +1973,6 @@
   },
   "WV/R7K": {
     "defaultMessage": "Beschreiben Sie das Bild"
-  },
-  "WV86p5": {
-    "defaultMessage": "Vorlage auswählen…"
   },
   "WWs2If": {
     "defaultMessage": "Alle anderen Sitzungen abmelden?"
@@ -2457,9 +2445,6 @@
   "dPH6n+": {
     "defaultMessage": "{name} deaktiviert"
   },
-  "dQvZ+J": {
-    "defaultMessage": "Vorlage verwenden"
-  },
   "dROGNi": {
     "defaultMessage": "Verwendet in"
   },
@@ -2634,6 +2619,9 @@
   "gFsbd3": {
     "defaultMessage": "Bildunterschrift des Assets"
   },
+  "gMdVM7": {
+    "defaultMessage": "Eigenschaften von {type}"
+  },
   "gPDpKu": {
     "defaultMessage": "Secret rotiert"
   },
@@ -2694,8 +2682,14 @@
   "hZom5Y": {
     "defaultMessage": "Alle anderen Geräte müssen sich erneut anmelden."
   },
+  "hd3haP": {
+    "defaultMessage": "Ausgangspunkt"
+  },
   "he9IcT": {
     "defaultMessage": "Original"
+  },
+  "hrJRMj": {
+    "defaultMessage": "Leer"
   },
   "hsYvDX": {
     "defaultMessage": "Wird hochgeladen"
@@ -3423,6 +3417,9 @@
   "uXKvtQ": {
     "defaultMessage": "Blocksatz"
   },
+  "uf1JOI": {
+    "defaultMessage": "„{name}“ verwendet {path} bereits"
+  },
   "uhCZsS": {
     "defaultMessage": "Ziehe aus dem Komponenten-Panel oder dem Baum"
   },
@@ -3668,9 +3665,6 @@
   },
   "yiM5Wr": {
     "defaultMessage": "Passkey hinzugefügt"
-  },
-  "ypCHIE": {
-    "defaultMessage": "Eine Vorlage mit dem Slug „{slug}“ existiert bereits auf dieser Ebene."
   },
   "ys7QsB": {
     "defaultMessage": "Auswahl endgültig löschen"

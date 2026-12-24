@@ -1,0 +1,175 @@
+import type { PropsWithChildren } from 'react'
+
+import { CombinedGraphQLErrors } from '@apollo/client'
+import { act, renderHook } from '@testing-library/react'
+import { IntlProvider } from 'react-intl'
+import { expect, test, vi } from 'vitest'
+
+import type { TreeSlugProblem } from '#gql/graphql.js'
+
+import { createHarness } from '#cms/symbol-tree/__tests__/apollo-harness.jsx'
+import { CheckTreeSlugQuery } from '#cms/tree-core'
+import { TREE_ROOT_OPTION_ID } from '#editor/tree-location'
+import { defineDocument, field } from '#schema'
+
+import type { SlugCheck } from './slug-check.js'
+
+import { useCreateSteps } from './use-create-steps.js'
+import { typeProperties } from './use-start-properties.js'
+
+const landing = defineDocument({
+  type: 'landing',
+  meta: field.object({ title: field.string({ label: 'Title' }) }),
+})
+
+const NODE = { rowId: 'row', documentId: 'document' }
+
+const refused = (code: string) =>
+  new CombinedGraphQLErrors({
+    errors: [{ message: 'refused', extensions: { code } }],
+  })
+
+const answer = (
+  problem: TreeSlugProblem | null = null,
+  holderName: string | null = null,
+): SlugCheck => ({
+  __typename: 'TreeSlugCheck',
+  slugPath: 'about',
+  problem,
+  holderName,
+})
+
+function setup(checks: SlugCheck[], { properties = true } = {}) {
+  const harness = createHarness(
+    checks.map((checkTreeSlug) => ({
+      request: {
+        query: CheckTreeSlugQuery,
+        variables: { tree: 'document', slug: 'about', parentId: null },
+      },
+      result: { data: { checkTreeSlug } },
+    })),
+  )
+  const onCreate = vi.fn(async () => NODE)
+  const onCreated = vi.fn()
+  const { result } = renderHook(
+    () =>
+      useCreateSteps({
+        tree: 'document',
+        details: {
+          name: ' About ',
+          slug: 'about',
+          parent: TREE_ROOT_OPTION_ID,
+        },
+        start: START,
+        properties: properties ? PROPERTIES : null,
+        values: VALUES,
+        createFailed: { id: 'failed', defaultMessage: 'Could not create it.' },
+        onCreate,
+        onCreated,
+      }),
+    {
+      wrapper: ({ children }: PropsWithChildren) => (
+        <IntlProvider locale="en">
+          <harness.wrapper>{children}</harness.wrapper>
+        </IntlProvider>
+      ),
+    },
+  )
+  return {
+    onCreate,
+    onCreated,
+    steps: () => result.current,
+    submitDetails: () => act(() => result.current.submitDetails()),
+    submitProperties: () => act(() => result.current.submitProperties()),
+  }
+}
+
+const START = { type: 'landing' }
+const VALUES = { title: 'About us' }
+const PROPERTIES = typeProperties(landing)
+
+test('asks for the properties before it creates', async () => {
+  const flow = setup([answer()])
+  await flow.submitDetails()
+  expect(flow.steps().page).toBe('properties')
+  expect(flow.onCreate).not.toHaveBeenCalled()
+
+  await flow.submitProperties()
+  expect(flow.onCreate).toHaveBeenCalledWith({
+    name: 'About',
+    slug: 'about',
+    parentId: null,
+    type: 'landing',
+    properties: VALUES,
+    fields: ['title'],
+  })
+  expect(flow.onCreated).toHaveBeenCalledWith(NODE)
+})
+
+test('creates at once without properties', async () => {
+  const flow = setup([answer()], { properties: false })
+  await flow.submitDetails()
+  expect(flow.onCreate).toHaveBeenCalledWith({
+    name: 'About',
+    slug: 'about',
+    parentId: null,
+    type: 'landing',
+  })
+})
+
+test('stays on the details for a slug that is taken, naming its holder', async () => {
+  const flow = setup([answer('SLUG_CONFLICT', 'Team')])
+  await flow.submitDetails()
+  expect(flow.steps()).toMatchObject({
+    page: 'details',
+    errors: {
+      details: { slug: { __errors: ['“Team” already uses /about'] } },
+    },
+  })
+})
+
+test('goes back to the details for a slug taken meanwhile', async () => {
+  const flow = setup([answer(), answer('SLUG_CONFLICT', 'Team')])
+  flow.onCreate.mockRejectedValueOnce(refused('SLUG_CONFLICT'))
+  await flow.submitDetails()
+  await flow.submitProperties()
+  expect(flow.steps()).toMatchObject({
+    page: 'details',
+    submitting: false,
+    errors: {
+      details: { slug: { __errors: ['“Team” already uses /about'] } },
+    },
+  })
+})
+
+test('marks the slug even when the second check does not answer', async () => {
+  const flow = setup([answer()])
+  flow.onCreate.mockRejectedValueOnce(refused('HOMEPAGE_TAKEN'))
+  await flow.submitDetails()
+  await flow.submitProperties()
+  expect(flow.steps().errors.details).toMatchObject({
+    slug: { __errors: [expect.stringContaining('homepage already')] },
+  })
+})
+
+test('marks the location when its parent is gone', async () => {
+  const flow = setup([answer()])
+  flow.onCreate.mockRejectedValueOnce(refused('TREE_PARENT_MISSING'))
+  await flow.submitDetails()
+  await flow.submitProperties()
+  expect(flow.steps()).toMatchObject({
+    page: 'details',
+    errors: { details: { parent: { __errors: [expect.any(String)] } } },
+  })
+})
+
+test('keeps any other failure on the page it happened on', async () => {
+  const flow = setup([answer()])
+  flow.onCreate.mockRejectedValueOnce(new Error('offline'))
+  await flow.submitDetails()
+  await flow.submitProperties()
+  expect(flow.steps()).toMatchObject({
+    page: 'properties',
+    errors: { properties: { __errors: ['Could not create it.'] } },
+  })
+})

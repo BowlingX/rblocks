@@ -4,19 +4,21 @@ import { Plus } from 'lucide-react'
 
 import type { CreatedNode } from '#cms/tree-core'
 
+import { useCreateDocument } from '#cms/document-tree'
+import { CreateDocumentFlow } from '#editor/create-document'
 import {
   CreateNodePopover,
   type CreateNodeTriggerProps,
 } from '#editor/create-node'
 
-import { CreateDocumentForm } from './create-document-form.js'
-import { messages } from './create-document-form.lang.js'
+import { messages } from './create-document.lang.js'
 
 const TRIGGER_ICON = <Plus />
 
 export function CreateDocumentPopover(
   props: CreateNodeTriggerProps<CreatedNode>,
 ) {
+  const create = useCreateDocument()
   return (
     <CreateNodePopover
       {...props}
@@ -24,7 +26,14 @@ export function CreateDocumentPopover(
       label={messages.ariaLabel}
       icon={TRIGGER_ICON}
     >
-      {(formProps) => <CreateDocumentForm {...formProps} />}
+      {(formProps) => (
+        <CreateDocumentFlow
+          {...formProps}
+          tree="document"
+          messages={messages}
+          onCreate={create}
+        />
+      )}
     </CreateNodePopover>
   )
 }

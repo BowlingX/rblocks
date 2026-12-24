@@ -1328,6 +1328,22 @@ export const mockDuplicateTemplateNodeMutationBlocks = (
   options?: RequestHandlerOptions,
 ) => blocks.mutation<DuplicateTemplateNodeMutation, DuplicateTemplateNodeMutationVariables>(Gql.DuplicateTemplateNodeDocument, resolver, options)
 
+export type TemplateDraftQuery = Unmasked<Gql.TemplateDraftQuery>
+export type TemplateDraftQueryVariables = Gql.TemplateDraftQueryVariables
+
+export const mockTemplateDraftQueryBlocks = (
+  resolver: GraphQLResponseResolver<TemplateDraftQuery, TemplateDraftQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<TemplateDraftQuery, TemplateDraftQueryVariables>(Gql.TemplateDraftDocument, resolver, options)
+
+export type CheckTreeSlugQuery = Unmasked<Gql.CheckTreeSlugQuery>
+export type CheckTreeSlugQueryVariables = Gql.CheckTreeSlugQueryVariables
+
+export const mockCheckTreeSlugQueryBlocks = (
+  resolver: GraphQLResponseResolver<CheckTreeSlugQuery, CheckTreeSlugQueryVariables>,
+  options?: RequestHandlerOptions,
+) => blocks.query<CheckTreeSlugQuery, CheckTreeSlugQueryVariables>(Gql.CheckTreeSlugDocument, resolver, options)
+
 export type ContentCollectionItemFragment = Unmasked<Gql.ContentCollectionItemFragment>
 
 export type ContentCollectionItemReadFragment = Unmasked<Gql.ContentCollectionItemReadFragment>
