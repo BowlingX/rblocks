@@ -4,7 +4,7 @@
     display: grid;
     width: 100%;
     grid-template-columns: var(--blocks-field-column, minmax(100px, 0.8fr) 2fr);
-    gap: var(--blocks-spacing-lg);
+    gap: var(--blocks-spacing-xs) var(--blocks-spacing-lg);
   }
 
   /** Stacks the label above the control instead of beside it. */
@@ -31,6 +31,11 @@
     .multilineSide > label {
       min-height: auto;
     }
+  }
+
+  .info {
+    grid-column: -2 / -1;
+    min-width: 0;
   }
 
   /** Control column. Consumers add their own child rules. */

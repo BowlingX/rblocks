@@ -1,6 +1,7 @@
 export {
   Field,
   FieldLabel,
+  type FieldInfo,
   FieldLabelSlot,
   type Props as FieldProps,
 } from './field.js'

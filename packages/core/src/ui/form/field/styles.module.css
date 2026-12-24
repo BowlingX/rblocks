@@ -61,6 +61,28 @@
     color: var(--blocks-destructive);
   }
 
+  .info {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+    height: 1lh;
+    font-size: var(--blocks-font-size-sm);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-muted-foreground);
+    unicode-bidi: plaintext;
+
+    &[data-status='error'] {
+      color: var(--blocks-destructive);
+    }
+  }
+
+  .infoIcon {
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    color: var(--blocks-success);
+  }
+
   .hiddenInput {
     position: absolute;
     width: 0;

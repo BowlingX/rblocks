@@ -29,6 +29,10 @@ import { DEFAULT_FORM_STATE_BEHAVIOR } from './form-defaults.js'
 import { messages } from './json-form.lang.js'
 import { localizeUiSchema } from './json-schema/ui-messages.js'
 import { ErrorsProvider, useErrors } from './theme/errors-context.js'
+import {
+  FieldInfoProvider,
+  type FieldInfos,
+} from './theme/field-info-context.js'
 import { FormNavigationProvider } from './theme/form-navigation-context.js'
 import { Form, type FormInstance } from './theme/form.js'
 import { useInheritedFormContext } from './theme/inherited-form-context.js'
@@ -86,6 +90,12 @@ interface JsonFormProps<T = unknown> extends Omit<
   collapsed?: boolean
   /** Where nested object popovers open: under their field (default), or `left` beside the form for side panels such as the inspector. */
   popoverPosition?: FormContextType['popoverPosition']
+  /**
+   * What a field says in the line under its control, by field path, e.g.
+   * whether a slug is free. The field's error takes the line's place. Keep an
+   * entry for as long as the line should stay, so the form keeps its height.
+   */
+  fieldInfos?: FieldInfos
 }
 
 function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
@@ -93,12 +103,17 @@ function applyTitle(uiSchema: UiSchema | undefined, title: string | undefined) {
   return { ...uiSchema, 'ui:title': title }
 }
 
-export function JsonForm<T = unknown>(props: JsonFormProps<T>) {
+export function JsonForm<T = unknown>({
+  fieldInfos,
+  ...props
+}: JsonFormProps<T>) {
   return (
     <NestedFormBoundary>
       <ErrorsProvider summaryAfterSubmit={!!props.onSubmit}>
         <FormNavigationProvider>
-          <JsonFormInner<T> {...props} />
+          <FieldInfoProvider infos={fieldInfos}>
+            <JsonFormInner<T> {...props} />
+          </FieldInfoProvider>
         </FormNavigationProvider>
       </ErrorsProvider>
     </NestedFormBoundary>
@@ -213,7 +228,7 @@ function JsonFormInner<T>({
   formContext,
   popoverPosition,
   ...rest
-}: JsonFormProps<T>) {
+}: Omit<JsonFormProps<T>, 'fieldInfos'>) {
   const resolveLabel = useLabelSourceResolver()
   const mergedUiSchema = useMemo(() => {
     const localized = uiSchema && localizeUiSchema(uiSchema, resolveLabel)
@@ -243,7 +258,7 @@ function JsonFormInner<T>({
 
 type ConfiguredFormProps<T> = Omit<
   JsonFormProps<T>,
-  'title' | 'titlePrefix' | 'titleSuffix' | 'plain' | 'collapsed'
+  'title' | 'titlePrefix' | 'titleSuffix' | 'plain' | 'collapsed' | 'fieldInfos'
 > & { ref: Ref<FormInstance<T>> }
 
 function ConfiguredForm<T>({
