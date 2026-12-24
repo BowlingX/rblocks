@@ -34,7 +34,6 @@ export function useAuthForm() {
       { onSuccess, toErrorSchema }: SubmitOptions<T>,
     ) => {
       setSubmitting(true)
-      setExtraErrors(undefined)
       try {
         const result = await action()
         if (result.error) {

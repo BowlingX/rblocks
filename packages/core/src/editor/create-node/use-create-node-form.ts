@@ -20,7 +20,6 @@ export function useCreateNodeForm() {
       toErrorSchema: (error: unknown) => ErrorSchema<unknown>,
     ) => {
       setSubmitting(true)
-      setExtraErrors(undefined)
       try {
         const result = await action()
         onCreated?.(result)
