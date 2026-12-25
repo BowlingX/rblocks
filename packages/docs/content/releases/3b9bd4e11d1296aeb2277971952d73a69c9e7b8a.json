@@ -1,0 +1,49 @@
+{
+  "sha": "3b9bd4e11d1296aeb2277971952d73a69c9e7b8a",
+  "releasedAt": "2026-12-25T16:43:04.000Z",
+  "headline": "Two-step document creation with free-slug checks, and symbols across the editor and native bridge",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.45.0",
+      "summary": "Create pages, templates and symbols in two steps, with the slug showing its full address and whether it is free. The outline is now a resizable, foldable pane where symbols stand out, nested form fields slide in as popover pages, and refused submissions can be sent again.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.0",
+      "summary": "Check whether a tree slug is free, with its full path and holder, and create pages, templates and symbols from a type or a template with properties. Creation checks permission before building the draft; the image ships domutils 4.1.2 for two CVEs and adds a document-create migration.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.22.0",
+      "summary": "Document properties, document types, symbols and asset metadata are available over the bridge, several forms can stream at once, and Node.insert adds symbols. Breaking: Node.commands now names the symbol a node shows, replacing selection.node.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.38.0",
+      "summary": "Picks up the backend support for creating pages, templates and symbols from a type or a template with properties. The package is now published publicly on npm.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.1",
+      "summary": "The config now finds its cache handler when Next loads it from source. The package is now published publicly on npm.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.1",
+      "summary": "Maintenance release that picks up the domutils 4.1.2 dependency update. The package is now published publicly on npm.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.22.1",
+      "summary": "Maintenance release that picks up the domutils 4.1.2 dependency update, with no other changes.",
+      "hasRelease": true
+    }
+  ]
+}

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.22.1] - 2026-12-25
+
+### 🐛 Bug Fixes
+
+- *(deps)* Domutils 4.1.2 in the backend image, for CVE-2026-145164 and CVE-2026-145165
 ## [0.22.0] - 2026-12-23
 
 ### 🚀 Features

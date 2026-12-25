@@ -1,5 +1,54 @@
 # Changelog
 
+## [0.45.0] - 2026-12-25
+
+### 🚀 Features
+
+- *(editor)* Symbols stand out in the outline, and the native app learns which nodes show one
+- *(forms)* Tree selects are dropdowns inside a popover too, as tall as their rows
+- *(forms)* What a field says about its value is a mark in the control, as its error is
+- *(native-bridge)* Node.insert adds a symbol as it adds a component
+- *(forms)* Nested fields and pickers slide in as pages of one popover
+- *(editor)* The outline is a pane below the lists of documents, resized by its edge and folded by its header
+- *(editor)* A document opens again where its canvas was left, with nothing selected
+- *(native-bridge)* Asset metadata is one more schema of the site's forms, and a document field is a form's field
+- *(native-bridge)* Document properties, document types and symbols over the bridge
+- *(core)* Create documents in two steps, the slug saying its address and whether it is free
+- *(core)* A JSON form field can say something under its control
+- *(core)* PopoverStack slides pages through one popover, its height following the one that shows
+- *(backend)* Check whether a tree slug is free, with its full path and holder
+- *(backend)* Create pages, templates and symbols from a type or a template with properties
+
+### 🐛 Bug Fixes
+
+- *(deps)* Domutils 4.1.2 in the backend image, for CVE-2026-145164 and CVE-2026-145165
+- *(ui)* The first page of a popover shows in StrictMode, and Escape leaves no page while it submits
+- *(ui)* A press on a resize edge folds nothing, and a double-click finds the size from before the largest one
+- *(native-bridge)* A document without a page in the asked state answers not_found
+- *(native-bridge)* A form loaded again keeps an edit held back, and a field whose item is gone starts nothing
+- *(create)* Next waits for a template's properties and drops a check the form has moved past
+- *(forms)* Submitting again drops the errors of the last attempt
+- *(create)* Refusals land on their field, and a deleted template asks for another start
+- *(tree)* A homepage that exists already marks the slug in the settings
+- *(forms)* A submission the server refused can be sent again
+- *(core)* Going back through symbols keeps the open variant
+
+### 💼 Other
+
+- Publish the npm packages publicly
+
+### 🚜 Refactor
+
+- *(editor)* One test for a live symbol's node, shared by the outline and the native canvas
+- *(editor)* One test for a symbol's node and one measure of a node, and a plainer tone story
+- *(ui)* A resizable edge starts from the measured size and brings its own handle props
+- *(ui)* The resize handle and its drag logic work on any edge
+- *(core)* The left panel builds its routes from the workspace paths
+- *(core)* Each PopoverStack page keeps its own focus and way back
+
+### 🧪 Testing
+
+- *(core)* Every spec unmounts what it rendered, so no timer outlives its page
 ## [0.44.0] - 2026-12-23
 
 ### 🚀 Features
