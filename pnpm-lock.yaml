@@ -333,8 +333,8 @@ catalogs:
       specifier: ^1.66.1
       version: 1.66.1
     '@react-email/ui':
-      specifier: ^6.11.21
-      version: 6.11.21
+      specifier: ^6.11.23
+      version: 6.11.23
     '@rjsf/core':
       specifier: ^6.11.1
       version: 6.11.1
@@ -681,8 +681,8 @@ catalogs:
       specifier: ^1.23.0
       version: 1.23.0
     react-email:
-      specifier: ^6.11.21
-      version: 6.11.21
+      specifier: ^6.11.23
+      version: 6.11.23
     react-intl:
       specifier: ^13.0.0
       version: 13.0.0
@@ -1000,7 +1000,7 @@ importers:
         version: 19.3.1(react@19.3.1)
       react-email:
         specifier: 'catalog:'
-        version: 6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)
+        version: 6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0)
       react-intl:
         specifier: 'catalog:'
         version: 13.0.0(@types/react@19.3.4)(react@19.3.1)
@@ -1058,7 +1058,7 @@ importers:
         version: link:../cli-kit
       '@react-email/ui':
         specifier: 'catalog:'
-        version: 6.11.21(@babel/core@8.1.8)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.97.3)
+        version: 6.11.23(@babel/core@8.1.8)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.97.3)
       '@simplewebauthn/server':
         specifier: 'catalog:'
         version: 14.2.1
@@ -5898,8 +5898,8 @@ packages:
       react: 19.3.1
       react-dom: 19.3.1
 
-  '@react-email/ui@6.11.21':
-    resolution: {integrity: sha512-SnUsJZqIdF2uz4t5R/I7psmvdVEP60FHOk5jo+fo6ooUMvJ0rGGFZF+P4K0GQE5EVHSCeebQPPqWroRAV3m6yA==}
+  '@react-email/ui@6.11.23':
+    resolution: {integrity: sha512-A0+QPqNXAeA4rf5DaHDTk5zdnMKuR4/XwsXUZj5tntdL++BtRoKVdPYNpugC+n4fpNmJbIHNcH5bjwfcA+YTMQ==}
 
   '@react-types/shared@3.37.1':
     resolution: {integrity: sha512-DLNmpRSXx9+D9c76yvwSiGKvQhFSpC+jKpDW1Eb6MSB9iyNKYVYMFPhjV4vRV6s84hHxjx/CMhSVeg0Z8ql7NA==}
@@ -10732,8 +10732,8 @@ packages:
     peerDependencies:
       react: 19.3.1
 
-  react-email@6.11.21:
-    resolution: {integrity: sha512-QtBVpSK8HG/vj5oOYpufHGHvO5MEFaarYKxzPWVnaATm/5EzhooeWknWkeW7neyDCdPINilfnNY2VEje+CJO7A==}
+  react-email@6.11.23:
+    resolution: {integrity: sha512-gFHc3FDxXlOzLeF2r4sjIoWDEgd6cSIdOu2F2LByNcRhzySiXBJlKkB4P0y07krXkbj/wdRVcZsJ5Np4Kk4gSQ==}
     engines: {node: '>=20.19.0'}
     hasBin: true
     peerDependencies:
@@ -11406,10 +11406,6 @@ packages:
     resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
     engines: {node: '>=20.0.0'}
 
-  tinyexec@1.3.1:
-    resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
-    engines: {node: '>=18'}
-
   tinyexec@1.5.1:
     resolution: {integrity: sha512-ncVVchJeBcLMSNzA59tp8kx2Z6KYoQxMexzwWxBAA5NctPBN2iJxAlfRAgIGAnnTCevY3MPO0MA2aPE070LYfw==}
     engines: {node: '>=18'}
@@ -11534,10 +11530,6 @@ packages:
 
   uc.micro@2.1.0:
     resolution: {integrity: sha512-ARDJmphmdvUk6Glw7y9DQ2bFkKBHwQHLi2lsaH6PPmz/Ka9sFOBsBluozhDltWmnv9u/cF6Rt87znRTPV+yp/A==}
-
-  uint8array-extras@1.5.0:
-    resolution: {integrity: sha512-rvKSBiC5zqCCiDZ9kAOszZcDvdAHwwIKJG33Ykj43OKcWsnmcBRL09YTU4nOeHZ8Y2a7l1MgTd08SBe9A8Qj6A==}
-    engines: {node: '>=18'}
 
   uint8array-extras@1.6.0:
     resolution: {integrity: sha512-8iAasVS4wUx0gPLjH8Xtz2PeDzTSiy8QiLGu2DT3X5GU+egFEQhpnbtkehbAwjvDcxIERmCYcysiODFmE3Ud0Q==}
@@ -15791,7 +15783,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@react-email/ui@6.11.21(@babel/core@8.1.8)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.97.3)':
+  '@react-email/ui@6.11.23(@babel/core@8.1.8)(@opentelemetry/api@1.9.1)(@playwright/test@1.66.1)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.97.3)':
     dependencies:
       esbuild: 0.28.2
       jiti: 2.6.1
@@ -17665,7 +17657,7 @@ snapshots:
       env-paths: 3.0.0
       json-schema-typed: 8.0.2
       semver: 7.8.6
-      uint8array-extras: 1.5.0
+      uint8array-extras: 1.6.0
 
   config-chain@1.1.13:
     dependencies:
@@ -17748,7 +17740,7 @@ snapshots:
   css-tree@3.2.1:
     dependencies:
       mdn-data: 2.27.1
-      source-map-js: 1.2.2
+      source-map-js: 1.3.0
 
   css-unit-converter@1.1.2: {}
 
@@ -17938,7 +17930,7 @@ snapshots:
       cors: 2.8.6
       debug: 4.4.3(supports-color@11.0.0)
       engine.io-parser: 5.2.3
-      ws: 8.23.3
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -20316,7 +20308,7 @@ snapshots:
     dependencies:
       citty: 0.2.2
       pathe: 2.0.3
-      tinyexec: 1.3.1
+      tinyexec: 1.5.1
 
   object-assign@4.1.1: {}
 
@@ -21041,7 +21033,7 @@ snapshots:
       react: 19.3.1
       scheduler: 0.28.0
 
-  react-email@6.11.21(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0):
+  react-email@6.11.23(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@11.0.0):
     dependencies:
       '@babel/parser': 7.29.2
       '@babel/traverse': 7.29.0(supports-color@11.0.0)
@@ -21617,7 +21609,7 @@ snapshots:
   socket.io-adapter@2.5.9(supports-color@11.0.0):
     dependencies:
       debug: 4.4.3(supports-color@11.0.0)
-      ws: 8.23.3
+      ws: 8.23.2
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -21889,8 +21881,6 @@ snapshots:
 
   tinybench@6.2.5: {}
 
-  tinyexec@1.3.1: {}
-
   tinyexec@1.5.1: {}
 
   tinyglobby@0.2.17:
@@ -22020,8 +22010,6 @@ snapshots:
       '@typescript/typescript-win32-x64': 7.1.2
 
   uc.micro@2.1.0: {}
-
-  uint8array-extras@1.5.0: {}
 
   uint8array-extras@1.6.0: {}
 

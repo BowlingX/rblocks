@@ -61,7 +61,7 @@ catalog:
   '@opentelemetry/sdk-trace-base': ^2.12.0
   '@pierre/diffs': 1.7.3
   '@playwright/test': ^1.66.1
-  '@react-email/ui': ^6.11.21
+  '@react-email/ui': ^6.11.23
   '@rjsf/core': ^6.11.1
   '@rjsf/utils': ^6.11.1
   '@rjsf/validator-ajv8': ^6.11.1
@@ -179,7 +179,7 @@ catalog:
   react: ^19.3.1
   react-aria-components: ^1.23.0
   react-dom: ^19.3.1
-  react-email: ^6.11.21
+  react-email: ^6.11.23
   react-intl: ^13.0.0
   react-qr-code: ^2.2.0
   react-router: ^8.3.0
