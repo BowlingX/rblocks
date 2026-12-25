@@ -1,3 +1,8 @@
+/*!
+ * Copyright (c) David Heidrich.
+ * The reactive blocks logo is not part of this package's open source license (MPL-2.0).
+ */
+
 import type { Ref } from 'react'
 
 import { cx } from 'cva'

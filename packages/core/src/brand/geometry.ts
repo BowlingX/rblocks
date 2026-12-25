@@ -1,3 +1,8 @@
+/*!
+ * Copyright (c) David Heidrich.
+ * The reactive blocks logo is not part of this package's open source license (MPL-2.0).
+ */
+
 export const BRAND_LIME_400 = '#C6F600'
 export const BRAND_LIME_700 = '#758F00'
 export const BRAND_PAPER = '#EDEEF1'
