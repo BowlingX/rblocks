@@ -1,0 +1,86 @@
+@layer blocks.components {
+  .handle {
+    position: absolute;
+    z-index: 1;
+    transition:
+      left 200ms ease-out,
+      right 200ms ease-out,
+      width 200ms ease-out;
+
+    &::after {
+      content: '';
+      position: absolute;
+      border-radius: var(--blocks-radius-full);
+      background-color: var(--blocks-primary);
+      opacity: 0;
+      transition:
+        opacity var(--blocks-transition-fast),
+        left 200ms ease-out,
+        right 200ms ease-out,
+        transform 200ms ease-out;
+    }
+
+    &:hover::after,
+    &:active::after {
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      opacity: 1;
+      outline: 2px solid var(--blocks-ring);
+      outline-offset: 2px;
+    }
+  }
+
+  .handle-left,
+  .handle-right {
+    top: 0;
+    bottom: 0;
+    width: 16px;
+
+    &::after {
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 48px;
+    }
+  }
+
+  .handle-left {
+    right: -8px;
+    left: auto;
+
+    &::after {
+      right: 6px;
+      left: auto;
+    }
+  }
+
+  .handle-right {
+    left: -8px;
+    right: auto;
+
+    &::after {
+      left: 6px;
+      right: auto;
+    }
+  }
+
+  .handle-bottom {
+    top: -8px;
+    inset-inline: 0;
+    height: 12px;
+
+    &::after {
+      top: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 48px;
+      height: 4px;
+    }
+  }
+}

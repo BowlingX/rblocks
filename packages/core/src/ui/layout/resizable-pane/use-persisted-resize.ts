@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
 
-import { useResize } from '../resizable-sidebar/use-resize.js'
+import { useResize } from '../resize/use-resize.js'
 
 export interface PersistedResizeOptions {
   position: 'left' | 'right'
@@ -21,18 +21,22 @@ function storedWidth(key: string | undefined, min: number, max: number) {
 
 /** `useResize` without collapsing, persisting the width after each drag. */
 export function usePersistedResize({
+  position,
+  defaultWidth,
+  minWidth,
+  maxWidth,
   storageKey,
-  ...options
 }: PersistedResizeOptions) {
   const [width, setWidth] = useState(
-    () =>
-      storedWidth(storageKey, options.minWidth, options.maxWidth) ??
-      options.defaultWidth,
+    () => storedWidth(storageKey, minWidth, maxWidth) ?? defaultWidth,
   )
   const resize = useResize({
-    ...options,
-    width,
-    onWidthChange: setWidth,
+    position,
+    defaultSize: defaultWidth,
+    minSize: minWidth,
+    maxSize: maxWidth,
+    size: width,
+    onSizeChange: setWidth,
     collapsed: false,
   })
   useEffect(() => {
@@ -41,14 +45,14 @@ export function usePersistedResize({
     }
   }, [storageKey, width, resize.isResizing])
   return {
-    width: resize.width,
+    width: resize.size,
     isResizing: resize.isResizing,
     handle: {
-      position: options.position,
+      position,
       handleProps: resize.handleProps,
-      width: resize.width,
-      minWidth: options.minWidth,
-      maxWidth: options.maxWidth,
+      size: resize.size,
+      minSize: minWidth,
+      maxSize: maxWidth,
     },
   }
 }
