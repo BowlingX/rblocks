@@ -1,6 +1,7 @@
 import type { PageDocument } from './create-page-document.js'
 import type { NodeSnapshot } from './node-snapshot.js'
 import type { NodeTarget } from './node-target.js'
+import type { PreparedSymbol } from './symbol-from-node.js'
 import type { SchemaRegistry } from './types.js'
 
 import { selectionAfterRemoval, siblingOf } from './node-relations.js'
@@ -99,6 +100,16 @@ export function insertSymbolCommand(
       target.slotName ?? undefined,
     ),
   )
+}
+
+/** Puts a node that shows `symbol` in the place of the component `nodeId` as its own undo step; returns the new node, null when the component is gone. */
+export function placeSymbolCommand(
+  doc: Doc,
+  nodeId: string,
+  symbol: PreparedSymbol,
+  name: string,
+) {
+  return undoableEdit(doc, () => doc.commitPreparedSymbol(nodeId, symbol, name))
 }
 
 /** Inserts a copy of `snapshot` at `target` as its own undo step; returns the new node. */

@@ -16,6 +16,7 @@ export {
   moveNodeCommand,
   moveNodesCommand,
   pasteNodeCommand,
+  placeSymbolCommand,
   removeNodeCommand,
   renameNodeCommand,
   undoableEdit,

@@ -10,6 +10,7 @@ import {
   moveNodeCommand,
   moveNodesCommand,
   pasteNodeCommand,
+  placeSymbolCommand,
   removeNodeCommand,
   renameNodeCommand,
 } from './node-commands.js'
@@ -148,6 +149,21 @@ describe('pasteNodeCommand', () => {
     expect(doc.getChildren(slot)).toEqual([first, second, pasted])
     doc.undoManager.undo()
     expect(doc.getChildren(slot)).toEqual([first, second])
+  })
+})
+
+describe('placeSymbolCommand', () => {
+  it('puts the symbol in the place of the component as its own undo step', () => {
+    const { doc, slot, first, second } = stackWithTexts()
+    const symbol = doc.prepareSymbolFromNode(first)
+
+    const placed = placeSymbolCommand(doc, first, symbol, 'Intro')
+
+    expect(doc.getChildren(slot)).toEqual([placed, second])
+    expect(doc.getNodeName(placed!)).toBe('Intro')
+    doc.undoManager.undo()
+    expect(doc.getChildren(slot)).toEqual([first, second])
+    expect(placeSymbolCommand(doc, 'gone', symbol, 'Intro')).toBeNull()
   })
 })
 
