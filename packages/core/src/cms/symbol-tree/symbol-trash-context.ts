@@ -20,3 +20,13 @@ export function useIsTrashedSymbolRef() {
     [isSymbolTrashed],
   )
 }
+
+/** Tells whether a node of `doc` is a ref to a symbol outside the trash. */
+export function useIsLiveSymbolRef() {
+  const isTrashedSymbolRef = useIsTrashedSymbolRef()
+  return useCallback(
+    (doc: PageDocument<SchemaRegistry>, nodeId: string) =>
+      doc.isSymbolRef(nodeId) && !isTrashedSymbolRef(doc, nodeId),
+    [isTrashedSymbolRef],
+  )
+}

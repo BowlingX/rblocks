@@ -15,7 +15,7 @@ import {
   moveNodeCommand,
   renameNodeCommand,
 } from '#cms/document.js'
-import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
+import { useIsLiveSymbolRef, useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
 import { useEditorFrames } from '#editor/editor-frames-context.jsx'
@@ -64,12 +64,10 @@ function useNodePresentation(doc: Doc) {
         : nodeIconOf(doc.registry, node.kind, node.data.type),
     [doc, isTrashedSymbolRef],
   )
+  const isLiveSymbolRef = useIsLiveSymbolRef()
   const getTone = useCallback(
-    (nodeId: string) =>
-      doc.isSymbolRef(nodeId) && !isTrashedSymbolRef(doc, nodeId)
-        ? 'symbol'
-        : undefined,
-    [doc, isTrashedSymbolRef],
+    (nodeId: string) => (isLiveSymbolRef(doc, nodeId) ? 'symbol' : undefined),
+    [doc, isLiveSymbolRef],
   )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {

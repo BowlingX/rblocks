@@ -427,8 +427,7 @@ export const SymbolInTrash = meta.story({
     const symbolId = doc.getSymbolRefId(ids.symbolRef)!
     const expectShown = async (text: string, isSymbol: boolean) => {
       await waitFor(() => {
-        const page = canvasFrames(canvasElement)[0]?.contentDocument?.body
-        expect(page).toHaveTextContent(text)
+        expect(frameTexts(canvasElement)[0]).toContain(text)
         expect(peer.last('overlay')?.selection).toMatchObject([
           { nodeId: ids.symbolRef, isSymbol },
         ])

@@ -10,6 +10,7 @@ export { useIsSymbolTrashed } from './use-is-symbol-trashed.js'
 export {
   type IsSymbolTrashed,
   SymbolTrashContext,
+  useIsLiveSymbolRef,
   useIsTrashedSymbolRef,
 } from './symbol-trash-context.js'
 export { useSymbolNameMap } from './use-symbol-name-map.js'
