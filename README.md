@@ -80,4 +80,4 @@ Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks
 
 Copyright © 2025-2026 David Heidrich. rblocks is open source, licensed under the [Mozilla Public License 2.0](LICENSE.md) (`MPL-2.0`). In short: use, modify, and redistribute it freely, including in proprietary applications; only modifications to MPL-licensed files themselves must remain available under MPL-2.0 when distributed. The entire repository history is licensed under MPL-2.0, including commits that predate this notice and still contain the earlier FSL-1.1-ALv2 license text; that license was never operative, since no version of rblocks was released or distributed before the switch.
 
-The reactive blocks logo is not part of the open source license: Copyright (c) David Heidrich. This covers the files in [`brand/`](brand) and the logo's source files in `@rblocks/core`, which say so at the top.
+The reactive blocks logo is not part of the open source license: Copyright (c) David Heidrich. This covers the files in [`brand/`](brand) and the logo's source files in `@rblocks/core`, which say so at the top. The logo may be used and redistributed unmodified as part of rblocks.
