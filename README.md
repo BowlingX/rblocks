@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/reactive-blocks-horizontal-dark.svg">
+  <img src="brand/logo/reactive-blocks-horizontal-light.svg" alt="reactive blocks" width="240">
+</picture>
+
 # rblocks
 
 ![Health](https://github.com/BowlingX/rblocks/raw/badges/health.svg) ![Styling](https://github.com/BowlingX/rblocks/raw/badges/styling.svg)
