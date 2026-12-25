@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { createSymbolDocument } from '#__fixtures__/demo-document.js'
 import { createDemoEdit, refusal } from '#__fixtures__/demo-edits.js'
+import { createSelectionStore } from '#selection'
 
+import { nodeCommands } from './node-clipboard.js'
 import { removeNodes, stepHistory } from './node-edits.js'
-import { extractSymbol, placeSymbol } from './node-symbol.js'
+import { extractSymbol, placeSymbol, unlinkSymbol } from './node-symbol.js'
 
 describe('extractSymbol', () => {
   it('answers with the content of a new symbol and leaves the document as it is', () => {
@@ -59,5 +61,29 @@ describe('placeSymbol', () => {
       nodeId: null,
     })
     expect(doc.getChildren('root')).toEqual([ids.section])
+  })
+})
+
+describe('unlinkSymbol', () => {
+  it('puts what the symbol holds in its place as one undo step and selects it', () => {
+    const { doc, ids } = createSymbolDocument()
+    const selection = createSelectionStore()
+    expect(nodeCommands(doc, [ids.symbolRef], null).unlinksSymbol).toBe(true)
+    const { nodeIds } = unlinkSymbol(doc, selection, ids.symbolRef)
+    expect(doc.getChildren('root')).toEqual(nodeIds)
+    expect(nodeIds.map((id) => doc.getNodeType(id))).toEqual(['banner'])
+    expect(selection.getState().nodeIds).toEqual(nodeIds)
+    stepHistory(doc, 'undo')
+    expect(doc.getChildren('root')).toEqual([ids.symbolRef])
+  })
+
+  it('refuses components, unknown nodes and a symbol that has not loaded', () => {
+    const { doc, ids, selection } = createDemoEdit()
+    const missing = doc.addSymbolRef('root', 'not-loaded')
+    const refuses = (id: string) =>
+      refusal(() => unlinkSymbol(doc, selection, id))
+    expect(refuses(ids.banner)).toBe('rejected')
+    expect(refuses(missing)).toBe('rejected')
+    expect(refuses('missing')).toBe('not_found')
   })
 })

@@ -20,7 +20,7 @@ export const nodeTargetSchema = named(
   'Where nodes go: before or after targetId, or inside it; inside a slot (nodeId:slotName) puts them in that slot, inside a component in its first slot.',
 )
 
-const nodeIdsSchema = named(
+export const nodeIdsSchema = named(
   'NodeIds',
   z.strictObject({
     nodeIds: described(
@@ -112,6 +112,10 @@ const commandStateSchema = named(
     createsSymbol: described(
       z.boolean(),
       'symbol.extract takes the one node, and its place takes a symbol.',
+    ),
+    unlinksSymbol: described(
+      z.boolean(),
+      'symbol.unlink takes the one node: its symbol has loaded, and its place takes what that holds.',
     ),
   }),
 )

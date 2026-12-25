@@ -13,6 +13,7 @@ import {
   placeSymbolCommand,
   removeNodeCommand,
   renameNodeCommand,
+  unlinkSymbolCommand,
 } from './node-commands.js'
 import { decodeNodeSnapshot } from './node-snapshot.js'
 
@@ -164,6 +165,20 @@ describe('placeSymbolCommand', () => {
     doc.undoManager.undo()
     expect(doc.getChildren(slot)).toEqual([first, second])
     expect(placeSymbolCommand(doc, 'gone', symbol, 'Intro')).toBeNull()
+  })
+})
+
+describe('unlinkSymbolCommand', () => {
+  it('puts what the symbol holds in its place as its own undo step', () => {
+    const { doc, slot, first, second } = stackWithTexts()
+    const { refNodeId } = doc.createSymbolFromNode(first)
+
+    const unlinked = unlinkSymbolCommand(doc, refNodeId)
+
+    expect(doc.getChildren(slot)).toEqual([...unlinked, second])
+    expect(unlinked.map((id) => doc.getNodeType(id))).toEqual(['text'])
+    doc.undoManager.undo()
+    expect(doc.getChildren(slot)).toEqual([refNodeId, second])
   })
 })
 

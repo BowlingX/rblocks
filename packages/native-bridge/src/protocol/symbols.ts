@@ -1,6 +1,7 @@
 import * as z from 'zod'
 
 import { defineMessages, event, request } from './catalog.js'
+import { nodeIdsSchema } from './nodes.js'
 import { idSchema, nodeRefSchema } from './primitives.js'
 import { described, named } from './registry.js'
 
@@ -43,6 +44,11 @@ export const symbolsNativeMessages = defineMessages({
         'The new node; null when the component is gone.',
       ),
     }),
+  ),
+  'symbol.unlink': request(
+    'Puts a copy of what the symbol holds in the place of the node that shows it, as one undo step, and selects and answers the new nodes. The symbol stays.',
+    nodeRefSchema,
+    nodeIdsSchema,
   ),
 })
 

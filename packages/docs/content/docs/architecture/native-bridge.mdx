@@ -100,6 +100,8 @@ The app creates a symbol from a component where `node.commands` answers `creates
 2. The app creates the symbol with both in the `createSymbolWithDocument` mutation.
 3. `symbol.place` puts a node that shows the symbol in the component's place as one undo step. It takes the content again, so the canvas shows the symbol at once.
 
+Where `node.commands` answers `unlinksSymbol`, `symbol.unlink` replaces the node with a copy of what its symbol holds, also as one undo step. The symbol itself stays.
+
 ## Outline
 
 `outline.snapshot` lists nodes in document order, with localized labels. `outline.icons` supplies new icons by key. `outline.reveal` asks the app to expand ancestors and scroll to a node.

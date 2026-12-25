@@ -3734,6 +3734,29 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Puts a node that shows the symbol native created in the place of the component it came from, as one undo step, and selects it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.unlink"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Puts a copy of what the symbol holds in the place of the node that shows it, as one undo step, and selects and answers the new nodes. The symbol stays."
             }
           ]
         },
@@ -3945,6 +3968,10 @@
         "createsSymbol": {
           "type": "boolean",
           "description": "symbol.extract takes the one node, and its place takes a symbol."
+        },
+        "unlinksSymbol": {
+          "type": "boolean",
+          "description": "symbol.unlink takes the one node: its symbol has loaded, and its place takes what that holds."
         }
       },
       "required": [
@@ -3954,7 +3981,8 @@
         "parentId",
         "insert",
         "symbolId",
-        "createsSymbol"
+        "createsSymbol",
+        "unlinksSymbol"
       ],
       "additionalProperties": false
     },
@@ -6167,6 +6195,28 @@
                 },
                 "result": {
                   "$ref": "#/$defs/SymbolPlaceReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.unlink"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/NodeIds"
                 }
               },
               "required": ["kind", "type", "id", "result"],

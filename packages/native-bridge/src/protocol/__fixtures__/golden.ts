@@ -536,6 +536,7 @@ const EXCHANGES: Exchanges = {
       ],
       symbolId: null,
       createsSymbol: true,
+      unlinksSymbol: false,
     },
   ],
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
@@ -855,6 +856,7 @@ const EXCHANGES: Exchanges = {
     },
     { nodeId: 'hero-symbol' },
   ],
+  'symbol.unlink': [{ nodeId: 'hero-symbol' }, { nodeIds: ['hero', 'quote'] }],
 }
 
 function failureOf(raw: object) {
