@@ -6,30 +6,15 @@ import {
   MARK_CUT,
   MARK_RECTS,
 } from './geometry.js'
-import { LOCKUPS, WORD_SCALE } from './wordmark.js'
+import { LOGO } from './wordmark.js'
 
 interface BrandMarkOptions {
   fill: string
 }
 
 interface BrandLockupOptions {
-  markFill: string
-  wordFill: string
-}
-
-function markShapes(fill: string) {
-  const rects = MARK_RECTS.map(
-    (rect) =>
-      `<rect x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}" rx="${rect.rx}"/>`,
-  ).join('')
-
-  return [
-    '<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">',
-    '<rect width="100" height="100" fill="#fff"/>',
-    `<path d="${MARK_CUT.d}" stroke="#000" stroke-width="${MARK_CUT.strokeWidth}" stroke-linecap="round"/>`,
-    '</mask>',
-    `<g fill="${fill}" mask="url(#cut)">${rects}</g>`,
-  ].join('')
+  reactiveFill: string
+  blocksFill: string
 }
 
 function dataUri(svg: string) {
@@ -37,29 +22,35 @@ function dataUri(svg: string) {
 }
 
 export function brandMarkSvg({ fill }: BrandMarkOptions) {
-  const { x, y, width, height } = MARK_BOUNDS
+  const rects = MARK_RECTS.map(
+    (rect) =>
+      `<rect x="${rect.x}" y="${rect.y}" width="${rect.width}" height="${rect.height}" rx="${rect.rx}"/>`,
+  ).join('')
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" width="${width}" height="${height}" fill="none">${markShapes(fill)}</svg>`
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${MARK_BOUNDS.x} ${MARK_BOUNDS.y} ${MARK_BOUNDS.width} ${MARK_BOUNDS.height}" width="${MARK_BOUNDS.width}" height="${MARK_BOUNDS.height}" fill="none">`,
+    '<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">',
+    '<rect width="100" height="100" fill="#fff"/>',
+    `<path d="${MARK_CUT.d}" stroke="#000" stroke-width="${MARK_CUT.strokeWidth}" stroke-linecap="round"/>`,
+    '</mask>',
+    `<g fill="${fill}" mask="url(#cut)">${rects}</g>`,
+    '</svg>',
+  ].join('')
 }
 
 export function brandMarkDataUri(options: BrandMarkOptions) {
   return dataUri(brandMarkSvg(options))
 }
 
-/** The horizontal lockup: the mark beside the words "reactive blocks". */
-export function brandLockupSvg({ markFill, wordFill }: BrandLockupOptions) {
-  const { width, height, mark, words } = LOCKUPS.horizontal
-  const paths = words
-    .map(
-      ({ d, x, y }) =>
-        `<path d="${d}" transform="translate(${x} ${y}) scale(${WORD_SCALE})"/>`,
-    )
-    .join('')
-
+/** The logo: "reactive", with the mark as its r, above "blocks". */
+export function brandLockupSvg({
+  reactiveFill,
+  blocksFill,
+}: BrandLockupOptions) {
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" fill="none">`,
-    `<g transform="translate(${mark.x} ${mark.y})">${markShapes(markFill)}</g>`,
-    `<g fill="${wordFill}">${paths}</g>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${LOGO.width} ${LOGO.height}" width="${LOGO.width}" height="${LOGO.height}" fill="none">`,
+    `<path d="${LOGO.reactive}" fill="${reactiveFill}"/>`,
+    `<path d="${LOGO.blocks}" fill="${blocksFill}"/>`,
     '</svg>',
   ].join('')
 }

@@ -57,23 +57,23 @@ export const AppIcons = meta.story({
   ),
 })
 
-/** The mark composed with the wordmark: horizontal by default, stacked for square placements. */
+/** The full logo, down to 80px of width; below that the mark stands alone. */
 export const Lockups = meta.story({
   render: () => (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '3rem' }}>
-      <LogoLockup height={42} />
-      <LogoLockup height={96} orientation="stacked" />
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3rem' }}>
+      <LogoLockup height={96} />
+      <LogoLockup height={48} />
+      <LogoLockup />
     </div>
   ),
 })
 
-/** The lockup in other colourways; `currentColor` gives the single-colour lockup. */
+/** The full logo in other colourways; `currentColor` gives the single-colour logo. */
 export const LockupColourways = meta.story({
   render: () => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <LogoLockup height={32} color="#2B4BFF" />
-      <LogoLockup height={32} color="currentColor" />
-      <LogoLockup height={28} />
+      <LogoLockup height={48} color="#2B4BFF" />
+      <LogoLockup height={48} color="currentColor" />
     </div>
   ),
 })

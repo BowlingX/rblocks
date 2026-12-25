@@ -17,14 +17,17 @@ describe('brandMarkSvg', () => {
 })
 
 describe('brandLockupSvg', () => {
-  test('paints the mark and both words in their own fill', () => {
+  test('paints each word in its own fill', () => {
     const svg = new DOMParser().parseFromString(
-      brandLockupSvg({ markFill: '#ABCDEF', wordFill: '#123456' }),
+      brandLockupSvg({ reactiveFill: '#ABCDEF', blocksFill: '#123456' }),
       'image/svg+xml',
     )
 
     expect(svg.querySelector('parsererror')).toBeNull()
-    expect(svg.querySelectorAll('g[fill="#ABCDEF"] rect')).toHaveLength(2)
-    expect(svg.querySelectorAll('g[fill="#123456"] path')).toHaveLength(2)
+    expect(
+      Array.from(svg.querySelectorAll('path'), (path) =>
+        path.getAttribute('fill'),
+      ),
+    ).toEqual(['#ABCDEF', '#123456'])
   })
 })
