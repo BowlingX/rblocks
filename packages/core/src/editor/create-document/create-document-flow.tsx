@@ -12,7 +12,7 @@ import {
   CreateNodeFormActions,
   type CreateNodeFormProps,
 } from '#editor/create-node'
-import { PopoverStack, type PopoverStackPage } from '#ui/popover-stack'
+import { PopoverStackLayer } from '#ui/popover-stack'
 import { LazyFallback } from '#ui/surface'
 
 import type { DetailsFormData } from './details-schema.js'
@@ -45,7 +45,7 @@ interface CreatePagesProps extends CreateDocumentFlowProps {
   starts: DocumentStartValue | null
 }
 
-function useCreatePages({
+function CreatePages({
   tree,
   messages: { title, ariaLabel, createFailed },
   initialParent,
@@ -66,6 +66,10 @@ function useCreatePages({
   })
   const { page, submitting, errors, clearExtraErrors, editDetails } = steps
 
+  const propertiesLabel = intl.formatMessage(messages.propertiesTitle, {
+    type: properties?.typeLabel,
+  })
+
   const handleDetails = useCallback(
     (patch: Partial<DetailsFormData>) => {
       setDetails(patch)
@@ -80,64 +84,54 @@ function useCreatePages({
     },
     [setValues, clearExtraErrors],
   )
-  const pages: PopoverStackPage[] = [
-    {
-      key: 'details',
-      label: intl.formatMessage(title),
-      content: (
-        <DetailsPage
-          tree={tree}
-          title={title}
-          ariaLabel={ariaLabel}
-          homepage={homepage}
-          starts={starts !== null}
-          formData={details}
-          onFormData={handleDetails}
-          extraErrors={errors.details}
-          onSubmit={steps.submitDetails}
-        >
-          <CreateNodeFormActions
-            next={!form.singlePage}
-            disabled={loading}
-            submitting={submitting}
-            onCancel={onCancel}
-          />
-        </DetailsPage>
-      ),
-    },
-  ]
-  if (page === 'properties' && properties) {
-    const label = intl.formatMessage(messages.propertiesTitle, {
-      type: properties.typeLabel,
-    })
-    pages.push({
-      key: 'properties',
-      label,
-      content: (
-        <PropertiesPage
-          title={label}
-          form={properties.form}
-          values={form.values}
-          onValues={handleValues}
+  return (
+    <>
+      <DetailsPage
+        tree={tree}
+        title={title}
+        ariaLabel={ariaLabel}
+        homepage={homepage}
+        starts={starts !== null}
+        formData={details}
+        onFormData={handleDetails}
+        extraErrors={errors.details}
+        onSubmit={steps.submitDetails}
+      >
+        <CreateNodeFormActions
+          next={!form.singlePage}
+          disabled={loading}
           submitting={submitting}
-          extraErrors={errors.properties}
-          onSubmit={steps.submitProperties}
+          onCancel={onCancel}
+        />
+      </DetailsPage>
+      {properties && (
+        <PopoverStackLayer
+          open={page === 'properties'}
+          label={propertiesLabel}
+          onBack={steps.back}
         >
-          <CreateNodeFormActions submitting={submitting} onCancel={onCancel} />
-        </PropertiesPage>
-      ),
-    })
-  }
-  return { pages, back: steps.back }
-}
-
-function CreatePages(props: CreatePagesProps) {
-  const { pages, back } = useCreatePages(props)
-  return <PopoverStack pages={pages} onBack={back} />
+          <PropertiesPage
+            title={propertiesLabel}
+            form={properties.form}
+            values={form.values}
+            onValues={handleValues}
+            submitting={submitting}
+            extraErrors={errors.properties}
+            onSubmit={steps.submitProperties}
+          >
+            <CreateNodeFormActions
+              submitting={submitting}
+              onCancel={onCancel}
+            />
+          </PropertiesPage>
+        </PopoverStackLayer>
+      )}
+    </>
+  )
 }
 
 /**
- * Creates a page, template or symbol in one popover: name, location, slug and
+ * Creates a page, template or symbol in the stack of one popover: name, location, slug and
  * what it starts from, then the properties of its type. A type without
  * properties is created from the first page.
  */

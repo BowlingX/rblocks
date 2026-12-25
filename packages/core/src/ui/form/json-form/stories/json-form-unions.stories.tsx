@@ -572,6 +572,7 @@ async function clickUnionError(
     if (!(el instanceof HTMLInputElement)) {
       throw new TypeError('text input not yet mounted')
     }
+    expect(el.closest('[inert]')).toBeNull()
     return el
   })
   await userEvent.clear(textInput)

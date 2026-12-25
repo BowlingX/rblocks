@@ -5,6 +5,12 @@
     overflow: hidden;
   }
 
+  .page {
+    height: min(20rem, 60dvh);
+    overflow: hidden;
+    border-top: 1px solid var(--blocks-border);
+  }
+
   /* Chips stay clickable above the overlay trigger; empty space between them
      falls through to it so the whole field opens the popover. */
   .chipsArea {

@@ -56,7 +56,7 @@
     gap: var(--blocks-spacing-md);
     min-width: 16rem;
     max-width: min(calc(100vw - 2rem), 24rem, var(--available-width));
-    max-height: var(--available-height);
+    max-height: var(--popup-max-height, var(--available-height));
     padding: var(--blocks-spacing-md);
   }
 }

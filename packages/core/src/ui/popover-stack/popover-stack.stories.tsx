@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -10,6 +10,7 @@ import { framelessPanels, Panel } from '#ui/panel'
 import { Popover } from '#ui/popover'
 
 import { PopoverStackBack } from './popover-stack-back.js'
+import { PopoverStackLayer } from './popover-stack-layer.js'
 import { PopoverStack } from './popover-stack.js'
 
 const meta = preview.meta({
@@ -24,13 +25,14 @@ interface Step {
   grows?: boolean
 }
 
-interface StepPanelProps {
-  step: Step
-  onNext?: (() => void) | undefined
-}
-
-function StepPanel({ step, onNext }: StepPanelProps) {
+/** A step's fields with the next step as a page on top. */
+function StepPanel({ steps }: { steps: readonly [Step, ...Step[]] }) {
+  const [step, ...later] = steps
+  const [next, ...rest] = later
   const [added, setAdded] = useState(0)
+  const [open, setOpen] = useState(false)
+  const show = useCallback(() => setOpen(true), [])
+  const back = useCallback(() => setOpen(false), [])
   const fields = [
     ...step.fields,
     ...Array.from({ length: added }, (_, index) => `Item ${index + 1}`),
@@ -50,11 +52,14 @@ function StepPanel({ step, onNext }: StepPanelProps) {
           </Button>
         )}
       </Panel.Body>
-      {onNext && (
+      {next && (
         <Panel.Footer>
-          <Button variant="primary" size="sm" onClick={onNext}>
+          <Button variant="primary" size="sm" onClick={show}>
             Next
           </Button>
+          <PopoverStackLayer open={open} label={next.label} onBack={back}>
+            <StepPanel steps={[next, ...rest]} />
+          </PopoverStackLayer>
         </Panel.Footer>
       )}
     </Panel.Root>
@@ -69,34 +74,12 @@ const POPUP = {
 
 const TRIGGER = <Button>Open steps</Button>
 
-function StepsPopover({
-  steps,
-  children,
-}: {
-  steps: readonly Step[]
-  children?: ReactNode
-}) {
-  const [depth, setDepth] = useState(1)
-  const next = useCallback(() => setDepth((current) => current + 1), [])
-  const back = useCallback(() => setDepth((current) => current - 1), [])
-  const pages = useMemo(
-    () =>
-      steps.slice(0, depth).map((step, index) => ({
-        key: step.label,
-        label: step.label,
-        content: (
-          <StepPanel
-            step={step}
-            onNext={index < steps.length - 1 ? next : undefined}
-          />
-        ),
-      })),
-    [steps, depth, next],
-  )
+function StepsPopover({ steps }: { steps: readonly [Step, ...Step[]] }) {
   return (
     <Popover renderTrigger={TRIGGER} popupProps={POPUP}>
-      <PopoverStack pages={pages} onBack={back} />
-      {children}
+      <PopoverStack label={steps[0].label}>
+        <StepPanel steps={steps} />
+      </PopoverStack>
     </Popover>
   )
 }
@@ -137,9 +120,11 @@ export const Steps = meta.story({
     const tall = dialog.offsetHeight
 
     const properties = await next(details, 'Properties')
-    await expect(
-      within(properties).getByRole('textbox', { name: 'Title' }),
-    ).toHaveFocus()
+    await waitFor(() =>
+      expect(
+        within(properties).getByRole('textbox', { name: 'Title' }),
+      ).toHaveFocus(),
+    )
     await settledHeight(dialog, properties)
     await expect(dialog.offsetHeight).toBeLessThan(tall)
     await expect(details).toHaveAttribute('inert')
@@ -158,7 +143,7 @@ export const Steps = meta.story({
 
 const LISTS = [
   { label: 'List', fields: ['Heading'], grows: true },
-] satisfies Step[]
+] as const satisfies [Step, ...Step[]]
 
 /** The popup grows with its page, and the page scrolls once it fills the window. */
 export const GrowingContent = meta.story({
@@ -189,9 +174,9 @@ const NESTED = [
   { label: 'Page', fields: ['Title', 'Teaser'] },
   { label: 'Teaser', fields: ['Heading', 'Text', 'Link'] },
   { label: 'Link', fields: ['Target'] },
-] satisfies Step[]
+] as const satisfies [Step, ...Step[]]
 
-/** Three levels, as a form with nested objects opens them; each back button names the level below. */
+/** Three levels, as a form with nested objects opens them; each back button names the level below, and Escape goes back too. */
 export const NestedLevels = meta.story({
   render: () => <StepsPopover steps={NESTED} />,
   play: async ({ canvasElement }) => {
@@ -204,9 +189,8 @@ export const NestedLevels = meta.story({
     await userEvent.click(
       within(link).getByRole('button', { name: 'Back to Teaser' }),
     )
-    await userEvent.click(
-      within(teaser).getByRole('button', { name: 'Back to Page' }),
-    )
+    await waitFor(() => expect(teaser).not.toHaveAttribute('inert'))
+    await userEvent.keyboard('{Escape}')
     await settledHeight(dialog, first)
     await expect(
       within(first).queryByRole('button', { name: /^Back/u }),

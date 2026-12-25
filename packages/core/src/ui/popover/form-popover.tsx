@@ -4,41 +4,14 @@ import {
   createContext,
   use,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from 'react'
 
 import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
 
-/** Popup DOM element when rendering inside any popover popup, else null. */
-const PopupElementContext = createContext<HTMLElement | null>(null)
-
-/**
- * Returns the popup element when the caller is rendered inside a popover
- * popup. Useful for portalling things (e.g. richtext bubble menus) into the
- * popup so they don't count as outside-press for Base UI's dismiss logic.
- */
-export function useFormPopupElement() {
-  return use(PopupElementContext)
-}
-
-/** True when the caller is rendered inside any popover popup. */
-function useInsideFormPopover() {
-  return use(PopupElementContext) !== null
-}
-
-interface PopupElementProviderProps {
-  element: HTMLElement | null
-  children: ReactNode
-}
-
-/** Provider used by `<Popover>` to expose its popup element to descendants. */
-export function PopupElementProvider({
-  element,
-  children,
-}: PopupElementProviderProps) {
-  return <PopupElementContext value={element}>{children}</PopupElementContext>
-}
+import { useFormPopupElement } from './popup-scope.js'
 
 interface FormAnchorContextValue {
   /** Ref to the form's container element used to compute popover x/width. */
@@ -110,8 +83,26 @@ export function FormAnchorProvider({
   return <FormAnchorContext value={value}>{children}</FormAnchorContext>
 }
 
-const TRIGGER_POSITIONER = {
-  collisionAvoidance: DROPDOWN_COLLISION_AVOIDANCE,
+/** Room below a trigger that fits most pages, so that a taller one opened later isn't squeezed. */
+const PAGE_ROOM = 16 * 24
+
+function sideWithRoom(trigger: HTMLElement) {
+  const { top, bottom } = trigger.getBoundingClientRect()
+  const below =
+    (trigger.ownerDocument.defaultView ?? window).innerHeight - bottom
+  return below >= PAGE_ROOM || below >= top ? 'bottom' : 'top'
+}
+
+/** The side of the trigger to open on, chosen anew each time the popover opens. */
+function useTriggerSide(
+  triggerRef: RefObject<HTMLElement | null>,
+  open: boolean,
+) {
+  const [side, setSide] = useState<'bottom' | 'top'>('bottom')
+  useLayoutEffect(() => {
+    if (open && triggerRef.current) setSide(sideWithRoom(triggerRef.current))
+  }, [open, triggerRef])
+  return side
 }
 
 /**
@@ -119,20 +110,30 @@ const TRIGGER_POSITIONER = {
  * at the trigger's vertical position when the form's position is `left`, so
  * the popup flies out the side of the form column. Otherwise, outside a
  * `<FormAnchorProvider>`, nested inside another form popover, or while the
- * form leaves no room beside it, the popover opens under its trigger.
+ * form leaves no room beside it, the popover opens under its trigger; given
+ * `open`, it opens above where a tall page has more room.
  */
 export function useFormAnchorPositioner(
   triggerRef: RefObject<HTMLElement | null>,
+  open = false,
 ) {
-  const insidePopup = useInsideFormPopover()
+  const insidePopup = useFormPopupElement() !== null
   const formAnchor = useFormAnchor()
   const formRef =
     !insidePopup && formAnchor?.besideForm ? formAnchor.formRef : null
+  const triggerSide = useTriggerSide(triggerRef, open && formRef === null)
 
   return useMemo(() => {
-    if (!formRef) return TRIGGER_POSITIONER
+    if (!formRef) {
+      return {
+        side: triggerSide,
+        collisionAvoidance: DROPDOWN_COLLISION_AVOIDANCE,
+      }
+    }
     return {
       side: 'left' as const,
+      // The top edge stays where it is while the page inside changes.
+      align: 'start' as const,
       sideOffset: SIDE_OFFSET,
       collisionPadding: COLLISION_PADDING,
       anchor: {
@@ -150,5 +151,5 @@ export function useFormAnchorPositioner(
       },
       collisionAvoidance: { side: 'flip', align: 'shift' } as const,
     }
-  }, [formRef, triggerRef])
+  }, [formRef, triggerRef, triggerSide])
 }

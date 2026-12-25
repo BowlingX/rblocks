@@ -4,9 +4,7 @@ import {
   type ErrorListProps,
   type RJSFSchema,
   type RJSFValidationError,
-  type Registry,
   type StrictRJSFSchema,
-  TranslatableString,
 } from '@rjsf/utils'
 import { cx } from 'cva'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
@@ -102,23 +100,14 @@ function ErrorItem({ error, idPrefix, schema, onNavigate }: ErrorItemProps) {
     )
     const pickerId = getUnionPickerId(unionFieldId)
 
-    if (errorFieldId === unionFieldId) {
-      void navigation.navigateToField(pickerId)
-      return
-    }
-
-    // The picker may not be in the DOM yet (it can live inside a wrapping
-    // popover). Navigate to it first — that only expands ancestors of the
-    // picker, leaving the variant popover closed. Then check `data-value`:
-    // if it matches the error's branch the inner field is reachable, so
-    // descend into it; otherwise focus stays on the picker.
-    const descendIntoActiveBranch = async () => {
-      await navigation.navigateToField(pickerId)
-      if (readActiveBranchIndex(pickerId) === branch.branchIndex) {
-        await navigation.navigateToField(errorFieldId)
-      }
-    }
-    void descendIntoActiveBranch()
+    // The inner field exists while the picker shows the error's branch;
+    // otherwise the picker is where to go.
+    void navigation.navigateToField(pickerId, () =>
+      errorFieldId !== unionFieldId &&
+      readActiveBranchIndex(pickerId) === branch.branchIndex
+        ? errorFieldId
+        : undefined,
+    )
   }, [errorFieldId, idPrefix, navigation, onNavigate, branch])
 
   return (
@@ -179,23 +168,10 @@ export function ErrorsPopoverContent({
   )
 }
 
-type ErrorsPopoverProps<
-  T = unknown,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
-> = {
-  registry: Registry<T, S, F>
-}
-
-/**
- * Popover trigger component that can be used in Panel suffix.
- * Reads errors from ErrorsContext.
- */
-export function ErrorsPopoverTrigger<
-  T = unknown,
-  S extends StrictRJSFSchema = RJSFSchema,
-  F extends FormContextType = FormContextType,
->({ registry }: ErrorsPopoverProps<T, S, F>) {
+/** Button with a warning icon that lists the form's errors; nothing while there are none. */
+export function ErrorsPopoverTrigger() {
+  const intl = useIntl()
+  const label = intl.formatMessage(messages.errors)
   const errorsContext = useErrorsOptional()
   const [open, setOpen] = useState(false)
   const navigatingRef = useRef(false)
@@ -213,14 +189,12 @@ export function ErrorsPopoverTrigger<
     return true
   }, [])
 
-  const { translateString } = registry
-
   const triggerProps = useMemo(
     () => ({
       className: styles['triggerButton'],
-      'aria-label': translateString(TranslatableString.ErrorsLabel),
+      'aria-label': label,
     }),
-    [translateString],
+    [label],
   )
 
   const popupProps = useMemo(() => ({ finalFocus }), [finalFocus])
@@ -238,7 +212,7 @@ export function ErrorsPopoverTrigger<
       onOpenChange={setOpen}
       triggerProps={triggerProps}
       trigger={<TriangleAlert className={styles['triggerIcon']} />}
-      title={translateString(TranslatableString.ErrorsLabel)}
+      title={label}
       popupProps={popupProps}
     >
       <ErrorsPopoverContent

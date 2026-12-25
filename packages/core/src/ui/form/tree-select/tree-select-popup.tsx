@@ -1,6 +1,6 @@
 'use client'
 
-import type { FocusEvent, RefObject } from 'react'
+import type { FocusEvent, ReactNode, RefObject } from 'react'
 
 import { Field } from '@base-ui/react/field'
 import { Popover } from '@base-ui/react/popover'
@@ -32,29 +32,48 @@ function TreeSelectLoading() {
   )
 }
 
-interface TreeSelectPopupProps<TNode extends TreeNode> {
-  positionerProps: TreeSelectProps<TNode>['positionerProps']
-  positionerRef: RefObject<HTMLDivElement | null>
-  anchorRef: RefObject<HTMLDivElement | null>
+/** What the popup and the page around the tree share. */
+export interface TreeSelectSurfaceProps {
+  surfaceRef: RefObject<HTMLDivElement | null>
   onFocus: (event: FocusEvent<HTMLElement>) => void
   onBlur: (event: FocusEvent<HTMLElement>) => void
   label: string
-  loading: boolean | undefined
-  tree: TreeProps<TNode>
 }
 
-export function TreeSelectPopup<TNode extends TreeNode>({
+/** The tree, or a loading status in its place. */
+export function TreeSelectContent<TNode extends TreeNode>({
+  loading,
+  tree,
+}: {
+  loading: boolean | undefined
+  tree: TreeProps<TNode>
+}) {
+  return (
+    // A fresh Field.Root: a surrounding base-ui Field's label must not
+    // rename the portaled search input and row checkboxes.
+    <Field.Root className={styles['fieldShield']}>
+      {loading ? <TreeSelectLoading /> : <Tree {...tree} />}
+    </Field.Root>
+  )
+}
+
+interface TreeSelectPopupProps extends TreeSelectSurfaceProps {
+  positionerProps: TreeSelectProps['positionerProps']
+  anchorRef: RefObject<HTMLDivElement | null>
+  children: ReactNode
+}
+
+export function TreeSelectPopup({
   positionerProps,
-  positionerRef,
+  surfaceRef,
   anchorRef,
   onFocus,
   onBlur,
   label,
-  loading,
-  tree,
-}: TreeSelectPopupProps<TNode>) {
+  children,
+}: TreeSelectPopupProps) {
   const portalContainer = usePortalContainer()
-  const mergedPositionerRef = useMergedRefs(positionerRef, positionerProps?.ref)
+  const mergedPositionerRef = useMergedRefs(surfaceRef, positionerProps?.ref)
   return (
     <Popover.Portal container={portalContainer}>
       <Popover.Positioner
@@ -72,11 +91,7 @@ export function TreeSelectPopup<TNode extends TreeNode>({
           aria-label={label}
           className={popupSurface({ list: true, class: styles['popup'] })}
         >
-          {/* A fresh Field.Root: a surrounding base-ui Field's label must not
-              rename the portaled search input and row checkboxes. */}
-          <Field.Root className={styles['fieldShield']}>
-            {loading ? <TreeSelectLoading /> : <Tree {...tree} />}
-          </Field.Root>
+          {children}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>

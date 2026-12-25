@@ -73,6 +73,10 @@
     }
   }
 
+  .lazyItem {
+    display: contents;
+  }
+
   /* Popover content for array items */
   .popoverContent {
     display: flex;

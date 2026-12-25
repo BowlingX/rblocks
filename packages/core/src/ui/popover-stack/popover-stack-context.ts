@@ -1,11 +1,33 @@
-import { createContext } from 'react'
+import { type RefObject, createContext, use } from 'react'
 
-export interface PopoverStackBackTarget {
-  /** Label of the page below. */
+import type { PopoverStackStore } from './popover-stack-store.js'
+
+export interface StackPageValue {
+  id: string
   label: string
-  onBack: () => void
+  /** The page below; null for the first page, which leads nowhere back. */
+  back: { label: string; onBack: () => void } | null
 }
 
-/** Where the back button of a page leads; null on the first page and outside a stack. */
-export const PopoverStackBackContext =
-  createContext<PopoverStackBackTarget | null>(null)
+export const PopoverStackContext = createContext<PopoverStackStore | null>(null)
+
+/** The element pages render into; null until the stack has mounted. */
+export const PopoverStackContainerContext = createContext<HTMLElement | null>(
+  null,
+)
+
+/** The page around the caller; null outside a stack. */
+export const StackPageContext = createContext<StackPageValue | null>(null)
+
+/** Goes back a page of the stack in a popover; false on its first page. */
+export type GoBack = () => boolean
+
+/** Where a stack leaves how the popover around it goes back a page. */
+export const GoBackRefContext = createContext<RefObject<GoBack | null> | null>(
+  null,
+)
+
+/** The stack around the caller, which opens what belongs to it as a page; null outside one. */
+export function usePopoverStack() {
+  return use(PopoverStackContext)
+}

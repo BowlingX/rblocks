@@ -3,6 +3,7 @@
 import { useCallback } from 'react'
 
 import {
+  type TreeDataSource,
   type TreeNode,
   useTreeCheckSelection,
   useTreeIndependentSelection,
@@ -27,6 +28,13 @@ type MultiShape = {
 
 const NO_IDS: string[] = []
 
+/** Keeps the cascade from walking the whole tree in the other modes. */
+const NO_NODES: TreeDataSource = {
+  getChildren: () => NO_IDS,
+  getParent: () => null,
+  getNode: () => null,
+}
+
 export type TreeSelectState = ReturnType<typeof useTreeSelectState>
 
 /**
@@ -45,6 +53,7 @@ export function useTreeSelectState<TNode extends TreeNode>(
   const singleProps = props as unknown as SingleShape
   const multiProps = props as unknown as MultiShape
   const independentMode = multiple && multiProps.selectionMode === 'independent'
+  const cascadeMode = multiple && !independentMode
 
   const single = useSingleSelect(
     multiple,
@@ -54,8 +63,8 @@ export function useTreeSelectState<TNode extends TreeNode>(
   )
 
   const cascade = useTreeCheckSelection(
-    dataSource,
-    multiple && !independentMode
+    cascadeMode ? dataSource : NO_NODES,
+    cascadeMode
       ? {
           rootId,
           value: multiProps.value,

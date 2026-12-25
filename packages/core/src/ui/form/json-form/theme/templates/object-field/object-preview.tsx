@@ -11,12 +11,11 @@ import { Field as BaseField } from '@base-ui/react/field'
 import { FieldLabel, FieldLabelSlot } from '#ui/form/field'
 import { fieldControlWrapper, fieldGrid } from '#ui/form/field-layout.js'
 import { useFieldHeader } from '#ui/form/json-form/theme/field-header-context.jsx'
+import { NestedFields } from '#ui/form/json-form/theme/nested-fields'
 import { FormContextType } from '#ui/form/json-form/theme/templates/form-context.js'
-import { ConditionalFormPopover } from '#ui/popover'
 
 import type { ObjectFieldTemplate } from './object-field.js'
 
-import { PreviewInput } from '../preview-input.js'
 import { stringifyPreview } from './stringify-preview.js'
 import styles from './styles.module.css'
 
@@ -31,7 +30,7 @@ type ObjectPreviewProps<
   /** The field ID for this popover's contents */
   fieldId: string
   children: ReactNode
-  title?: ReactNode
+  title: string
   /** Custom preview string or function to generate preview from formData */
   preview?: string | ((data: unknown) => string)
   schema?: S
@@ -59,6 +58,10 @@ export function ObjectPreview({
     }
     return stringifyPreview(formData, { schema, uiSchema })
   }, [formData, customPreview, schema, uiSchema])
+  const previewProps = useMemo(
+    () => ({ value: preview, className: styles['previewInput'] }),
+    [preview],
+  )
 
   return (
     <BaseField.Root className={fieldGrid({ labelPosition })}>
@@ -72,17 +75,14 @@ export function ObjectPreview({
           class: styles['previewControlWrapper'],
         })}
       >
-        <ConditionalFormPopover
+        <NestedFields
           fieldId={fieldId}
           title={title}
           description={description}
-          nativeButton={false}
-          renderTrigger={
-            <PreviewInput value={preview} className={styles['previewInput']} />
-          }
+          preview={previewProps}
         >
           {children}
-        </ConditionalFormPopover>
+        </NestedFields>
       </div>
     </BaseField.Root>
   )

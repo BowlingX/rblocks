@@ -121,7 +121,6 @@ export function JsonForm<T = unknown>({
 }
 
 const RJSF_STRING_MESSAGES = {
-  [TranslatableString.ErrorsLabel]: messages.errors,
   [TranslatableString.AddItemButton]: messages.addItem,
   [TranslatableString.ClearButton]: messages.clearInput,
   [TranslatableString.CopyButton]: messages.copy,

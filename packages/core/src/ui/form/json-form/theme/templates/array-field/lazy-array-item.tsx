@@ -1,9 +1,12 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
+import { Field as BaseField } from '@base-ui/react/field'
+import { useIntl } from 'react-intl'
+
+import { messages } from '#ui/form/json-form/json-form.lang.js'
+import { NestedFields } from '#ui/form/json-form/theme/nested-fields'
 import { RenderObjectFlatContext } from '#ui/form/json-form/theme/templates/object-field/object-field.jsx'
-import { ConditionalFormPopover } from '#ui/popover'
 
-import { PreviewInput } from '../preview-input.js'
 import styles from './styles.module.css'
 
 interface LazyArrayItemProps {
@@ -21,21 +24,27 @@ export function LazyArrayItem({
   preview,
   children,
 }: LazyArrayItemProps) {
+  const intl = useIntl()
+  const previewProps = useMemo(
+    () => ({
+      'aria-label': title,
+      value: preview,
+      className: styles['lazyItemPreview'],
+    }),
+    [title, preview],
+  )
   return (
-    <ConditionalFormPopover
-      fieldId={fieldId}
-      title={title}
-      description={description}
-      nativeButton={false}
-      renderTrigger={
-        <PreviewInput
-          aria-label={title}
-          value={preview}
-          className={styles['lazyItemPreview']}
-        />
-      }
-    >
-      <RenderObjectFlatContext value={true}>{children}</RenderObjectFlatContext>
-    </ConditionalFormPopover>
+    <BaseField.Root className={styles['lazyItem']}>
+      <NestedFields
+        fieldId={fieldId}
+        title={title || intl.formatMessage(messages.object)}
+        description={description}
+        preview={previewProps}
+      >
+        <RenderObjectFlatContext value={true}>
+          {children}
+        </RenderObjectFlatContext>
+      </NestedFields>
+    </BaseField.Root>
   )
 }
