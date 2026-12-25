@@ -7,6 +7,11 @@
 }
 
 @layer blocks.modifiers {
+  .leftPanelLists {
+    flex: 1;
+    height: auto;
+  }
+
   .avatarTrigger {
     display: inline-flex;
     align-items: center;

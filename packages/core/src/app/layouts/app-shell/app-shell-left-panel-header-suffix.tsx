@@ -7,11 +7,11 @@ import { useNavigate } from 'react-router'
 import type { CreatedNode } from '#cms/tree-core'
 
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
-import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
-import { useWorkspaceConfig } from '#app/workspace-config.jsx'
-import { useDocumentNavigation } from '#editor/document-navigation.jsx'
+import {
+  workspaceBasePath,
+  type WorkspaceKind,
+} from '#app/routes/editor/workspace-path.js'
 import { TrashButton } from '#editor/restore'
-import { AddComponentPopover } from '#editor/sidebar/add-component-popover'
 import {
   CreateDocumentPopover,
   CreateFolderPopover,
@@ -19,84 +19,37 @@ import {
 import { CreateSymbolPopover } from '#editor/sidebar/symbol-tree'
 import { CreateTemplatePopover } from '#editor/sidebar/template-tree'
 
-import { useLeftPanel } from './left-panel-context.js'
 import styles from './styles.module.css'
 
-export function AppShellLeftPanelHeaderSuffix() {
-  const { activeTab } = useLeftPanel()
+const CREATE_POPOVERS = {
+  document: CreateDocumentPopover,
+  symbol: CreateSymbolPopover,
+  template: CreateTemplatePopover,
+} as const
+
+/** The trash and the create buttons of the listed kind. */
+export function AppShellLeftPanelHeaderSuffix({
+  kind,
+}: {
+  kind: WorkspaceKind
+}) {
   const canPurge = useCurrentUserPermissions().can('content_write')
-  const navigation = useDocumentNavigation()
-  const { componentRegistry } = useWorkspaceConfig()
   const navigate = useNavigate()
   const anchorRef = useRef<HTMLDivElement | null>(null)
+  const CreatePopover = CREATE_POPOVERS[kind]
 
-  const handleCreatedDocument = useCallback(
+  const handleCreated = useCallback(
     ({ rowId }: CreatedNode) => {
-      navigate(workspaceBasePath('document', rowId))
+      navigate(workspaceBasePath(kind, rowId))
     },
-    [navigate],
+    [navigate, kind],
   )
 
-  const handleCreatedSymbol = useCallback(
-    ({ rowId }: CreatedNode) => {
-      navigate(workspaceBasePath('symbol', rowId))
-    },
-    [navigate],
+  return (
+    <div key={kind} ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
+      <TrashButton tree={kind} canPurge={canPurge} />
+      <CreateFolderPopover tree={kind} anchor={anchorRef} />
+      <CreatePopover anchor={anchorRef} onCreated={handleCreated} />
+    </div>
   )
-
-  const handleCreatedTemplate = useCallback(
-    ({ rowId }: CreatedNode) => {
-      navigate(workspaceBasePath('template', rowId))
-    },
-    [navigate],
-  )
-
-  if (activeTab === 'pages') {
-    return (
-      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton tree="document" canPurge={canPurge} />
-        <CreateFolderPopover tree="document" anchor={anchorRef} />
-        <CreateDocumentPopover
-          anchor={anchorRef}
-          onCreated={handleCreatedDocument}
-        />
-      </div>
-    )
-  }
-
-  if (activeTab === 'symbols') {
-    return (
-      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton tree="symbol" canPurge={canPurge} />
-        <CreateFolderPopover tree="symbol" anchor={anchorRef} />
-        <CreateSymbolPopover
-          anchor={anchorRef}
-          onCreated={handleCreatedSymbol}
-        />
-      </div>
-    )
-  }
-
-  if (activeTab === 'templates') {
-    return (
-      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <TrashButton tree="template" canPurge={canPurge} />
-        <CreateFolderPopover tree="template" anchor={anchorRef} />
-        <CreateTemplatePopover
-          anchor={anchorRef}
-          onCreated={handleCreatedTemplate}
-        />
-      </div>
-    )
-  }
-
-  if (activeTab === 'tree' && navigation) {
-    return (
-      <div ref={anchorRef} className={styles['leftPanelHeaderSuffix']}>
-        <AddComponentPopover registry={componentRegistry} anchor={anchorRef} />
-      </div>
-    )
-  }
-
-  return null
 }
