@@ -22,7 +22,6 @@ import {
 import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
-import { PopoverStack } from '#ui/popover-stack'
 import { LazyFallback } from '#ui/surface'
 import { usePortalContainer } from '#ui/theme'
 
@@ -109,18 +108,16 @@ export function LinkPopover({
       positionerProps={positionerProps}
       {...(portalProps ? { portalProps } : {})}
     >
-      <PopoverStack label={title}>
-        <Suspense fallback={<LazyFallback />}>
-          <LinkPopoverForm
-            assets={assets}
-            initialValues={initialValues}
-            editing={editing}
-            onSubmit={onSubmit}
-            onRemove={onRemove}
-            onCancel={handleCancel}
-          />
-        </Suspense>
-      </PopoverStack>
+      <Suspense fallback={<LazyFallback />}>
+        <LinkPopoverForm
+          assets={assets}
+          initialValues={initialValues}
+          editing={editing}
+          onSubmit={onSubmit}
+          onRemove={onRemove}
+          onCancel={handleCancel}
+        />
+      </Suspense>
     </Popover>
   )
 }

@@ -46,6 +46,13 @@ const getNodeIcon = (node: StaticDataSourceNode) =>
 
 const defaultExpandedIds = ['pages', 'blog', 'assets']
 
+/** Clicks the field named `name`, which opens its dropdown. */
+async function openPicker(canvasElement: HTMLElement, name: RegExp) {
+  const canvas = within(canvasElement)
+  await userEvent.click(await canvas.findByRole('button', { name }))
+  return { canvas, body: within(document.body) }
+}
+
 /**
  * A dropdown for picking node(s) from a tree, with built-in search.
  */
@@ -79,13 +86,8 @@ export const Single = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(document.body)
-
     // Clicking the (unfocused) field opens the popover and keeps it open.
-    await userEvent.click(
-      await canvas.findByRole('button', { name: /pick a page/iu }),
-    )
+    const { canvas, body } = await openPicker(canvasElement, /pick a page/iu)
     await waitFor(() => {
       expect(body.getByRole('tree')).toBeInTheDocument()
     })
@@ -348,13 +350,7 @@ export const MultiSelection = meta.story({
     )
   },
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    const body = within(document.body)
-
-    // Open via the field trigger button.
-    await userEvent.click(
-      await canvas.findByRole('button', { name: /pick pages/iu }),
-    )
+    const { canvas, body } = await openPicker(canvasElement, /pick pages/iu)
 
     // Tick a row's checkbox in the (portaled) popup → a compact chip appears.
     const pagesCheckbox = await body.findByRole('checkbox', { name: 'Pages' })
@@ -755,5 +751,37 @@ export const FullList = meta.story({
         body.getByRole('checkbox', { name: 'Settings' }),
       ).not.toHaveAttribute('data-disabled'),
     )
+  },
+})
+
+/** The dropdown is as tall as its rows, and keeps that height while a search finds less. */
+export const FitsItsRows = meta.story({
+  render: () => (
+    <div style={{ width: 320 }}>
+      <Field label="Page">
+        <TreeSelect
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabel}
+          placeholder=""
+        />
+      </Field>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const { body } = await openPicker(canvasElement, /page/iu)
+    const popup = await body.findByRole('dialog')
+    await expect(popup).toHaveAccessibleName()
+    const tree = within(popup).getByRole('tree')
+    await within(popup).findByRole('treeitem', { name: 'Settings' })
+    await waitFor(() =>
+      expect(popup.style.getPropertyValue('--kept-height')).not.toBe(''),
+    )
+    const height = popup.offsetHeight
+    await expect(height).toBeLessThan(200)
+    await expect(tree.scrollHeight).toBe(tree.clientHeight)
+
+    await userEvent.type(within(popup).getByRole('combobox'), 'nothing')
+    await within(popup).findByText('No matching items')
+    await expect(popup.offsetHeight).toBe(height)
   },
 })
