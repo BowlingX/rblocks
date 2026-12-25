@@ -91,9 +91,9 @@ interface JsonFormProps<T = unknown> extends Omit<
   /** Where nested object popovers open: under their field (default), or `left` beside the form for side panels such as the inspector. */
   popoverPosition?: FormContextType['popoverPosition']
   /**
-   * What a field says in the line under its control, by field path, e.g.
-   * whether a slug is free. The field's error takes the line's place. Keep an
-   * entry for as long as the line should stay, so the form keeps its height.
+   * What a field says about its value, by field path, e.g. whether a slug is
+   * free: a mark at the control's end with the message in its tooltip. The
+   * field's error takes its place.
    */
   fieldInfos?: FieldInfos
 }

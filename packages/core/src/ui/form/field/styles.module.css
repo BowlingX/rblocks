@@ -10,13 +10,17 @@
 
   .controlWrapper {
     /* fallow-ignore-next-line css-selector-complexity -- every direct child except the error slot */
-    & > *:not(.error) {
+    & > *:not(.mark) {
       flex: 1;
       min-width: 0;
     }
   }
 
-  .error {
+  .marked > input {
+    padding-inline-end: calc(2rem + var(--blocks-field-padding-inline));
+  }
+
+  .mark {
     position: absolute;
     z-index: 1;
     top: 1px;
@@ -36,7 +40,7 @@
 
   /* fallow-ignore-next-line css-selector-complexity -- radio groups, switches and sliders need the grouped layout */
   .controlWrapper:has([role='radiogroup'], [role='switch'], [type='range'])
-    > .error {
+    > .mark {
     position: static;
     background-color: transparent;
     border-inline-start: none;
@@ -44,13 +48,13 @@
     flex-shrink: 0;
   }
 
-  .multilineControl > .error {
+  .multilineControl > .mark {
     align-items: flex-start;
     padding-block-start: var(--blocks-spacing-sm);
   }
 
   /* fallow-ignore-next-line css-selector-complexity -- a grouped control lays out differently from the error slot */
-  .controlWrapper > :is([role='group'], [role='radiogroup']):not(.error) {
+  .controlWrapper > :is([role='group'], [role='radiogroup']):not(.mark) {
     flex: initial;
   }
 
@@ -61,27 +65,10 @@
     color: var(--blocks-destructive);
   }
 
-  .info {
-    grid-column: -2 / -1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
-    height: 1lh;
-    font-size: var(--blocks-font-size-sm);
-    line-height: var(--blocks-line-height-tight);
-    color: var(--blocks-muted-foreground);
-    unicode-bidi: plaintext;
-
-    &[data-status='error'] {
-      color: var(--blocks-destructive);
-    }
-  }
-
-  .infoIcon {
-    flex-shrink: 0;
-    width: 1em;
-    height: 1em;
+  .successIcon {
+    width: 1rem;
+    height: 1rem;
+    cursor: help;
     color: var(--blocks-success);
   }
 

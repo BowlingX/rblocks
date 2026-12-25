@@ -15,7 +15,7 @@ import type { FieldInfo } from '#ui/form/field'
 
 import { ownValue } from '#utils/own-value.js'
 
-/** Info lines by field path, segments joined by dots. */
+/** Infos by field path, segments joined by dots. */
 export type FieldInfos = Readonly<Record<string, FieldInfo>>
 
 const NO_INFOS: FieldInfos = {}
