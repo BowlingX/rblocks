@@ -72,6 +72,12 @@ const OPTIONAL_CLOUDFLARE_SDK = {
   title: /Can't resolve 'cloudflare'/u,
 }
 
+/** Next compiles a config it loads from source to CommonJS, where `import.meta.resolve` gives a path. */
+function cacheHandlerPath() {
+  const resolved = import.meta.resolve('#cache/handler.js')
+  return resolved.startsWith('file:') ? fileURLToPath(resolved) : resolved
+}
+
 function rblocksCacheHandler() {
   if (!hasCacheInternals()) {
     console.warn(
@@ -79,7 +85,7 @@ function rblocksCacheHandler() {
     )
     return
   }
-  return fileURLToPath(import.meta.resolve('#cache/handler.js'))
+  return cacheHandlerPath()
 }
 
 export function createNextConfig(
