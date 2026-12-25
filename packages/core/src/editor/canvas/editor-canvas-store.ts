@@ -6,7 +6,7 @@ import type { InfiniteCanvasRef, RevealAlign, Transform } from '#ui/canvas'
 
 import { LRUMap } from '#utils/lru-map.js'
 
-import type { OverlayRect, SelectedElement } from '../store.js'
+import type { OverlayRect } from '../store.js'
 
 type Tool = 'select' | 'hand'
 
@@ -20,7 +20,6 @@ interface EditorCanvasState {
 /** What the editor restores when a document opens again. */
 interface DocumentView {
   camera?: Transform | null
-  selection?: Pick<SelectedElement, 'iframeId' | 'nodeId'> | null
   expandedIds?: Set<string>
 }
 

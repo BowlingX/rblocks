@@ -25,7 +25,7 @@ const wrapper = ({ children }: PropsWithChildren) => (
 )
 
 describe('useDocumentSwitchReset', () => {
-  it('restores the camera and selection a document was left with', async () => {
+  it('restores the camera a document was left with, and selects nothing', async () => {
     const [docA, docB] = [docOf('a'), docOf('b')]
     const { result, rerender } = renderHook(
       ({ doc }) => {
@@ -58,6 +58,6 @@ describe('useDocumentSwitchReset', () => {
     rerender({ doc: docA })
     await afterFrame()
     expect(animateTo).toHaveBeenCalledWith(10, 20, 2, true)
-    expect(editor.getState().selectedNodeId).toBe('node')
+    expect(editor.getState().selectedNodeId).toBeNull()
   })
 })
