@@ -9,7 +9,7 @@ export function Intro() {
   return (
     <div className={styles['root']}>
       <h1 className={styles['logo']}>
-        <LogoLockup height={72} title="reactive blocks" />
+        <LogoLockup height={104} title="reactive blocks" />
       </h1>
       <p className={styles['tagline']}>{tagline}</p>
     </div>

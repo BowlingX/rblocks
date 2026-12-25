@@ -11,18 +11,21 @@ interface PreviewImage {
   description?: string
 }
 
+const titleStyle = { display: 'block', fontSize: 72, lineHeight: 1.1 }
+const descriptionStyle = { display: 'block', fontSize: 44, lineHeight: 1.25 }
+
 const lockupStyle = {
-  width: 290,
-  height: 84,
-  backgroundImage: `url(${brandLockupDataUri({ markFill: BRAND_LIME_400, wordFill: BRAND_PAPER })})`,
+  width: 201,
+  height: 80,
+  backgroundImage: `url(${brandLockupDataUri({ reactiveFill: BRAND_PAPER, blocksFill: BRAND_LIME_400 })})`,
   backgroundSize: '100% 100%',
 }
 
 export function previewImage({ title, description }: PreviewImage) {
   return new ImageResponse(
     <DefaultImage
-      title={title}
-      description={description}
+      title={<span style={titleStyle}>{title}</span>}
+      description={<span style={descriptionStyle}>{description}</span>}
       icon={<div style={lockupStyle} />}
       primaryColor={`${BRAND_LIME_400}59`}
       primaryTextColor={BRAND_LIME_400}
