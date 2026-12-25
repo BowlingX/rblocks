@@ -84,6 +84,7 @@ describe('nodeCommands', () => {
         },
       ],
       symbolId: null,
+      createsSymbol: false,
     })
     expect(nodeCommands(doc, [ids.first, ids.second], null)).toEqual({
       moveUp: false,
@@ -92,6 +93,7 @@ describe('nodeCommands', () => {
       parentId: ids.section,
       insert: [],
       symbolId: null,
+      createsSymbol: false,
     })
     expect(nodeCommands(doc, [ids.banner], card).parentId).toBeNull()
   })
@@ -100,8 +102,21 @@ describe('nodeCommands', () => {
     const { doc, ids } = createSymbolDocument()
     const symbolId = doc.getSymbolRefId(ids.symbolRef)
     expect(symbolId).not.toBeNull()
-    expect(nodeCommands(doc, [ids.symbolRef], null).symbolId).toBe(symbolId)
+    expect(nodeCommands(doc, [ids.symbolRef], null)).toMatchObject({
+      symbolId,
+      createsSymbol: false,
+    })
     expect(nodeCommands(doc, [], null).symbolId).toBeNull()
+  })
+
+  it('creates a symbol from one component whose place takes one', () => {
+    const { doc, ids } = createDemoEdit()
+    const creates = (...nodeIds: string[]) =>
+      nodeCommands(doc, nodeIds, null).createsSymbol
+    expect(creates(ids.section)).toBe(true)
+    expect(creates(ids.first)).toBe(false)
+    expect(creates(ids.banner, ids.section)).toBe(false)
+    expect(creates()).toBe(false)
   })
 
   it('moves nodes up or down only within one slot', () => {

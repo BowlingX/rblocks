@@ -535,6 +535,7 @@ const EXCHANGES: Exchanges = {
         },
       ],
       symbolId: null,
+      createsSymbol: true,
     },
   ],
   'node.runAction': [{ nodeId: 'slider', actionId: 'next' }, { ran: true }],
@@ -840,6 +841,19 @@ const EXCHANGES: Exchanges = {
   'preview.apply': [
     { selection: { mode: 'date', at: '2026-12-24T18:00:00+01:00' } },
     {},
+  ],
+  'symbol.extract': [
+    { nodeId: 'hero' },
+    { symbolId: 'sym_hero', content: 'AQLmA4CkAQ==' },
+  ],
+  'symbol.place': [
+    {
+      nodeId: 'hero',
+      symbolId: 'sym_hero',
+      name: 'Landing hero',
+      content: 'AQLmA4CkAQ==',
+    },
+    { nodeId: 'hero-symbol' },
   ],
 }
 

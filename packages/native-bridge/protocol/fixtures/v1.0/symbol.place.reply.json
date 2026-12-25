@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "symbol.place",
+  "id": "req-55",
+  "result": {
+    "nodeId": "hero-symbol"
+  }
+}

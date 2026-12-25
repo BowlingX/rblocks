@@ -94,6 +94,12 @@ A canvas route must stay on the canvas and a full-screen rich text route must st
 
 The canvas shows a symbol's content as one node. `node.commands` names the document of the one node's symbol as `symbolId`, null for a component. `symbol.open` asks the app to open the symbol a mouse double-clicked, also in a read-only document. The app maps the document to its row in the symbol tree and opens it with `route.open`.
 
+The app creates a symbol from a component where `node.commands` answers `createsSymbol`:
+
+1. `symbol.extract` answers with a new document id and the component's content. The open document keeps the component.
+2. The app creates the symbol with both in the `createSymbolWithDocument` mutation.
+3. `symbol.place` puts a node that shows the symbol in the component's place as one undo step. It takes the content again, so the canvas shows the symbol at once.
+
 ## Outline
 
 `outline.snapshot` lists nodes in document order, with localized labels. `outline.icons` supplies new icons by key. `outline.reveal` asks the app to expand ancestors and scroll to a node.

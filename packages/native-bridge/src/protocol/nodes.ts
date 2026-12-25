@@ -109,6 +109,10 @@ const commandStateSchema = named(
       idSchema.nullable(),
       'The document of the symbol the one node shows; null for a component, and for none or several nodes.',
     ),
+    createsSymbol: described(
+      z.boolean(),
+      'symbol.extract takes the one node, and its place takes a symbol.',
+    ),
   }),
 )
 

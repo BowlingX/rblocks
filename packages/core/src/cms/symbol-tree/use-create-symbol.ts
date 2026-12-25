@@ -3,13 +3,13 @@
 import { useCallback } from 'react'
 
 import type { ApolloCache } from '@apollo/client'
+import type * as Y from 'yjs'
 
 import { useApolloClient } from '@apollo/client/react'
-import * as Y from 'yjs'
 
 import type { CreateSymbolInput } from '#gql/graphql.js'
 
-import { encodeUpdateBase64 } from '#cms/encode-doc.js'
+import { encodeSymbolContent } from '#cms/document.js'
 import { appendSubtreeRow, createdNode, treeRowAccess } from '#cms/tree-core'
 
 import { symbolTreeDescriptor } from './descriptor.js'
@@ -63,7 +63,7 @@ export function useCreateSymbolFromContent() {
         mutation: CreateSymbolFromContentMutation,
         variables: {
           ...symbol,
-          data: encodeUpdateBase64(Y.encodeStateAsUpdate(symbolDoc)),
+          data: encodeSymbolContent(symbolDoc),
         },
         update: appendCreated,
       })

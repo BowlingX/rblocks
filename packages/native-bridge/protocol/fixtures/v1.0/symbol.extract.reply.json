@@ -1,0 +1,9 @@
+{
+  "kind": "reply",
+  "type": "symbol.extract",
+  "id": "req-54",
+  "result": {
+    "symbolId": "sym_hero",
+    "content": "AQLmA4CkAQ=="
+  }
+}
