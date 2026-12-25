@@ -1,3 +1,8 @@
+/*!
+ * Copyright (c) David Heidrich.
+ * The reactive blocks logo is not part of this package's open source license (MPL-2.0).
+ */
+
 'use client'
 
 import { useId } from 'react'
