@@ -14,7 +14,7 @@ import {
   createBridgeRuntime,
   type Hello,
 } from './bridge-runtime.js'
-import { LiveSymbols } from './live-symbols.jsx'
+import { LiveSymbols } from './live-symbols.js'
 import { createRouteRequests, type RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionProps {
