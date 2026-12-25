@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
 import { yCursorPluginKey } from '@tiptap/y-tiptap'
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
 import {
@@ -60,10 +60,6 @@ function createHarness() {
     [Symbol.dispose]: () => editor[Symbol.dispose](),
   }
 }
-
-afterEach(() => {
-  document.body.innerHTML = ''
-})
 
 describe('RemoteCaretFlags', () => {
   it('portals a name flag into the document body for a remote caret', () => {
