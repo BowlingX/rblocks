@@ -103,7 +103,7 @@ jobs:
         with:
           name: storybook
           path: site/storybook
-      - uses: actions/upload-pages-artifact@v5.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: site
       - id: deployment
