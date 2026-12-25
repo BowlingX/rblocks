@@ -17,11 +17,6 @@ export interface CollapsiblePaneProps {
   suffix?: ReactNode
   /** Accessible name of the resize handle. */
   label: string
-  /** Share of the column's height until resized. */
-  defaultShare?: number
-  minHeight?: number
-  /** Height that stays for the content above the pane. */
-  minRemaining?: number
   /** Remembers the height and whether the pane is open in local storage under this key. */
   storageKey?: string
   /** Mounts while the pane is open and scrolls on its own. */
@@ -37,18 +32,11 @@ export function CollapsiblePane({
   title,
   suffix,
   label,
-  defaultShare = 0.45,
-  minHeight = 120,
-  minRemaining = 120,
   storageKey,
   children,
 }: CollapsiblePaneProps) {
-  const { paneRef, open, setOpen, height, isResizing, handle } = usePaneState({
-    defaultShare,
-    minHeight,
-    minRemaining,
-    storageKey,
-  })
+  const { paneRef, open, setOpen, height, isResizing, handle } =
+    usePaneState(storageKey)
   const style = useMemo(
     () => ({ '--pane-height': height }) as CSSProperties,
     [height],

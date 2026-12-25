@@ -2,23 +2,17 @@
 
 import { cx } from 'cva'
 
-import type { ResizeSide, useResize } from './use-resize.js'
+import type { useResize } from './use-resize.js'
 
 import styles from './resize-handle.module.css'
 
-export interface ResizeHandleProps {
-  /** Side of the layout the resized element sits on. */
-  position: ResizeSide
+type ResizeHandleProps = ReturnType<typeof useResize>['handle'] & {
   /** Accessible name of the handle. */
   label: string
-  handleProps: ReturnType<typeof useResize>['handleProps']
-  size: number
-  minSize: number
-  maxSize: number
   className?: string
 }
 
-/** The drag handle on the inner edge of a resizable element, also adjustable with the arrow keys. */
+/** The drag handle on the inner edge of its resizable parent, also adjustable with the arrow keys. */
 export function ResizeHandle({
   position,
   label,

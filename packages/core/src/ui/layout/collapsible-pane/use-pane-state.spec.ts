@@ -3,14 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { usePaneState } from './use-pane-state.js'
 
-const OPTIONS = {
-  defaultShare: 0.45,
-  minHeight: 120,
-  minRemaining: 100,
-  storageKey: 'pane',
-}
-
-const openPane = () => renderHook(() => usePaneState(OPTIONS)).result
+const openPane = () => renderHook(() => usePaneState('pane')).result
 
 describe('usePaneState', () => {
   afterEach(() => window.localStorage.clear())
@@ -18,7 +11,7 @@ describe('usePaneState', () => {
   it('opens at its default height within its bounds', () => {
     const { open, height } = openPane().current
     expect(open).toBe(true)
-    expect(height).toBe('clamp(120px, 45%, 100% - 100px)')
+    expect(height).toBe('clamp(120px, 45%, 100% - 120px)')
   })
 
   it('remembers its height and that it is folded', () => {

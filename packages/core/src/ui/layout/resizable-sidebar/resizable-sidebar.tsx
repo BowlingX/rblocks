@@ -93,7 +93,7 @@ function useFittedResize({
   )
   const fittedMinWidth = Math.min(minWidth, fittedMaxWidth)
   const compact = useMediaQuery(COMPACT_VIEWPORT[position])
-  const resize = useResize({
+  return useResize({
     ...collapsing,
     position,
     size: width,
@@ -104,7 +104,6 @@ function useFittedResize({
     collapsedSize: COLLAPSED_WIDTH,
     defaultCollapsed: compact,
   })
-  return { ...resize, minSize: fittedMinWidth, maxSize: fittedMaxWidth }
 }
 
 const wrapper = cva({
@@ -133,8 +132,13 @@ function ResizableSidebar({
   ...sizing
 }: ResizableSidebarProps) {
   const intl = useIntl()
-  const { size, isResizing, isCollapsed, handleProps, ...bounds } =
-    useFittedResize({ ...sizing, position, defaultWidth, minWidth, maxWidth })
+  const { size, isResizing, isCollapsed, handle } = useFittedResize({
+    ...sizing,
+    position,
+    defaultWidth,
+    minWidth,
+    maxWidth,
+  })
 
   const wrapperStyle = useMemo(
     () => ({ '--sidebar-width': `${size}` }) as CSSProperties,
@@ -166,12 +170,9 @@ function ResizableSidebar({
         <Panel.Body className={styles['content']}>{children}</Panel.Body>
       </Panel.Root>
       <ResizeHandle
-        position={position}
+        {...handle}
         label={intl.formatMessage(messages.resize, { position })}
-        handleProps={handleProps}
-        size={size}
         className={styles['handle']}
-        {...bounds}
       />
     </div>
   )

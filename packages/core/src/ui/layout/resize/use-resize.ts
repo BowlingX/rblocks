@@ -29,18 +29,21 @@ const KEYBOARD_STEP = 10
 const DIRECTIONS = {
   left: {
     coordinate: 'clientX',
+    extent: 'offsetWidth',
     sign: 1,
     grow: 'ArrowRight',
     shrink: 'ArrowLeft',
   },
   right: {
     coordinate: 'clientX',
+    extent: 'offsetWidth',
     sign: -1,
     grow: 'ArrowLeft',
     shrink: 'ArrowRight',
   },
   bottom: {
     coordinate: 'clientY',
+    extent: 'offsetHeight',
     sign: -1,
     grow: 'ArrowUp',
     shrink: 'ArrowDown',
@@ -129,18 +132,18 @@ const DRAG_FROM_OPEN: typeof DRAG_FROM_COLLAPSED = {
 }
 
 interface UseResizeOptions {
+  /** Side of the layout the element sits on */
+  position: ResizeSide
   /** Size until the user resizes the element */
-  defaultSize?: number
+  defaultSize: number
   /** Minimum size constraint */
-  minSize?: number
+  minSize: number
   /** Maximum size constraint */
-  maxSize?: number
+  maxSize: number
   /** Controlled size */
   size?: number
   /** Callback when size changes */
   onSizeChange?: (size: number) => void
-  /** Side of the layout the element sits on */
-  position?: ResizeSide
   /** Size while collapsed */
   collapsedSize?: number
   /** Controlled collapsed state */
@@ -176,42 +179,41 @@ function usePointerResize(
   state: ResizeState,
   setIsResizing: (resizing: boolean) => void,
 ) {
-  const { size, isCollapsed, minSize, maxSize, collapsedSize } = state
+  const { isCollapsed, minSize, maxSize, collapsedSize } = state
   const { position, setSize, setCollapsed } = state
-  const dragRef = useRef({ start: 0, startSize: 0, rawSize: 0 })
-
   return useCallback(
     (e: React.PointerEvent) => {
       e.preventDefault()
-      const { coordinate, sign } = DIRECTIONS[position]
-      const drag = dragRef.current
-      drag.start = e[coordinate]
-      drag.startSize = isCollapsed ? collapsedSize : size
-      drag.rawSize = drag.startSize
-
+      const { coordinate, extent, sign } = DIRECTIONS[position]
+      const origin = e[coordinate]
+      const startSize = e.currentTarget.parentElement![extent]
+      let rawSize = startSize
       let hasDragged = false
-      const startedCollapsed = isCollapsed
-      const start = startedCollapsed ? DRAG_FROM_COLLAPSED : DRAG_FROM_OPEN
-      const bounds = { minSize, maxSize, collapsedSize }
+      const start = isCollapsed ? DRAG_FROM_COLLAPSED : DRAG_FROM_OPEN
+      const bounds = {
+        minSize,
+        maxSize,
+        collapsedSize: isCollapsed ? startSize : collapsedSize,
+      }
       const controller = new AbortController()
       const { signal } = controller
 
       const handlePointerMove = (moveEvent: PointerEvent) => {
-        const delta = sign * (moveEvent[coordinate] - drag.start)
+        const delta = sign * (moveEvent[coordinate] - origin)
         if (!hasDragged) {
           if (Math.abs(delta) <= CLICK_THRESHOLD) return
           hasDragged = true
           setIsResizing(true)
-          if (startedCollapsed) setCollapsed(false)
+          if (isCollapsed) setCollapsed(false)
         }
-        drag.rawSize = drag.startSize + delta
-        setSize(start.dragSize(drag.rawSize, bounds))
+        rawSize = startSize + delta
+        setSize(start.dragSize(rawSize, bounds))
       }
 
       const handlePointerUp = () => {
         setIsResizing(false)
         controller.abort()
-        const snap = start.snap(drag.rawSize, bounds, hasDragged)
+        const snap = start.snap(rawSize, bounds, hasDragged)
         if (snap.collapsed !== undefined) setCollapsed(snap.collapsed)
         if (snap.size !== undefined) setSize(snap.size)
       }
@@ -220,7 +222,6 @@ function usePointerResize(
       document.addEventListener('pointerup', handlePointerUp, { signal })
     },
     [
-      size,
       minSize,
       maxSize,
       collapsedSize,
@@ -280,18 +281,19 @@ function useKeyboardResize(state: ResizeState) {
   )
 }
 
+/** Resizes the parent element of the `ResizeHandle` that takes `handle`. */
 export function useResize({
-  defaultSize = 280,
-  minSize = defaultSize,
-  maxSize = 400,
+  position,
+  defaultSize,
+  minSize,
+  maxSize,
   size: controlledSize,
   onSizeChange,
-  position = 'left',
   collapsedSize = 0,
   collapsed: controlledCollapsed,
   defaultCollapsed = false,
   onCollapsedChange,
-}: UseResizeOptions = {}) {
+}: UseResizeOptions) {
   const [storedSize, setSize] = useControllableState(
     controlledSize,
     defaultSize,
@@ -304,9 +306,9 @@ export function useResize({
   )
   const [isResizing, setIsResizing] = useState(false)
 
-  const size = isResizing ? storedSize : Math.min(storedSize, maxSize)
+  const openSize = isResizing ? storedSize : clamp(storedSize, minSize, maxSize)
   const state = {
-    size,
+    size: openSize,
     isCollapsed,
     minSize,
     maxSize,
@@ -319,17 +321,24 @@ export function useResize({
   const handleDoubleClick = useDoubleClickResize(state, defaultSize)
   const handleKeyDown = useKeyboardResize(state)
 
+  const size = isCollapsed ? collapsedSize : openSize
   return {
-    size: isCollapsed ? collapsedSize : size,
+    size,
     isResizing,
     isCollapsed,
-    handleProps: {
-      onPointerDown: handlePointerDown,
-      onDoubleClick: handleDoubleClick,
-      onKeyDown: handleKeyDown,
-      style: {
-        cursor: position === 'bottom' ? 'row-resize' : 'col-resize',
-        touchAction: 'none',
+    handle: {
+      position,
+      size,
+      minSize,
+      maxSize,
+      handleProps: {
+        onPointerDown: handlePointerDown,
+        onDoubleClick: handleDoubleClick,
+        onKeyDown: handleKeyDown,
+        style: {
+          cursor: position === 'bottom' ? 'row-resize' : 'col-resize',
+          touchAction: 'none',
+        },
       },
     },
   }
