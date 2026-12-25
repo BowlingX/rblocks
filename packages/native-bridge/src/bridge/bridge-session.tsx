@@ -93,7 +93,7 @@ export function BridgeSession({
   )
   return (
     <BridgeContext value={value}>
-      <LiveSymbols runtime={runtime}>{children}</LiveSymbols>
+      <LiveSymbols>{children}</LiveSymbols>
     </BridgeContext>
   )
 }

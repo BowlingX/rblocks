@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo } from 'react'
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import type { IntlShape } from 'react-intl'
 
-import { useIsTrashedSymbolRef } from '@rblocks/core/internal/cms/symbol-tree/symbol-trash-context.js'
+import { useIsLiveSymbolRef } from '@rblocks/core/internal/cms/symbol-tree/symbol-trash-context.js'
 import { getNodeLabel } from '@rblocks/core/internal/editor/node-label.js'
 import { getOrCreate } from '@rblocks/core/internal/utils/get-or-create.js'
 import { useIntl } from 'react-intl'
@@ -58,25 +58,16 @@ function shownNodes(state: SelectionState) {
   return new Set(hovered ? [...state.nodeIds, hovered] : state.nodeIds)
 }
 
-/** Tells whether a node shows a symbol's content; one whose symbol is in the trash shows a placeholder. */
-export function useShowsSymbol(doc: Doc) {
-  const isTrashedSymbolRef = useIsTrashedSymbolRef()
-  return useCallback(
-    (nodeId: string) =>
-      doc.isSymbolRef(nodeId) && !isTrashedSymbolRef(doc, nodeId),
-    [doc, isTrashedSymbolRef],
-  )
-}
-
 export function nodeMeasure(
+  doc: Doc,
   rects: NodeRectCache,
   labelOf: (nodeId: string) => string,
-  showsSymbol: (nodeId: string) => boolean,
+  isLiveSymbolRef: ReturnType<typeof useIsLiveSymbolRef>,
 ): MeasureNode {
   return (nodeId) => ({
     nodeId,
     label: labelOf(nodeId),
-    isSymbol: showsSymbol(nodeId),
+    isSymbol: isLiveSymbolRef(doc, nodeId),
     rects: rects.of(nodeId),
   })
 }
@@ -138,10 +129,10 @@ export function useOverlayReporter(doc: Doc) {
   const intl = useIntl()
   const rects = useMemo(() => createNodeRectCache(canvas), [canvas])
   const labels = useMemo(() => labelCache(doc, intl), [doc, intl])
-  const showsSymbol = useShowsSymbol(doc)
+  const isLiveSymbolRef = useIsLiveSymbolRef()
   const node = useMemo(
-    () => nodeMeasure(rects, labels.of, showsSymbol),
-    [rects, labels, showsSymbol],
+    () => nodeMeasure(doc, rects, labels.of, isLiveSymbolRef),
+    [doc, rects, labels, isLiveSymbolRef],
   )
   const invalidate = useFrameChannel('overlay', () =>
     measureOverlay(
