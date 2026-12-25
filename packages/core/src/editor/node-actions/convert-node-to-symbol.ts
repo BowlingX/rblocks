@@ -2,6 +2,8 @@ import type * as Y from 'yjs'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { placeSymbolCommand } from '#cms/document.js'
+
 import { slugify } from '../create-node/slugify.js'
 
 export type CreateSymbolMutationFn = (input: {
@@ -23,5 +25,5 @@ export async function convertNodeToSymbol(
     name: input.name,
     slug: slugify(input.name) || prepared.symbolId.slice(0, 8),
   })
-  return doc.commitPreparedSymbol(input.nodeId, prepared, input.name)
+  return placeSymbolCommand(doc, input.nodeId, prepared, input.name)
 }

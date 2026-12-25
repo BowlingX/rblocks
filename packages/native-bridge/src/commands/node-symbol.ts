@@ -3,7 +3,7 @@ import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 import {
   decodeSymbolContent,
   encodeSymbolContent,
-  undoableEdit,
+  placeSymbolCommand,
 } from '@rblocks/core/cms/document.js'
 
 import type { SymbolContent } from '#protocol'
@@ -39,9 +39,7 @@ export function placeSymbol(
   { symbolId, content, name }: SymbolContent & { name: string },
 ) {
   const symbol = decodeSymbolContent(symbolId, content)
-  const placed = undoableEdit(doc, () =>
-    doc.commitPreparedSymbol(nodeId, symbol, name),
-  )
+  const placed = placeSymbolCommand(doc, nodeId, symbol, name)
   if (placed) selectNodes(selection, [placed])
   return { nodeId: placed }
 }
