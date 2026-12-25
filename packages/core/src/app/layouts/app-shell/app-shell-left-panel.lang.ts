@@ -6,9 +6,9 @@ export const messages = defineMessages({
   symbolsHeader: { defaultMessage: 'Symbols' },
   templatesHeader: { defaultMessage: 'Templates' },
   documentsPanelTitle: { defaultMessage: 'Documents panel' },
-  treeTab: { defaultMessage: 'Tree' },
   pagesTab: { defaultMessage: 'Pages' },
   symbolsTab: { defaultMessage: 'Symbols' },
   templatesTab: { defaultMessage: 'Templates' },
+  resizeOutline: { defaultMessage: 'Resize outline' },
   noDocumentOpen: { defaultMessage: 'No document open.' },
 })

@@ -1,60 +1,46 @@
 'use client'
 
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useEffect } from 'react'
 
-import { Component, FileText, LayoutTemplate, ListTree } from 'lucide-react'
-import { type MessageDescriptor, useIntl } from 'react-intl'
+import { Component, FileText, LayoutTemplate } from 'lucide-react'
+import { useIntl } from 'react-intl'
 import { useNavigate } from 'react-router'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
-import { workspaceBasePath } from '#app/routes/editor/workspace-path.js'
-import { useDocumentNavigation } from '#editor/document-navigation.jsx'
+import {
+  workspaceBasePath,
+  type WorkspaceKind,
+} from '#app/routes/editor/workspace-path.js'
 import { DocumentTree } from '#editor/sidebar/document-tree'
-import { StructureTree } from '#editor/sidebar/structure-tree'
 import { SymbolTree } from '#editor/sidebar/symbol-tree'
 import { TemplateTree } from '#editor/sidebar/template-tree'
-import { useOutlineRequests } from '#editor/use-outline-requests.js'
 import { ResizableSidebar } from '#ui/layout/resizable-sidebar'
 import { Tabs } from '#ui/layout/tabs'
-import { emptyState } from '#ui/shared/empty-state.js'
 
 import { AppShellLeftPanelHeaderSuffix } from './app-shell-left-panel-header-suffix.js'
 import { messages } from './app-shell-left-panel.lang.js'
-import {
-  type LeftPanelTab,
-  LeftPanelProvider,
-  useLeftPanelTabStore,
-} from './left-panel-context.js'
+import { useLeftPanelTabStore } from './left-panel-tab-store.js'
+import { OutlinePane } from './outline-pane.js'
+import styles from './styles.module.css'
 
-const EmptyTabBody = ({ message }: { message: string }) => (
-  <div className={emptyState()}>{message}</div>
-)
-
-const TAB_HEADERS: Record<LeftPanelTab, MessageDescriptor> = {
-  pages: messages.documentsHeader,
-  tree: messages.outlineHeader,
-  symbols: messages.symbolsHeader,
-  templates: messages.templatesHeader,
-}
-
-const TREE_TABS = [
+const TREES = [
   {
-    value: 'pages',
     kind: 'document',
+    header: messages.documentsHeader,
     label: messages.pagesTab,
     Icon: FileText,
     Tree: DocumentTree,
   },
   {
-    value: 'symbols',
     kind: 'symbol',
+    header: messages.symbolsHeader,
     label: messages.symbolsTab,
     Icon: Component,
     Tree: SymbolTree,
   },
   {
-    value: 'templates',
     kind: 'template',
+    header: messages.templatesHeader,
     label: messages.templatesTab,
     Icon: LayoutTemplate,
     Tree: TemplateTree,
@@ -65,7 +51,7 @@ function RoutedTree({
   kind,
   Tree,
   selectedId,
-}: Pick<(typeof TREE_TABS)[number], 'kind' | 'Tree'> & {
+}: Pick<(typeof TREES)[number], 'kind' | 'Tree'> & {
   selectedId: string | null
 }) {
   const navigate = useNavigate()
@@ -78,99 +64,59 @@ function RoutedTree({
   return <Tree selectedId={selectedId} onSelect={onSelect} />
 }
 
-function useLeftPanelTabState(
-  routeTab: LeftPanelTab | null,
-  hasDocument: boolean,
-) {
+/** The tab of the documents listed; it follows the open document's kind. */
+function useActiveKind(routeKind: WorkspaceKind | null) {
   const activeTab = useLeftPanelTabStore((s) => s.activeTab)
   const setActiveTab = useLeftPanelTabStore((s) => s.setActiveTab)
   const followRoute = useLeftPanelTabStore((s) => s.followRoute)
 
   useEffect(() => {
-    if (routeTab) followRoute(routeTab)
-  }, [routeTab, followRoute])
-
-  // Fall back to Pages when no document is open and they're stranded on the
-  // (now disabled) Outline tab.
-  useEffect(() => {
-    if (!hasDocument && activeTab === 'tree') {
-      setActiveTab('pages')
-    }
-  }, [hasDocument, activeTab, setActiveTab])
-
-  const showOutline = useCallback(() => setActiveTab('tree'), [setActiveTab])
-  useOutlineRequests(showOutline)
+    if (routeKind) followRoute(routeKind)
+  }, [routeKind, followRoute])
 
   const handleTabChange = useCallback(
-    (next: string) => {
-      setActiveTab(next as LeftPanelTab)
-    },
+    (next: string) => setActiveTab(next as WorkspaceKind),
     [setActiveTab],
   )
-
-  const leftPanelContext = useMemo(
-    () => ({ activeTab, setActiveTab }),
-    [activeTab, setActiveTab],
-  )
-
-  return { activeTab, handleTabChange, leftPanelContext }
+  return [activeTab, handleTabChange] as const
 }
 
 export const AppShellLeftPanel = () => {
   const intl = useIntl()
-  const navigation = useDocumentNavigation()
   const target = useWorkspaceTarget()
-  const routeTab =
-    TREE_TABS.find((tab) => tab.kind === target?.kind)?.value ?? null
-  const { activeTab, handleTabChange, leftPanelContext } = useLeftPanelTabState(
-    routeTab,
-    Boolean(navigation),
-  )
+  const [activeKind, handleTabChange] = useActiveKind(target?.kind ?? null)
+  const { header } = TREES.find(({ kind }) => kind === activeKind)!
 
   return (
-    <LeftPanelProvider value={leftPanelContext}>
-      <ResizableSidebar
-        title={intl.formatMessage(messages.documentsPanelTitle)}
-        position="left"
-        header={intl.formatMessage(TAB_HEADERS[activeTab])}
-        headerSuffix={<AppShellLeftPanelHeaderSuffix />}
+    <ResizableSidebar
+      title={intl.formatMessage(messages.documentsPanelTitle)}
+      position="left"
+      header={intl.formatMessage(header)}
+      headerSuffix={<AppShellLeftPanelHeaderSuffix kind={activeKind} />}
+    >
+      <Tabs.Root
+        orientation="vertical"
+        iconOnly
+        value={activeKind}
+        onValueChange={handleTabChange}
+        className={styles['leftPanelLists']}
       >
-        <Tabs.Root
-          orientation="vertical"
-          iconOnly
-          value={activeTab}
-          onValueChange={handleTabChange}
-        >
+        {TREES.map(({ kind, label, Icon, Tree }) => (
           <Tabs.Item
-            value="tree"
-            label={intl.formatMessage(messages.treeTab)}
-            icon={<ListTree />}
-            disabled={!navigation}
+            key={kind}
+            value={kind}
+            label={intl.formatMessage(label)}
+            icon={<Icon />}
           >
-            {navigation ? (
-              <StructureTree doc={navigation.currentDoc} />
-            ) : (
-              <EmptyTabBody
-                message={intl.formatMessage(messages.noDocumentOpen)}
-              />
-            )}
+            <RoutedTree
+              kind={kind}
+              Tree={Tree}
+              selectedId={target?.kind === kind ? target.treeRowId : null}
+            />
           </Tabs.Item>
-          {TREE_TABS.map(({ value, kind, label, Icon, Tree }) => (
-            <Tabs.Item
-              key={value}
-              value={value}
-              label={intl.formatMessage(label)}
-              icon={<Icon />}
-            >
-              <RoutedTree
-                kind={kind}
-                Tree={Tree}
-                selectedId={target?.kind === kind ? target.treeRowId : null}
-              />
-            </Tabs.Item>
-          ))}
-        </Tabs.Root>
-      </ResizableSidebar>
-    </LeftPanelProvider>
+        ))}
+      </Tabs.Root>
+      <OutlinePane />
+    </ResizableSidebar>
   )
 }
