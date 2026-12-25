@@ -10,6 +10,7 @@ import { useIntl } from 'react-intl'
 import { IconButton } from '#ui/icon-button'
 import { usePersistedResize } from '#ui/layout/resizable-pane'
 import { ResizeHandle } from '#ui/layout/resize'
+import { PopupScope } from '#ui/popover/popup-scope.jsx'
 import { backdrop } from '#ui/shared/backdrop.js'
 import { surfaceFooter, surfaceHeader, surfaceTitle } from '#ui/surface'
 
@@ -107,7 +108,9 @@ function DrawerPopup({
     >
       <ResizeHandle {...handle} label={intl.formatMessage(messages.resize)} />
       {header ? <DrawerHeader title={title} /> : null}
-      <Drawer.Content className={styles['body']}>{children}</Drawer.Content>
+      <Drawer.Content className={styles['body']}>
+        <PopupScope>{children}</PopupScope>
+      </Drawer.Content>
       {footer ? <div className={surfaceFooter()}>{footer}</div> : null}
     </Drawer.Popup>
   )

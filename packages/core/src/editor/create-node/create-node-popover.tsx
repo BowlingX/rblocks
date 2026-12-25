@@ -14,6 +14,7 @@ import { type MessageDescriptor, useIntl } from 'react-intl'
 import { IconButton } from '#ui/icon-button'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
+import { PopoverStack } from '#ui/popover-stack'
 
 import styles from './create-node-popover.module.css'
 
@@ -97,7 +98,13 @@ export function CreateNodePopover<TResult>({
       popupProps={popupProps}
       positionerProps={positionerProps}
     >
-      {children({ parentId, onCreated: handleCreated, onCancel: handleCancel })}
+      <PopoverStack label={intl.formatMessage(title)}>
+        {children({
+          parentId,
+          onCreated: handleCreated,
+          onCancel: handleCancel,
+        })}
+      </PopoverStack>
     </Popover>
   )
 }

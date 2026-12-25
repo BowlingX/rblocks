@@ -124,15 +124,10 @@ function CollapsibleProperty({
   )
 }
 
-interface RootShellProps<
-  T,
-  S extends StrictRJSFSchema,
-  F extends FormContextType,
-> {
+interface RootShellProps {
   title?: ReactNode
   prefix?: ReactNode
   suffix?: ReactNode
-  registry: Registry<T, S, F>
   rootErrors: RJSFValidationError[]
   properties: ObjectFieldTemplatePropertyType[]
   collapsed?: boolean
@@ -140,19 +135,14 @@ interface RootShellProps<
   bodyEnd?: ReactNode
 }
 
-function PlainRootShell<
-  T,
-  S extends StrictRJSFSchema,
-  F extends FormContextType,
->({
+function PlainRootShell({
   title,
   prefix,
   suffix,
-  registry,
   rootErrors,
   properties,
   bodyEnd,
-}: RootShellProps<T, S, F>) {
+}: RootShellProps) {
   const showBody =
     rootErrors.length > 0 || properties.length > 0 || bodyEnd != null
   return (
@@ -161,7 +151,7 @@ function PlainRootShell<
         {prefix}
         {title != null && <div className={styles['plainTitle']}>{title}</div>}
         <NodeStaleIndicator />
-        <ErrorsPopoverTrigger registry={registry} />
+        <ErrorsPopoverTrigger />
         {suffix}
       </div>
       {showBody && (
@@ -174,20 +164,15 @@ function PlainRootShell<
   )
 }
 
-function PanelRootShell<
-  T,
-  S extends StrictRJSFSchema,
-  F extends FormContextType,
->({
+function PanelRootShell({
   title,
   prefix,
-  registry,
   rootErrors,
   properties,
   collapsed = false,
   bodyEnd,
   suffix,
-}: RootShellProps<T, S, F>) {
+}: RootShellProps) {
   const showBody =
     rootErrors.length > 0 || properties.length > 0 || bodyEnd != null
   return (
@@ -198,7 +183,7 @@ function PanelRootShell<
         suffix={
           <>
             <NodeStaleIndicator />
-            <ErrorsPopoverTrigger registry={registry} />
+            <ErrorsPopoverTrigger />
             {suffix}
           </>
         }
@@ -221,7 +206,9 @@ function RootShell<T, S extends StrictRJSFSchema, F extends FormContextType>({
   title,
   registry,
   properties,
-}: Pick<RootShellProps<T, S, F>, 'title' | 'registry' | 'properties'>) {
+}: Pick<RootShellProps, 'title' | 'properties'> & {
+  registry: Registry<T, S, F>
+}) {
   const {
     formContext: {
       plainRoot,
@@ -239,7 +226,6 @@ function RootShell<T, S extends StrictRJSFSchema, F extends FormContextType>({
     title,
     prefix: rootHeaderPrefix,
     suffix: rootHeaderSuffix,
-    registry,
     rootErrors: errorsAbove ? EMPTY_ERRORS : rootErrors,
     properties,
     collapsed: rootCollapsed,

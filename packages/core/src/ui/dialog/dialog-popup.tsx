@@ -12,6 +12,7 @@ import type { VariantProps } from 'cva'
 
 import { Dialog as BaseDialog } from '@base-ui/react/dialog'
 
+import { PopupScope } from '#ui/popover/popup-scope.jsx'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import { PopupSurface } from './dialog-popup-surface.js'
@@ -50,7 +51,9 @@ export function Popup({
       initialFocus={initialFocus ?? focusSelfOnTouchOrLoading}
       className={popup({ size, class: className })}
     >
-      <PopupSurface>{children}</PopupSurface>
+      <PopupScope>
+        <PopupSurface>{children}</PopupSurface>
+      </PopupScope>
     </BaseDialog.Popup>
   )
 }

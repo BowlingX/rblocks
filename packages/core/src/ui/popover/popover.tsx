@@ -2,8 +2,11 @@ import type * as React from 'react'
 import {
   type PropsWithChildren,
   type ReactNode,
+  type RefObject,
   memo,
+  useCallback,
   useDeferredValue,
+  useRef,
   useState,
 } from 'react'
 
@@ -11,16 +14,18 @@ import { Popover as BasePopover } from '@base-ui/react/popover'
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { cx } from 'cva'
 
+import type { GoBack } from '#ui/popover-stack'
+
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 import { TooltipPopup } from '#ui/tooltip'
 
-import { PopupElementProvider } from './form-popover.js'
 import {
   PopoverArrow,
   PopoverDescription,
   PopoverTitle,
 } from './popover-parts.js'
+import { PopupScope } from './popup-scope.js'
 import styles from './styles.module.css'
 
 type BaseProps = PropsWithChildren<{
@@ -93,6 +98,25 @@ function useEnteringOpen(open: boolean | undefined) {
   return open && mounted
 }
 
+type OpenChange = NonNullable<BasePopover.Root.Props['onOpenChange']>
+
+/** While a page of a stack shows that leads back, Escape goes back instead of closing the popover. */
+function useEscapeGoesBack(
+  goBackRef: RefObject<GoBack | null>,
+  onOpenChange: OpenChange | undefined,
+) {
+  return useCallback<OpenChange>(
+    (open, details) => {
+      if (details.reason === 'escape-key' && goBackRef.current?.()) {
+        details.cancel()
+        return
+      }
+      onOpenChange?.(open, details)
+    },
+    [goBackRef, onOpenChange],
+  )
+}
+
 const Popover = memo(function InnerPopover(props: PopoverProps) {
   const {
     children,
@@ -103,14 +127,17 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     portalProps,
     popupProps,
     open,
+    onOpenChange,
     ...rest
   } = props
   const portalContainer = usePortalContainer()
   const [popupElement, setPopupElement] = useState<HTMLElement | null>(null)
   const entering = useEnteringOpen(open)
+  const goBackRef = useRef<GoBack | null>(null)
+  const handleOpenChange = useEscapeGoesBack(goBackRef, onOpenChange)
 
   return (
-    <BasePopover.Root {...rest} open={entering}>
+    <BasePopover.Root {...rest} open={entering} onOpenChange={handleOpenChange}>
       {'renderTrigger' in props && props.renderTrigger ? (
         <CustomTrigger
           renderTrigger={props.renderTrigger}
@@ -143,9 +170,9 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
             <PopoverArrow />
             <PopoverTitle>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
-            <PopupElementProvider element={popupElement}>
+            <PopupScope element={popupElement} goBackRef={goBackRef}>
               <div className={styles['content']}>{children}</div>
-            </PopupElementProvider>
+            </PopupScope>
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>

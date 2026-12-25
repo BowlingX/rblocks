@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   expectErrorListVisible,
   expectFieldPathBreadcrumb,
+  findErrorTrigger,
   openErrorPopover,
   openObjectArrayItemAndClearField,
   renderAndClearRequiredName,
@@ -152,11 +153,7 @@ describe('JsonForm Error Navigation', () => {
         fieldNameRegex: /Title/u,
       })
 
-      await waitFor(() => {
-        expect(
-          screen.queryByRole('button', { name: /errors/iu }),
-        ).toBeInTheDocument()
-      })
+      expect(await findErrorTrigger()).toBeInTheDocument()
     })
   })
 

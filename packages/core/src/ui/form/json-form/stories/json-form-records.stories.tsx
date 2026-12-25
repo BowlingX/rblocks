@@ -119,7 +119,7 @@ async function openPopover(canvasElement: HTMLElement, preview: string) {
 const scrollContainerOf = (element: HTMLElement) =>
   findScrollParent(element) as HTMLElement
 
-/** Object and array values show a preview beside their key and open in a popover, whose narrow rows stack their labels. */
+/** Object and array values show a preview beside their key and open in a popover, whose rows keep their label beside the control. */
 export const ObjectAndArrayValues = meta.story({
   args: {
     ...listValuesArgs,
@@ -141,9 +141,12 @@ export const ObjectAndArrayValues = meta.story({
     const popup = within(await openPopover(canvasElement, '1 item'))
     const input = await popup.findByRole('textbox', { name: 'Alias' })
     const inputBox = input.getBoundingClientRect()
-    expect(
-      popup.getByText('Alias').getBoundingClientRect().bottom,
-    ).toBeLessThanOrEqual(inputBox.top)
+    const labelBox = popup.getByText('Alias').getBoundingClientRect()
+    expect(labelBox.right).toBeLessThanOrEqual(inputBox.left)
+    expect(labelBox.top + labelBox.height / 2).toBeCloseTo(
+      inputBox.top + inputBox.height / 2,
+      0,
+    )
     const removeBox = popup
       .getByRole('button', { name: 'Remove' })
       .getBoundingClientRect()

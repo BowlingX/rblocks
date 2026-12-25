@@ -40,6 +40,12 @@ export const WINDOW_TARGET_OPTIONS = {
   useFlushSync: false,
 } as unknown as Partial<VirtualizerOptions<HTMLElement, Element>>
 
+function viewportOf(target: ScrollTarget) {
+  return isWindowTarget(target)
+    ? { width: target.innerWidth, height: target.innerHeight }
+    : { width: target.offsetWidth, height: target.offsetHeight }
+}
+
 function observeLayoutPath(
   ro: ResizeObserver,
   container: HTMLElement,
@@ -58,10 +64,13 @@ function scrollMarginFor(container: HTMLElement, target: ScrollTarget) {
   return cr.top - sr.top + target.scrollTop
 }
 
+const NO_VIEWPORT = { width: 0, height: 0 }
+
 export function useScrollTargetMargin(itemCount: number) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [scrollTarget, setScrollTarget] = useState<ScrollTarget | null>(null)
   const [scrollMargin, setScrollMargin] = useState(0)
+  const [viewport, setViewport] = useState(NO_VIEWPORT)
 
   const handleContainerRef = useCallback((node: HTMLDivElement | null) => {
     containerRef.current = node
@@ -71,6 +80,7 @@ export function useScrollTargetMargin(itemCount: number) {
     }
     const sp = findScrollParent(node)
     setScrollMargin(scrollMarginFor(node, sp))
+    setViewport(viewportOf(sp))
     setScrollTarget(sp)
   }, [])
 
@@ -91,5 +101,5 @@ export function useScrollTargetMargin(itemCount: number) {
     return () => ro.disconnect()
   }, [scrollTarget, recomputeScrollMargin])
 
-  return { scrollTarget, scrollMargin, handleContainerRef }
+  return { scrollTarget, scrollMargin, viewport, handleContainerRef }
 }

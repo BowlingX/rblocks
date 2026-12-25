@@ -1,8 +1,22 @@
-import { type ReactNode, createContext, use, useMemo } from 'react'
+import {
+  type ReactNode,
+  createContext,
+  use,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+} from 'react'
+
+import { pageAround } from '#ui/popover-stack'
 
 interface ContainerHandlers {
   expand: () => void
+  /** True once the fields inside are mounted. */
   isExpanded: () => boolean
+  /** Closes a popover that covers the fields around it. */
+  collapse?: () => void
+  /** Keeps what shows until the returned function runs, so that several pages open in one move. */
+  hold?: () => () => void
   /**
    * Bring a descendant field into view (e.g. scroll a virtualized list)
    * so its sub-containers can mount before the walker descends further.
@@ -10,7 +24,8 @@ interface ContainerHandlers {
   scrollToField?: (fieldId: string) => Promise<void> | void
 }
 
-type ContainerMap = Map<string, ContainerHandlers[]>
+/** Containers by the path of their fields; each entry reads the handlers of its latest render. */
+type ContainerMap = Map<string, (() => ContainerHandlers)[]>
 
 const NATIVELY_FOCUSABLE_TAGS = new Set([
   'INPUT',
@@ -22,7 +37,11 @@ const NATIVELY_FOCUSABLE_TAGS = new Set([
 const FOCUSABLE_DESCENDANT =
   'input, select, textarea, button, [contenteditable], [tabindex]:not([tabindex="-1"])'
 
-const MAX_EXPAND_ITERATIONS = 20
+/** Bounds the wait for heavy content to mount. */
+const EXPAND_MS = 10_000
+
+/** What a field gets to appear once nothing around it is closed; some errors have no field. */
+const MISSING_MS = 500
 
 // Native form controls accept `.focus()` even when their tabIndex is -1
 // (e.g. Base UI managing tabindex on a hidden field's trigger).
@@ -36,10 +55,14 @@ function focusTarget(element: HTMLElement) {
     : element.querySelector<HTMLElement>(FOCUSABLE_DESCENDANT)
 }
 
+const fieldElement = (fieldId: string) =>
+  document.querySelector<HTMLElement>(`#${CSS.escape(fieldId)}`)
+
 function focusField(fieldId: string) {
-  const element = document.querySelector(`#${CSS.escape(fieldId)}`)
-  element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  if (element instanceof HTMLElement) focusTarget(element)?.focus()
+  const element = fieldElement(fieldId)
+  if (!element) return
+  element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  focusTarget(element)?.focus({ preventScroll: true })
 }
 
 function isStrictAncestorPath(fieldId: string, prefix: string) {
@@ -50,9 +73,12 @@ function isStrictAncestorPath(fieldId: string, prefix: string) {
 }
 
 function ancestorContainers(containers: ContainerMap, fieldId: string) {
-  return [...containers].filter(([prefix]) =>
-    isStrictAncestorPath(fieldId, prefix),
-  )
+  return [...containers]
+    .filter(([prefix]) => isStrictAncestorPath(fieldId, prefix))
+    .map(([prefix, entries]) => ({
+      depth: prefix.split('_').length,
+      handlers: entries.map((read) => read()),
+    }))
 }
 
 function findShallowestClosedContainer(
@@ -61,11 +87,9 @@ function findShallowestClosedContainer(
 ) {
   let shallowest: ContainerHandlers | undefined
   let shallowestDepth = Number.POSITIVE_INFINITY
-  const ancestors = ancestorContainers(containers, fieldId)
-  for (const [prefix, handlersList] of ancestors) {
-    const depth = prefix.split('_').length
+  for (const { depth, handlers } of ancestorContainers(containers, fieldId)) {
     if (depth >= shallowestDepth) continue
-    const closed = handlersList.find((handlers) => !handlers.isExpanded())
+    const closed = handlers.find((container) => !container.isExpanded())
     if (!closed) continue
     shallowestDepth = depth
     shallowest = closed
@@ -77,38 +101,95 @@ const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 async function scrollAncestors(containers: ContainerMap, fieldId: string) {
-  const tasks = ancestorContainers(containers, fieldId)
-    .flatMap(([, handlersList]) =>
-      handlersList.map((handlers) => handlers.scrollToField?.(fieldId)),
-    )
-    .filter(Boolean)
-  if (tasks.length > 0) await Promise.all(tasks)
+  await Promise.all(
+    ancestorContainers(containers, fieldId).flatMap(({ handlers }) =>
+      handlers.map((container) => container.scrollToField?.(fieldId)),
+    ),
+  )
   await nextFrame()
+}
+
+type Release = () => void
+
+interface Expansion {
+  releases: Release[]
+  deadline: number
+  missingSince?: number | undefined
+}
+
+/** Whether a field is still to come: nothing around it is closed, and it had little time to appear. */
+function mayAppear(fieldId: string, expansion: Expansion) {
+  if (fieldElement(fieldId)) return false
+  const now = performance.now()
+  expansion.missingSince ??= now
+  return now - expansion.missingSince < MISSING_MS
 }
 
 async function expandAncestors(
   containers: ContainerMap,
   fieldId: string,
-  remaining: number,
+  expansion: Expansion,
 ) {
-  if (remaining === 0) return
   await scrollAncestors(containers, fieldId)
   const container = findShallowestClosedContainer(containers, fieldId)
-  if (!container) return
-  container.expand()
-  // Let newly-revealed sub-containers mount and register.
+  if (!container && !mayAppear(fieldId, expansion)) return
+  if (performance.now() > expansion.deadline) return
+  if (container) {
+    expansion.missingSince = undefined
+    if (container.hold) expansion.releases.push(container.hold())
+    container.expand()
+  }
   await nextFrame()
-  await expandAncestors(containers, fieldId, remaining - 1)
+  await expandAncestors(containers, fieldId, expansion)
 }
 
-async function expandContainersAndFocus(
+/** Closes what covers a field: the pages on top of its own, and the popovers that don't lead to it. */
+function uncover(
   containers: ContainerMap,
   fieldId: string,
+  releases: Release[],
 ) {
-  await expandAncestors(containers, fieldId, MAX_EXPAND_ITERATIONS)
-  await scrollAncestors(containers, fieldId)
+  const element = fieldElement(fieldId)
+  const page = element && pageAround(element)
+  if (page) {
+    releases.push(page.hold())
+    page.show()
+  }
+  for (const [prefix, entries] of containers) {
+    if (isStrictAncestorPath(fieldId, prefix)) continue
+    for (const read of entries) {
+      const { collapse, isExpanded } = read()
+      if (isExpanded()) collapse?.()
+    }
+  }
+}
+
+async function navigate(
+  containers: ContainerMap,
+  fieldId: string,
+  continueTo?: () => string | undefined,
+) {
+  const releases: Release[] = []
+  const expand = (target: string) =>
+    expandAncestors(containers, target, {
+      releases,
+      deadline: performance.now() + EXPAND_MS,
+    })
+  let target = fieldId
+  try {
+    await expand(target)
+    const next = continueTo?.()
+    if (next) {
+      target = next
+      await expand(target)
+    }
+    uncover(containers, target, releases)
+    await nextFrame()
+  } finally {
+    for (const release of releases) release()
+  }
   await nextFrame()
-  focusField(fieldId)
+  focusField(target)
 }
 
 function createFormNavigation() {
@@ -117,16 +198,16 @@ function createFormNavigation() {
   // `expand`/`isExpanded` on the same path.
   const containers: ContainerMap = new Map()
   return {
-    navigateToField: (fieldId: string) =>
-      expandContainersAndFocus(containers, fieldId),
-    registerContainer: (pathPrefix: string, handlers: ContainerHandlers) => {
+    navigateToField: (fieldId: string, continueTo?: () => string | undefined) =>
+      navigate(containers, fieldId, continueTo),
+    registerContainer: (pathPrefix: string, read: () => ContainerHandlers) => {
       const list = containers.get(pathPrefix) ?? []
-      list.push(handlers)
+      list.push(read)
       containers.set(pathPrefix, list)
       return () => {
         const current = containers.get(pathPrefix)
         if (!current) return
-        const index = current.indexOf(handlers)
+        const index = current.indexOf(read)
         if (index !== -1) current.splice(index, 1)
         if (current.length === 0) containers.delete(pathPrefix)
       }
@@ -135,11 +216,18 @@ function createFormNavigation() {
 }
 
 interface FormNavigationContextValue {
-  /** Resolves once focus has moved, so callers can chain a follow-up. */
-  navigateToField: (fieldId: string) => Promise<void>
+  /**
+   * Opens what is closed around a field, closes the pages that don't lead to
+   * it and focuses it. `continueTo` is asked once the field is there and may
+   * name another one to go on to in the same move.
+   */
+  navigateToField: (
+    fieldId: string,
+    continueTo?: () => string | undefined,
+  ) => Promise<void>
   registerContainer: (
     pathPrefix: string,
-    handlers: ContainerHandlers,
+    read: () => ContainerHandlers,
   ) => () => void
 }
 
@@ -158,16 +246,19 @@ export function FormNavigationProvider({
   return <FormNavigationContext value={value}>{children}</FormNavigationContext>
 }
 
-export function useFormNavigation() {
-  const context = use(FormNavigationContext)
-  if (!context) {
-    throw new Error(
-      'useFormNavigation must be used within a FormNavigationProvider',
-    )
-  }
-  return context
-}
-
 export function useFormNavigationOptional() {
   return use(FormNavigationContext)
+}
+
+/** Lets the form's navigation open the container around the fields below `pathPrefix`. */
+export function useFormContainer(
+  pathPrefix: string,
+  handlers: ContainerHandlers,
+) {
+  const navigation = useFormNavigationOptional()
+  const readHandlers = useEffectEvent(() => handlers)
+  useLayoutEffect(
+    () => navigation?.registerContainer(pathPrefix, () => readHandlers()),
+    [navigation, pathPrefix],
+  )
 }

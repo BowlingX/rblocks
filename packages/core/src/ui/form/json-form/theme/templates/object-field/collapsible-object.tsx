@@ -1,7 +1,7 @@
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import { Collapsible } from '#ui/collapsible'
-import { useFormNavigationOptional } from '#ui/form/json-form/theme/form-navigation-context.jsx'
+import { useFormContainer } from '#ui/form/json-form/theme/form-navigation-context.jsx'
 
 interface CollapsibleObjectProps {
   title: string
@@ -24,24 +24,12 @@ export function CollapsibleObject({
   suffix,
   children,
 }: CollapsibleObjectProps) {
-  const navigation = useFormNavigationOptional()
   const [isOpen, setIsOpen] = useState(defaultOpen)
 
-  const expand = useCallback(() => {
-    setIsOpen(true)
-  }, [])
-
-  const isExpanded = useCallback(() => isOpen, [isOpen])
-
-  // Register this collapsible with the navigation context
-  useEffect(() => {
-    if (!navigation) return
-
-    return navigation.registerContainer(fieldId, {
-      expand,
-      isExpanded,
-    })
-  }, [navigation, fieldId, expand, isExpanded])
+  useFormContainer(fieldId, {
+    expand: () => setIsOpen(true),
+    isExpanded: () => isOpen,
+  })
 
   return (
     <Collapsible

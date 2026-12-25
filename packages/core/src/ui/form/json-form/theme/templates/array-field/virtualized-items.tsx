@@ -23,7 +23,7 @@ import { VirtualizedRow } from './virtualized-row.js'
 
 export type ArrayVirtualizer = Virtualizer<HTMLElement, Element>
 
-const ITEM_HEIGHT = 44
+const ITEM_HEIGHT = 49
 const UNION_ITEM_HEIGHT = 96
 const OVERSCAN = 2
 
@@ -41,7 +41,7 @@ export function VirtualizedSortableItems({
   virtualizerRef,
 }: VirtualizedSortableItemsProps) {
   const itemIds = useMemo(() => items.map((item) => item.key ?? ''), [items])
-  const { scrollTarget, scrollMargin, handleContainerRef } =
+  const { scrollTarget, scrollMargin, viewport, handleContainerRef } =
     useScrollTargetMargin(items.length)
 
   const estimateSize = useCallback(
@@ -56,6 +56,9 @@ export function VirtualizedSortableItems({
 
   const virtualizer = useVirtualizer({
     count: items.length,
+    // Without the viewport's size the first render would hold every row.
+    enabled: scrollTarget !== null,
+    initialRect: viewport,
     getScrollElement: () => scrollTarget as HTMLElement | null,
     estimateSize,
     overscan: OVERSCAN,

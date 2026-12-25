@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  type KeyboardEvent as ReactKeyboardEvent,
   type ReactElement,
   type RefObject,
   Suspense,
@@ -23,6 +22,7 @@ import {
 import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
 import { framelessPanels } from '#ui/panel'
 import { Popover } from '#ui/popover'
+import { PopoverStack } from '#ui/popover-stack'
 import { LazyFallback } from '#ui/surface'
 import { usePortalContainer } from '#ui/theme'
 
@@ -73,24 +73,13 @@ export function LinkPopover({
   const portalProps = useBubbleMenuPortalProps()
   const positionerProps = useBubbleMenuPositionerProps(POSITIONER_PROPS)
 
-  // In-canvas, Escape on `document` ends the whole editing session.
-  const handleKeyDown = useCallback(
-    (event: ReactKeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.stopPropagation()
-      onOpenChange(false)
-    },
-    [onOpenChange],
-  )
-
   const popupProps = useMemo(
     () => ({
       'aria-label': title,
       className: cx(styles['popup'], framelessPanels),
-      onKeyDown: handleKeyDown,
       ...(finalFocus ? { finalFocus } : {}),
     }),
-    [title, handleKeyDown, finalFocus],
+    [title, finalFocus],
   )
 
   // Closes with the menu. Watches the portal container, not the menu's parent,
@@ -120,16 +109,18 @@ export function LinkPopover({
       positionerProps={positionerProps}
       {...(portalProps ? { portalProps } : {})}
     >
-      <Suspense fallback={<LazyFallback />}>
-        <LinkPopoverForm
-          assets={assets}
-          initialValues={initialValues}
-          editing={editing}
-          onSubmit={onSubmit}
-          onRemove={onRemove}
-          onCancel={handleCancel}
-        />
-      </Suspense>
+      <PopoverStack label={title}>
+        <Suspense fallback={<LazyFallback />}>
+          <LinkPopoverForm
+            assets={assets}
+            initialValues={initialValues}
+            editing={editing}
+            onSubmit={onSubmit}
+            onRemove={onRemove}
+            onCancel={handleCancel}
+          />
+        </Suspense>
+      </PopoverStack>
     </Popover>
   )
 }

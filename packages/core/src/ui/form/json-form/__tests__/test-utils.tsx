@@ -79,18 +79,13 @@ export function renderJsonForm({
   )
 }
 
-/**
- * Waits for the form-error trigger button to appear, then clicks it to open
- * the error popover.
- */
+/** The error button of the page that shows, which the pages below and the form have too. */
+export const findErrorTrigger = async () =>
+  (await screen.findAllByRole('button', { name: /errors/iu })).at(-1)!
+
+/** Opens the error popover from the page that shows. */
 export async function openErrorPopover() {
-  await waitFor(() => {
-    expect(
-      screen.queryByRole('button', { name: /errors/iu }),
-    ).toBeInTheDocument()
-  })
-  const errorTrigger = screen.getByRole('button', { name: /errors/iu })
-  await userEvent.click(errorTrigger)
+  await userEvent.click(await findErrorTrigger())
 }
 
 /** Asserts the error popover's `<ul role="list">` is rendered. */
