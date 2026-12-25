@@ -1,9 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import 'css.escape'
-import { configure } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+import { afterEach } from 'vitest'
 
 // Increase the default timeout for CI runners
 configure({ asyncUtilTimeout: 5000 })
+
+afterEach(cleanup)
 
 global.ResizeObserver = class ResizeObserver {
   observe() {}
