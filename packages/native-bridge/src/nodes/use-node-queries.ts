@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
 
@@ -18,7 +18,7 @@ import {
 } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
 import { copyNode, insertOptions, insertTargets, nodeCommands } from '#commands'
-import { nodeLabel, nodeMeasure } from '#measure'
+import { nodeLabel, nodeMeasure, useShowsSymbol } from '#measure'
 import { type NativeMessages } from '#protocol'
 import { pressedField, useEditsInPlace, useRichtext } from '#richtext'
 import { useSelection } from '#selection'
@@ -28,16 +28,16 @@ import { dropAt, insertAt } from './drop-target.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
-function nodeRects(
-  canvas: CanvasValue,
-  doc: Doc,
-  intl: IntlShape,
-  nodeId: string,
-) {
-  const measure = nodeMeasure(doc, createNodeRectCache(canvas), (id) =>
-    nodeLabel(doc, intl, id),
+function useNodeMeasure(canvas: CanvasValue, doc: Doc, intl: IntlShape) {
+  const showsSymbol = useShowsSymbol(doc)
+  return useCallback(
+    (nodeId: string) => {
+      const labelOf = (id: string) => nodeLabel(doc, intl, id)
+      const rects = createNodeRectCache(canvas)
+      return nodeMeasure(rects, labelOf, showsSymbol)(nodeId)
+    },
+    [canvas, doc, intl, showsSymbol],
   )
-  return measure(nodeId)
 }
 
 /** Answers native's questions about nodes: the one under a point, where dragged nodes and a new component can drop and land, which commands run, and their copies. */
@@ -47,13 +47,14 @@ export function useNodeQueries(doc: Doc) {
   const intl = useIntl()
   const editable = useEditsInPlace()
   const selection = useSelection()
+  const measure = useNodeMeasure(canvas, doc, intl)
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
       'node.at': ({ point }) => {
         const hit = nodeHitAt(canvas.surface, doc, clientPointOf(canvas, point))
         const nodeId = componentOf(doc, hit)
         return {
-          node: nodeId ? nodeRects(canvas, doc, intl, nodeId) : null,
+          node: nodeId ? measure(nodeId) : null,
           editsText: editable && pressedField(richtext, hit) !== null,
         }
       },
@@ -76,7 +77,7 @@ export function useNodeQueries(doc: Doc) {
       }),
       'node.copy': ({ nodeId }) => copyNode(doc, intl, nodeId),
     }),
-    [canvas, doc, intl, richtext, editable, selection],
+    [canvas, doc, intl, richtext, editable, selection, measure],
   )
   useBridgeHandlers(handlers)
 }

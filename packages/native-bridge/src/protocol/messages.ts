@@ -29,6 +29,7 @@ import { richtextNativeMessages, richtextPageMessages } from './richtext.js'
 import { selectionNativeMessages, selectionPageMessages } from './selection.js'
 import { sessionPageMessages } from './session.js'
 import { siteNativeMessages, sitePageMessages } from './site.js'
+import { symbolsNativeMessages } from './symbols.js'
 
 /** What the page sends to native. */
 export const pageMessages = combineCatalogs(
@@ -66,6 +67,7 @@ export const nativeMessages = combineCatalogs(
   formsNativeMessages,
   csvNativeMessages,
   previewNativeMessages,
+  symbolsNativeMessages,
 )
 
 export type PageMessages = typeof pageMessages
