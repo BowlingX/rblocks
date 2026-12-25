@@ -13,7 +13,11 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 import type { useTreeVirtualizer } from './use-tree-virtualizer.js'
 
 import styles from './styles.module.css'
-import { type TreeContextValue, TreeProvider } from './tree-context.js'
+import {
+  type TreeContextValue,
+  type TreeNodeTone,
+  TreeProvider,
+} from './tree-context.js'
 import { TreeDropIndicator } from './tree-drop-indicator.js'
 import { TreeItem } from './tree-item.js'
 import { getTreeOptionId } from './tree-option-id.js'
@@ -91,6 +95,8 @@ export interface TreeProps<
   canSelect?: (nodeId: string) => boolean
   /** Disabled nodes render muted and cannot be selected; they still expand. */
   isNodeDisabled?: (nodeId: string) => boolean
+  /** Colours a node's icon and label, e.g. those of a symbol. */
+  getNodeTone?: (nodeId: string) => TreeNodeTone | undefined
   /**
    * Custom action for Enter/Space (or Enter from the search box) on the focused
    * node. Overrides the default select behaviour, e.g. checkable trees pass a
@@ -249,6 +255,7 @@ function useTreeContextValue<TNode extends TreeNode>(
       onSelectChange: selection.handleSelectChange,
       canSelect,
       isNodeDisabled: props.isNodeDisabled,
+      getNodeTone: props.getNodeTone,
       onHoverChange: selection.handleHoverChange,
       onRename: props.onRename,
       treeRef,
@@ -267,6 +274,7 @@ function useTreeContextValue<TNode extends TreeNode>(
       selection.handleSelectChange,
       canSelect,
       props.isNodeDisabled,
+      props.getNodeTone,
       selection.handleHoverChange,
       props.onRename,
       treeRef,

@@ -32,6 +32,10 @@ export const outlineRowSchema = named(
       z.enum(['component', 'slot']),
       'Components can be selected, renamed and dragged; slots only hold them.',
     ),
+    symbolId: described(
+      idSchema.nullable(),
+      'The document of the symbol the node shows; null for a component and a slot.',
+    ),
     labelKey: labelKeySchema,
     order: described(
       nonNegativeIntSchema,

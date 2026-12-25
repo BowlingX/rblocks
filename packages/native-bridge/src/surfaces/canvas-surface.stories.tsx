@@ -389,6 +389,9 @@ export const SymbolSelection = meta.story({
     const { peer, ids } = symbols.current()
     await showFrames(peer)
     const symbolRef = await selectedRect(peer, ids.symbolRef)
+    expect(peer.all('overlay').at(-1)?.selection).toMatchObject([
+      { nodeId: ids.symbolRef, isSymbol: true },
+    ])
     await peer.client.emit('selection.set', { nodeIds: [] })
     expect(
       await peer.client.request('selection.at', {

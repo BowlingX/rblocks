@@ -38,6 +38,8 @@ export interface OutlineNode {
 }
 
 export interface OutlineRow extends OutlineNode {
+  /** The document of the symbol the node shows; null for a component and a slot. */
+  symbolId: string | null
   labelKey: OutlineLabelKey
   /** The position among the parent's children. */
   order: number
@@ -158,6 +160,7 @@ function outlineRow(
     id,
     parentId,
     kind: kindOf(type),
+    symbolId: doc.getSymbolRefId(id) ?? null,
     labelKey: outlineLabelKey(doc, id, { type, slotName }),
     order,
     canHaveChildren: isSlot || firstSlot(type) !== null,

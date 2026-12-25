@@ -67,6 +67,11 @@
     background-color: var(--tree-item-surface);
     transition: background-color var(--blocks-transition-fast);
 
+    &[data-tone='symbol'] {
+      --tree-item-icon: currentColor;
+      color: var(--blocks-symbol-foreground);
+    }
+
     &[data-disabled],
     &[data-match='false'] {
       color: var(--blocks-muted-foreground);
@@ -132,7 +137,7 @@
     width: 1rem;
     height: 1rem;
     margin-inline-end: var(--blocks-spacing-xs);
-    color: var(--blocks-muted-foreground);
+    color: var(--tree-item-icon, var(--blocks-muted-foreground));
     flex-shrink: 0;
 
     & > svg {

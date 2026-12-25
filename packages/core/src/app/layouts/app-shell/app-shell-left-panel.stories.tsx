@@ -144,6 +144,28 @@ export const OpenDocument = meta.story({
   },
 })
 
+function createSymbolDoc() {
+  const symbolDoc = createBannerDoc('Intro')
+  symbolDoc.addSymbolRef(
+    'root',
+    '0199a000-0000-7000-8000-000000000020',
+    'Newsletter',
+  )
+  return symbolDoc
+}
+
+/** The outline sets a symbol off from the components beside it. */
+export const SymbolInOutline = meta.story({
+  args: { doc: createSymbolDoc() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const symbol = await canvas.findByRole('treeitem', { name: /^Newsletter/u })
+    const component = canvas.getByRole('treeitem', { name: /^Intro/u })
+    await expect(symbol).toHaveAttribute('data-tone', 'symbol')
+    await expect(component).not.toHaveAttribute('data-tone')
+  },
+})
+
 /** Adding a component stays in reach while the outline is folded. */
 export const FoldedOutline = meta.story({
   play: async ({ canvasElement }) => {

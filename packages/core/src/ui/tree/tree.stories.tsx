@@ -166,6 +166,50 @@ export const WithSearch = meta.story({
 /**
  * Tree with controlled selection from outside.
  */
+const packageTone = (dataSource: FileTreeResult['dataSource']) =>
+  function getNodeTone(nodeId: string) {
+    const node = dataSource.getNode(nodeId)
+    return node && getNodeLabelFromTreeNode(node) === 'package.json'
+      ? 'symbol'
+      : undefined
+  }
+
+/** Rows with a tone colour their icon and label, hovered and selected ones too. */
+export const WithTone = meta.story({
+  render: function Render() {
+    const { dataSource } = useMemo(createFileTree, [])
+    const getNodeTone = useMemo(() => packageTone(dataSource), [dataSource])
+    const [selectedId, setSelectedId] = useState<string | null>(null)
+    return (
+      <div style={{ height: 300, width: 300 }}>
+        <Tree
+          dataSource={dataSource}
+          getNodeLabel={getNodeLabelFromTreeNode}
+          getNodeIcon={getNodeIconFromTreeNode}
+          getNodeTone={getNodeTone}
+          selectedId={selectedId}
+          onSelectChange={setSelectedId}
+        />
+      </div>
+    )
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const toned = await canvas.findByRole('treeitem', { name: 'package.json' })
+    const plain = canvas.getByRole('treeitem', { name: 'README.md' })
+    const colours = (row: HTMLElement) => [
+      getComputedStyle(row).color,
+      getComputedStyle(row.querySelector('svg')!).color,
+    ]
+    const [label, icon] = colours(toned)
+    await expect(icon).toBe(label)
+    await expect(colours(plain)).not.toContain(label)
+    await userEvent.click(toned)
+    await expect(toned).toHaveAttribute('aria-selected', 'true')
+    await expect(colours(toned)).toEqual([label, label])
+  },
+})
+
 export const WithSelection = meta.story({
   render: () => <FileTreeStoryFrame />,
 })

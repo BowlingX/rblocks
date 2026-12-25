@@ -2,7 +2,22 @@
   "kind": "event",
   "type": "overlay",
   "payload": {
-    "hover": null,
+    "hover": {
+      "nodeId": "footer",
+      "label": "Footer",
+      "rects": [
+        {
+          "frameId": "page-1",
+          "rect": {
+            "x": 0,
+            "y": 3100,
+            "width": 1024,
+            "height": 210
+          }
+        }
+      ],
+      "isSymbol": true
+    },
     "selection": [
       {
         "nodeId": "hero",
@@ -26,7 +41,8 @@
               "height": 240
             }
           }
-        ]
+        ],
+        "isSymbol": false
       }
     ],
     "remote": [

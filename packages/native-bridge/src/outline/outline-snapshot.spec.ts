@@ -4,7 +4,11 @@ import { createIntl } from 'react-intl'
 import { expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { createDemoDocument, demoSchemas } from '#__fixtures__/demo-document.js'
+import {
+  createDemoDocument,
+  createSymbolDocument,
+  demoSchemas,
+} from '#__fixtures__/demo-document.js'
 
 import { observeOutline } from './observe-outline.js'
 import { outlineIconKey, outlineIconSender } from './outline-icons.js'
@@ -12,7 +16,7 @@ import { outlineSnapshot } from './outline-snapshot.js'
 
 const intl = createIntl({ locale: 'en' })
 
-function snapshotOf(demo: ReturnType<typeof createDemoDocument>) {
+function snapshotOf(demo: Pick<ReturnType<typeof createDemoDocument>, 'doc'>) {
   return outlineSnapshot(demo.doc, (key) => outlineLabelText(key, intl))
 }
 
@@ -66,6 +70,18 @@ it('lists every node depth first with its label and icon key', () => {
       canHaveChildren: false,
     },
   ])
+})
+
+it('names the document of the symbol a node shows', () => {
+  const demo = createSymbolDocument()
+  const symbolId = demo.doc.getSymbolRefId(demo.ids.symbolRef)
+  expect(symbolId).toBeTruthy()
+  expect(snapshotOf(demo)).toMatchObject([
+    { id: demo.ids.symbolRef, kind: 'component', symbolId },
+  ])
+  expect(
+    snapshotOf(createDemoDocument()).map((row) => row.symbolId),
+  ).not.toContainEqual(expect.any(String))
 })
 
 it('sends the svg of each icon key once, and none for a tree icon that is no svg', async () => {

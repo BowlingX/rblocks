@@ -1,3 +1,4 @@
+import { symbolRefOf } from '@rblocks/core/internal/editor/symbol-ref.js'
 import { zodIssuesOf } from '@rblocks/core/schema'
 
 import type {
@@ -53,6 +54,13 @@ export function formValueReader({ read }: FormValues) {
 /** A form's values as {@link formValueReader} reads them. */
 export function formValue(document: FormDocument, target: FormTarget) {
   return formValueReader(formValuesOf(document, target))()
+}
+
+/** The symbol a target shows, by its document; null for a component and the document itself. */
+export function describeSymbol({ doc }: FormDocument, target: FormTarget) {
+  if (target.kind !== 'node') return null
+  const { symbolId, name } = symbolRefOf(doc, target.nodeId)
+  return symbolId === null ? null : { symbolId, name }
 }
 
 /** The form of a target in a language, its schemas described once per schema and language; null for one without a form. */

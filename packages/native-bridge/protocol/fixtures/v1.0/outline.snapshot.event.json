@@ -7,6 +7,7 @@
         "id": "hero",
         "parentId": "root",
         "kind": "component",
+        "symbolId": null,
         "labelKey": {
           "kind": "text",
           "text": "Hero"
@@ -20,6 +21,7 @@
         "id": "hero:actions",
         "parentId": "hero",
         "kind": "slot",
+        "symbolId": null,
         "labelKey": {
           "kind": "slot",
           "slotName": "actions"
@@ -33,6 +35,7 @@
         "id": "footer",
         "parentId": "root",
         "kind": "component",
+        "symbolId": "sym_footer",
         "labelKey": {
           "kind": "symbol"
         },

@@ -1632,6 +1632,17 @@
           ],
           "description": "Null for a node without a form, and for a document without a type that has one, such as a symbol."
         },
+        "symbol": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InspectorSymbol"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The symbol the node shows, which is edited in its own document; null for any other target."
+        },
         "locale": {
           "description": "The language the form is described in; a form that arrives after inspector.invalidated in another language than the page renders now is stale.",
           "$ref": "#/$defs/LanguageTag"
@@ -1641,7 +1652,7 @@
           "$ref": "#/$defs/InspectorExternal"
         }
       },
-      "required": ["form", "locale"],
+      "required": ["form", "symbol", "locale"],
       "additionalProperties": false
     },
     "InspectorExternal": {
@@ -1736,6 +1747,22 @@
         }
       },
       "required": ["nodeId", "path"],
+      "additionalProperties": false
+    },
+    "InspectorSymbol": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The symbol's document."
+        },
+        "name": {
+          "description": "The symbol's name, else the node's; null without either.",
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["symbolId", "name"],
       "additionalProperties": false
     },
     "InspectorTarget": {
@@ -4140,9 +4167,13 @@
             "$ref": "#/$defs/FrameRect"
           },
           "description": "One rect per frame that renders the node."
+        },
+        "isSymbol": {
+          "type": "boolean",
+          "description": "The node shows a symbol, whose outline has a colour of its own."
         }
       },
-      "required": ["nodeId", "label", "rects"],
+      "required": ["nodeId", "label", "rects", "isSymbol"],
       "additionalProperties": false
     },
     "NodeRef": {
@@ -4317,6 +4348,18 @@
           "enum": ["component", "slot"],
           "description": "Components can be selected, renamed and dragged; slots only hold them."
         },
+        "symbolId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The document of the symbol the node shows; null for a component and a slot."
+        },
         "labelKey": {
           "$ref": "#/$defs/OutlineLabelKey"
         },
@@ -4343,6 +4386,7 @@
         "id",
         "parentId",
         "kind",
+        "symbolId",
         "labelKey",
         "order",
         "canHaveChildren",

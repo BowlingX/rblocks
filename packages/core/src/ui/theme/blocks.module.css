@@ -282,6 +282,12 @@
       from var(--blocks-primary) calc(l * 0.78) c calc(h + 180)
     );
     --blocks-selection-inactive: var(--blocks-muted-foreground);
+
+    /* The symbol accent as text, light enough to read on dark surfaces. */
+    --blocks-symbol-foreground: light-dark(
+      var(--blocks-selection-symbol),
+      oklch(from var(--blocks-selection-symbol) 0.75 c h)
+    );
   }
 
   /* Theme overrides - standalone classes for CSS Modules export */

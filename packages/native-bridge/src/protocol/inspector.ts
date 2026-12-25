@@ -64,6 +64,17 @@ const formSchema = named(
   }),
 )
 
+const symbolSchema = named(
+  'InspectorSymbol',
+  z.strictObject({
+    symbolId: described(idSchema, "The symbol's document."),
+    name: described(
+      z.string().nullable(),
+      "The symbol's name, else the node's; null without either.",
+    ),
+  }),
+)
+
 const targetSchema = named(
   'InspectorTarget',
   z.strictObject({ target: formTargetSchema }),
@@ -160,6 +171,10 @@ export const inspectorNativeMessages = defineMessages({
       form: described(
         formSchema.nullable(),
         'Null for a node without a form, and for a document without a type that has one, such as a symbol.',
+      ),
+      symbol: described(
+        symbolSchema.nullable(),
+        'The symbol the node shows, which is edited in its own document; null for any other target.',
       ),
       locale: described(
         languageTagSchema,

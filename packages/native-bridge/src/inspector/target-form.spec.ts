@@ -10,6 +10,7 @@ import {
   createBlankArticle,
   createDemoDocument,
   createQuoteDocument,
+  createSymbolDocument,
   demoDocumentTypes,
   firstText,
   nodeTarget,
@@ -21,6 +22,7 @@ import type { FormLanguage } from './component-form.js'
 import { formValuesOf } from './form-source.js'
 import {
   describeForm,
+  describeSymbol,
   formValue,
   formValueReader,
   validateForm,
@@ -38,6 +40,27 @@ function article() {
 function language(locale: string): FormLanguage {
   return { locale, resolve: () => null, label: vi.fn(labelOf) }
 }
+
+describe('describeSymbol', () => {
+  it('names the symbol a node shows, which has no form', async () => {
+    const { doc, ids } = createSymbolDocument()
+    const target = nodeTarget(ids.symbolRef)
+    const symbolId = doc.getSymbolRefId(ids.symbolRef)!
+    expect(await describeForm({ doc }, target, language('en'))).toBeNull()
+    expect(describeSymbol({ doc }, target)).toEqual({
+      symbolId,
+      name: doc.getSymbolName(symbolId) ?? null,
+    })
+    doc.setNodeName(ids.symbolRef, 'Newsletter')
+    expect(describeSymbol({ doc }, target)?.name).toBe('Newsletter')
+  })
+
+  it('is null for a component and for the document', () => {
+    const { doc, ids } = createQuoteDocument()
+    expect(describeSymbol({ doc }, nodeTarget(ids.quote))).toBeNull()
+    expect(describeSymbol(article(), PROPERTIES)).toBeNull()
+  })
+})
 
 describe('describeForm', () => {
   it('describes the form of a component with its props as JSON', async () => {

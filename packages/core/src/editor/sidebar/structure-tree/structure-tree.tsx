@@ -64,6 +64,13 @@ function useNodePresentation(doc: Doc) {
         : nodeIconOf(doc.registry, node.kind, node.data.type),
     [doc, isTrashedSymbolRef],
   )
+  const getTone = useCallback(
+    (nodeId: string) =>
+      doc.getSymbolRefId(nodeId) && !isTrashedSymbolRef(doc, nodeId)
+        ? 'symbol'
+        : undefined,
+    [doc, isTrashedSymbolRef],
+  )
   const rename = useCallback(
     (nodeId: string, newLabel: string) => {
       renameNodeCommand(doc, nodeId, newLabel)
@@ -81,7 +88,7 @@ function useNodePresentation(doc: Doc) {
     },
     [doc],
   )
-  return { getLabel, getIcon, rename, renderActions }
+  return { getLabel, getIcon, getTone, rename, renderActions }
 }
 
 /** Mirrors outline selection and hover onto the canvas frame `iframeId`. */
@@ -224,6 +231,7 @@ export const StructureTree = memo(function StructureTree({
         dataSource={dataSource}
         getNodeLabel={nodes.getLabel}
         getNodeIcon={nodes.getIcon}
+        getNodeTone={nodes.getTone}
         selectedId={selectedNodeId}
         onSelectChange={highlight.select}
         hoveredId={hoveredNodeId}
