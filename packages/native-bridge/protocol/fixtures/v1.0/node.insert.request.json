@@ -3,7 +3,10 @@
   "type": "node.insert",
   "id": "req-15",
   "payload": {
-    "type": "Teaser",
+    "content": {
+      "kind": "component",
+      "type": "Teaser"
+    },
     "target": {
       "targetId": "hero",
       "position": "after"

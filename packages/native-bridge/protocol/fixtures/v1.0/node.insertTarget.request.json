@@ -3,7 +3,10 @@
   "type": "node.insertTarget",
   "id": "req-17",
   "payload": {
-    "type": "Teaser",
+    "content": {
+      "kind": "component",
+      "type": "Teaser"
+    },
     "point": {
       "x": 240,
       "y": 900

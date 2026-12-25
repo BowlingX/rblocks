@@ -443,9 +443,12 @@ const EXCHANGES: Exchanges = {
       },
     },
   ],
-  'node.insert': [{ type: 'Teaser', target }, { nodeId: 'teaser' }],
+  'node.insert': [
+    { content: { kind: 'component', type: 'Teaser' }, target },
+    { nodeId: 'teaser' },
+  ],
   'node.insertTargets': [
-    { type: 'Teaser' },
+    { content: { kind: 'symbol', symbolId: 'sym_footer', name: 'Footer' } },
     {
       targets: [
         { targetId: 'root', position: 'inside' },
@@ -454,7 +457,10 @@ const EXCHANGES: Exchanges = {
     },
   ],
   'node.insertTarget': [
-    { type: 'Teaser', point: { x: 240, y: 900 } },
+    {
+      content: { kind: 'component', type: 'Teaser' },
+      point: { x: 240, y: 900 },
+    },
     {
       drop: {
         target: { targetId: 'footer', position: 'after' },

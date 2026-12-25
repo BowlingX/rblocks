@@ -49,8 +49,8 @@ export function useCommandHandlers(doc: Doc) {
       'node.moveBy': ({ nodeIds, offset }) => moveNodesBy(doc, nodeIds, offset),
       'node.paste': ({ snapshot, nodeId }) =>
         pasteNode(doc, selection, snapshot, nodeId),
-      'node.insert': ({ type, target }) =>
-        insertNode(doc, selection, type, target),
+      'node.insert': ({ content, target }) =>
+        insertNode(doc, selection, content, target),
     }),
     [doc, selection],
   )

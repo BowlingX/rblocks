@@ -3,8 +3,8 @@ import type { PageDocument, SchemaRegistry } from '#cms'
 import {
   type NodeTarget,
   insertNodeCommand,
+  insertSymbolCommand,
   moveNodeCommand,
-  undoableEdit,
 } from '#cms/document.js'
 
 export interface DropPayload {
@@ -22,16 +22,8 @@ export function applyDrop(
   if (payload.componentType) {
     insertNodeCommand(doc, payload.componentType, target)
   } else if (payload.symbolRefId) {
-    const { symbolRefId, symbolName } = payload
-    undoableEdit(doc, () =>
-      doc.addSymbolRefRelativeTo(
-        target.nodeId,
-        target.position,
-        symbolRefId,
-        symbolName,
-        target.slotName ?? undefined,
-      ),
-    )
+    const { symbolRefId: symbolId, symbolName: name } = payload
+    insertSymbolCommand(doc, { symbolId, name }, target)
   } else if (payload.draggedNodeId) {
     moveNodeCommand(doc, payload.draggedNodeId, target)
   }
