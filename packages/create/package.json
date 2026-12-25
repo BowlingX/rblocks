@@ -21,7 +21,7 @@
   ],
   "type": "module",
   "publishConfig": {
-    "access": "restricted"
+    "access": "public"
   },
   "scripts": {
     "build-lib": "rm -rf dist && vite build",

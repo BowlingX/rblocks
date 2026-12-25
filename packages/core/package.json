@@ -172,7 +172,7 @@
       },
       "./package.json": "./package.json"
     },
-    "access": "restricted"
+    "access": "public"
   },
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json --runExternalCode\" && mkdir -p dist/ui/theme/color-schemes && cp src/ui/theme/color-schemes/*.css dist/ui/theme/color-schemes/ && (test ! -f ../backend/schema.graphql || cp ../backend/schema.graphql dist/schema.graphql)",

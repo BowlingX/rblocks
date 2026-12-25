@@ -140,7 +140,7 @@
       "./protocol/fixtures/*": "./protocol/fixtures/*",
       "./package.json": "./package.json"
     },
-    "access": "restricted"
+    "access": "public"
   },
   "scripts": {
     "build-lib": "rm -rf dist && concurrently \"vite build --mode lib\" \"tsc -p tsconfig.build.json --runExternalCode\"",

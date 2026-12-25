@@ -43,7 +43,7 @@ steps:
       - '@rblocks/next'
       - '@rblocks/create'
     options:
-      access: restricted
+      access: public
       provenance: false
       package_manager: pnpm
   - name: github
