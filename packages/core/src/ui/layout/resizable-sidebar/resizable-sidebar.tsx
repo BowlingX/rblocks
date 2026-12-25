@@ -6,14 +6,13 @@ import { cva } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { clamp } from '#ui/canvas/geometry.js'
+import { ResizeHandle, useResize } from '#ui/layout/resize'
 import { Panel } from '#ui/panel'
 import { useMediaQuery } from '#ui/shared/use-media-query.js'
 import { useWindowWidth } from '#ui/shared/use-window-width.js'
 
 import { messages } from './resizable-sidebar.lang.js'
-import { ResizeHandle } from './resize-handle.js'
 import styles from './styles.module.css'
-import { COLLAPSED_WIDTH, useResize } from './use-resize.js'
 
 interface ResizableSidebarProps {
   /** Position of the sidebar */
@@ -54,6 +53,8 @@ const COMPACT_VIEWPORT = {
   right: '(width < 768px)',
 } as const
 
+const COLLAPSED_WIDTH = 12
+
 const VIEWPORT_SHARE = 0.3
 
 const SPACING_MD = 12
@@ -76,7 +77,9 @@ function useFittedResize({
   defaultWidth,
   minWidth,
   maxWidth,
-  ...options
+  width,
+  onWidthChange,
+  ...collapsing
 }: FittedResizeOptions) {
   const fluidWidth = useWindowWidth(
     (viewport) =>
@@ -91,14 +94,17 @@ function useFittedResize({
   const fittedMinWidth = Math.min(minWidth, fittedMaxWidth)
   const compact = useMediaQuery(COMPACT_VIEWPORT[position])
   const resize = useResize({
-    ...options,
+    ...collapsing,
     position,
-    defaultWidth: fluidWidth,
-    minWidth: fittedMinWidth,
-    maxWidth: fittedMaxWidth,
+    size: width,
+    onSizeChange: onWidthChange,
+    defaultSize: fluidWidth,
+    minSize: fittedMinWidth,
+    maxSize: fittedMaxWidth,
+    collapsedSize: COLLAPSED_WIDTH,
     defaultCollapsed: compact,
   })
-  return { ...resize, minWidth: fittedMinWidth, maxWidth: fittedMaxWidth }
+  return { ...resize, minSize: fittedMinWidth, maxSize: fittedMaxWidth }
 }
 
 const wrapper = cva({
@@ -127,12 +133,12 @@ function ResizableSidebar({
   ...sizing
 }: ResizableSidebarProps) {
   const intl = useIntl()
-  const { width, isResizing, isCollapsed, handleProps, ...bounds } =
+  const { size, isResizing, isCollapsed, handleProps, ...bounds } =
     useFittedResize({ ...sizing, position, defaultWidth, minWidth, maxWidth })
 
   const wrapperStyle = useMemo(
-    () => ({ '--sidebar-width': `${width}` }) as CSSProperties,
-    [width],
+    () => ({ '--sidebar-width': `${size}` }) as CSSProperties,
+    [size],
   )
 
   return (
@@ -163,7 +169,8 @@ function ResizableSidebar({
         position={position}
         label={intl.formatMessage(messages.resize, { position })}
         handleProps={handleProps}
-        width={width}
+        size={size}
+        className={styles['handle']}
         {...bounds}
       />
     </div>

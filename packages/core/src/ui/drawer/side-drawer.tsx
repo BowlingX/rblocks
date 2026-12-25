@@ -9,7 +9,7 @@ import { useIntl } from 'react-intl'
 
 import { IconButton } from '#ui/icon-button'
 import { usePersistedResize } from '#ui/layout/resizable-pane'
-import { ResizeHandle } from '#ui/layout/resizable-sidebar'
+import { ResizeHandle } from '#ui/layout/resize'
 import { backdrop } from '#ui/shared/backdrop.js'
 import { surfaceFooter, surfaceHeader, surfaceTitle } from '#ui/surface'
 

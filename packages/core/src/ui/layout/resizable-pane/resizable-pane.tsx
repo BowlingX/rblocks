@@ -4,7 +4,7 @@ import { type CSSProperties, type ReactNode, useMemo } from 'react'
 
 import { cx } from 'cva'
 
-import { ResizeHandle } from '../resizable-sidebar/resize-handle.js'
+import { ResizeHandle } from '../resize/resize-handle.js'
 import styles from './resizable-pane.module.css'
 import { usePersistedResize } from './use-persisted-resize.js'
 
