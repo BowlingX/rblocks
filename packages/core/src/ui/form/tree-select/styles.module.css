@@ -1,14 +1,13 @@
 @layer blocks.modifiers {
   .popup {
     width: max(var(--anchor-width, 16rem), 16rem);
-    height: 20rem;
+    min-height: min(var(--kept-height, 0px), 20rem, var(--available-height));
     overflow: hidden;
   }
 
-  .page {
-    height: min(20rem, 60dvh);
-    overflow: hidden;
-    border-top: 1px solid var(--blocks-border);
+  /* Room for the note of an empty tree, which lies over it. */
+  .tree {
+    min-height: 4rem;
   }
 
   /* Chips stay clickable above the overlay trigger; empty space between them
@@ -41,6 +40,10 @@
 
   .fieldShield {
     display: contents;
+
+    & > * {
+      flex: 1 1 auto;
+    }
   }
 
   .loading {

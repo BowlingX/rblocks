@@ -18,10 +18,8 @@ import {
   type SyntheticInputControlRenderProps,
   useFieldFocus,
 } from '#ui/form/field'
-import { usePopoverStack } from '#ui/popover-stack'
 
-import { TreeSelectPage } from './tree-select-page.js'
-import { TreeSelectContent, TreeSelectPopup } from './tree-select-popup.js'
+import { TreeSelectPopup } from './tree-select-popup.js'
 import { TreeSelectField } from './tree-select-trigger.js'
 import { messages } from './tree-select.lang.js'
 import { useTreeSelectRows } from './use-tree-select-rows.js'
@@ -216,6 +214,7 @@ function useTreeSelectLabels(placeholder: string | undefined) {
   return useMemo(
     () => ({
       placeholder: placeholder ?? intl.formatMessage(messages.placeholder),
+      popup: placeholder || intl.formatMessage(messages.placeholder),
       remove: intl.formatMessage(messages.remove),
       clear: intl.formatMessage(messages.clear),
       toggle: intl.formatMessage(messages.toggle),
@@ -241,30 +240,6 @@ function useTriggerProps({
   )
 }
 
-/** The text of the elements a field is labelled by. */
-const labelText = (ids: string | undefined) =>
-  (ids?.split(' ') ?? [])
-    .map((id) => document.querySelector(`#${CSS.escape(id)}`)?.textContent)
-    .join(' ')
-    .trim()
-
-/** Inside a popover's stack the tree opens as its next page, named like the field. */
-function useStackedTree(
-  labelIds: string | undefined,
-  onOpenChange: (open: boolean) => void,
-) {
-  const stacked = usePopoverStack() !== null
-  const [fieldLabel, setFieldLabel] = useState('')
-  const changeOpen = useCallback(
-    (open: boolean) => {
-      if (open && stacked) setFieldLabel(labelText(labelIds))
-      onOpenChange(open)
-    },
-    [stacked, labelIds, onOpenChange],
-  )
-  return { stacked, fieldLabel, changeOpen }
-}
-
 type TreeSelectControlProps<TNode extends TreeNode> = TreeSelectProps<TNode> & {
   field: SyntheticInputControlRenderProps
 }
@@ -278,7 +253,7 @@ function TreeSelectControl<TNode extends TreeNode>({
     field.disabled,
   )
   const triggerRef = useRef<HTMLDivElement>(null)
-  const surfaceRef = useRef<HTMLDivElement>(null)
+  const positionerRef = useRef<HTMLDivElement>(null)
   const { selection, tree } = useTreeSelectTree(
     { ...props, readOnly: props.readOnly || field.disabled },
     closePopup,
@@ -287,21 +262,15 @@ function TreeSelectControl<TNode extends TreeNode>({
   const { handleFocus, handleBlur } = useFieldFocus({
     field,
     triggerRef,
-    positionerRef: surfaceRef,
+    positionerRef,
     open,
     onFocus: props.onFocus,
     onBlur: props.onBlur,
   })
   const triggerProps = useTriggerProps(field)
-  const { stacked, fieldLabel, changeOpen } = useStackedTree(
-    field['aria-labelledby'],
-    handleOpenChange,
-  )
-  const surface = { surfaceRef, onFocus: handleFocus, onBlur: handleBlur }
-  const content = <TreeSelectContent loading={props.loading} tree={tree} />
 
   return (
-    <Popover.Root open={open && !stacked} onOpenChange={changeOpen}>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <TreeSelectField
         triggerProps={triggerProps}
         labels={labels}
@@ -313,25 +282,16 @@ function TreeSelectControl<TNode extends TreeNode>({
         className={props.className}
         triggerRef={triggerRef}
       />
-      {stacked ? (
-        <TreeSelectPage
-          {...surface}
-          open={open}
-          onClose={closePopup}
-          label={fieldLabel || labels.placeholder}
-        >
-          {content}
-        </TreeSelectPage>
-      ) : (
-        <TreeSelectPopup
-          {...surface}
-          positionerProps={props.positionerProps}
-          anchorRef={triggerRef}
-          label={labels.placeholder}
-        >
-          {content}
-        </TreeSelectPopup>
-      )}
+      <TreeSelectPopup
+        positionerProps={props.positionerProps}
+        positionerRef={positionerRef}
+        anchorRef={triggerRef}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        label={labels.popup}
+        loading={props.loading}
+        tree={tree}
+      />
     </Popover.Root>
   )
 }

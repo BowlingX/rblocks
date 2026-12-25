@@ -264,3 +264,23 @@ export const WithoutProperties = meta.story({
     })
   },
 })
+
+/** The location and what the document starts from are picked in dropdowns on top of the form; Escape closes only the dropdown. */
+export const PickersAreDropdowns = meta.story({
+  play: async ({ canvasElement }) => {
+    const { body, details } = await openForm(canvasElement)
+    const closesAlone = async (name: RegExp) => {
+      const field = await details.findByRole('button', { name })
+      await userEvent.click(field)
+      await waitFor(() => expect(body.getByRole('tree')).toBeVisible())
+      await expect(details.getByRole('textbox', { name: 'Name' })).toBeVisible()
+
+      await userEvent.keyboard('{Escape}')
+      await waitFor(() => expect(body.queryByRole('tree')).toBeNull())
+      await waitFor(() => expect(field).toHaveFocus())
+    }
+    await closesAlone(/Location/u)
+    await closesAlone(/Start from/u)
+    await expect(details.getByRole('textbox', { name: 'Name' })).toBeVisible()
+  },
+})
