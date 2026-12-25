@@ -305,6 +305,7 @@ const EVENTS: Events = {
     colors: ['rgb(129, 140, 248)'],
   },
   'symbol.open': { symbolId: DOCUMENT_ID },
+  'symbols.live': { symbolIds: [DOCUMENT_ID, 'sym_footer'] },
   'site.changed': { revision: 'v1:4f2a', locale: 'de' },
   'richtext.activated': {
     field: { kind: 'document', ...headingField },

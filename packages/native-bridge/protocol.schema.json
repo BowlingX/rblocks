@@ -2492,6 +2492,25 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "Ends inline editing."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbols.live"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SymbolsLivePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "The symbols of the site outside the trash, once native knows them all, whenever they change and after each hello. The canvas shows a placeholder for any other; until the first list, every symbol shows its content."
             }
           ]
         },
@@ -7342,6 +7361,21 @@
         }
       },
       "required": ["symbolId"],
+      "additionalProperties": false
+    },
+    "SymbolsLivePayload": {
+      "type": "object",
+      "properties": {
+        "symbolIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The documents of the symbols."
+        }
+      },
+      "required": ["symbolIds"],
       "additionalProperties": false
     },
     "TextFieldHint": {

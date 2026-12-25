@@ -418,6 +418,39 @@ export const SymbolOpening = meta.story({
   },
 })
 
+/** Shows a placeholder for a symbol missing in native's list of live ones, which is outlined like a component and opens nothing, until the list holds the symbol again. */
+export const SymbolInTrash = meta.story({
+  beforeEach: symbols.fresh(),
+  render: symbols.render,
+  play: async ({ canvasElement }) => {
+    const { peer, doc, ids } = symbols.current()
+    const symbolId = doc.getSymbolRefId(ids.symbolRef)!
+    const expectShown = async (text: string, isSymbol: boolean) => {
+      await waitFor(() => {
+        const page = canvasFrames(canvasElement)[0]?.contentDocument?.body
+        expect(page).toHaveTextContent(text)
+        expect(peer.last('overlay')?.selection).toMatchObject([
+          { nodeId: ids.symbolRef, isSymbol },
+        ])
+      })
+      const point = centerOf(await selectedRect(peer, ids.symbolRef))
+      const { node } = await peer.client.request('node.at', { point })
+      expect(node).toMatchObject({ nodeId: ids.symbolRef, isSymbol })
+      const root = within(canvasElement).getByTestId('native-canvas')
+      doubleClick(root, clientPointIn(root, point))
+    }
+    await showFrames(peer)
+    await selectedRect(peer, ids.symbolRef)
+    await expectShown('Shared banner', true)
+    await waitFor(() => expect(peer.all('symbol.open')).toHaveLength(1))
+    await peer.client.emit('symbols.live', { symbolIds: [] })
+    await expectShown('Symbol in Trash', false)
+    await peer.client.emit('symbols.live', { symbolIds: [symbolId] })
+    await expectShown('Shared banner', true)
+    await waitFor(() => expect(peer.all('symbol.open')).toHaveLength(2))
+  },
+})
+
 const SECTION_PADDING = 24
 const EMPTY_SLOT = 80
 

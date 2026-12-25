@@ -14,6 +14,7 @@ import {
   createBridgeRuntime,
   type Hello,
 } from './bridge-runtime.js'
+import { LiveSymbols } from './live-symbols.jsx'
 import { createRouteRequests, type RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionProps {
@@ -90,5 +91,9 @@ export function BridgeSession({
     }),
     [runtime, surface, navigable, routes, configure],
   )
-  return <BridgeContext value={value}>{children}</BridgeContext>
+  return (
+    <BridgeContext value={value}>
+      <LiveSymbols runtime={runtime}>{children}</LiveSymbols>
+    </BridgeContext>
+  )
 }
