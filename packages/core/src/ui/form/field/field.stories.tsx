@@ -1,3 +1,5 @@
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+
 import preview from '#.storybook/preview'
 import { Input } from '#ui/form/input'
 import { OtpInput } from '#ui/form/otp-field'
@@ -58,22 +60,54 @@ export const LabelOnTop = meta.story({
 })
 
 /**
- * A line under the control says something about the value; `success` adds a
- * check mark.
+ * The mark at the control's end says something about the value; its tooltip
+ * opens with the focus.
  */
 export const WithInfo = meta.story({
   args: {
     label: 'Slug',
-    info: { message: '/summer-sale', status: 'success' },
+    info: { message: '/summer-sale' },
   },
 })
 
-/** The error takes the info's place, so the field keeps its height. */
+/** `success` shows a check mark. */
+export const WithSuccess = meta.story({
+  args: {
+    label: 'Slug',
+    info: { message: '/summer-sale', status: 'success' },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    const slug = canvas.getByRole('textbox', { name: 'Slug' })
+    await expect(slug).toHaveAccessibleDescription('/summer-sale')
+    await expect(body.getByText('/summer-sale')).not.toBeVisible()
+    await userEvent.click(slug)
+    await waitFor(() => expect(body.getByText('/summer-sale')).toBeVisible())
+    await userEvent.tab()
+    await waitFor(() =>
+      expect(body.getByText('/summer-sale')).not.toBeVisible(),
+    )
+  },
+})
+
+/** The error takes the info's place. */
 export const WithInfoAndError = meta.story({
   args: {
     label: 'Slug',
     info: { message: '/about', status: 'success' },
     error: '“About us” already uses /about',
+  },
+})
+
+/** The end of a long value stays clear of the mark. */
+export const WithInfoAndLongValue = meta.story({
+  args: {
+    label: 'Slug',
+    controlProps: { defaultValue: 'everything-about-the-summer-sale-of-2027' },
+    info: {
+      message: '/everything-about-the-summer-sale-of-2027',
+      status: 'success',
+    },
   },
 })
 

@@ -50,6 +50,15 @@ async function openForm(canvasElement: HTMLElement) {
 
 type Page = ReturnType<typeof within>
 
+/** Waits until the slug says `message`, with a mark named `mark`. */
+const slugSays = (details: Page, message: string | RegExp, mark = 'Notice') =>
+  waitFor(() => {
+    expect(
+      details.getByRole('textbox', { name: 'Slug' }),
+    ).toHaveAccessibleDescription(message)
+    expect(details.getByRole('button', { name: mark })).toBeVisible()
+  })
+
 const nameIt = async (details: Page, name: string) =>
   userEvent.type(await details.findByRole('textbox', { name: 'Name' }), name)
 
@@ -87,15 +96,10 @@ export const WithProperties = meta.story({
   play: async ({ canvasElement }) => {
     const { canvas, details, detailsHeight, properties } =
       await openForm(canvasElement)
-    await details.findByText('/')
+    await slugSays(details, '/')
     const height = detailsHeight()
     await nameIt(details, 'Summer sale')
-    await waitFor(() =>
-      expect(details.getByText('/summer-sale').parentElement).toHaveAttribute(
-        'data-status',
-        'success',
-      ),
-    )
+    await slugSays(details, '/summer-sale')
     await expect(detailsHeight()).toBe(height)
     await press(details, 'Next')
 
@@ -121,10 +125,10 @@ export const WithProperties = meta.story({
 export const SlugInUse = meta.story({
   play: async ({ canvasElement }) => {
     const { details, detailsHeight } = await openForm(canvasElement)
-    await details.findByText('/')
+    await slugSays(details, '/')
     const height = detailsHeight()
     await nameIt(details, 'About')
-    await details.findByText('“About us” already uses /about')
+    await slugSays(details, '“About us” already uses /about', 'Error message')
     await expect(detailsHeight()).toBe(height)
     await press(details, 'Next')
 
@@ -135,16 +139,16 @@ export const SlugInUse = meta.story({
   },
 })
 
-/** A reason too long for the line opens whole while the slug has the focus. */
+/** The reason a slug cannot be used shows while the slug has the focus. */
 export const InvalidSlug = meta.story({
   play: async ({ canvasElement }) => {
     const { body, details, detailsHeight } = await openForm(canvasElement)
-    await details.findByText('/')
+    await slugSays(details, '/')
     const height = detailsHeight()
     await userEvent.type(details.getByRole('textbox', { name: 'Slug' }), 'No!')
-    const reason = /^Slugs may only contain/u
-    await details.findByText(reason)
-    await waitFor(() => expect(body.getAllByText(reason)).toHaveLength(2))
+    await waitFor(() =>
+      expect(body.getByText(/^Slugs may only contain/u)).toBeVisible(),
+    )
     await expect(detailsHeight()).toBe(height)
   },
 })
@@ -169,7 +173,11 @@ export const SlugTakenMeanwhile = meta.story({
     const slug = await details.findByRole('textbox', { name: 'Slug' })
     await waitFor(() => expect(slug).toHaveFocus())
     await expect(slug).toBeInvalid()
-    await details.findByText('“Someone else” already uses /news')
+    await slugSays(
+      details,
+      '“Someone else” already uses /news',
+      'Error message',
+    )
 
     await userEvent.clear(slug)
     await userEvent.type(slug, 'latest')

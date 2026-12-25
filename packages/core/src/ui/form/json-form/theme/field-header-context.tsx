@@ -5,7 +5,7 @@ import type { FieldInfo } from '#ui/form/field'
 interface FieldHeader {
   /** The field's errors once it was changed and left, or the form was submitted; empty before. */
   rawErrors: string[]
-  /** The line under the control. */
+  /** What the field says about its value. */
   info?: FieldInfo
   /** Marks the field as left, for templates that draw the field's header themselves. */
   onBlur?: () => void

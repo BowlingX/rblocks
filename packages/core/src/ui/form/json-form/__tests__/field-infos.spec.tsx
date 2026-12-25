@@ -57,7 +57,8 @@ test('describes a field, also one that draws its own label', () => {
   expect(
     screen.getByRole('textbox', { name: 'Slug' }),
   ).toHaveAccessibleDescription('/about')
-  expect(screen.getByText('Pick one')).toBeVisible()
+  expect(screen.getByText('Pick one')).toBeInTheDocument()
+  expect(screen.getAllByRole('button', { name: 'Notice' })).toHaveLength(2)
 })
 
 test('renders only the field whose info changed', () => {
@@ -86,4 +87,13 @@ test('shows the error of the field in place of the info', async () => {
   await userEvent.tab()
   expect(slug).toHaveAccessibleDescription(/fewer than 3 characters/u)
   expect(screen.queryByText('/about')).not.toBeInTheDocument()
+})
+
+test('describes a field by its error, also without an info', async () => {
+  renderForm({})
+  const slug = screen.getByRole('textbox', { name: 'Slug' })
+  expect(slug).toHaveAccessibleDescription('')
+  await userEvent.type(slug, '{Backspace}{Backspace}{Backspace}')
+  await userEvent.tab()
+  expect(slug).toHaveAccessibleDescription(/fewer than 3 characters/u)
 })
