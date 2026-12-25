@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "symbol.unlink",
+  "id": "req-56",
+  "payload": {
+    "nodeId": "hero-symbol"
+  }
+}

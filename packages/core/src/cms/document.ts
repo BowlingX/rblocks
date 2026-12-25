@@ -20,6 +20,7 @@ export {
   removeNodeCommand,
   renameNodeCommand,
   undoableEdit,
+  unlinkSymbolCommand,
 } from './document/node-commands.js'
 export {
   firstChildOf,

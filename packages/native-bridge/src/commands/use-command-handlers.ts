@@ -19,7 +19,7 @@ import {
   stepHistory,
 } from './node-edits.js'
 import { insertNode } from './node-insert.js'
-import { extractSymbol, placeSymbol } from './node-symbol.js'
+import { extractSymbol, placeSymbol, unlinkSymbol } from './node-symbol.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -55,6 +55,7 @@ export function useCommandHandlers(doc: Doc) {
       'symbol.extract': ({ nodeId }) => extractSymbol(doc, nodeId),
       'symbol.place': ({ nodeId, ...symbol }) =>
         placeSymbol(doc, selection, nodeId, symbol),
+      'symbol.unlink': ({ nodeId }) => unlinkSymbol(doc, selection, nodeId),
     }),
     [doc, selection],
   )

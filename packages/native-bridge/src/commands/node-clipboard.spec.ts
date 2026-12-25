@@ -85,6 +85,7 @@ describe('nodeCommands', () => {
       ],
       symbolId: null,
       createsSymbol: false,
+      unlinksSymbol: false,
     })
     expect(nodeCommands(doc, [ids.first, ids.second], null)).toEqual({
       moveUp: false,
@@ -94,6 +95,7 @@ describe('nodeCommands', () => {
       insert: [],
       symbolId: null,
       createsSymbol: false,
+      unlinksSymbol: false,
     })
     expect(nodeCommands(doc, [ids.banner], card).parentId).toBeNull()
   })
@@ -105,6 +107,7 @@ describe('nodeCommands', () => {
     expect(nodeCommands(doc, [ids.symbolRef], null)).toMatchObject({
       symbolId,
       createsSymbol: false,
+      unlinksSymbol: true,
     })
     expect(nodeCommands(doc, [], null).symbolId).toBeNull()
   })

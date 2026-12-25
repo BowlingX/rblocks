@@ -10,7 +10,7 @@ import {
   type PageDocument,
   type SchemaRegistry,
 } from '#cms'
-import { duplicateNodeCommand } from '#cms/document.js'
+import { duplicateNodeCommand, unlinkSymbolCommand } from '#cms/document.js'
 import { useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { Menu } from '#ui/menu'
 import { shortcuts } from '#ui/shortcuts'
@@ -74,7 +74,7 @@ function NodeSymbolItems({ doc, nodeId, onAction }: NodeActionsMenuItemsProps) {
         </Menu.Item>
       )}
       <Menu.Item
-        onClick={run(() => doc.unlinkSymbol(nodeId))}
+        onClick={run(() => unlinkSymbolCommand(doc, nodeId))}
         disabled={!canUnlink}
       >
         <FormattedMessage defaultMessage="Unlink Symbol" />

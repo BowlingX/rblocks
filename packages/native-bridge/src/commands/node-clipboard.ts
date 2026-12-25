@@ -93,6 +93,7 @@ export function nodeCommands(
     insert: insertPlaces(doc, nodeIds),
     symbolId: only ? doc.getSymbolRefId(only) : null,
     createsSymbol: only !== undefined && doc.canCreateSymbolFromNode(only),
+    unlinksSymbol: only !== undefined && doc.canUnlinkSymbol(only),
   }
 }
 

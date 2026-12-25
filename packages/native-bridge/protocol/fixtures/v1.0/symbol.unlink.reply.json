@@ -1,0 +1,8 @@
+{
+  "kind": "reply",
+  "type": "symbol.unlink",
+  "id": "req-56",
+  "result": {
+    "nodeIds": ["hero", "quote"]
+  }
+}

@@ -112,6 +112,11 @@ export function placeSymbolCommand(
   return undoableEdit(doc, () => doc.commitPreparedSymbol(nodeId, symbol, name))
 }
 
+/** Puts what the symbol of `nodeId` holds in the node's place as its own undo step; returns the new nodes. */
+export function unlinkSymbolCommand(doc: Doc, nodeId: string) {
+  return undoableEdit(doc, () => doc.unlinkSymbol(nodeId))
+}
+
 /** Inserts a copy of `snapshot` at `target` as its own undo step; returns the new node. */
 export function pasteNodeCommand(
   doc: Doc,
