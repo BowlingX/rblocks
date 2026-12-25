@@ -382,11 +382,6 @@
         "count": 1
       }
     },
-    "packages/core/src/ui/layout/resizable-sidebar/use-resize.ts": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
     "packages/next-integration/src/lib/cms/blog/post.ts": {
       "crap_moderate": {
         "count": 1
@@ -825,11 +820,6 @@
       }
     },
     "packages/core/src/ui/drawer/side-drawer.tsx\u0000DrawerPopup": {
-      "crap_moderate": {
-        "count": 1
-      }
-    },
-    "packages/core/src/ui/layout/resizable-sidebar/use-resize.ts\u0000handlePointerMove": {
       "crap_moderate": {
         "count": 1
       }

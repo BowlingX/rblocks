@@ -47,12 +47,6 @@ export function usePersistedResize({
   return {
     width: resize.size,
     isResizing: resize.isResizing,
-    handle: {
-      position,
-      handleProps: resize.handleProps,
-      size: resize.size,
-      minSize: minWidth,
-      maxSize: maxWidth,
-    },
+    handle: resize.handle,
   }
 }

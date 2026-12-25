@@ -1,3 +1,9 @@
+/* Changes with every move of a drag; only the pane itself reads it. */
+@property --pane-height {
+  syntax: '*';
+  inherits: false;
+}
+
 @layer blocks.modifiers {
   .pane {
     --pane-header-height: calc(2.25rem + 1px);
@@ -6,7 +12,7 @@
     display: flex;
     flex-direction: column;
     flex: 0 0 var(--pane-header-height);
-    min-height: 0;
+    min-height: var(--pane-header-height);
     border-top: 1px solid var(--blocks-border);
 
     @media (prefers-reduced-motion: no-preference) {

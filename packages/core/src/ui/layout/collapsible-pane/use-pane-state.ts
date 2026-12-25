@@ -1,14 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { useContainerSize } from '#ui/shared/use-container-size.js'
 import { readLocalStorage, writeLocalStorage } from '#utils/local-storage.js'
 
 import { useResize } from '../resize/use-resize.js'
 
-/** Height of the header alone, which a drag of the folded pane starts from. */
-const FOLDED_HEIGHT = 37
+const MIN_HEIGHT = 120
+
+/** Height that stays for the content above the pane. */
+const MIN_REMAINING = 120
 
 interface PaneState {
   /** Share of the column's height the open pane takes. */
@@ -16,36 +17,35 @@ interface PaneState {
   open: boolean
 }
 
-export interface PaneOptions {
-  defaultShare: number
-  minHeight: number
-  /** Height that stays for the content above the pane. */
-  minRemaining: number
-  /** Remembers the height and whether the pane is open in local storage under this key. */
-  storageKey?: string
-}
+const DEFAULT_STATE: PaneState = { share: 0.45, open: true }
 
 const STORED_STATE = /^(0\.\d+) (open|closed)$/u
 
-function storedState(key: string | undefined, fallback: PaneState) {
+function storedState(key: string | undefined) {
   const stored = STORED_STATE.exec(key ? (readLocalStorage(key) ?? '') : '')
-  if (!stored) return fallback
+  if (!stored) return DEFAULT_STATE
   return { share: Number(stored[1]), open: stored[2] === 'open' }
 }
 
-/** Keeps a pane's height as a share of its column, so it follows the window. */
-export function usePaneState({
-  defaultShare,
-  minHeight,
-  minRemaining,
-  storageKey,
-}: PaneOptions) {
-  const [state, setState] = useState(() =>
-    storedState(storageKey, { share: defaultShare, open: true }),
-  )
-  const columnRef = useRef<HTMLElement>(null)
-  const column = useContainerSize(columnRef)?.height ?? 0
-  const maxHeight = Math.max(minHeight, column - minRemaining)
+/** A ref for an element and the height of its parent, 0 until measured. */
+function useParentHeight() {
+  const [height, setHeight] = useState(0)
+  const ref = useCallback((element: HTMLElement | null) => {
+    const parent = element?.parentElement
+    if (!parent) return
+    const observer = new ResizeObserver(([entry]) =>
+      setHeight(entry!.contentRect.height),
+    )
+    observer.observe(parent)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, height] as const
+}
+
+/** Keeps a pane's height as a share of its column, so it follows the window; `storageKey` remembers it in local storage. */
+export function usePaneState(storageKey?: string) {
+  const [state, setState] = useState(() => storedState(storageKey))
+  const [paneRef, column] = useParentHeight()
 
   const setHeight = useCallback(
     (height: number) => {
@@ -62,18 +62,16 @@ export function usePaneState({
     [setOpen],
   )
 
-  const resize = useResize({
+  const { isResizing, handle } = useResize({
     position: 'bottom',
-    defaultSize: defaultShare * column,
-    minSize: minHeight,
-    maxSize: maxHeight,
+    defaultSize: DEFAULT_STATE.share * column,
+    minSize: MIN_HEIGHT,
+    maxSize: Math.max(MIN_HEIGHT, column - MIN_REMAINING),
     size: state.share * column,
     onSizeChange: setHeight,
-    collapsedSize: FOLDED_HEIGHT,
     collapsed: !state.open,
     onCollapsedChange: setCollapsed,
   })
-  const { isResizing } = resize
 
   useEffect(() => {
     if (!storageKey || isResizing) return
@@ -82,10 +80,6 @@ export function usePaneState({
       `${state.share} ${state.open ? 'open' : 'closed'}`,
     )
   }, [storageKey, state, isResizing])
-
-  const paneRef = useCallback((pane: HTMLElement | null) => {
-    columnRef.current = pane?.parentElement ?? null
-  }, [])
 
   const percent = `${state.share * 100}%`
   return {
@@ -96,13 +90,7 @@ export function usePaneState({
     /** The open pane's height for CSS; a drag may pull it past its bounds. */
     height: isResizing
       ? percent
-      : `clamp(${minHeight}px, ${percent}, 100% - ${minRemaining}px)`,
-    handle: {
-      position: 'bottom',
-      handleProps: resize.handleProps,
-      size: resize.size,
-      minSize: minHeight,
-      maxSize: maxHeight,
-    } as const,
+      : `clamp(${MIN_HEIGHT}px, ${percent}, 100% - ${MIN_REMAINING}px)`,
+    handle,
   }
 }
