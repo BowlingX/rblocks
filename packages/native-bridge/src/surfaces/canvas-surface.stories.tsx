@@ -4,7 +4,7 @@ import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events
 import { expect, waitFor, within } from 'storybook/test'
 
 import type { NativePeer } from '#__fixtures__/native-peer.js'
-import type { Point, Rect } from '#protocol'
+import type { InsertContent, Point, Rect } from '#protocol'
 
 import preview from '#.storybook/preview'
 import {
@@ -534,8 +534,10 @@ export const InsertDrop = meta.story({
       ids.second,
       ids.section,
     ])
-    const insertAt = async (type: string, point: Point) =>
-      (await peer.client.request('node.insertTarget', { type, point })).drop
+    const landingOf = async (content: InsertContent, point: Point) =>
+      (await peer.client.request('node.insertTarget', { content, point })).drop
+    const insertAt = (type: string, point: Point) =>
+      landingOf({ kind: 'component', type }, point)
     const middle = second.x + second.width / 2
     const overCard = await insertAt('card', { x: middle, y: second.y + 2 })
     expect(overCard).toMatchObject({
@@ -570,6 +572,10 @@ export const InsertDrop = meta.story({
     ).toMatchObject({
       target: { targetId: ids.section, position: 'after' },
       frameId: 'page-2',
+    })
+    const footer = { kind: 'symbol', symbolId: 'footer', name: '' } as const
+    expect(await landingOf(footer, centerOf(second))).toMatchObject({
+      target: { targetId: ids.section },
     })
     expect(await insertAt('nope', centerOf(second))).toBeNull()
     expect(await insertAt('nope', { x: middle, y: -200 })).toBeNull()
@@ -607,7 +613,7 @@ export const Insert = meta.story({
     expect(options[0]?.icon?.svg).toContain('lucide-megaphone')
 
     const card = await peer.client.request('node.insert', {
-      type: 'card',
+      content: { kind: 'component', type: 'card' },
       target: inSlot,
     })
     expect(doc.getChildren(ids.slot)).toEqual([
@@ -632,7 +638,7 @@ export const Insert = meta.story({
         .map(({ type }) => type),
     ).toEqual(['banner', 'card'])
     const banner = await peer.client.request('node.insert', {
-      type: 'banner',
+      content: { kind: 'component', type: 'banner' },
       target: null,
     })
     expect(doc.getChildren(ids.slot).at(-1)).toBe(banner.nodeId)
@@ -640,7 +646,10 @@ export const Insert = meta.story({
     expect(doc.getChildren(ids.slot).at(-1)).toBe(card.nodeId)
 
     await expect(
-      peer.client.request('node.insert', { type: 'section', target: inSlot }),
+      peer.client.request('node.insert', {
+        content: { kind: 'component', type: 'section' },
+        target: inSlot,
+      }),
     ).rejects.toMatchObject({ code: 'rejected' })
     const commands = await peer.client.request('node.commands', {
       nodeIds: [ids.section],
@@ -1121,7 +1130,10 @@ export const NodeActionsReadOnly = meta.story({
     })
     expect(options.some(({ type }) => type === 'panel')).toBe(true)
     await expect(
-      peer.client.request('node.insert', { type: 'panel', target: null }),
+      peer.client.request('node.insert', {
+        content: { kind: 'component', type: 'panel' },
+        target: null,
+      }),
     ).rejects.toMatchObject({ code: 'read_only' })
   },
 })

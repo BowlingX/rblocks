@@ -40,6 +40,22 @@ const knobRefSchema = named(
 
 const componentTypeSchema = described(z.string().min(1), 'A component type.')
 
+const insertContentSchema = named(
+  'InsertContent',
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('component'),
+      type: componentTypeSchema,
+    }),
+    z.strictObject({
+      kind: z.literal('symbol'),
+      symbolId: described(idSchema, "The symbol's document."),
+      name: described(z.string(), "The new node's name."),
+    }),
+  ]),
+  'What an insert adds: a new component of a type, or a node that shows a symbol.',
+)
+
 const snapshotSchema = described(
   z.string().min(1),
   'A copied node and its descendants, base64 encoded.',
@@ -174,9 +190,9 @@ export const nodeNativeMessages = defineMessages({
     z.strictObject({ drop: dropSchema.nullable() }),
   ),
   'node.insert': request(
-    'Adds a component as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it.',
+    'Adds the content as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it.',
     z.strictObject({
-      type: componentTypeSchema,
+      content: insertContentSchema,
       target: nodeTargetSchema.nullable(),
     }),
     nodeRefSchema,
@@ -187,13 +203,13 @@ export const nodeNativeMessages = defineMessages({
     z.strictObject({ options: z.array(insertOptionSchema) }),
   ),
   'node.insertTargets': request(
-    'Every target that takes a new component of the type: the document root first, where it takes one, then the nodes and slots in document order; empty for a type the document cannot hold.',
-    z.strictObject({ type: componentTypeSchema }),
+    'Every target that takes the content: the document root first, where it takes it, then the nodes and slots in document order; empty for a component the document cannot hold and for the symbol it is itself.',
+    z.strictObject({ content: insertContentSchema }),
     z.strictObject({ targets: z.array(nodeTargetSchema) }),
   ),
   'node.insertTarget': request(
-    'Where a new component of the type lands when dropped at a point in world coordinates: at the innermost node under it that takes one, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it.',
-    z.strictObject({ type: componentTypeSchema, point: pointSchema }),
+    'Where the content lands when dropped at a point in world coordinates: at the innermost node under it that takes it, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it.',
+    z.strictObject({ content: insertContentSchema, point: pointSchema }),
     z.strictObject({ drop: dropSchema.nullable() }),
   ),
   'node.copy': request(
@@ -251,6 +267,7 @@ export const nodeNativeMessages = defineMessages({
 
 export type NodeTarget = z.infer<typeof nodeTargetSchema>
 export type NodeClip = z.infer<typeof clipSchema>
+export type InsertContent = z.infer<typeof insertContentSchema>
 export type InsertOption = z.infer<typeof insertOptionSchema>
 export type InsertPlace = z.infer<typeof insertPlaceSchema>
 export type NodeDrop = z.infer<typeof dropSchema>

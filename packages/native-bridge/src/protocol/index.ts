@@ -75,6 +75,7 @@ export {
 export type { ComponentBatch } from './components.js'
 export type { RouteOpen } from './navigation.js'
 export {
+  type InsertContent,
   type InsertOption,
   type InsertPlace,
   type NodeClip,

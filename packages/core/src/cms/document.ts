@@ -11,6 +11,7 @@ export {
 export {
   duplicateNodeCommand,
   insertNodeCommand,
+  insertSymbolCommand,
   moveNodeByCommand,
   moveNodeCommand,
   moveNodesCommand,

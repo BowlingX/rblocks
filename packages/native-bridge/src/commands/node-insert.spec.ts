@@ -50,10 +50,18 @@ function restricted(allowed: 'slider' | 'section') {
   return { doc, ids: { slider, slide } }
 }
 
+const component = (type: string) => ({ kind: 'component', type }) as const
+
+const footer = {
+  kind: 'symbol',
+  symbolId: 'sym_footer',
+  name: 'Footer',
+} as const
+
 describe('insertNode', () => {
   it('adds a component with its defaults at a target as one undo step and selects it', () => {
     const { doc, ids, selection } = createDemoEdit()
-    const { nodeId } = insertNode(doc, selection, 'card', {
+    const { nodeId } = insertNode(doc, selection, component('card'), {
       targetId: ids.first,
       position: 'after',
     })
@@ -69,12 +77,12 @@ describe('insertNode', () => {
 
   it('adds to the end of a slot and before a node, with the slots the component declares', () => {
     const { doc, ids, selection } = createDemoEdit()
-    const card = insertNode(doc, selection, 'card', {
+    const card = insertNode(doc, selection, component('card'), {
       targetId: ids.slot,
       position: 'inside',
     }).nodeId
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, card])
-    const section = insertNode(doc, selection, 'section', {
+    const section = insertNode(doc, selection, component('section'), {
       targetId: ids.banner,
       position: 'before',
     }).nodeId
@@ -85,10 +93,10 @@ describe('insertNode', () => {
   it('places by the selection without a target: into its first slot that takes the type, else after it, else at the end of the root', () => {
     const { doc, ids, selection } = createDemoEdit()
     selectNodes(selection, [ids.banner, ids.section])
-    const inside = insertNode(doc, selection, 'card', null).nodeId
+    const inside = insertNode(doc, selection, component('card'), null).nodeId
     expect(doc.getChildren(ids.slot)).toEqual([ids.first, ids.second, inside])
     selectNodes(selection, [ids.first])
-    const after = insertNode(doc, selection, 'banner', null).nodeId
+    const after = insertNode(doc, selection, component('banner'), null).nodeId
     expect(doc.getChildren(ids.slot)).toEqual([
       ids.first,
       after,
@@ -96,7 +104,7 @@ describe('insertNode', () => {
       inside,
     ])
     selectNodes(selection, [])
-    const last = insertNode(doc, selection, 'container', null).nodeId
+    const last = insertNode(doc, selection, component('container'), null).nodeId
     expect(doc.getChildren('root')).toEqual([ids.banner, ids.section, last])
   })
 
@@ -104,7 +112,7 @@ describe('insertNode', () => {
     const { doc, ids, selection } = createDemoEdit()
     const after = { targetId: ids.first, position: 'after' } as const
     const refused = (type: string, target: typeof after | null) =>
-      refusal(() => insertNode(doc, selection, type, target))
+      refusal(() => insertNode(doc, selection, component(type), target))
     expect(refused('section', after)).toBe('rejected')
     selectNodes(selection, [ids.first])
     expect(refused('section', null)).toBe('rejected')
@@ -120,9 +128,48 @@ describe('insertNode', () => {
     const { doc, ids } = restricted('section')
     const beside = { targetId: ids.slide, position: 'before' } as const
     expect(
-      refusal(() => insertNode(doc, createSelectionStore(), 'slide', beside)),
+      refusal(() =>
+        insertNode(doc, createSelectionStore(), component('slide'), beside),
+      ),
     ).toBe('rejected')
     expect(doc.getChildren(`${ids.slider}:slides`)).toEqual([ids.slide])
+  })
+})
+
+describe('insertNode with a symbol', () => {
+  it('adds a named node that shows the symbol as one undo step and selects it', () => {
+    const { doc, ids, selection } = createDemoEdit()
+    const { nodeId } = insertNode(doc, selection, footer, {
+      targetId: ids.section,
+      position: 'after',
+    })
+    expect(doc.getChildren('root')).toEqual([ids.banner, ids.section, nodeId])
+    expect(doc.getSymbolRefId(nodeId)).toBe(footer.symbolId)
+    expect(doc.getNodeName(nodeId)).toBe('Footer')
+    expect(selection.getState().nodeIds).toEqual([nodeId])
+    expect(stepHistory(doc, 'undo')).toEqual({ ran: true })
+    expect(doc.getChildren('root')).toEqual([ids.banner, ids.section])
+    expect(stepHistory(doc, 'undo')).toEqual({ ran: false })
+  })
+
+  it('goes at the end of the root without a selection', () => {
+    const { doc, selection } = createDemoEdit()
+    const { nodeId } = insertNode(doc, selection, footer, null)
+    expect(doc.getChildren('root').at(-1)).toBe(nodeId)
+  })
+
+  it('is refused by a slot for certain components and by the symbol itself', () => {
+    const { doc, ids, selection } = createDemoEdit()
+    const inSlot = { targetId: ids.slot, position: 'inside' } as const
+    expect(insertRule(doc, footer)(inSlot)).toBe(false)
+    expect(refusal(() => insertNode(doc, selection, footer, inSlot))).toBe(
+      'rejected',
+    )
+    const itself = { ...footer, symbolId: doc.documentId }
+    expect(insertTargets(doc, itself)).toEqual([])
+    expect(refusal(() => insertNode(doc, selection, itself, null))).toBe(
+      'rejected',
+    )
   })
 })
 
@@ -200,7 +247,7 @@ describe('insertTargets', () => {
       { targetId, position: 'before' },
       { targetId, position: 'after' },
     ]
-    expect(insertTargets(doc, 'card')).toEqual([
+    expect(insertTargets(doc, component('card'))).toEqual([
       { targetId: 'root', position: 'inside' },
       ...beside(ids.banner),
       { targetId: ids.section, position: 'before' },
@@ -210,7 +257,7 @@ describe('insertTargets', () => {
       ...beside(ids.first),
       ...beside(ids.second),
     ])
-    expect(insertTargets(doc, 'section')).toEqual([
+    expect(insertTargets(doc, component('section'))).toEqual([
       { targetId: 'root', position: 'inside' },
       ...beside(ids.banner),
       ...beside(ids.section),
@@ -218,22 +265,26 @@ describe('insertTargets', () => {
   })
 
   it('lists nothing for a component the document cannot hold or the site lacks', () => {
-    expect(insertTargets(restricted('section').doc, 'slide')).toEqual([])
-    expect(insertTargets(createDemoEdit().doc, 'nope')).toEqual([])
+    expect(
+      insertTargets(restricted('section').doc, component('slide')),
+    ).toEqual([])
+    expect(insertTargets(createDemoEdit().doc, component('nope'))).toEqual([])
   })
 
   it('takes a component where node.insert adds it', () => {
     const { doc, ids, selection } = createDemoEdit()
-    const takes = insertRule(doc, 'section')
+    const takes = insertRule(doc, component('section'))
     const inSlot = { targetId: ids.slot, position: 'inside' } as const
     expect(takes(inSlot)).toBe(false)
-    expect(refusal(() => insertNode(doc, selection, 'section', inSlot))).toBe(
-      'rejected',
-    )
-    for (const target of insertTargets(doc, 'section')) {
+    expect(
+      refusal(() => insertNode(doc, selection, component('section'), inSlot)),
+    ).toBe('rejected')
+    for (const target of insertTargets(doc, component('section'))) {
       expect(takes(target)).toBe(true)
     }
-    expect(insertRule(restricted('section').doc, 'slide')(inSlot)).toBe(false)
+    expect(
+      insertRule(restricted('section').doc, component('slide'))(inSlot),
+    ).toBe(false)
   })
 })
 

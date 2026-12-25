@@ -1502,6 +1502,47 @@
       "required": ["canUndo", "canRedo"],
       "additionalProperties": false
     },
+    "InsertContent": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "component"
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A component type."
+            }
+          },
+          "required": ["kind", "type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "symbol"
+            },
+            "symbolId": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The symbol's document."
+            },
+            "name": {
+              "type": "string",
+              "description": "The new node's name."
+            }
+          },
+          "required": ["kind", "symbolId", "name"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "What an insert adds: a new component of a type, or a node that shows a symbol."
+    },
     "InsertOption": {
       "type": "object",
       "properties": {
@@ -2772,7 +2813,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Adds a component as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it."
+              "description": "Adds the content as one undo step at a target; without one into the first slot of the last selected component that takes it, else after that component, or at the end of the document root without a selection. Selects the new node and answers with it."
             },
             {
               "type": "object",
@@ -2818,7 +2859,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Every target that takes a new component of the type: the document root first, where it takes one, then the nodes and slots in document order; empty for a type the document cannot hold."
+              "description": "Every target that takes the content: the document root first, where it takes it, then the nodes and slots in document order; empty for a component the document cannot hold and for the symbol it is itself."
             },
             {
               "type": "object",
@@ -2841,7 +2882,7 @@
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Where a new component of the type lands when dropped at a point in world coordinates: at the innermost node under it that takes one, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it."
+              "description": "Where the content lands when dropped at a point in world coordinates: at the innermost node under it that takes it, as node.dropTarget finds it; off every such node after the last component of the document root, or inside the empty root, in the frame nearest to the point; null where nothing takes it."
             },
             {
               "type": "object",
@@ -3951,10 +3992,8 @@
     "NodeInsertPayload": {
       "type": "object",
       "properties": {
-        "type": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A component type."
+        "content": {
+          "$ref": "#/$defs/InsertContent"
         },
         "target": {
           "anyOf": [
@@ -3967,22 +4006,20 @@
           ]
         }
       },
-      "required": ["type", "target"],
+      "required": ["content", "target"],
       "additionalProperties": false
     },
     "NodeInsertTargetPayload": {
       "type": "object",
       "properties": {
-        "type": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A component type."
+        "content": {
+          "$ref": "#/$defs/InsertContent"
         },
         "point": {
           "$ref": "#/$defs/Point"
         }
       },
-      "required": ["type", "point"],
+      "required": ["content", "point"],
       "additionalProperties": false
     },
     "NodeInsertTargetReply": {
@@ -4005,13 +4042,11 @@
     "NodeInsertTargetsPayload": {
       "type": "object",
       "properties": {
-        "type": {
-          "type": "string",
-          "minLength": 1,
-          "description": "A component type."
+        "content": {
+          "$ref": "#/$defs/InsertContent"
         }
       },
-      "required": ["type"],
+      "required": ["content"],
       "additionalProperties": false
     },
     "NodeInsertTargetsReply": {

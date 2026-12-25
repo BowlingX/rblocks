@@ -1,4 +1,5 @@
 import {
+  NODE_TYPE_SYMBOL_REF,
   type PageDocument,
   reachableComponentTypes,
   type SchemaRegistry,
@@ -6,6 +7,7 @@ import {
 import {
   dropTargetsFor,
   insertNodeCommand,
+  insertSymbolCommand,
   isSelectableNode,
   placementFor,
 } from '@rblocks/core/cms/document.js'
@@ -16,7 +18,12 @@ import {
 } from '@rblocks/core/internal/editor/insert/insert-placement.js'
 import { ownValue } from '@rblocks/core/internal/utils/own-value.js'
 
-import type { InsertOption, InsertPlace, NodeTarget } from '#protocol'
+import type {
+  InsertContent,
+  InsertOption,
+  InsertPlace,
+  NodeTarget,
+} from '#protocol'
 import type { SelectionStore } from '#selection'
 
 import { graphicOf } from '#render'
@@ -43,8 +50,15 @@ function selectionPlacement(
   return placementFor(doc, type, anchor, ['inside', 'after'])
 }
 
-/** Whether the site has the component `type` and the document can hold it. */
-function holds(doc: Doc, type: string) {
+/** The node type `content` becomes in the document. */
+function nodeTypeOf(content: InsertContent) {
+  return content.kind === 'symbol' ? NODE_TYPE_SYMBOL_REF : content.type
+}
+
+/** Whether the document can hold `content`: a component the site has and the root can reach, or any symbol but the one it is itself. */
+function holds(doc: Doc, content: InsertContent) {
+  if (content.kind === 'symbol') return content.symbolId !== doc.documentId
+  const { type } = content
   const reachable = reachableIn(doc)
   return (
     ownValue(doc.registry, type) !== undefined &&
@@ -52,9 +66,10 @@ function holds(doc: Doc, type: string) {
   )
 }
 
-/** Tells which targets take a new component of `type`: `node.insert` adds it there. */
-export function insertRule(doc: Doc, type: string) {
-  const held = holds(doc, type)
+/** Tells which targets take `content`: `node.insert` adds it there. */
+export function insertRule(doc: Doc, content: InsertContent) {
+  const held = holds(doc, content)
+  const type = nodeTypeOf(content)
   return ({ targetId, position }: NodeTarget) =>
     held && doc.canDropType(type, targetId, position)
 }
@@ -62,22 +77,27 @@ export function insertRule(doc: Doc, type: string) {
 /** The document root as a target, which the outline's rows leave out. */
 export const ROOT_TARGET: NodeTarget = { targetId: 'root', position: 'inside' }
 
-/** Every target that takes a new component of `type`: the document root first, then the outline's rows in order. */
-export function insertTargets(doc: Doc, type: string): NodeTarget[] {
-  if (!holds(doc, type)) return []
+/** Every target that takes `content`: the document root first, then the outline's rows in order. */
+export function insertTargets(doc: Doc, content: InsertContent): NodeTarget[] {
+  if (!holds(doc, content)) return []
+  const type = nodeTypeOf(content)
   const rows = dropTargetsFor(doc, { types: [type] })
   return doc.canDropType(type, 'root', 'inside') ? [ROOT_TARGET, ...rows] : rows
 }
 
-/** Where a component of `type` goes: at `target` where it fits, or by the selection without one; null where nothing takes it. */
+/** Where `content` goes: at `target` where it fits, or by the selection without one; null where nothing takes it. */
 function placementOf(
   doc: Doc,
   selected: readonly string[],
-  type: string,
+  content: InsertContent,
   target: NodeTarget | null,
 ) {
-  if (target) return insertRule(doc, type)(target) ? coreTarget(target) : null
-  return holds(doc, type) ? selectionPlacement(doc, selected, type) : null
+  if (target) {
+    return insertRule(doc, content)(target) ? coreTarget(target) : null
+  }
+  return holds(doc, content)
+    ? selectionPlacement(doc, selected, nodeTypeOf(content))
+    : null
 }
 
 async function optionOf(
@@ -156,20 +176,39 @@ function isGone(doc: Doc, { targetId }: NodeTarget) {
   return targetId !== 'root' && doc.getNodeType(targetId) === null
 }
 
-/** Adds a component of `type` as one undo step at `target`, or by the selection without one, and selects it; throws `not_found` for a type the site lacks or a target that is gone, and `rejected` where nothing takes it. */
+function addContent(
+  doc: Doc,
+  content: InsertContent,
+  placement: ReturnType<typeof coreTarget>,
+) {
+  return content.kind === 'symbol'
+    ? insertSymbolCommand(doc, content, placement)
+    : insertNodeCommand(doc, content.type, placement)
+}
+
+/** Adds `content` as one undo step at `target`, or by the selection without one, and selects it; throws `not_found` for a component the site lacks or a target that is gone, and `rejected` where nothing takes it. */
 export function insertNode(
   doc: Doc,
   selection: SelectionStore,
-  type: string,
+  content: InsertContent,
   target: NodeTarget | null,
 ) {
-  if (!ownValue(doc.registry, type)) refuse('not_found', `No component ${type}`)
+  if (content.kind === 'component' && !ownValue(doc.registry, content.type)) {
+    refuse('not_found', `No component ${content.type}`)
+  }
   if (target && isGone(doc, target)) {
     refuse('not_found', `No node ${target.targetId}`)
   }
-  const placement = placementOf(doc, selection.getState().nodeIds, type, target)
-  if (!placement) refuse('rejected', `Nothing takes ${type} there`)
-  const nodeId = insertNodeCommand(doc, type, placement)
+  const placement = placementOf(
+    doc,
+    selection.getState().nodeIds,
+    content,
+    target,
+  )
+  if (!placement) {
+    refuse('rejected', `Nothing takes the ${content.kind} there`)
+  }
+  const nodeId = addContent(doc, content, placement)
   selectNodes(selection, [nodeId])
   return { nodeId }
 }

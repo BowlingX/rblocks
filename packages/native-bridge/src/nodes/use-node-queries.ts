@@ -69,11 +69,11 @@ export function useNodeQueries(doc: Doc) {
       'node.insertOptions': async ({ target }) => ({
         options: await insertOptions(doc, selection.getState().nodeIds, target),
       }),
-      'node.insertTargets': ({ type }) => ({
-        targets: insertTargets(doc, type),
+      'node.insertTargets': ({ content }) => ({
+        targets: insertTargets(doc, content),
       }),
-      'node.insertTarget': ({ type, point }) => ({
-        drop: insertAt(canvas, doc, point, type),
+      'node.insertTarget': ({ content, point }) => ({
+        drop: insertAt(canvas, doc, point, content),
       }),
       'node.copy': ({ nodeId }) => copyNode(doc, intl, nodeId),
     }),

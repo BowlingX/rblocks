@@ -84,6 +84,23 @@ export function insertNodeCommand(doc: Doc, type: string, target: NodeTarget) {
   )
 }
 
+/** Inserts a reference to the symbol `symbolId` at `target` as its own undo step; returns the new node. */
+export function insertSymbolCommand(
+  doc: Doc,
+  { symbolId, name }: { symbolId: string; name: string | undefined },
+  target: NodeTarget,
+) {
+  return undoableEdit(doc, () =>
+    doc.addSymbolRefRelativeTo(
+      target.nodeId,
+      target.position,
+      symbolId,
+      name,
+      target.slotName ?? undefined,
+    ),
+  )
+}
+
 /** Inserts a copy of `snapshot` at `target` as its own undo step; returns the new node. */
 export function pasteNodeCommand(
   doc: Doc,

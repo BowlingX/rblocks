@@ -3,6 +3,10 @@
   "type": "node.insertTargets",
   "id": "req-16",
   "payload": {
-    "type": "Teaser"
+    "content": {
+      "kind": "symbol",
+      "symbolId": "sym_footer",
+      "name": "Footer"
+    }
   }
 }

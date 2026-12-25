@@ -12,7 +12,13 @@ import {
 } from '@rblocks/core/internal/editor/utils.js'
 import { attributeSelector } from '@rblocks/core/internal/utils/attribute-selector/index.js'
 
-import type { NodeDrop, NodeTarget, Point, Rect } from '#protocol'
+import type {
+  InsertContent,
+  NodeDrop,
+  NodeTarget,
+  Point,
+  Rect,
+} from '#protocol'
 
 import { type CanvasValue, clientPointOf, worldPointOf } from '#canvas'
 import { type NodeHit, nodeHitAt } from '#canvas/node-at-point.js'
@@ -203,18 +209,17 @@ export function dropAt(
 }
 
 /**
- * Where a new component of `type` lands when dropped at a point in world
- * coordinates: where {@link dropAt} lands a node, and off every node that
+ * Where new `content` lands when dropped at a point in world coordinates: where {@link dropAt} lands a node, and off every node that
  * takes it at the end of the document root; null where nothing takes it.
  */
 export function insertAt(
   canvas: CanvasValue,
   doc: Doc,
   point: Point,
-  type: string,
+  content: InsertContent,
 ): NodeDrop | null {
   const client = clientPointOf(canvas, point)
-  const takes = insertRule(doc, type)
+  const takes = insertRule(doc, content)
   return (
     nodeDrop(canvas, doc, client, takes, new Set()) ??
     rootDrop(canvas, doc, client, takes)
