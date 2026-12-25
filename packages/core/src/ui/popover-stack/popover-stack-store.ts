@@ -65,6 +65,7 @@ export function createPopoverStackStore() {
     },
     /** Drops a page that left, so that it slides in again the next time. */
     forget: (id: string) => {
+      if (id === FIRST_PAGE) return
       const next = new Map(positions.getState())
       next.delete(id)
       positions.setState(next, true)

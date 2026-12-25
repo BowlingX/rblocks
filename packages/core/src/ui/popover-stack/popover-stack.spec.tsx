@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, StrictMode } from 'react'
 
 import {
   act,
@@ -26,6 +26,7 @@ afterEach(() => {
 })
 
 interface Open {
+  locked?: boolean
   second?: boolean
   third?: boolean
   empty?: boolean
@@ -48,12 +49,28 @@ function setup() {
       {rest}
     </>
   )
-  const layer = (label: string, open: boolean, content: ReactNode) => (
-    <PopoverStackLayer id={label} open={open} label={label} onBack={onBack}>
+  const layer = (
+    label: string,
+    open: boolean,
+    content: ReactNode,
+    locked = false,
+  ) => (
+    <PopoverStackLayer
+      id={label}
+      open={open}
+      label={label}
+      onBack={onBack}
+      locked={locked}
+    >
       {content}
     </PopoverStackLayer>
   )
-  const tree = ({ second = false, third = false, empty = false }: Open) => (
+  const tree = ({
+    locked,
+    second = false,
+    third = false,
+    empty = false,
+  }: Open) => (
     <IntlProvider locale="en">
       <PopoverStackBoundary goBackRef={goBackRef}>
         <PopoverStack label="First">
@@ -63,13 +80,14 @@ function setup() {
             'Second',
             second,
             page('Second', layer('Third', third, page('Third'))),
+            locked,
           )}
           {layer('Empty', empty, <p>Nothing to fill in</p>)}
         </PopoverStack>
       </PopoverStackBoundary>
     </IntlProvider>
   )
-  const { rerender } = render(tree({}))
+  const { rerender } = render(tree({}), { wrapper: StrictMode })
   return {
     onBack,
     stack: stack!,
@@ -223,4 +241,14 @@ test('a page that closes takes the ones on top of it along', async () => {
 test('is on no page outside a stack', () => {
   setup()
   expect(pageAround(document.body)).toBeNull()
+})
+
+test('leads nowhere from a locked page', async () => {
+  const { goBack, onBack, show } = setup()
+  show({ second: true, locked: true })
+  await shows('Second')
+
+  expect(screen.getByRole('button', { name: 'Back to First' })).toBeDisabled()
+  expect(goBack()).toBe(true)
+  expect(onBack).not.toHaveBeenCalled()
 })

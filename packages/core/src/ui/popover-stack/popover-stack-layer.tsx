@@ -43,10 +43,10 @@ function useOpenPage(
   store: PopoverStackStore,
   id: string,
   below: StackPageValue,
-  onBack: () => void,
+  onBack: (() => void) | undefined,
   mounted: boolean,
 ) {
-  const goBack = useEffectEvent(onBack)
+  const goBack = useEffectEvent(() => onBack?.())
   const from = below.id
   useLayoutEffect(() => {
     if (!mounted) return
@@ -82,6 +82,8 @@ export interface PopoverStackLayerProps {
   label: string
   /** Closes the page: its back button or Escape was pressed. */
   onBack: () => void
+  /** Stays on the page whatever people press, e.g. while it submits. */
+  locked?: boolean
   /** Mounts when the page opens and unmounts once it has slid out. */
   children: ReactNode
 }
@@ -97,18 +99,24 @@ export function PopoverStackLayer(props: PopoverStackLayerProps) {
   return hasOpened ? <OpenedLayer {...props} /> : null
 }
 
-function OpenedLayer({
-  id: givenId,
-  open,
-  label,
-  onBack,
-  children,
-}: PopoverStackLayerProps) {
+function useStackAround() {
   const store = use(PopoverStackContext)
   const below = use(StackPageContext)
   if (!store || !below) {
     throw new Error('PopoverStackLayer must be used within a PopoverStack')
   }
+  return { store, below }
+}
+
+function OpenedLayer({
+  id: givenId,
+  open,
+  label,
+  onBack,
+  locked = false,
+  children,
+}: PopoverStackLayerProps) {
+  const { store, below } = useStackAround()
   const generatedId = useId()
   const id = givenId ?? generatedId
   const container = use(PopoverStackContainerContext)
@@ -117,10 +125,14 @@ function OpenedLayer({
   const { entries } = useExitTransition<string>(mounted ? OPEN : CLOSED, EXIT)
   const belowLabel = below.label
   const page = useMemo(
-    () => ({ id, label, back: { label: belowLabel, onBack } }),
-    [id, label, belowLabel, onBack],
+    () => ({
+      id,
+      label,
+      back: { label: belowLabel, onBack, disabled: locked },
+    }),
+    [id, label, belowLabel, onBack, locked],
   )
-  useOpenPage(store, id, below, onBack, mounted)
+  useOpenPage(store, id, below, locked ? undefined : onBack, mounted)
 
   if (!container || entries.length === 0) return null
   return createPortal(

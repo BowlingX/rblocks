@@ -6,7 +6,7 @@ export interface StackPageValue {
   id: string
   label: string
   /** The page below; null for the first page, which leads nowhere back. */
-  back: { label: string; onBack: () => void } | null
+  back: { label: string; onBack: () => void; disabled: boolean } | null
 }
 
 export const PopoverStackContext = createContext<PopoverStackStore | null>(null)

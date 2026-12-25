@@ -18,7 +18,6 @@ interface PropertiesPageProps {
   form: ConvertedSchema
   values: PropertyValues
   onValues: (values: PropertyValues) => void
-  submitting: boolean
   extraErrors: ErrorSchema<unknown> | undefined
   onSubmit: () => void
   children: ReactNode
@@ -29,7 +28,6 @@ export function PropertiesPage({
   form,
   values,
   onValues,
-  submitting,
   extraErrors,
   onSubmit,
   children,
@@ -45,7 +43,7 @@ export function PropertiesPage({
       <JsonForm<PropertyValues>
         title={title}
         aria-label={title}
-        titlePrefix={<PopoverStackBack disabled={submitting} />}
+        titlePrefix={<PopoverStackBack />}
         schema={form.jsonSchema}
         uiSchema={form.uiSchema}
         validator={form.validator}

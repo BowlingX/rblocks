@@ -109,13 +109,13 @@ function CreatePages({
           open={page === 'properties'}
           label={propertiesLabel}
           onBack={steps.back}
+          locked={submitting}
         >
           <PropertiesPage
             title={propertiesLabel}
             form={properties.form}
             values={form.values}
             onValues={handleValues}
-            submitting={submitting}
             extraErrors={errors.properties}
             onSubmit={steps.submitProperties}
           >
