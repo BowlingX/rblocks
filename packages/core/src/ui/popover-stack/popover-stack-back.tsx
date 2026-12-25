@@ -11,12 +11,8 @@ import { StackPageContext } from './popover-stack-context.js'
 import { messages } from './popover-stack.lang.js'
 import styles from './popover-stack.module.css'
 
-interface PopoverStackBackProps {
-  disabled?: boolean
-}
-
 /** Back button for the header of a `PopoverStack` page; renders nothing on the first page. */
-export function PopoverStackBack({ disabled }: PopoverStackBackProps) {
+export function PopoverStackBack() {
   const intl = useIntl()
   const target = use(StackPageContext)?.back
   if (!target) return null
@@ -24,7 +20,7 @@ export function PopoverStackBack({ disabled }: PopoverStackBackProps) {
     <IconButton
       className={styles['back']}
       aria-label={intl.formatMessage(messages.back, { page: target.label })}
-      disabled={disabled}
+      disabled={target.disabled}
       onClick={target.onBack}
     >
       <ChevronLeft />
