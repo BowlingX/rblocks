@@ -4,7 +4,7 @@ import type { Ref } from 'react'
 
 import { cx } from 'cva'
 
-import { LOCKUPS, WORDMARK_PATH } from '#brand/wordmark.js'
+import { LOCKUPS, WORD_SCALE } from '#brand/wordmark.js'
 
 import { Logo } from './logo.js'
 import styles from './styles.module.css'
@@ -12,7 +12,10 @@ import styles from './styles.module.css'
 type LockupOrientation = keyof typeof LOCKUPS
 
 interface LogoLockupProps {
-  /** Rendered height in pixels; the width follows the lockup's proportions. */
+  /**
+   * Rendered height in pixels; the width follows the lockup's proportions. The
+   * words need at least 28 (`horizontal`) or 57 (`stacked`); below, use `Logo`.
+   */
   height?: number
   /** `horizontal` is the default lockup; `stacked` is for square placements. */
   orientation?: LockupOrientation
@@ -25,16 +28,16 @@ interface LogoLockupProps {
   ref?: Ref<SVGSVGElement>
 }
 
-/** The mark composed with the rblocks wordmark, which takes the surrounding text colour. */
+/** The mark composed with the words "reactive blocks", which take the surrounding text colour. */
 function LogoLockup({
-  height = 24,
+  height = 28,
   orientation = 'horizontal',
   title,
   color,
   className,
   ref,
 }: LogoLockupProps) {
-  const { width, height: viewHeight, mark, wordmark } = LOCKUPS[orientation]
+  const { width, height: viewHeight, mark, words } = LOCKUPS[orientation]
 
   return (
     <svg
@@ -51,11 +54,14 @@ function LogoLockup({
       <g transform={`translate(${mark.x} ${mark.y})`}>
         <Logo size={100} color={color} />
       </g>
-      <path
-        d={WORDMARK_PATH}
-        fill="currentColor"
-        transform={`translate(${wordmark.x} ${wordmark.y}) scale(${wordmark.scale})`}
-      />
+      {words.map(({ d, x, y }) => (
+        <path
+          key={d}
+          d={d}
+          fill="currentColor"
+          transform={`translate(${x} ${y}) scale(${WORD_SCALE})`}
+        />
+      ))}
     </svg>
   )
 }

@@ -73,7 +73,7 @@ export const LockupColourways = meta.story({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <LogoLockup height={32} color="#2B4BFF" />
       <LogoLockup height={32} color="currentColor" />
-      <LogoLockup height={20} />
+      <LogoLockup height={28} />
     </div>
   ),
 })
