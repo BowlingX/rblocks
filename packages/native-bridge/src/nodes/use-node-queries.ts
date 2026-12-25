@@ -18,7 +18,7 @@ import {
 } from '#canvas'
 import { nodeHitAt } from '#canvas/node-at-point.js'
 import { copyNode, insertOptions, insertTargets, nodeCommands } from '#commands'
-import { nodeLabel } from '#measure'
+import { nodeLabel, nodeMeasure } from '#measure'
 import { type NativeMessages } from '#protocol'
 import { pressedField, useEditsInPlace, useRichtext } from '#richtext'
 import { useSelection } from '#selection'
@@ -34,12 +34,10 @@ function nodeRects(
   intl: IntlShape,
   nodeId: string,
 ) {
-  return {
-    nodeId,
-    label: nodeLabel(doc, intl, nodeId),
-    isSymbol: Boolean(doc.getSymbolRefId(nodeId)),
-    rects: createNodeRectCache(canvas).of(nodeId),
-  }
+  const measure = nodeMeasure(doc, createNodeRectCache(canvas), (id) =>
+    nodeLabel(doc, intl, id),
+  )
+  return measure(nodeId)
 }
 
 /** Answers native's questions about nodes: the one under a point, where dragged nodes and a new component can drop and land, which commands run, and their copies. */

@@ -57,15 +57,15 @@ function shownNodes(state: SelectionState) {
   return new Set(hovered ? [...state.nodeIds, hovered] : state.nodeIds)
 }
 
-function nodeMeasure(
+export function nodeMeasure(
   doc: Doc,
   rects: NodeRectCache,
-  labels: LabelCache,
+  labelOf: (nodeId: string) => string,
 ): MeasureNode {
   return (nodeId) => ({
     nodeId,
-    label: labels.of(nodeId),
-    isSymbol: Boolean(doc.getSymbolRefId(nodeId)),
+    label: labelOf(nodeId),
+    isSymbol: doc.isSymbolRef(nodeId),
     rects: rects.of(nodeId),
   })
 }
@@ -128,7 +128,7 @@ export function useOverlayReporter(doc: Doc) {
   const rects = useMemo(() => createNodeRectCache(canvas), [canvas])
   const labels = useMemo(() => labelCache(doc, intl), [doc, intl])
   const node = useMemo(
-    () => nodeMeasure(doc, rects, labels),
+    () => nodeMeasure(doc, rects, labels.of),
     [doc, rects, labels],
   )
   const invalidate = useFrameChannel('overlay', () =>

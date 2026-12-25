@@ -5,7 +5,7 @@ export function symbolRefOf<TRegistry extends SchemaRegistry>(
   doc: PageDocument<TRegistry>,
   nodeId: string,
 ) {
-  const symbolId = doc.getSymbolRefId(nodeId) ?? null
+  const symbolId = doc.getSymbolRefId(nodeId)
   const symbolName = symbolId ? doc.getSymbolName(symbolId) : null
   return { symbolId, name: symbolName ?? doc.getNodeName(nodeId) ?? null }
 }
