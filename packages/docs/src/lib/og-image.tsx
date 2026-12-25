@@ -1,18 +1,20 @@
-import { BRAND_LIME_400, brandMarkDataUri } from '@rblocks/core/brand'
+import {
+  BRAND_LIME_400,
+  BRAND_PAPER,
+  brandLockupDataUri,
+} from '@rblocks/core/brand'
 import { ImageResponse } from '@takumi-rs/image-response'
 import { generate as DefaultImage } from 'fumadocs-ui/og/takumi'
-
-import { siteName } from './metadata'
 
 interface PreviewImage {
   title: string
   description?: string
 }
 
-const markStyle = {
-  width: 50,
-  height: 60,
-  backgroundImage: `url(${brandMarkDataUri({ fill: BRAND_LIME_400 })})`,
+const lockupStyle = {
+  width: 290,
+  height: 84,
+  backgroundImage: `url(${brandLockupDataUri({ markFill: BRAND_LIME_400, wordFill: BRAND_PAPER })})`,
   backgroundSize: '100% 100%',
 }
 
@@ -21,8 +23,7 @@ export function previewImage({ title, description }: PreviewImage) {
     <DefaultImage
       title={title}
       description={description}
-      site={siteName}
-      icon={<div style={markStyle} />}
+      icon={<div style={lockupStyle} />}
       primaryColor={`${BRAND_LIME_400}59`}
       primaryTextColor={BRAND_LIME_400}
     />,

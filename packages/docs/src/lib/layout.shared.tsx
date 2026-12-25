@@ -7,7 +7,7 @@ import { githubUrl, storybookUrl } from './site'
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      title: <Logo size={22} title="rblocks" />,
+      title: <Logo size={22} title="reactive blocks" />,
     },
     links: [
       { text: 'Docs', url: '/docs', active: 'nested-url' },
