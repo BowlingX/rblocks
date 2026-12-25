@@ -1,5 +1,6 @@
 export const BRAND_LIME_400 = '#C6F600'
 export const BRAND_LIME_700 = '#758F00'
+export const BRAND_PAPER = '#EDEEF1'
 
 export const MARK_RECTS = [
   { x: 15, y: 8, width: 32.7, height: 84, rx: 11.7 },
