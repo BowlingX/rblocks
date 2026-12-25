@@ -83,6 +83,7 @@ export function nodeCommands(
   requireComponents(doc, nodeIds)
   const first = nodeIds.at(0)
   const last = nodeIds.at(-1)
+  const only = nodeIds.length === 1 ? first : undefined
   return {
     moveUp: edgeMove(doc, nodeIds, -1) !== null,
     moveDown: edgeMove(doc, nodeIds, 1) !== null,
@@ -90,7 +91,8 @@ export function nodeCommands(
       snapshot !== null && pasteTarget(doc, snapshot, last ?? null) !== null,
     parentId: first ? selectableParentOf(doc, first) : null,
     insert: insertPlaces(doc, nodeIds),
-    symbolId: first && nodeIds.length === 1 ? doc.getSymbolRefId(first) : null,
+    symbolId: only ? doc.getSymbolRefId(only) : null,
+    createsSymbol: only !== undefined && doc.canCreateSymbolFromNode(only),
   }
 }
 

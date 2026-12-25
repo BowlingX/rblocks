@@ -53,6 +53,10 @@ export {
 } from './document/outline.js'
 export type { RelativePosition } from './document/page-document-placement.js'
 export { reachableComponentTypes } from './document/reachable-types.js'
+export {
+  decodeSymbolContent,
+  encodeSymbolContent,
+} from './document/symbol-content.js'
 export type { PreparedSymbol } from './document/symbol-from-node.js'
 export type { SymbolStore } from './document/symbol-runtime.js'
 export {

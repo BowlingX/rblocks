@@ -3688,6 +3688,52 @@
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
               "description": "Applies the settings as the site's preview toolbar does, then reloads the page it shows; answers before the reload. A refusal ends preview and is rejected."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.extract"
+                },
+                "payload": {
+                  "$ref": "#/$defs/NodeRef"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Answers with the component and its descendants as the content of a new symbol, which native creates before symbol.place; the document keeps the component."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.place"
+                },
+                "payload": {
+                  "$ref": "#/$defs/SymbolPlace"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Puts a node that shows the symbol native created in the place of the component it came from, as one undo step, and selects it."
             }
           ]
         },
@@ -3895,6 +3941,10 @@
             }
           ],
           "description": "The document of the symbol the one node shows; null for a component, and for none or several nodes."
+        },
+        "createsSymbol": {
+          "type": "boolean",
+          "description": "symbol.extract takes the one node, and its place takes a symbol."
         }
       },
       "required": [
@@ -3903,7 +3953,8 @@
         "paste",
         "parentId",
         "insert",
-        "symbolId"
+        "symbolId",
+        "createsSymbol"
       ],
       "additionalProperties": false
     },
@@ -6076,6 +6127,50 @@
               },
               "required": ["kind", "type", "id", "result"],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.extract"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/SymbolContent"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "symbol.place"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/SymbolPlaceReply"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
             }
           ]
         }
@@ -7351,6 +7446,23 @@
       "additionalProperties": false,
       "description": "A spacing knob on one of the component's edges, bound to one of its number props."
     },
+    "SymbolContent": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The new symbol's document."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the document starts with, base64 encoded."
+        }
+      },
+      "required": ["symbolId", "content"],
+      "additionalProperties": false
+    },
     "SymbolOpenPayload": {
       "type": "object",
       "properties": {
@@ -7361,6 +7473,51 @@
         }
       },
       "required": ["symbolId"],
+      "additionalProperties": false
+    },
+    "SymbolPlace": {
+      "type": "object",
+      "properties": {
+        "symbolId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The new symbol's document."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the document starts with, base64 encoded."
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The component symbol.extract took."
+        },
+        "name": {
+          "type": "string",
+          "description": "The new node's name."
+        }
+      },
+      "required": ["symbolId", "content", "nodeId", "name"],
+      "additionalProperties": false
+    },
+    "SymbolPlaceReply": {
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The new node; null when the component is gone."
+        }
+      },
+      "required": ["nodeId"],
       "additionalProperties": false
     },
     "SymbolsLivePayload": {

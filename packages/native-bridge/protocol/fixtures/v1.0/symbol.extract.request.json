@@ -1,0 +1,8 @@
+{
+  "kind": "request",
+  "type": "symbol.extract",
+  "id": "req-54",
+  "payload": {
+    "nodeId": "hero"
+  }
+}

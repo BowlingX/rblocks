@@ -1,0 +1,11 @@
+{
+  "kind": "request",
+  "type": "symbol.place",
+  "id": "req-55",
+  "payload": {
+    "nodeId": "hero",
+    "symbolId": "sym_hero",
+    "name": "Landing hero",
+    "content": "AQLmA4CkAQ=="
+  }
+}

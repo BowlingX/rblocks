@@ -33,6 +33,7 @@
         "disabled": true
       }
     ],
-    "symbolId": null
+    "symbolId": null,
+    "createsSymbol": true
   }
 }

@@ -127,6 +127,7 @@ export {
   toolbarStateSchema,
   type ValueFieldRef,
 } from './richtext.js'
+export type { SymbolContent } from './symbols.js'
 export {
   CAPABILITIES,
   type Capability,
