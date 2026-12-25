@@ -15,3 +15,7 @@ The reactive blocks logo: the full name with the symbol as its r, or below 80 px
 | Paper  | `#EDEEF1` | "reactive" on dark backgrounds               |
 
 In code, `LogoLockup` and `Logo` from `@rblocks/core/ui/layout/logo` draw the logo, and `@rblocks/core/brand` gives it as an SVG string or data URI. Their outlines are in [`packages/core/src/brand`](../packages/core/src/brand); change them together with the files here.
+
+## License
+
+The files in this folder are not part of the open source license ([MPL-2.0](../LICENSE.md)) that covers the rest of the repository. Copyright (c) David Heidrich.
