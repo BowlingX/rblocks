@@ -163,30 +163,24 @@ export const WithSearch = meta.story({
   render: () => <FileTreeStoryFrame showSearch />,
 })
 
-/**
- * Tree with controlled selection from outside.
- */
-const packageTone = (dataSource: FileTreeResult['dataSource']) =>
-  function getNodeTone(nodeId: string) {
-    const node = dataSource.getNode(nodeId)
-    return node && getNodeLabelFromTreeNode(node) === 'package.json'
-      ? 'symbol'
-      : undefined
-  }
+const readmeTone = (nodeId: string) =>
+  nodeId === 'readme' ? 'symbol' : undefined
 
 /** Rows with a tone colour their icon and label, hovered and selected ones too. */
 export const WithTone = meta.story({
   render: function Render() {
-    const { dataSource } = useMemo(createFileTree, [])
-    const getNodeTone = useMemo(() => packageTone(dataSource), [dataSource])
+    const dataSource = useMemo(
+      () => createStaticDataSource(staticTreeNodes),
+      [],
+    )
     const [selectedId, setSelectedId] = useState<string | null>(null)
     return (
       <div style={{ height: 300, width: 300 }}>
         <Tree
           dataSource={dataSource}
-          getNodeLabel={getNodeLabelFromTreeNode}
-          getNodeIcon={getNodeIconFromTreeNode}
-          getNodeTone={getNodeTone}
+          getNodeLabel={staticNodeLabel}
+          getNodeIcon={staticNodeIcon}
+          getNodeTone={readmeTone}
           selectedId={selectedId}
           onSelectChange={setSelectedId}
         />
@@ -195,8 +189,8 @@ export const WithTone = meta.story({
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    const toned = await canvas.findByRole('treeitem', { name: 'package.json' })
-    const plain = canvas.getByRole('treeitem', { name: 'README.md' })
+    const toned = await canvas.findByRole('treeitem', { name: 'README.md' })
+    const plain = canvas.getByRole('treeitem', { name: 'LICENSE' })
     const colours = (row: HTMLElement) => [
       getComputedStyle(row).color,
       getComputedStyle(row.querySelector('svg')!).color,
@@ -210,6 +204,9 @@ export const WithTone = meta.story({
   },
 })
 
+/**
+ * Tree with controlled selection from outside.
+ */
 export const WithSelection = meta.story({
   render: () => <FileTreeStoryFrame />,
 })

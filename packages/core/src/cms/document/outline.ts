@@ -160,7 +160,7 @@ function outlineRow(
     id,
     parentId,
     kind: kindOf(type),
-    symbolId: doc.getSymbolRefId(id) ?? null,
+    symbolId: doc.getSymbolRefId(id),
     labelKey: outlineLabelKey(doc, id, { type, slotName }),
     order,
     canHaveChildren: isSlot || firstSlot(type) !== null,

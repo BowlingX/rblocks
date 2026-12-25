@@ -66,7 +66,7 @@ function useNodePresentation(doc: Doc) {
   )
   const getTone = useCallback(
     (nodeId: string) =>
-      doc.getSymbolRefId(nodeId) && !isTrashedSymbolRef(doc, nodeId)
+      doc.isSymbolRef(nodeId) && !isTrashedSymbolRef(doc, nodeId)
         ? 'symbol'
         : undefined,
     [doc, isTrashedSymbolRef],
