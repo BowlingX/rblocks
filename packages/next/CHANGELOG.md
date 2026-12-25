@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.29.1] - 2026-12-25
+
+### 🐛 Bug Fixes
+
+- *(deps)* Domutils 4.1.2 in the backend image, for CVE-2026-145164 and CVE-2026-145165
+- *(next)* The config finds its cache handler when Next loads it from source
+
+### 💼 Other
+
+- Publish the npm packages publicly
 ## [0.29.0] - 2026-12-23
 
 ### 🚀 Features

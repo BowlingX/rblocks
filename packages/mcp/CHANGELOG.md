@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.38.0] - 2026-12-25
+
+### 🚀 Features
+
+- *(backend)* Create pages, templates and symbols from a type or a template with properties
+
+### 🐛 Bug Fixes
+
+- *(deps)* Domutils 4.1.2 in the backend image, for CVE-2026-145164 and CVE-2026-145165
+
+### 💼 Other
+
+- Publish the npm packages publicly
 ## [0.37.0] - 2026-12-23
 
 ### 🚀 Features

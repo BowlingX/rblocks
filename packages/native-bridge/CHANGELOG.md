@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.22.0] - 2026-12-25
+
+### 🚀 Features
+
+- *(native-bridge)* The app lists the live symbols, and the canvas shows the others as in the trash
+- *(editor)* Symbols stand out in the outline, and the native app learns which nodes show one
+- *(native-bridge)* Node.insert adds a symbol as it adds a component
+- *(native-bridge)* Node.commands names the symbol a node shows, in place of selection.node
+- *(native-bridge)* Several forms stream at once, each with its own count of edits
+- *(native-bridge)* Asset metadata is one more schema of the site's forms, and a document field is a form's field
+- *(native-bridge)* Document properties, document types and symbols over the bridge
+
+### 🐛 Bug Fixes
+
+- *(deps)* Domutils 4.1.2 in the backend image, for CVE-2026-145164 and CVE-2026-145165
+- *(native-bridge)* A document without a page in the asked state answers not_found
+- *(native-bridge)* A form loaded again keeps an edit held back, and a field whose item is gone starts nothing
+
+### 💼 Other
+
+- Publish the npm packages publicly
+
+### 🚜 Refactor
+
+- *(editor)* One test for a live symbol's node, shared by the outline and the native canvas
+- *(editor)* One test for a symbol's node and one measure of a node, and a plainer tone story
+- *(native-bridge)* A form's writes reach its own listeners alone
+- *(native-bridge)* The inspector's target payload has a name of its own
 ## [0.21.0] - 2026-12-23
 
 ### 🚀 Features
