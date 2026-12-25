@@ -37,6 +37,7 @@ function nodeRects(
   return {
     nodeId,
     label: nodeLabel(doc, intl, nodeId),
+    isSymbol: Boolean(doc.getSymbolRefId(nodeId)),
     rects: createNodeRectCache(canvas).of(nodeId),
   }
 }

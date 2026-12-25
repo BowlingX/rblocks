@@ -37,13 +37,21 @@ const configure: Configure = {
   locale: 'de',
   timeZone: 'Europe/Berlin',
 }
-const heroRects = {
+const heroNode = {
   nodeId: 'hero',
   label: 'Hero',
   rects: [
     { frameId: 'page-1', rect: { x: 140, y: 80, width: 512, height: 180 } },
     { frameId: 'page-2', rect: { x: 760, y: 80, width: 187.5, height: 240 } },
   ],
+}
+const footerRects = {
+  nodeId: 'footer',
+  label: 'Footer',
+  rects: [
+    { frameId: 'page-1', rect: { x: 0, y: 3100, width: 1024, height: 210 } },
+  ],
+  isSymbol: true,
 }
 const heading = { nodeId: 'heading', fieldPath: 'title' }
 const headingField = {
@@ -155,11 +163,11 @@ const EVENTS: Events = {
     world: { x: -50000, y: -50000, width: 100000, height: 100000 },
   },
   overlay: {
-    hover: null,
-    selection: [heroRects],
+    hover: footerRects,
+    selection: [{ ...heroNode, isSymbol: false }],
     remote: [
       {
-        ...heroRects,
+        ...heroNode,
         fieldPath: 'title',
         rects: [
           {
@@ -231,6 +239,7 @@ const EVENTS: Events = {
         id: 'hero',
         parentId: 'root',
         kind: 'component',
+        symbolId: null,
         labelKey: { kind: 'text', text: 'Hero' },
         order: 0,
         canHaveChildren: true,
@@ -241,6 +250,7 @@ const EVENTS: Events = {
         id: 'hero:actions',
         parentId: 'hero',
         kind: 'slot',
+        symbolId: null,
         labelKey: { kind: 'slot', slotName: 'actions' },
         order: 0,
         canHaveChildren: true,
@@ -251,6 +261,7 @@ const EVENTS: Events = {
         id: 'footer',
         parentId: 'root',
         kind: 'component',
+        symbolId: 'sym_footer',
         labelKey: { kind: 'symbol' },
         order: 1,
         canHaveChildren: false,
@@ -415,6 +426,7 @@ const EXCHANGES: Exchanges = {
         rects: [
           { frameId: 'page-1', rect: { x: 0, y: 0, width: 1024, height: 480 } },
         ],
+        isSymbol: false,
       },
       editsText: true,
     },
@@ -541,6 +553,7 @@ const EXCHANGES: Exchanges = {
         },
         value: { title: 'Welcome' },
       },
+      symbol: null,
       locale: 'en',
       external: {
         nodeId: 'hero',

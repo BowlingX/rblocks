@@ -11,21 +11,30 @@ import {
 import { described, named } from './registry.js'
 import { caretStateShape } from './richtext.js'
 
+const nodeRectsShape = {
+  nodeId: idSchema,
+  label: z.string(),
+  rects: described(
+    z.array(frameRectSchema),
+    'One rect per frame that renders the node.',
+  ),
+}
+
 export const nodeRectsSchema = named(
   'NodeRects',
   z.strictObject({
-    nodeId: idSchema,
-    label: z.string(),
-    rects: described(
-      z.array(frameRectSchema),
-      'One rect per frame that renders the node.',
+    ...nodeRectsShape,
+    isSymbol: described(
+      z.boolean(),
+      'The node shows a symbol, whose outline has a colour of its own.',
     ),
   }),
 )
 
 const remoteTargetSchema = named(
   'RemoteTarget',
-  nodeRectsSchema.extend({
+  z.strictObject({
+    ...nodeRectsShape,
     fieldPath: described(
       z.string().min(1).nullable(),
       'The richtext prop claimed, by its index path as presence.users names it; its rects cover the field instead of the node. Null claims the whole node.',

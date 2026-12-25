@@ -13,7 +13,6 @@ import {
   type ExternalDataStore,
   type NodeData,
   type NodeExternalData,
-  type PageDocument,
   type PageRendererProps,
   type SchemaRegistry,
   getFormSnapshot,
@@ -21,6 +20,7 @@ import {
   useNode,
 } from '#cms'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
+import { symbolRefOf } from '#editor/symbol-ref.js'
 import {
   ExternalDataProvider,
   JsonForm,
@@ -169,15 +169,6 @@ function hasExternalFieldsInScope<TRegistry extends SchemaRegistry>(
 ) {
   const schema = ownValue(registry, type)?.schema
   return !!schema && !!propsJson && anyExternalFieldInScope(schema, propsJson)
-}
-
-function symbolRefOf<TRegistry extends SchemaRegistry>(
-  doc: PageDocument<TRegistry>,
-  nodeId: string,
-) {
-  const symbolId = doc.getSymbolRefId(nodeId) ?? null
-  const symbolName = symbolId ? doc.getSymbolName(symbolId) : null
-  return { symbolId, name: symbolName ?? doc.getNodeName(nodeId) ?? null }
 }
 
 interface NodePropsFormProps<TRegistry extends SchemaRegistry> extends Pick<

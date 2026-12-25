@@ -5,6 +5,7 @@ export { withoutNodes } from './adapters/without-nodes.js'
 export {
   type DropPosition,
   type TreeDropEvent,
+  type TreeNodeTone,
   useTreeContext,
 } from './tree-context.js'
 export {

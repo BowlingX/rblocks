@@ -29,6 +29,7 @@
         "title": "Welcome"
       }
     },
+    "symbol": null,
     "locale": "en",
     "external": {
       "nodeId": "hero",

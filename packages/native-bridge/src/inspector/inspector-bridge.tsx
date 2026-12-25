@@ -32,7 +32,12 @@ import {
 import { createFormWriter, type FormWriter } from './form-writer.js'
 import { useLookupAndColorHandlers } from './lookup-and-color-handlers.js'
 import { onSettledEdits, withPreviewsOf } from './richtext-preview.js'
-import { describeForm, formValueReader, validateForm } from './target-form.js'
+import {
+  describeForm,
+  describeSymbol,
+  formValueReader,
+  validateForm,
+} from './target-form.js'
 
 type Doc = PageDocument<SchemaRegistry>
 
@@ -260,7 +265,12 @@ export function InspectorBridge({
           target.kind === 'node'
             ? describedExternal(doc, externalDataStore, target.nodeId)
             : undefined
-        return { form, locale: language.locale, ...(external && { external }) }
+        return {
+          form,
+          symbol: describeSymbol(document, target),
+          locale: language.locale,
+          ...(external && { external }),
+        }
       },
       'inspector.watch': ({ target }) => watchForm(target),
       'inspector.unwatch': ({ target }) => unwatchForm(target),

@@ -8,6 +8,9 @@ import type { FlatTreeNode } from './use-flat-tree.js'
 
 export type DropPosition = 'before' | 'after' | 'inside'
 
+/** What a row's icon and label are coloured as. */
+export type TreeNodeTone = 'symbol'
+
 export type TreeDropEvent =
   | {
       kind: 'move'
@@ -61,6 +64,8 @@ export interface TreeContextValue<TNode extends TreeNode = TreeNode> {
   canSelect?: (nodeId: string) => boolean
   /** Disabled nodes render muted */
   isNodeDisabled?: (nodeId: string) => boolean
+  /** Colours a node's icon and label */
+  getNodeTone?: (nodeId: string) => TreeNodeTone | undefined
   /** Callback when hover changes */
   onHoverChange?: (nodeId: string | null) => void
   /** Callback when an inline rename is committed */

@@ -216,8 +216,14 @@ export const TreeItem = memo(function TreeItem({
   node,
   offsetY,
 }: TreeItemProps) {
-  const { treeId, getNodeLabel, getNodeIcon, itemHeight, isNodeDisabled } =
-    useTreeContext()
+  const {
+    treeId,
+    getNodeLabel,
+    getNodeIcon,
+    getNodeTone,
+    itemHeight,
+    isNodeDisabled,
+  } = useTreeContext()
   const disabled = isNodeDisabled?.(node.id) || undefined
   const { isSelected, isHovered, isFocused, isEditing, isBeingDragged } =
     useTreeItemFlags(node.id)
@@ -242,6 +248,7 @@ export const TreeItem = memo(function TreeItem({
       data-expanded={node.isExpanded || undefined}
       data-has-children={node.hasChildren || undefined}
       data-disabled={disabled}
+      data-tone={getNodeTone?.(node.id)}
       data-match={node.matchesFilter}
       onClick={handlers.handleClick}
       onDoubleClick={handlers.handleDoubleClick}
