@@ -23,6 +23,9 @@ const RUBBER_BAND_COEFFICIENT = 0.75
 /** Reference distance for normalizing the rubber band curve */
 const RUBBER_BAND_SCALE = 65
 
+/** How far a size kept as a share of its container may be off (in pixels) */
+const ROUNDING = 1
+
 /** Size change per arrow key press (in pixels) */
 const KEYBOARD_STEP = 10
 
@@ -113,7 +116,9 @@ function snapFromCollapsed(
 function snapFromOpen(
   rawSize: number,
   { minSize, maxSize }: SizeBounds,
+  hasDragged: boolean,
 ): SnapTarget {
+  if (!hasDragged) return {}
   if (rawSize < minSize) {
     const collapse = minSize - rawSize >= SNAP_THRESHOLD
     return collapse ? { collapsed: true, size: minSize } : { size: minSize }
@@ -236,23 +241,15 @@ function usePointerResize(
 
 function useDoubleClickResize(state: ResizeState, defaultSize: number) {
   const { size, isCollapsed, maxSize, setSize, setCollapsed } = state
-  const previousSizeRef = useRef(defaultSize)
+  const sizeBeforeMax = useRef<number>(null)
 
   return useCallback(() => {
     if (isCollapsed) {
       setCollapsed(false)
-      return
-    }
-
-    // Toggle between max and the remembered size
-    if (size === maxSize) {
-      setSize(
-        previousSizeRef.current === maxSize
-          ? defaultSize
-          : previousSizeRef.current,
-      )
+    } else if (size >= maxSize - ROUNDING) {
+      setSize(sizeBeforeMax.current ?? defaultSize)
     } else {
-      previousSizeRef.current = size
+      sizeBeforeMax.current = size
       setSize(maxSize)
     }
   }, [size, maxSize, defaultSize, setSize, isCollapsed, setCollapsed])
