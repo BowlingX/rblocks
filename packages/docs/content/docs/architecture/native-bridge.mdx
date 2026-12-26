@@ -98,7 +98,7 @@ The app creates a symbol from a component where `node.commands` answers `creates
 
 1. `symbol.extract` answers with a new document id and the component's content. The open document keeps the component.
 2. The app creates the symbol with both in the `createSymbolWithDocument` mutation.
-3. `symbol.place` puts a node that shows the symbol in the component's place as one undo step. It takes the content again, so the canvas shows the symbol at once.
+3. `symbol.place` puts a node that shows the symbol in the component's place as one undo step. It takes the content again, so the canvas shows the symbol at once. What someone else changed in the component since `symbol.extract` goes into the symbol too.
 
 Where `node.commands` answers `unlinksSymbol`, `symbol.unlink` replaces the node with a copy of what its symbol holds, also as one undo step. The symbol itself stays.
 

@@ -227,15 +227,20 @@ export async function seedVariantWithContent(user: {
   return { docId, variantId: rows[0]!.id }
 }
 
-export async function seedSymbolWithContent(user: {
-  id: string
-}): Promise<{ symbolId: string }> {
+function markedDoc() {
+  const ydoc = new Y.Doc({ guid: randomUUID() })
+  ydoc.getMap('structure').set('marker', 'symbol-seeded')
+  return ydoc
+}
+
+export async function seedSymbolWithContent(
+  user: { id: string },
+  ydoc = markedDoc(),
+): Promise<{ symbolId: string }> {
   await using handle = await openTestClient()
   await handle.client.query('begin')
   await becomeUser(handle.client, user.id, 'collab@test.com', 'Collab', 'user')
-  const ydoc = new Y.Doc()
-  ydoc.getMap('structure').set('marker', 'symbol-seeded')
-  const symbolId = randomUUID()
+  const symbolId = ydoc.guid
   await handle.client.query(
     `select app_public.create_symbol_with_document($1::uuid, $2::bytea, $3, $4, null)`,
     [

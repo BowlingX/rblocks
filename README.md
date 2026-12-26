@@ -1,13 +1,19 @@
+<div align="center">
+
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/reactive-blocks-logo-dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="brand/logo/reactive-blocks-logo-dark-adaptive.svg">
   <img src="brand/logo/reactive-blocks-logo-light.svg" alt="reactive blocks" width="240">
 </picture>
 
 # reactive blocks (rblocks)
 
+A schema-first, real-time collaborative React CMS, self-hostable and AI-native.
+
+**[Quick start](https://rblocks.dev/docs/quick-start)** · [Docs](https://rblocks.dev/docs) · [Demo](https://rblocks.dev/demo)
+
 ![Health](https://github.com/BowlingX/rblocks/raw/badges/health.svg) ![Styling](https://github.com/BowlingX/rblocks/raw/badges/styling.svg)
 
-> A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
+</div>
 
 **reactive blocks** (rblocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
 

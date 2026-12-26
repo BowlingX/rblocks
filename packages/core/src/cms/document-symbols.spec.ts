@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
+import { MAX_ROOMS_PER_SOCKET } from '#sync/room-limit'
+
 import { testDocumentTypes, testRegistry } from './__tests__/fixtures.js'
 import { createPageDocument } from './document.js'
 
@@ -649,6 +651,25 @@ describe('PageDocument Symbols', () => {
       expect(doc.getSymbolRefId(refNodeId!)).toBe(prepared.symbolId)
       expect(doc.getNodeName(refNodeId!)).toBe('Header')
       expect(doc.getSymbolDoc(prepared.symbolId)).toBe(prepared.symbolDoc)
+    })
+
+    it('commit keeps a changed node where the symbol gets no room to sync in', () => {
+      const textId = doc.addNode('root', 'text', { content: 'Hello' })
+      const symbols = ydoc.getMap<Y.Doc>('symbols')
+      for (let i = 1; i < MAX_ROOMS_PER_SOCKET; i++) {
+        symbols.set(`symbol-${i}`, new Y.Doc())
+      }
+      const prepared = doc.prepareSymbolFromNode(textId)
+      doc.setNodeField(textId, 'content', 'Changed')
+
+      expect(() => doc.commitPreparedSymbol(textId, prepared)).toThrow(
+        'The component changed while its symbol was created',
+      )
+      expect(doc.getChildren('root')).toEqual([textId])
+      expect(doc.getSymbolDoc(prepared.symbolId)).toBeNull()
+
+      doc.setNodeField(textId, 'content', 'Hello')
+      expect(doc.commitPreparedSymbol(textId, prepared)).not.toBeNull()
     })
 
     it('commit returns null when the node no longer exists', () => {

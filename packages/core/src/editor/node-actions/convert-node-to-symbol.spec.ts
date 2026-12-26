@@ -82,6 +82,32 @@ describe('convertNodeToSymbol', () => {
     })
   })
 
+  it('takes along what someone else changes while the mutation is in flight', async () => {
+    const theirs = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+    })
+    Y.applyUpdate(theirs.ydoc, Y.encodeStateAsUpdate(doc.ydoc))
+    const mutation = deferredCreateSymbol()
+    const pending = convertNodeToSymbol(doc, mutation.createSymbol, {
+      nodeId: textId,
+      name: 'Header',
+    })
+
+    theirs.setNodeField(textId, 'content', 'Changed meanwhile')
+    Y.applyUpdate(doc.ydoc, Y.encodeStateAsUpdate(theirs.ydoc))
+    mutation.resolve()
+    const refNodeId = await pending
+
+    expect(doc.getChildren('root')).toEqual([refNodeId])
+    const symbolPage = doc.getSymbolPageDoc(mutation.calls[0]!.symbolId)!
+    const contentIds = symbolPage.getChildren('root')
+    expect(contentIds).toHaveLength(1)
+    expect(symbolPage.getNodeProps(contentIds[0]!)).toMatchObject({
+      content: 'Changed meanwhile',
+    })
+  })
+
   it('leaves the document unchanged and rethrows when the mutation fails', async () => {
     const mutation = deferredCreateSymbol()
     const pending = convertNodeToSymbol(doc, mutation.createSymbol, {
