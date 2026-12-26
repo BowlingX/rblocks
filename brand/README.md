@@ -14,6 +14,8 @@ The reactive blocks logo: the full name with the symbol as its r, or below 80 px
 | Ink    | `#0B0B0C` | "reactive" on light backgrounds              |
 | Paper  | `#EDEEF1` | "reactive" on dark backgrounds               |
 
+`reactive-blocks-logo-dark-adaptive.svg` is the dark logo for the README on GitHub: it takes the light colours where the page around it is light.
+
 In code, `LogoLockup` and `Logo` from `@rblocks/core/ui/layout/logo` draw the logo, and `@rblocks/core/brand` gives it as an SVG string or data URI. Their outlines are in [`packages/core/src/brand`](../packages/core/src/brand); change them together with the files here.
 
 ## License
