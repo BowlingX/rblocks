@@ -1,6 +1,6 @@
 {
   "title": "Hosting",
-  "description": "Deploy and run rblocks",
+  "description": "Deploy and run reactive blocks",
   "icon": "Server",
   "root": true,
   "pages": [

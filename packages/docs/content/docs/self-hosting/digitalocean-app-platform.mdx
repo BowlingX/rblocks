@@ -26,7 +26,7 @@ description: Run a scaffolded site and its backend as containers on DigitalOcean
 - A [DigitalOcean](https://cloud.digitalocean.com) team, and a personal access token for `doctl`.
 - A domain. The editor's session cookie is `SameSite=Lax`, so the site and the backend must share a registrable domain; `*.ondigitalocean.app` domains are not one.
 - An SMTP provider for invitations and password resets, see [Mail](#mail).
-- A GitHub token with `read:packages`, for App Platform to pull the images, and while the rblocks packages are private, the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions) for the image build.
+- A GitHub token with `read:packages`, for App Platform to pull the images, and while the reactive blocks packages are private, the `NPM_TOKEN` [secret in GitHub](/docs/self-hosting/docker#publish-the-image-with-github-actions) for the image build.
 
 ## Components
 
@@ -165,7 +165,7 @@ App Platform does not deploy new images from GitHub's registry by itself. After 
 
 ## Edge cache
 
-Set `disable_edge_cache: true` for your custom domains so an editor in preview cannot receive a cached live page. For edge caching, see [DigitalOcean's external CDN guide](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/) and [rblocks cache rules](/docs/self-hosting/cdn).
+Set `disable_edge_cache: true` for your custom domains so an editor in preview cannot receive a cached live page. For edge caching, see [DigitalOcean's external CDN guide](https://docs.digitalocean.com/products/app-platform/how-to/configure-external-cdn/) and [reactive blocks cache rules](/docs/self-hosting/cdn).
 
 `disable_email_obfuscation: true` keeps App Platform from rewriting email addresses in pages, which breaks hydration.
 

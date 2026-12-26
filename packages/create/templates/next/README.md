@@ -1,6 +1,6 @@
 # {{APP_NAME}}
 
-A [rblocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the rblocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy, Jaeger (http://localhost:{{JAEGER_PORT}}) and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
+A [reactive blocks](https://github.com/BowlingX/rblocks) site: a Next.js app that renders published pages and hosts the editor at `/rblocks/editor`, plus a Docker Compose stack with the reactive blocks backend (http://localhost:{{BACKEND_PORT}}), PostgreSQL, RustFS, imgproxy, Jaeger (http://localhost:{{JAEGER_PORT}}) and Mailcrab (http://localhost:{{MAIL_PORT}}, catches outgoing mail).
 
 Open the app at `http://localhost:{{APP_PORT}}`, not `127.0.0.1`: the backend and the S3 store only trust that exact origin.
 

@@ -37,7 +37,7 @@ When a person works through a connector or app client, the audit log shows them 
 
 ## Application clients
 
-An application client runs the authorization-code flow: a person signs in at rblocks, approves the request and the app receives a token that acts on their behalf. PKCE with `S256` is mandatory and the client can never exceed the permissions of the person who consented.
+An application client runs the authorization-code flow: a person signs in at reactive blocks, approves the request and the app receives a token that acts on their behalf. PKCE with `S256` is mandatory and the client can never exceed the permissions of the person who consented.
 
 Creating one asks for:
 
@@ -56,7 +56,7 @@ Creating one asks for:
 sequenceDiagram
   participant agent as AI agent
   participant mcp as Your app's MCP endpoint
-  participant backend as rblocks backend
+  participant backend as reactive blocks backend
 
   agent->>backend: Registers as a connector, the person signs in and consents
   backend-->>agent: Token for the MCP endpoint

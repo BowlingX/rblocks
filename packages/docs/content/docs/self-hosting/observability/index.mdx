@@ -11,7 +11,7 @@ flowchart TB
 
   subgraph deployment [Your deployment]
     direction LR
-    app["Your app<br/>rendering, resolvers, MCP tools"] -->|"requests with trace context"| backend["rblocks backend<br/>GraphQL, sign-in, live editing, jobs"]
+    app["Your app<br/>rendering, resolvers, MCP tools"] -->|"requests with trace context"| backend["reactive blocks backend<br/>GraphQL, sign-in, live editing, jobs"]
     backend --> postgres[("PostgreSQL")]
   end
 

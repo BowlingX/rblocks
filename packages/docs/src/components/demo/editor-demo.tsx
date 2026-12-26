@@ -42,7 +42,7 @@ function useDemoMenus() {
   return useMemo<MenubarMenu[]>(
     () => [
       {
-        label: 'rblocks',
+        label: 'reactive blocks',
         trigger: <Logo size={20} />,
         items: [{ label: 'Documentation', onClick: () => router.push('/') }],
       },
@@ -78,7 +78,7 @@ export function EditorDemo() {
   const scheme = useResolvedScheme()
   const { setTheme } = useSiteTheme()
   const menus = useDemoMenus()
-  const [doc] = useState(() => createDemoDocument('rblocks demo'))
+  const [doc] = useState(() => createDemoDocument('reactive blocks demo'))
   const [memoryRouter] = useState(() => createDemoRouter(doc, menus))
 
   return (

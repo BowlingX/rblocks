@@ -1,6 +1,6 @@
 ## Run on your own server
 
-Every push to `main` builds the site's image and deploys it to your server. `compose.production.yaml` runs the site, the rblocks backend, PostgreSQL and imgproxy there, and `compose.vps.yaml` adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates. `deploy/server/cloud-config.yaml` describes the server itself: Docker, a firewall, automatic security updates and nightly backups.
+Every push to `main` builds the site's image and deploys it to your server. `compose.production.yaml` runs the site, the reactive blocks backend, PostgreSQL and imgproxy there, and `compose.vps.yaml` adds [Caddy](https://caddyserver.com), which gets the HTTPS certificates. `deploy/server/cloud-config.yaml` describes the server itself: Docker, a firewall, automatic security updates and nightly backups.
 
 You need:
 

@@ -1,6 +1,6 @@
 # @rblocks/core
 
-This is the rblocks core framework and includes the visual editor, Yjs-based collaboration runtime, and the UI kit.
+This is the reactive blocks core framework and includes the visual editor, Yjs-based collaboration runtime, and the UI kit.
 The core package is Framework-agnostic and can be used with any React 19-compatible framework.
 
 ## Install
@@ -20,4 +20,4 @@ Peer dependencies: `react` and `react-dom` 19. Import `@rblocks/core/style.css` 
 
 ## Attribution
 
-Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks Logo
+Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the reactive blocks Logo

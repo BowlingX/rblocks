@@ -1,13 +1,13 @@
 ## Deploy on Railway
 
-`.railway/railway.ts` describes the production stack on [Railway](https://railway.com) as code: PostgreSQL, a storage bucket, imgproxy on `{{MEDIA_DOMAIN}}`, the rblocks backend on `{{CMS_DOMAIN}}` and this app on `{{SITE_DOMAIN}}`, built from `deploy/site/Dockerfile`. With `MAIL_PROVIDER = 'resend'` it adds a `mail` service that relays the backend's mail through [Resend](https://resend.com). The app reaches the backend, and the backend reaches imgproxy, over Railway's private network; browsers use the public domains.
+`.railway/railway.ts` describes the production stack on [Railway](https://railway.com) as code: PostgreSQL, a storage bucket, imgproxy on `{{MEDIA_DOMAIN}}`, the reactive blocks backend on `{{CMS_DOMAIN}}` and this app on `{{SITE_DOMAIN}}`, built from `deploy/site/Dockerfile`. With `MAIL_PROVIDER = 'resend'` it adds a `mail` service that relays the backend's mail through [Resend](https://resend.com). The app reaches the backend, and the backend reaches imgproxy, over Railway's private network; browsers use the public domains.
 
 You need:
 
 - The [Railway CLI](https://docs.railway.com/cli) 5.63.0 or newer, signed in with `railway login`, and a paid Railway plan.
 - The Railway GitHub app with access to this repository; Railway builds the app and the mail gateway from it, so this project must be the repository root.
 - DNS for `{{SITE_DOMAIN}}`, `{{CMS_DOMAIN}}` and `{{MEDIA_DOMAIN}}`. The site and the backend must share a domain, because the editor's session cookie does not cross sites.
-- While the rblocks packages and the backend image are private: `NPM_TOKEN` (reads `@rblocks/*`) and `GHCR_USERNAME`/`GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.railway`.
+- While the reactive blocks packages and the backend image are private: `NPM_TOKEN` (reads `@rblocks/*`) and `GHCR_USERNAME`/`GHCR_TOKEN` (a GitHub token with `read:packages`) in `.env.railway`.
 
 Then:
 

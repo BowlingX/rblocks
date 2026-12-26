@@ -1,6 +1,6 @@
 # @rblocks/mcp
 
-MCP server that exposes rblocks to AI agents: document CRUD and tree operations, richtext editing, assets, variants, and component-schema introspection, guarded by OAuth scopes.
+MCP server that exposes reactive blocks to AI agents: document CRUD and tree operations, richtext editing, assets, variants, and component-schema introspection, guarded by OAuth scopes.
 
 ## Install
 

@@ -5,15 +5,15 @@ description: Deploy a scaffolded site with its backend, database, storage and im
 
 Create a site with `pnpm create @rblocks my-site --with railway` or [add Railway to an existing project](/docs/quick-start/cli#add-features-later). Edit `.railway/railway.ts` to customize the [stack](https://docs.railway.com/infrastructure-as-code).
 
-| Service    | Source                                                      | Public domain  | Purpose                                                       |
-| ---------- | ----------------------------------------------------------- | -------------- | ------------------------------------------------------------- |
-| `postgres` | Railway PostgreSQL 18                                       |                | Database                                                      |
-| `media`    | Railway bucket                                              |                | Uploaded assets                                               |
-| `imgproxy` | `darthsim/imgproxy`                                         | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                     |
-| `mail`     | `deploy/mail/Dockerfile`                                    |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`      |
-| `valkey`   | `valkey/valkey`                                             |                | State the replicas share; only with more than one replica     |
-| `backend`  | `ghcr.io/bowlingx/rblocks-backend`                          | `CMS_DOMAIN`   | rblocks backend; runs `rblocks provision` before every deploy |
-| `app`      | `deploy/site/Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                             |
+| Service    | Source                                                      | Public domain  | Purpose                                                               |
+| ---------- | ----------------------------------------------------------- | -------------- | --------------------------------------------------------------------- |
+| `postgres` | Railway PostgreSQL 18                                       |                | Database                                                              |
+| `media`    | Railway bucket                                              |                | Uploaded assets                                                       |
+| `imgproxy` | `darthsim/imgproxy`                                         | `MEDIA_DOMAIN` | Image renditions, cached by Railway's CDN                             |
+| `mail`     | `deploy/mail/Dockerfile`                                    |                | SMTP gateway to Resend; only with `MAIL_PROVIDER=resend`              |
+| `valkey`   | `valkey/valkey`                                             |                | State the replicas share; only with more than one replica             |
+| `backend`  | `ghcr.io/bowlingx/rblocks-backend`                          | `CMS_DOMAIN`   | reactive blocks backend; runs `rblocks provision` before every deploy |
+| `app`      | `deploy/site/Dockerfile`, built from your GitHub repository | `SITE_DOMAIN`  | Your Next.js site with the editor                                     |
 
 The app reaches the backend, and the backend reaches imgproxy and the mail gateway, over Railway's private network (`*.railway.internal`). Browsers use the public domains.
 
@@ -31,7 +31,7 @@ The app reaches the backend, and the backend reaches imgproxy and the mail gatew
 - A paid Railway plan, for the bucket.
 - The Railway GitHub app with access to your repository. Railway builds the app and the mail gateway from it.
 - Three domains on one registrable domain, for example `www.example.com`, `cms.example.com` and `media.example.com`. The editor's session cookie is `SameSite=Lax`, so the site and the backend must be the same site; two `*.up.railway.app` domains are not, because `up.railway.app` is a public suffix.
-- While the rblocks packages and the backend image are private: `NPM_TOKEN` to install `@rblocks/*`, and `GHCR_USERNAME`/`GHCR_TOKEN` (a GitHub token with `read:packages`) to pull the image. Put them in `.env.railway`.
+- While the reactive blocks packages and the backend image are private: `NPM_TOKEN` to install `@rblocks/*`, and `GHCR_USERNAME`/`GHCR_TOKEN` (a GitHub token with `read:packages`) to pull the image. Put them in `.env.railway`.
 
 ## Deploy
 

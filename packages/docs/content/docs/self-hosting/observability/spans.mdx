@@ -1,6 +1,6 @@
 ---
 title: What gets traced
-description: The spans rblocks adds for resolvers, the page cache, revalidations and CDN purges, GraphQL, live editing, jobs and the MCP server.
+description: The spans reactive blocks adds for resolvers, the page cache, revalidations and CDN purges, GraphQL, live editing, jobs and the MCP server.
 ---
 
 ## Resolvers
@@ -28,7 +28,7 @@ Each `rblocks.cache.fill` span includes `rblocks.cache.tags`, the deduplicated t
 
 In Jaeger, select the app service (`<app>-next` in generated projects), operation `rblocks.cache.fill`, and search with a tag such as `rblocks.document.slug=/about`. Open the trace and inspect `rblocks.cache.tags` on its fill spans. Layout symbols and content queries have their own spans in that trace. For the homepage, use `/` as the slug.
 
-Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe rblocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
+Tags are recorded when cached code executes. A cache hit does not repeat tag registration, and an entirely cached page can be served without running any of these fills. Inspect the earlier fill or revalidation trace in that case. These attributes describe reactive blocks cache registrations; tags added directly through `next/cache` by application code are outside this instrumentation.
 
 ## Revalidations and CDN purges
 

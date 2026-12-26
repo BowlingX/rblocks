@@ -1,6 +1,6 @@
 ## Run in production with Docker
 
-`compose.production.yaml` runs this site, the rblocks backend, PostgreSQL and imgproxy on any machine with Docker. The site's image is built from the `Dockerfile`, reads all its settings at startup and runs on any container platform.
+`compose.production.yaml` runs this site, the reactive blocks backend, PostgreSQL and imgproxy on any machine with Docker. The site's image is built from the `Dockerfile`, reads all its settings at startup and runs on any container platform.
 
 You need:
 
@@ -8,7 +8,7 @@ You need:
 - An S3-compatible bucket for uploads, for example Hetzner Object Storage or DigitalOcean Spaces. `provision` sets its CORS rules; if the access key may not do that, allow `PUT` from the site's origin yourself and set `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
 - An SMTP provider for invitations and password resets.
 - A reverse proxy that terminates HTTPS.
-- While the rblocks packages and the backend image are private: `NPM_TOKEN` (reads `@rblocks/*`) in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
+- While the reactive blocks packages and the backend image are private: `NPM_TOKEN` (reads `@rblocks/*`) in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
 
 Then:
 

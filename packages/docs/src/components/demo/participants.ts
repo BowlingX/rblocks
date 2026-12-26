@@ -6,7 +6,7 @@ const AGENT_USER: AwarenessUser = {
   name: 'Ada',
   color: '#2B4BFF',
   kind: 'agent',
-  via: 'rblocks',
+  via: 'reactive blocks',
 }
 
 const HUMAN_USER: AwarenessUser = { name: 'Mara', color: '#566800' }

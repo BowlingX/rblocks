@@ -28,8 +28,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return pageMetadata({
     title: page ? `${title} · Page ${page}` : title,
     description: name
-      ? `New features and fixes in each release of the rblocks ${label} package.`
-      : 'New features and fixes in each rblocks release, grouped by package.',
+      ? `New features and fixes in each release of the reactive blocks ${label} package.`
+      : 'New features and fixes in each reactive blocks release, grouped by package.',
     path: canonical,
   })
 }

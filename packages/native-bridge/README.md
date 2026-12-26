@@ -1,6 +1,6 @@
 # @rblocks/native-bridge
 
-The bridge between rblocks pages and the native rblocks editor app: a versioned message protocol with its JSON Schema and golden fixtures, the web view transport both sides speak it over, and the native page that renders and edits documents for the app.
+The bridge between reactive blocks pages and the native reactive blocks editor app: a versioned message protocol with its JSON Schema and golden fixtures, the web view transport both sides speak it over, and the native page that renders and edits documents for the app.
 
 ## Entry points
 

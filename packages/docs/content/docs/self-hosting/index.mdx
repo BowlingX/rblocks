@@ -22,7 +22,7 @@ For your own server, add `--with cloudflare` to set up [Cloudflare CDN](/docs/se
 
 ## Architecture
 
-Deploy your Next.js app and the rblocks backend. The app serves the editor and renders the site. The backend signs editors in and stores content in PostgreSQL. imgproxy renders images from a private S3-compatible bucket.
+Deploy your Next.js app and the reactive blocks backend. The app serves the editor and renders the site. The backend signs editors in and stores content in PostgreSQL. imgproxy renders images from a private S3-compatible bucket.
 
 ```mermaid
 flowchart TB
@@ -36,7 +36,7 @@ flowchart TB
 
   subgraph deployment [Your deployment]
     app["Your app<br/>Next.js with @rblocks/next"]
-    backend["rblocks backend<br/>API, sign-in, live editing, publishing"]
+    backend["reactive blocks backend<br/>API, sign-in, live editing, publishing"]
     imgproxy["imgproxy<br/>image renditions"]
     postgres[("PostgreSQL")]
     redis[("Redis or Valkey<br/>several instances only")]
@@ -72,7 +72,7 @@ Dashed boxes are optional.
 | Service                 | Hosted by                  | Role                                                                                                                                                            |
 | ----------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Your app                | You                        | Renders the site, and serves the editor at `/rblocks/editor`, the [native app's](/docs/self-hosting/native-app) page and the MCP endpoint at `/api/rblocks/mcp` |
-| rblocks backend         | You                        | The [`rblocks-backend` image](/docs/self-hosting/deployment#backend-image): GraphQL API, sign-in and OAuth, live editing over WebSockets, and publishing        |
+| reactive blocks backend | You                        | The [`rblocks-backend` image](/docs/self-hosting/deployment#backend-image): GraphQL API, sign-in and OAuth, live editing over WebSockets, and publishing        |
 | PostgreSQL              | You, or a managed database | Content, users, sessions and jobs                                                                                                                               |
 | imgproxy                | You                        | Renders images from the bucket, which is never public itself                                                                                                    |
 | Redis or Valkey         | You, optional              | Shares live editing, rate limits and MCP state between [several instances](/docs/self-hosting/scaling)                                                          |

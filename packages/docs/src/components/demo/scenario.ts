@@ -58,7 +58,7 @@ function* writeFeaturesIntro(): ScenarioScript {
     parent: 'root',
     component: 'features',
     as: 'features',
-    name: 'Why rblocks',
+    name: 'Why reactive blocks',
     props: {
       title: rtEmpty('heading', 2),
       intro: rtEmpty('paragraph'),

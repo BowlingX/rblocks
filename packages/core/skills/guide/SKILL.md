@@ -1,15 +1,15 @@
 ---
 name: guide
-description: Introduction of rblocks and documentation references
+description: Introduction of reactive blocks (rblocks) and documentation references
 metadata:
   author: David Heidrich
 license: Mozilla Public License Version 2.0
 ---
 
-rblocks is a schema first, real-time collaborative CMS framework for react.
+reactive blocks (rblocks) is a schema first, real-time collaborative CMS framework for react.
 
 It works by defining your content and component model with `zod` schemas.
-rblocks generates TypeScript types, runtime validation and a visual editor from that single definitions.
+reactive blocks generates TypeScript types, runtime validation and a visual editor from that single definitions.
 
 ## Schema Example
 

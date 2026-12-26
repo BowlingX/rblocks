@@ -1,6 +1,6 @@
 # @rblocks/backend
 
-The self-hostable rblocks backend: GraphQL API (PostGraphile) over Postgres, Hocuspocus real-time collaboration server, S3 asset pipeline with imgproxy, background workers, database migrations, and the `rblocks` ops CLI.
+The self-hostable reactive blocks backend: GraphQL API (PostGraphile) over Postgres, Hocuspocus real-time collaboration server, S3 asset pipeline with imgproxy, background workers, database migrations, and the `rblocks` ops CLI.
 
 Ships as `ghcr.io/bowlingx/rblocks-backend` for linux/amd64 and linux/arm64; the [deployment guide](https://rblocks.dev/docs/self-hosting/deployment) covers tags and upgrades.
 

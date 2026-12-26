@@ -418,7 +418,7 @@ function previewMocks(doc: PageDocument<SchemaRegistry>) {
             slugPath: 'demo',
             orderIndex: 'a0',
             sortPath: 'a0',
-            name: 'rblocks demo',
+            name: 'reactive blocks demo',
             nodeType: 'document' as const,
             icon: null,
             type: null,

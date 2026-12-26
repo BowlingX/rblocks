@@ -5,7 +5,7 @@ description: Sign in with Google or any OpenID Connect provider, limited to your
 
 In **Administration › Identity providers**, select the Google preset or enter an OpenID Connect issuer URL, client ID and secret. The Google preset uses `https://accounts.google.com`.
 
-When you save a provider, rblocks reads the issuer's discovery document. For a provider on a private network, include its origin in `TRUSTED_ORIGINS`.
+When you save a provider, reactive blocks reads the issuer's discovery document. For a provider on a private network, include its origin in `TRUSTED_ORIGINS`.
 
 Register this callback URL at the provider (it is shown in the provider dialog):
 
@@ -17,7 +17,7 @@ With the default compose stack that is `http://localhost:9005/api/auth/sso/callb
 
 ## Matching accounts
 
-rblocks looks for a linked account first, then matches by verified email. If neither matches, sign-in fails with `NO_MATCHING_ACCOUNT`. [Invite the user](/docs/self-hosting/auth#invitations) before their first sign-in.
+reactive blocks looks for a linked account first, then matches by verified email. If neither matches, sign-in fails with `NO_MATCHING_ACCOUNT`. [Invite the user](/docs/self-hosting/auth#invitations) before their first sign-in.
 
 - **Allowed email domains** refuses identities whose email domain is not listed.
 - **Role mapping** maps values from an ID token claim, such as `groups`, to roles. The highest matching role wins. You can set a default for users without a match.

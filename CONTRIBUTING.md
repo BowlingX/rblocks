@@ -1,6 +1,6 @@
 # Contributing
 
-rblocks is developed by a single maintainer and is moving quickly — **pull requests are not accepted at this time**.
+reactive blocks is developed by a single maintainer and is moving quickly — **pull requests are not accepted at this time**.
 
 **Issues are very welcome**: bug reports, feature requests, and general feedback. For bugs, please include reproduction steps and the affected component (editor, backend, MCP server, host app). The maintainer decides what gets picked up.
 

@@ -3,7 +3,7 @@ export const demoCopy = {
     eyebrow: 'OPEN SOURCE · REACT · YJS',
     title: 'Try editing this page.',
     subtitle:
-      'Two scripted collaborators are building a page in the rblocks editor. Select a block and change the text or color while they work.',
+      'Two scripted collaborators are building a page in the reactive blocks editor. Select a block and change the text or color while they work.',
     primaryCta: 'Read the docs',
     secondaryCta: 'View on GitHub',
   },
@@ -44,7 +44,7 @@ export const demoCopy = {
     role: 'Third editor in this room',
   },
   cta: {
-    headline: 'Create your own rblocks site.',
+    headline: 'Create your own reactive blocks site.',
     command: 'pnpm create @rblocks my-site',
     buttonLabel: 'Follow the quick start',
   },

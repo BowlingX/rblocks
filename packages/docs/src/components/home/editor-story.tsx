@@ -141,7 +141,7 @@ export function EditorStory() {
           <EmbeddedScene
             ref={frameRef}
             path={path}
-            title="The rblocks editor building a page"
+            title="The reactive blocks editor building a page"
             className={styles['frame']}
           />
           <div className={styles['cover']}>
