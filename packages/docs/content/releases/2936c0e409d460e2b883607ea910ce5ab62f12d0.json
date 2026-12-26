@@ -1,0 +1,43 @@
+{
+  "sha": "2936c0e409d460e2b883607ea910ce5ab62f12d0",
+  "releasedAt": "2026-12-26T02:57:20.000Z",
+  "headline": "Native app can turn components into symbols and unlink them, plus a new reactive blocks logo",
+  "packages": [
+    {
+      "name": "native-bridge",
+      "version": "0.23.0",
+      "summary": "The native app can now turn a component into a symbol with symbol.extract and symbol.place, and unlink a symbol with symbol.unlink. Live symbols now load correctly using the file name the build produces.",
+      "hasRelease": true
+    },
+    {
+      "name": "core",
+      "version": "0.46.0",
+      "summary": "Replacing a component with a symbol is now its own undo step on the web too. The logo now reads \"reactive blocks\" with the r as the mark, and the docs explain that the logo has its own copyright and may be redistributed unmodified with rblocks.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.2",
+      "summary": "Picks up the updated @rblocks/native-bridge dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.1",
+      "summary": "Picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.38.1",
+      "summary": "Picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.2",
+      "summary": "Picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    }
+  ]
+}
