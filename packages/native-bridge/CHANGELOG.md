@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.23.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(native-bridge)* The app unlinks a symbol with symbol.unlink
+- *(native-bridge)* The app turns a component into a symbol with symbol.extract and symbol.place
+
+### 🐛 Bug Fixes
+
+- *(core)* The symbol that replaces a component is an undo step of its own on the web too
+- *(native-bridge)* The live symbols are imported by the file name the build writes
+
+### 📚 Documentation
+
+- The READMEs, the docs and the docs site call the product reactive blocks
 ## [0.22.0] - 2026-12-25
 
 ### 🚀 Features
