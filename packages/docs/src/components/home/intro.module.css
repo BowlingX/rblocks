@@ -29,7 +29,6 @@
 }
 
 .tagline {
-  max-width: 24em;
   margin: 1.5em 0 0;
   font-size: 1.125em;
   font-weight: 400;
@@ -47,17 +46,13 @@
   font-size: 0.875em;
   color: var(--muted);
   text-wrap: balance;
-
-  @container (width >= 40em) {
-    font-size: 0.9375em;
-  }
 }
 
 .actions {
   display: flex;
   align-items: center;
   gap: 1.5em;
-  margin-top: 2em;
+  margin-top: 2.75em;
   font-weight: 500;
   white-space: nowrap;
 }
