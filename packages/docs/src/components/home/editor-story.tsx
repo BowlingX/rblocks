@@ -2,8 +2,6 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
 
-import { ArrowDown } from 'lucide-react'
-
 import { EmbeddedScene } from '../scene/embedded-scene'
 import { writeScenePosition } from '../scene/scene-frame'
 import { easeOut } from './ease-out'
@@ -139,10 +137,6 @@ export function EditorStory() {
             </li>
           ))}
         </ol>
-        <a href={`#${storySteps[0].id}`} className={styles['hint']}>
-          Scroll down
-          <ArrowDown />
-        </a>
         <div className={styles['window']}>
           <EmbeddedScene
             ref={frameRef}
@@ -151,7 +145,9 @@ export function EditorStory() {
             className={styles['frame']}
           />
           <div className={styles['cover']}>
-            <Intro />
+            <div className={styles['page']}>
+              <Intro />
+            </div>
           </div>
         </div>
       </div>

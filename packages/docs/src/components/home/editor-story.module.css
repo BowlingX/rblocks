@@ -89,56 +89,15 @@
   color: var(--color-fd-muted-foreground);
 }
 
-.hint {
-  position: absolute;
-  top: calc(var(--start-top) + var(--start-height) + 1rem);
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  align-items: center;
-  translate: -50%;
-  font-size: var(--text-sm);
-  line-height: var(--text-sm--line-height);
-  white-space: nowrap;
-  color: var(--color-fd-muted-foreground);
-  transition:
-    opacity 200ms ease-out,
-    visibility 200ms;
-
-  &:hover {
-    color: var(--color-fd-foreground);
-  }
-
-  & svg {
-    width: 1rem;
-    height: 1rem;
-  }
-
-  .track[data-running] & {
-    visibility: hidden;
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hint svg {
-    animation: hint 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes hint {
-  50% {
-    translate: 0 0.25rem;
-  }
-}
-
 .window {
   --start-width: min(100% - 2 * var(--margin), 64rem);
   --end-width: calc(100% - var(--steps-width) - 2 * var(--margin));
   --end-height: calc(var(--screen) - var(--steps-height) - var(--margin));
   --scale: 1;
+  --topbar: calc(3rem * var(--scale));
+  --canvas-margin: calc(2.5rem * var(--scale));
 
+  container-type: inline-size;
   position: absolute;
   top: calc(
     var(--start-top) + (var(--steps-height) - var(--start-top)) * var(--grow)
@@ -164,20 +123,67 @@
   inset: 0;
 }
 
-/* Matches where the canvas shows the same intro, so that it stays in place once the editor is ready. */
 .cover {
-  zoom: 0.78;
-  display: grid;
-  grid-template-columns: minmax(0, 19.5rem);
-  align-content: start;
-  justify-content: center;
-  padding-top: 13.75rem;
-  box-sizing: border-box;
   pointer-events: none;
-  transition: opacity 300ms ease-out;
 
-  .frame[data-ready] + & {
-    opacity: 0;
+  & a {
+    pointer-events: auto;
+  }
+
+  .steps[data-visible] ~ .window & {
+    & a {
+      visibility: hidden;
+    }
+
+    & svg {
+      animation: none;
+    }
+  }
+}
+
+/* Lies on the canvas's empty page, so that the intro stays in place once the editor is ready: a phone's page, or a desktop's, fitted between the canvas's margins. */
+.page {
+  --page-width: calc(375 / 16);
+  --page-height: 24em;
+  --intro-size: min(
+    1rem * var(--scale),
+    (100cqw - 2 * var(--canvas-margin)) / var(--page-width)
+  );
+
+  position: absolute;
+  top: calc(var(--topbar) + var(--canvas-margin));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--page-width) * 1em);
+  min-height: var(--page-height);
+  padding: 2em;
+  box-sizing: border-box;
+  translate: -50%;
+  font-size: var(--intro-size);
+}
+
+/* The editor draws the intro then; the cover's goes once the editor faded in over it. The canvas takes no input, so the link stays on top, unseen. */
+@media (width < 36rem) or (height >= 37.5rem) {
+  .frame[data-ready] + .cover {
+    & :is(h1, p, a) {
+      transition:
+        opacity 150ms ease-out 300ms,
+        color 150ms ease-out 300ms;
+    }
+
+    & :is(h1, p) {
+      opacity: 0;
+    }
+
+    & a {
+      color: transparent;
+    }
+
+    & svg {
+      animation: none;
+    }
   }
 }
 
@@ -206,37 +212,30 @@
     width: var(--steps-width);
   }
 
-  .hint {
-    top: calc(var(--start-top) + var(--start-height) / 2);
-    left: calc(100% - 4rem);
-    translate: -50% -50%;
-  }
-
   .window {
     --start-width: calc(100% - 16rem);
     --scale: 0.7;
   }
+}
 
-  /* The canvas is too low at first for the intro, so the cover moves it to where the canvas shows it and then fades. */
+/* The canvas is too low at first for the intro, so the cover moves it to where the canvas shows it and then fades. */
+@media (width >= 36rem) and (height < 37.5rem) {
   .cover {
-    --centered: calc((var(--start-height) / var(--scale) - 13.625rem) / 2);
-
-    zoom: 1;
-    top: calc(3rem * var(--scale));
-    width: calc(100% / var(--scale));
-    height: calc(100% / var(--scale));
-    padding-top: calc(
-      var(--centered) + (9.1875rem - var(--centered)) *
-        min(2 * var(--position), 1)
-    );
-    scale: var(--scale);
-    transform-origin: 0 0;
+    top: var(--topbar);
     background-color: var(--color-fd-card);
-    transition: none;
 
     .frame[data-ready] + & {
       opacity: calc(2 - 2 * var(--position));
     }
+  }
+
+  .page {
+    --centered: calc(50% - var(--page-height) / 2);
+
+    top: calc(
+      var(--centered) + (var(--canvas-margin) - var(--centered)) *
+        min(2 * var(--position), 1)
+    );
   }
 }
 
@@ -263,11 +262,6 @@
   .description {
     margin-top: 0.125rem;
   }
-
-  .cover {
-    zoom: 1;
-    padding-top: 12.1875rem;
-  }
 }
 
 @media (width >= 64rem) and (height >= 30rem) {
@@ -275,9 +269,7 @@
     --steps-height: 5.75rem;
   }
 
-  .cover {
-    zoom: 0.92;
-    grid-template-columns: auto;
-    padding-top: 13.625rem;
+  .page {
+    --page-width: calc(1024 / 16);
   }
 }
