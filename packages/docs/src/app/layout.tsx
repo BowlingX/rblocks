@@ -12,6 +12,7 @@ import { Provider } from './provider'
 
 const inter = Inter({
   subsets: ['latin'],
+  variable: '--font-inter',
 })
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default function Layout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={inter.className}
+      className={`${inter.className} ${inter.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
