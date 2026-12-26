@@ -149,7 +149,7 @@
   }
 
   .steps[data-visible] ~ .window & {
-    & :is(h1, p) {
+    & :is([role='img'], h1, p) {
       opacity: 0;
     }
 
@@ -250,7 +250,7 @@
     .frame[data-ready][data-intro]
       + .cover
       &
-      :is(h1, p, a:not(:focus-visible)) {
+      :is([role='img'], h1, p, a:not(:focus-visible)) {
       opacity: 0;
     }
   }

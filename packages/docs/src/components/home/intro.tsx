@@ -10,10 +10,10 @@ import styles from './intro.module.css'
 export function Intro() {
   return (
     <div className={styles['root']}>
-      <h1 className={styles['logo']}>
+      <div className={styles['logo']}>
         <LogoLockup title="reactive blocks" />
-      </h1>
-      <p className={styles['tagline']}>{tagline}</p>
+      </div>
+      <h1 className={styles['tagline']}>{tagline}</h1>
       <p className={styles['subline']}>
         You own the code and infrastructure. Editors and AI agents get a live
         multiplayer canvas.

@@ -17,15 +17,10 @@
   text-align: center;
 }
 
-.logo {
-  margin: 0;
-  font-size: inherit;
-
-  & svg {
-    display: block;
-    width: auto;
-    height: 6.5em;
-  }
+.logo svg {
+  display: block;
+  width: auto;
+  height: 6.5em;
 }
 
 .tagline {
