@@ -1,10 +1,13 @@
 .root {
+  --fg: light-dark(oklch(18% 0 0), oklch(96% 0 0));
+  --bg: light-dark(oklch(100% 0 0), oklch(15% 0 0));
   --muted: light-dark(oklch(45% 0 0), oklch(72% 0 0));
+  --border: light-dark(oklch(86% 0 0), oklch(30% 0 0));
 
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5em;
+  gap: 1.25em;
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
   font-size: var(--intro-size, 1rem);
@@ -31,6 +34,82 @@
   text-wrap: balance;
 }
 
+.introActions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.625em;
+}
+
+.primary,
+.secondary,
+.github {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 0.875em;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  border-radius: 0.5em;
+}
+
+.primary,
+.secondary {
+  padding: 0.5em 0.9em;
+  border: 1px solid;
+}
+
+.primary {
+  color: var(--bg);
+  background-color: var(--fg);
+  border-color: var(--fg);
+
+  &:hover {
+    opacity: 0.88;
+  }
+}
+
+.secondary {
+  color: var(--fg);
+  background-color: transparent;
+  border-color: var(--border);
+
+  &:hover {
+    background-color: light-dark(oklch(94% 0 0), oklch(27% 0 0));
+  }
+}
+
+.github {
+  padding: 0.5em 0.25em;
+  color: var(--muted);
+
+  &:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-decoration-color: currentcolor;
+    text-underline-offset: 0.25em;
+  }
+
+  & svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
 .hint {
   display: flex;
   flex-direction: column;
@@ -41,9 +120,7 @@
   text-decoration: none;
 
   &:hover {
-    text-decoration: underline;
-    text-decoration-color: var(--muted);
-    text-underline-offset: 0.25em;
+    color: var(--fg);
   }
 
   & svg {
