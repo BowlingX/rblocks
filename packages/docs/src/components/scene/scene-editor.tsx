@@ -20,7 +20,9 @@ import { createDemoDocument } from '../demo/create-demo-document'
 import { demoParticipants, VISITOR_USER } from '../demo/participants'
 import { demoComponents } from '../demo/registry'
 import { Intro } from '../home/intro'
+import { STEPS_APPEAR } from '../home/story-steps'
 import { SceneApp } from './scene-app'
+import styles from './scene-editor.module.css'
 import {
   followFramePosition,
   markSceneIntro,
@@ -54,7 +56,7 @@ function SceneIntro() {
   const scrolled = useFramePosition((position) => position > 0)
   useLayoutEffect(() => markSceneIntro(scrolled), [scrolled])
   return (
-    <div className={scrolled ? undefined : 'invisible'}>
+    <div className={`w-full ${scrolled ? '' : 'invisible'}`}>
       <Intro />
     </div>
   )
@@ -112,9 +114,13 @@ export function SceneEditor() {
     () => 'desktop' as const,
   )
 
+  const started = useFramePosition((position) => position >= STEPS_APPEAR)
+
   return (
     <SceneApp>
-      <Scene key={layout} layout={layout} />
+      <div className={styles['root']} data-started={started || undefined}>
+        <Scene key={layout} layout={layout} />
+      </div>
     </SceneApp>
   )
 }

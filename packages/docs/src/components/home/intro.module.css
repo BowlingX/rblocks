@@ -1,12 +1,15 @@
+/* As high as the canvas's empty page without its padding. */
 .root {
   --fg: light-dark(oklch(18% 0 0), oklch(96% 0 0));
-  --muted: light-dark(oklch(45% 0 0), oklch(72% 0 0));
-  --border: light-dark(oklch(80% 0 0), oklch(38% 0 0));
+  --muted: light-dark(oklch(45% 0 0), oklch(68% 0 0));
 
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25em;
+  justify-content: center;
+  width: 100%;
+  min-height: 24em;
   font-family: var(--font-inter);
   -webkit-font-smoothing: antialiased;
   font-size: var(--intro-size, 1rem);
@@ -27,31 +30,50 @@
 
 .tagline {
   max-width: 24em;
-  margin: 0;
-  font-size: 1.25em;
+  margin: 1.5em 0 0;
+  font-size: 1.125em;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--fg);
+  text-wrap: balance;
+
+  @container (width >= 40em) {
+    font-size: 1.375em;
+  }
+}
+
+.subline {
+  margin: 0.625em 0 0;
+  font-size: 0.875em;
   color: var(--muted);
   text-wrap: balance;
+
+  @container (width >= 40em) {
+    font-size: 0.9375em;
+  }
 }
 
 .actions {
   display: flex;
   align-items: center;
-  gap: 1.25em;
-  margin-top: 0.5em;
+  gap: 1.5em;
+  margin-top: 2em;
   font-weight: 500;
   white-space: nowrap;
 }
 
 .primary {
-  padding: 0.5em 1.125em;
+  padding: 0.5em 1.25em;
   font-size: 0.875em;
   color: var(--fg);
   text-decoration: none;
-  border: 1px solid var(--border);
+  background-color: color-mix(in oklab, var(--fg) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--fg) 18%, transparent);
   border-radius: 999px;
 
   &:hover {
-    background-color: light-dark(oklch(94% 0 0), oklch(27% 0 0));
+    background-color: color-mix(in oklab, var(--fg) 14%, transparent);
+    border-color: color-mix(in oklab, var(--fg) 30%, transparent);
   }
 }
 

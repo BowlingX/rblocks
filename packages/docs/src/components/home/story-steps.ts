@@ -27,4 +27,7 @@ export const storySteps = [
   },
 ] as const
 
+/** The position at which the window has made room for the steps. */
+export const STEPS_APPEAR = 0.8
+
 export type StoryStepId = (typeof storySteps)[number]['id']

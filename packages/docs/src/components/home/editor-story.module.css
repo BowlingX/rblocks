@@ -122,9 +122,18 @@
   inset: 0;
 }
 
-/* Below the editor's topbar, over the canvas. In a low window it hides the canvas, whose toolbar would lie on the intro, until the window grows. */
+/* Below the editor's topbar, over the canvas. In a low window it hides the canvas, whose empty page doesn't fit, until the window has grown and the steps appear. */
 .cover {
   --hint-space: calc(2.75rem * var(--scale));
+  --page-width: calc(375 / 16);
+  --page-height: 28;
+  --intro-height: 24;
+  --canvas-size: min(
+    1rem * var(--scale),
+    (100cqw - 2 * var(--canvas-margin)) / var(--page-width)
+  );
+  --page-bottom: calc(100% - var(--hint-space));
+  --hint-fade: 5;
 
   position: absolute;
   inset: var(--topbar) 0 0;
@@ -136,7 +145,7 @@
   }
 
   .frame[data-ready] + & {
-    opacity: calc(2 - 2 * var(--position));
+    opacity: calc((0.8 - var(--position)) / 0.3);
   }
 
   .steps[data-visible] ~ .window & {
@@ -152,12 +161,6 @@
 
 /* The canvas's empty page, a phone's or a desktop's, fitted between the canvas's margins, so that the intro stays in place once the editor is ready. A low window shows it centred and as large as fits, and moves it there as it grows. */
 .page {
-  --page-width: calc(375 / 16);
-  --intro-height: 19;
-  --canvas-size: min(
-    1rem * var(--scale),
-    (100cqw - 2 * var(--canvas-margin)) / var(--page-width)
-  );
   --low-size: min(
     var(--canvas-size),
     (var(--start-height) - var(--topbar) - var(--hint-space)) /
@@ -178,17 +181,17 @@
   align-items: center;
   justify-content: center;
   width: calc(var(--page-width) * 1em);
-  min-height: 24em;
+  min-height: calc(var(--page-height) * 1em);
   padding: 2em;
   box-sizing: border-box;
   translate: -50% calc(50% * (var(--moved) - 1));
   font-size: var(--intro-size);
 }
 
-/* Goes as the window makes room for the steps. */
+/* In the middle of the space below the page. Goes as the window makes room for the steps. */
 .hint {
   position: absolute;
-  bottom: var(--hint-bottom, calc(1rem * var(--scale)));
+  top: calc((var(--page-bottom) + 100%) / 2);
   left: 50%;
   display: flex;
   align-items: center;
@@ -197,8 +200,8 @@
   line-height: 1.5;
   color: light-dark(oklch(45% 0 0), oklch(72% 0 0));
   white-space: nowrap;
-  opacity: calc(1 - 1.25 * var(--position));
-  translate: -50%;
+  opacity: calc(1 - var(--hint-fade) * var(--position));
+  translate: -50% -50%;
 
   &:hover {
     color: var(--color-fd-foreground);
@@ -222,10 +225,15 @@
   }
 }
 
-/* High enough for the intro above the canvas's toolbar: the canvas shows its own as soon as the page scrolls. It takes no input, so the links stay on top, unseen. */
-@media (height >= 44.5rem), (width < 36rem) and (height >= 41rem) {
+/* High enough for the whole empty page: the canvas shows its own intro as soon as the page scrolls. It takes no input, so the links stay on top, unseen. */
+@media (height >= 45.25rem),
+  (width >= 64rem) and (height >= 43rem),
+  (width < 26rem) and (height >= 41rem) {
   .cover {
-    --hint-bottom: 5.75rem;
+    --page-bottom: calc(
+      var(--canvas-margin) + var(--page-height) * var(--canvas-size)
+    );
+    --hint-fade: 1.25;
 
     background-color: transparent;
 
@@ -307,8 +315,8 @@
     --steps-height: 5.75rem;
   }
 
-  .page {
+  .cover {
     --page-width: calc(1024 / 16);
-    --intro-height: 17;
+    --intro-height: 21;
   }
 }

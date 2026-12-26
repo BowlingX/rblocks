@@ -1,0 +1,13 @@
+/* The editor's toolbar comes with the steps. */
+.root {
+  display: contents;
+
+  & [data-blocks-bottom-bar] {
+    opacity: 0;
+    transition: opacity 300ms ease-out;
+  }
+
+  &[data-started] [data-blocks-bottom-bar] {
+    opacity: 1;
+  }
+}
