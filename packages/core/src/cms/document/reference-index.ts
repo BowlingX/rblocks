@@ -1,4 +1,4 @@
-import * as Y from 'yjs'
+import type * as Y from 'yjs'
 
 import {
   type ReferenceKind,
@@ -15,24 +15,14 @@ import {
   nodeMapType,
   symbolRefId,
 } from './node-map.js'
+import { richTextContent } from './rich-text-content.js'
 import { NODE_TYPE_SYMBOL_REF } from './types.js'
 
 const META_OWNER = '$meta'
 const SYMBOL_PREFIX = referenceKey('symbol', '')
 
-function projectFragment(node: unknown): unknown {
-  if (node instanceof Y.XmlText) {
-    return node.toDelta().map((op: { attributes?: unknown }) => op.attributes)
-  }
-  if (!(node instanceof Y.XmlFragment)) return null
-  const content = node.toArray().map((child) => projectFragment(child))
-  return node instanceof Y.XmlElement
-    ? { type: node.nodeName, attrs: node.getAttributes(), content }
-    : content
-}
-
 function markerKeys(value: unknown, out = new Set<string>()) {
-  collectMarkerKeys(yValueToJSON(value, projectFragment), out)
+  collectMarkerKeys(yValueToJSON(value, richTextContent), out)
   return out
 }
 

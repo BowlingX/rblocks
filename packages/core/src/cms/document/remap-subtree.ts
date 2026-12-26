@@ -1,6 +1,9 @@
 import type * as Y from 'yjs'
 
-import { Ytree } from '#yjs'
+import { isEqual } from 'es-toolkit'
+
+import { Ytree, makeYDoc } from '#yjs'
+import { yValueToJSON } from '#yjs/proxy/json.js'
 
 import {
   type NodeMap,
@@ -9,6 +12,7 @@ import {
   nodeMapSlotName,
   nodeMapType,
 } from './node-map.js'
+import { richTextContent } from './rich-text-content.js'
 import { NODE_TYPE_SLOT } from './types.js'
 
 interface NodeSource {
@@ -54,6 +58,44 @@ export function writeSubtreeDoc(
 ) {
   using target = openNodeTree(ydoc)
   ydoc.transact(() => cloneSubtree(source, nodeId, target, 'root'))
+}
+
+/** What a {@link writeSubtreeDoc} copy holds, without the ids, which differ in every copy. */
+function copiedContent(ydoc: Y.Doc) {
+  using copy = openNodeTree(ydoc)
+  const { tree, values } = copy
+  const ids = tree.getAllDescendants('root')
+  return ids.map((id) => ({
+    parent: ids.indexOf(tree.getNodeParentFromKey(id)!),
+    value: yValueToJSON(values.get(id), richTextContent),
+  }))
+}
+
+/** Whether `ydoc`, a {@link writeSubtreeDoc} copy of `nodeId`, still holds what the node does. */
+export function isSubtreeDocCurrent(
+  ydoc: Y.Doc,
+  source: NodeSource,
+  nodeId: string,
+) {
+  using current = makeYDoc()
+  writeSubtreeDoc(current, source, nodeId)
+  return isEqual(copiedContent(ydoc), copiedContent(current))
+}
+
+/** Replaces what `ydoc` holds with a copy of `nodeId`, as a further change of the same document. */
+export function rewriteSubtreeDoc(
+  ydoc: Y.Doc,
+  source: NodeSource,
+  nodeId: string,
+) {
+  using copy = openNodeTree(ydoc)
+  const { tree } = copy
+  ydoc.transact(() => {
+    for (const copyId of tree.getNodeChildrenFromKey('root')) {
+      tree.deleteNodeAndDescendants(copyId)
+    }
+    cloneSubtree(source, nodeId, copy, 'root')
+  })
 }
 
 export function remapSubtreeIds(

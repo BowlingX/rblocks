@@ -1,10 +1,16 @@
 import * as Y from 'yjs'
 
+import { MAX_ROOMS_PER_SOCKET } from '#sync/room-limit'
+
 import type { PageDocumentContext } from './page-document-context.js'
 
 import { createSymbolRefNodeMap, nodeMapMeta, nodeMapType } from './node-map.js'
 import { deleteSubtree, isTypeDroppable } from './page-document-placement.js'
-import { writeSubtreeDoc } from './remap-subtree.js'
+import {
+  isSubtreeDocCurrent,
+  rewriteSubtreeDoc,
+  writeSubtreeDoc,
+} from './remap-subtree.js'
 import {
   NODE_TYPE_SLOT,
   NODE_TYPE_SYMBOL_REF,
@@ -39,6 +45,21 @@ function prepareSymbol({ tree, values, slotRules }: Context, nodeId: string) {
   return { symbolId: symbolDoc.guid, symbolDoc }
 }
 
+/** Writes what changed in `nodeId` since {@link prepareSymbol} into the symbol; only its live sync brings that to the server. */
+function carryLateEdits(
+  { nodes, symbols }: Context,
+  nodeId: string,
+  { symbolDoc }: PreparedSymbol,
+) {
+  if (isSubtreeDocCurrent(symbolDoc, nodes, nodeId)) return
+  if (symbols.size + 1 >= MAX_ROOMS_PER_SOCKET) {
+    throw new Error(
+      'The component changed while its symbol was created and stays as it is. Try again with another name.',
+    )
+  }
+  rewriteSubtreeDoc(symbolDoc, nodes, nodeId)
+}
+
 function commitSymbol(
   ctx: Context,
   nodeId: string,
@@ -53,6 +74,7 @@ function commitSymbol(
 
     slotRules.validateAllowedType(position.parentId, NODE_TYPE_SYMBOL_REF)
 
+    carryLateEdits(ctx, nodeId, prepared)
     symbols.set(prepared.symbolId, prepared.symbolDoc)
     deleteSubtree(ctx, nodeId)
 

@@ -53,6 +53,16 @@ describe('placeSymbol', () => {
     expect(content.getChildren(`${section}:content`)).toHaveLength(2)
   })
 
+  it('takes along what changed since the component was extracted', () => {
+    const { doc, ids, selection } = createDemoEdit()
+    const symbol = { ...extractSymbol(doc, ids.section), name: 'Cards' }
+    doc.deleteNode(ids.first)
+    placeSymbol(doc, selection, ids.section, symbol)
+    const content = doc.getSymbolPageDoc(symbol.symbolId)!
+    const [section] = content.getChildren('root')
+    expect(content.getChildren(`${section}:content`)).toHaveLength(1)
+  })
+
   it('changes nothing once the component is gone', () => {
     const { doc, ids, selection } = createDemoEdit()
     const symbol = { ...extractSymbol(doc, ids.banner), name: 'Offer' }

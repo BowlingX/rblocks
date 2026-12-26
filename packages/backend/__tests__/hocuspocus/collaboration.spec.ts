@@ -1,4 +1,6 @@
+import { createPageDocument } from '@rblocks/core/cms'
 import { logger } from '@rblocks/core/logger'
+import { defineComponent, field } from '@rblocks/core/schema'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import {
@@ -46,6 +48,14 @@ import {
 } from '../helpers/ws.js'
 
 setup()
+
+const testRegistry = {
+  Text: defineComponent({
+    type: 'Text',
+    props: field.object({ body: field.string() }),
+    defaultValues: () => ({ body: '' }),
+  }),
+}
 
 describe('collaboration rooms', () => {
   let server: WsTestServer
@@ -164,6 +174,43 @@ describe('collaboration rooms', () => {
 
     await providerEvent(client.provider, 'synced')
     expect(client.doc.getMap('structure').get('marker')).toBe('symbol-seeded')
+  })
+
+  test('stores what changed in a component while the server created its symbol', async () => {
+    const page = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: testRegistry,
+    })
+    const nodeId = page.addNode('root', 'Text', { body: 'Hello' })
+    const prepared = page.prepareSymbolFromNode(nodeId)
+    const { symbolId } = await seedSymbolWithContent(
+      { id: userId },
+      prepared.symbolDoc,
+    )
+    docIds.push(symbolId)
+    page.setNodeField(nodeId, 'body', 'Changed meanwhile')
+    page.commitPreparedSymbol(nodeId, prepared)
+
+    const values = prepared.symbolDoc.getMap('values')
+    const [copyId] = page.getSymbolPageDoc(symbolId)!.getChildren('root')
+    {
+      await using client = await join(symbolId, { doc: prepared.symbolDoc })
+      await synced(client)
+      await expect
+        .poll(() =>
+          server.hocuspocus.documents
+            .get(symbolId)
+            ?.getMap('values')
+            .has(copyId!),
+        )
+        .toBe(true)
+    }
+    await resetCollaboration(server.hocuspocus)
+
+    await using reader = await join(symbolId)
+    await synced(reader)
+    expect(reader.doc.getMap('values').toJSON()).toEqual(values.toJSON())
+    expect(JSON.stringify(values.toJSON())).toContain('Changed meanwhile')
   })
 
   test('rejects the websocket upgrade without a session', async () => {
