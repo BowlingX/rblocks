@@ -9,7 +9,7 @@ import { writeScenePosition } from '../scene/scene-frame'
 import { easeOut } from './ease-out'
 import styles from './editor-story.module.css'
 import { Intro } from './intro'
-import { storySteps } from './story-steps'
+import { STEPS_APPEAR, storySteps } from './story-steps'
 import { useScrolledScreens } from './use-scrolled-screens'
 
 /** Where a step link lands: its chapter is done and the next one has not begun. */
@@ -17,9 +17,6 @@ const STEP_LANDING = 0.98
 
 /** How far the window grows, in steps, before the first one starts. */
 const INTRO_STEPS = 0.5
-
-/** The position at which the window has made room for the steps. */
-const STEPS_APPEAR = 0.8
 
 const trackStyle = {
   '--steps': storySteps.length,

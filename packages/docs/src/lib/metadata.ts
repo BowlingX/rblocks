@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 export const siteName = 'reactive blocks'
 
 export const tagline =
-  'The self-hosted React CMS where editors and AI agents build pages together.'
+  'A self-hosted CMS where editors and AI agents build pages using your React components.'
 
 interface PageMetadata {
   title: string

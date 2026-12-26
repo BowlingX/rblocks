@@ -14,9 +14,13 @@ export function Intro() {
         <LogoLockup title="reactive blocks" />
       </h1>
       <p className={styles['tagline']}>{tagline}</p>
+      <p className={styles['subline']}>
+        You own the code and infrastructure. Clients get a live multiplayer
+        canvas.
+      </p>
       <div className={styles['actions']}>
         <Link href="/demo" className={styles['primary']}>
-          Try the live demo
+          Live demo
         </Link>
         <Link href="/docs/quick-start" className={styles['secondary']}>
           Quick start
