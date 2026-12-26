@@ -15,8 +15,8 @@ export function Intro() {
       </h1>
       <p className={styles['tagline']}>{tagline}</p>
       <p className={styles['subline']}>
-        You own the code and infrastructure. Clients get a live multiplayer
-        canvas.
+        You own the code and infrastructure. Editors and AI agents get a live
+        multiplayer canvas.
       </p>
       <div className={styles['actions']}>
         <Link href="/demo" className={styles['primary']}>
