@@ -9,7 +9,7 @@ import { pageMetadata, siteName, tagline } from '@/lib/metadata'
 
 export const metadata: Metadata = {
   ...pageMetadata({ title: siteName, description: tagline, path: '/' }),
-  title: { absolute: 'rblocks - Self-hosted CMS for React components' },
+  title: { absolute: `${siteName} - Self-hosted CMS for React components` },
 }
 
 export default function HomePage() {

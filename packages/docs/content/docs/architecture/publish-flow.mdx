@@ -1,6 +1,6 @@
 ---
 title: Publish flow
-description: How rblocks groups edits into operations, applies a publish and retries failed changes.
+description: How reactive blocks groups edits into operations, applies a publish and retries failed changes.
 ---
 
 The backend groups pending operations in a shared draft. When a publisher [submits selected changes](/docs/editors/publishing#publish-selected-changes), a worker applies them to the live site. If one operation fails, the publish ends as `failed` and successful operations stay live.

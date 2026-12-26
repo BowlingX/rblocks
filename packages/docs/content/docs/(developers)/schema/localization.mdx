@@ -75,7 +75,8 @@ export const app = defineApp({
 <Callout>
   Messages need an `id`, either written out or injected by a formatjs build
   plugin. Give generated ids a `description`: an id hashed from the same text as
-  one of rblocks' own messages takes rblocks' translation in the editor.
+  one of reactive blocks' own messages takes reactive blocks' translation in the
+  editor.
 </Callout>
 
 ## Collections
@@ -132,6 +133,6 @@ export function createCollections({ intl }: RegistryFactoryContext) {
   `createCollections(defaultLocaleContext(messages))`, with `defaultLocaleContext` from
   `@rblocks/core/app/intl/server`. The query's filter and order controls still show the field
   labels of the collections the editor resolved in its language.
-- rblocks translates its own controls, such as the filters, order and count of a collection query
+- reactive blocks translates its own controls, such as the filters, order and count of a collection query
   and the names of the color picker's default presets; exports such as `describe_component` keep
   English.

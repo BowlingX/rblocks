@@ -1,6 +1,6 @@
 # @rblocks/next
 
-This is the Next.js integration package for rblocks.
+This is the Next.js integration package for reactive blocks.
 
 ## Site-wide draft preview
 
@@ -27,7 +27,7 @@ import { app } from './rblocks'
 return pageMetadata(app, (meta) => ({ title: meta?.fields.title }))
 ```
 
-`PreviewToolbar` uses the rblocks UI kit in a scoped theme/translation shell. Its position accepts `top-left`, `top-right`, `bottom-left`, or `bottom-right`. English and German labels are available; `labels` can override individual strings.
+`PreviewToolbar` uses the reactive blocks UI kit in a scoped theme/translation shell. Its position accepts `top-left`, `top-right`, `bottom-left`, or `bottom-right`. English and German labels are available; `labels` can override individual strings.
 
 For custom server components, use `await getContentApi(app)` from `@rblocks/next/content`. This returns the same typed read API for collections and documents, choosing the request's drafts or the existing published caches. Call it outside any `use cache` function. Published `resolve()` calls cache field resolution too, including image delivery and rich text, so they can be called directly from a server component. Preview resolution remains request-scoped. Draft reads, counts, reference expansions, pagination, metadata, and symbols use the `content:read` machine token; published and cached reads keep using only the `content:read_published` token. `createContentApi` remains explicitly published-only. Custom external resolvers keep their existing behavior; use `getPreviewSession` in request-bound server code if they need the simulated date (`session.context`). Do not pass the session or `getPreviewRuntime`'s result into client components, cached functions, or server-action closures. Built-in pagination actions read the current session on every request.
 

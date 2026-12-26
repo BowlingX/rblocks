@@ -3,13 +3,13 @@
   <img src="brand/logo/reactive-blocks-logo-light.svg" alt="reactive blocks" width="240">
 </picture>
 
-# rblocks
+# reactive blocks (rblocks)
 
 ![Health](https://github.com/BowlingX/rblocks/raw/badges/health.svg) ![Styling](https://github.com/BowlingX/rblocks/raw/badges/styling.svg)
 
 > A schema-first, real-time collaborative React CMS — self-hostable and AI-native.
 
-**rblocks** (reactive-blocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
+**reactive blocks** (rblocks) turns [Zod](https://zod.dev) schemas into a fully functional collaborative content editor. Define your content model once — TypeScript types, validation, and the editor UI are all derived from it.
 
 - **Schema-first** — one `defineComponent` schema per component drives prop types (`PropsOf`), runtime validation, and the generated editing UI.
 - **Real-time collaborative** — multiplayer editing built on Yjs and Hocuspocus: presence, variants, symbols, and a publish workflow.
@@ -70,14 +70,14 @@ Releases run from `main` with [super-release](https://github.com/BowlingX/super-
 
 ## Status
 
-rblocks is at 0.x: APIs, schemas and the database layout will still change between minor releases.
+reactive blocks is at 0.x: APIs, schemas and the database layout will still change between minor releases.
 
 ## Attribution
 
-Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the rblocks Logo
+Thank you, [Roxy Velez](https://www.roxyvelez.com/) for contributing the reactive blocks Logo
 
 ## License
 
-Copyright © 2025-2026 David Heidrich. rblocks is open source, licensed under the [Mozilla Public License 2.0](LICENSE.md) (`MPL-2.0`). In short: use, modify, and redistribute it freely, including in proprietary applications; only modifications to MPL-licensed files themselves must remain available under MPL-2.0 when distributed. The entire repository history is licensed under MPL-2.0, including commits that predate this notice and still contain the earlier FSL-1.1-ALv2 license text; that license was never operative, since no version of rblocks was released or distributed before the switch.
+Copyright © 2025-2026 David Heidrich. reactive blocks is open source, licensed under the [Mozilla Public License 2.0](LICENSE.md) (`MPL-2.0`). In short: use, modify, and redistribute it freely, including in proprietary applications; only modifications to MPL-licensed files themselves must remain available under MPL-2.0 when distributed. The entire repository history is licensed under MPL-2.0, including commits that predate this notice and still contain the earlier FSL-1.1-ALv2 license text; that license was never operative, since no version of reactive blocks was released or distributed before the switch.
 
-The reactive blocks logo is not part of the open source license: Copyright (c) David Heidrich. This covers the files in [`brand/`](brand) and the logo's source files in `@rblocks/core`, which say so at the top. The logo may be used and redistributed unmodified as part of rblocks.
+The reactive blocks logo is not part of the open source license: Copyright (c) David Heidrich. This covers the files in [`brand/`](brand) and the logo's source files in `@rblocks/core`, which say so at the top. The logo may be used and redistributed unmodified as part of reactive blocks.

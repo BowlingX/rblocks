@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-export const siteName = 'rblocks'
+export const siteName = 'reactive blocks'
 
 export const tagline =
   'A self-hosted CMS where editors build pages together using your React components.'

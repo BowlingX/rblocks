@@ -20,4 +20,4 @@ In code, `LogoLockup` and `Logo` from `@rblocks/core/ui/layout/logo` draw the lo
 
 The files in this folder are not part of the open source license ([MPL-2.0](../LICENSE.md)). Copyright (c) David Heidrich.
 
-The logo may be used and redistributed unmodified as part of rblocks.
+The logo may be used and redistributed unmodified as part of reactive blocks.

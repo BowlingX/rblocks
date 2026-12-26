@@ -10,7 +10,7 @@
 
 `.github/dependabot.yml` opens weekly pull requests for npm packages, container images and actions. It leaves out `@rblocks/*`, which you upgrade together with the backend, and new major versions of PostgreSQL, which need a data migration.
 
-While the rblocks packages are private, add a token that reads `@rblocks/*` before the first push. Dependabot and its pull requests only see their own secrets, so it goes in twice:
+While the reactive blocks packages are private, add a token that reads `@rblocks/*` before the first push. Dependabot and its pull requests only see their own secrets, so it goes in twice:
 
 ```sh
 gh secret set NPM_TOKEN

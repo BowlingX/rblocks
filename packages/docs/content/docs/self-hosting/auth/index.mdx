@@ -17,7 +17,7 @@ flowchart LR
   scripts["Scripts and services"] -->|"machine client"| token
   agents["AI agents"] -->|"connector"| token
 
-  subgraph backend [rblocks backend]
+  subgraph backend [reactive blocks backend]
     session[Session]
     token[Access token]
   end
@@ -25,7 +25,7 @@ flowchart LR
 
 - People sign in with a password, a passkey or an [identity provider](/docs/self-hosting/auth/identity-providers); the [login settings](/docs/self-hosting/auth/login-settings) decide which of them are allowed and whether a second factor is required.
 - Software gets tokens through [OAuth clients](/docs/self-hosting/auth/oauth-clients): scripts and services as machine clients, apps on behalf of a person, and AI agents as [connectors](/docs/mcp-connectors) whose tokens your app's MCP endpoint trades for its own.
-- Your other apps can sign people in [with rblocks](/docs/self-hosting/auth/sign-in-with-rblocks).
+- Your other apps can sign people in [with reactive blocks](/docs/self-hosting/auth/sign-in-with-rblocks).
 
 ## Roles and permissions
 

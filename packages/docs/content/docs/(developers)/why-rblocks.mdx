@@ -1,13 +1,13 @@
 ---
-title: Why rblocks?
+title: Why reactive blocks?
 description: Build custom React websites with a visual editing experience shaped around your clients, components, and infrastructure.
 ---
 
-Consider rblocks if your team builds React sites and your clients want to edit pages themselves. Your team owns the components and runs the CMS infrastructure. Editors choose layouts, write copy and publish changes without changing the source code.
+Consider reactive blocks if your team builds React sites and your clients want to edit pages themselves. Your team owns the components and runs the CMS infrastructure. Editors choose layouts, write copy and publish changes without changing the source code.
 
 ## Your components become the editing tools
 
-Define each component's editable fields and nesting rules in a [schema](/docs/schema/components). rblocks derives TypeScript prop types, validation, and editor forms from it. Your React components control the markup, styling, and behavior in both the editor and the published site.
+Define each component's editable fields and nesting rules in a [schema](/docs/schema/components). reactive blocks derives TypeScript prop types, validation, and editor forms from it. Your React components control the markup, styling, and behavior in both the editor and the published site.
 
 For example, build a product grid that lets a merchandiser select products and arrange them in order. The component controls how many columns fit on each screen and how a product card looks. You can reuse the grid on several client sites with different styles.
 
@@ -19,7 +19,7 @@ Expose approved background styles, make headlines editable inline, and restrict 
 
 ## Connect to the client's commerce backend
 
-The commerce backend remains responsible for products, prices, inventory, carts, and checkout. rblocks manages editorial content and page composition. You implement the integration through [external data resolvers](/docs/external-data): an editor selects a product, and a resolver retrieves the data your component needs.
+The commerce backend remains responsible for products, prices, inventory, carts, and checkout. reactive blocks manages editorial content and page composition. You implement the integration through [external data resolvers](/docs/external-data): an editor selects a product, and a resolver retrieves the data your component needs.
 
 Use [collections](/docs/schema/collections) for structured editorial records such as buying guides, designers, or store locations.
 
@@ -33,7 +33,7 @@ Through the [MCP server](/docs/mcp-connectors), AI agents can discover your comp
 
 ## Choose where it runs
 
-rblocks is open source and self-hostable. The editor lives in your React application; a separate backend uses PostgreSQL and S3-compatible asset storage. Your team manages [hosting](/docs/self-hosting), backups, monitoring, and upgrades.
+reactive blocks is open source and self-hostable. The editor lives in your React application; a separate backend uses PostgreSQL and S3-compatible asset storage. Your team manages [hosting](/docs/self-hosting), backups, monitoring, and upgrades.
 
 For enterprise clients, [OpenID Connect authentication](/docs/self-hosting/auth) connects to their identity provider. User, publisher, and admin roles separate editing, publishing, and administration.
 
@@ -43,7 +43,7 @@ These products offer different workflows for custom websites. The table links to
 
 | Product                                                                                  | How you build and edit                                                                                                                                         | When to consider it                                                                                                                                                                              |
 | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **rblocks**                                                                              | React components and schemas, a collaborative canvas, and a self-hosted backend.                                                                               | A tailored React editing experience with control over infrastructure.                                                                                                                            |
+| **reactive blocks**                                                                      | React components and schemas, a collaborative canvas, and a self-hosted backend.                                                                               | A tailored React editing experience with control over infrastructure.                                                                                                                            |
 | **[Webflow](https://help.webflow.com/hc/en-us/articles/44650867960595-Code-components)** | Visual design with support for imported React components.                                                                                                      | Your team prefers Webflow's design workflow. Check [export limitations](https://help.webflow.com/hc/en-us/articles/33961386739347-How-do-I-export-my-Webflow-site-code) for independent hosting. |
 | **[WordPress](https://wordpress.org/documentation/article/site-editor/)**                | Themes, blocks, and site editing with block themes.                                                                                                            | The client and agency want a WordPress workflow.                                                                                                                                                 |
 | **[Builder.io Content](https://www.builder.io/c/docs/how-builder-works-technical)**      | A visual editor integrated with your frontend and registered components.                                                                                       | You want Builder's authoring platform around your component library.                                                                                                                             |

@@ -31,7 +31,7 @@ On the server itself, only Docker with the Compose plugin is needed.
 - An [S3-compatible bucket](/docs/self-hosting/storage) for uploads. `provision` sets its CORS rules; if the access key may not do that, set [the rule](/docs/self-hosting/storage#cors) yourself and `PROVISION_FLAGS=--skip-cors` in `.env.docker`.
 - An SMTP provider for invitations and password resets.
 - A reverse proxy that terminates HTTPS.
-- While the rblocks packages and the backend image are private: `NPM_TOKEN` in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
+- While the reactive blocks packages and the backend image are private: `NPM_TOKEN` in `.env.docker`, and `docker login ghcr.io` with a GitHub token that has `read:packages`.
 
 Plan for a server with 4 GB of memory. The services themselves need less than 2 GB for a small site, but building the site's image takes more; on a small server, build it on another machine.
 
@@ -101,7 +101,7 @@ Sign in at `https://<SITE_DOMAIN>/rblocks/editor` as `PROVISION_ADMIN_EMAIL` wit
 
 Dependabot opens weekly pull requests for npm packages, container images and actions. It leaves out `@rblocks/*`, which you [upgrade](#upgrading) together with the backend, and new major versions of PostgreSQL, which need a data migration.
 
-While the rblocks packages are private, add a token that reads `@rblocks/*` before the first push. Dependabot and its pull requests only see their own secrets, so it goes in twice:
+While the reactive blocks packages are private, add a token that reads `@rblocks/*` before the first push. Dependabot and its pull requests only see their own secrets, so it goes in twice:
 
 ```sh
 gh secret set NPM_TOKEN

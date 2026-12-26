@@ -1,6 +1,6 @@
 # @rblocks/docs
 
-The rblocks documentation site uses [Fumadocs](https://fumadocs.dev). Edit pages in `content/docs` and update the section's `meta.json` when you add or remove a page.
+The reactive blocks documentation site uses [Fumadocs](https://fumadocs.dev). Edit pages in `content/docs` and update the section's `meta.json` when you add or remove a page.
 
 Run these commands from the repository root.
 
