@@ -1,6 +1,6 @@
 {
   "name": "@rblocks/native-bridge",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "description": "Bridge between rblocks pages and the native rblocks editor app: the versioned message protocol with its JSON Schema and golden fixtures, the web view transport, and the native page that renders and edits documents for the app.",
   "homepage": "https://rblocks.dev",
   "license": "MPL-2.0",
