@@ -11,10 +11,12 @@ import { createRelativeLink } from 'fumadocs-ui/mdx'
 import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
-import { pageMetadata } from '@/lib/metadata'
+import { fieldPageTitle, pageMetadata } from '@/lib/metadata'
 import { gitConfig, githubUrl } from '@/lib/site'
 import { getMarkdownUrl, getPageImage, getPageUrl, source } from '@/lib/source'
 import { getMDXComponents } from '@/mdx-components'
+
+const FIELD_PAGES = '/docs/schema/fields/'
 
 const tocStyle: Partial<DocsPageProps['tableOfContent']> = { style: 'clerk' }
 
@@ -64,7 +66,9 @@ export async function generateMetadata(
   if (!page) notFound()
 
   return pageMetadata({
-    title: page.data.title,
+    title: page.url.startsWith(FIELD_PAGES)
+      ? fieldPageTitle(page.data.title)
+      : page.data.title,
     description: page.data.description,
     path: page.url,
     image: getPageImage(page).url,
