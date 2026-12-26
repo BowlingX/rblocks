@@ -1,8 +1,7 @@
 .root {
   --fg: light-dark(oklch(18% 0 0), oklch(96% 0 0));
-  --bg: light-dark(oklch(100% 0 0), oklch(15% 0 0));
   --muted: light-dark(oklch(45% 0 0), oklch(72% 0 0));
-  --border: light-dark(oklch(86% 0 0), oklch(30% 0 0));
+  --border: light-dark(oklch(80% 0 0), oklch(38% 0 0));
 
   display: flex;
   flex-direction: column;
@@ -34,87 +33,32 @@
   text-wrap: balance;
 }
 
-.introActions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75em;
-}
-
 .actions {
   display: flex;
   align-items: center;
-  gap: 0.625em;
-}
-
-.primary,
-.secondary,
-.github {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25em;
-  font-size: 0.875em;
+  gap: 1.25em;
+  margin-top: 0.5em;
   font-weight: 500;
-  line-height: 1.25;
   white-space: nowrap;
-  text-decoration: none;
-  border-radius: 0.5em;
-}
-
-.primary,
-.secondary {
-  padding: 0.5em 0.9em;
-  border: 1px solid;
 }
 
 .primary {
-  color: var(--bg);
-  background-color: var(--fg);
-  border-color: var(--fg);
-
-  &:hover {
-    opacity: 0.88;
-  }
-}
-
-.secondary {
+  padding: 0.5em 1.125em;
+  font-size: 0.875em;
   color: var(--fg);
-  background-color: transparent;
-  border-color: var(--border);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: 999px;
 
   &:hover {
     background-color: light-dark(oklch(94% 0 0), oklch(27% 0 0));
   }
 }
 
-.github {
-  padding: 0.5em 0.25em;
-  color: var(--muted);
-
-  &:hover {
-    color: var(--fg);
-    text-decoration: underline;
-    text-decoration-color: currentcolor;
-    text-underline-offset: 0.25em;
-  }
-
-  & svg {
-    width: 1em;
-    height: 1em;
-  }
-}
-
-.meta {
-  margin: 0;
-  font-size: 0.75em;
-  color: var(--muted);
-}
-
-.hint {
+.secondary {
   display: flex;
-  flex-direction: column;
-  gap: 0.25em;
   align-items: center;
+  gap: 0.25em;
   font-size: 0.875em;
   color: var(--muted);
   text-decoration: none;
@@ -124,19 +68,7 @@
   }
 
   & svg {
-    width: 1.125em;
-    height: 1.125em;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .hint svg {
-    animation: hint 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes hint {
-  50% {
-    translate: 0 0.25em;
+    width: 1em;
+    height: 1em;
   }
 }
