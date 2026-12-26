@@ -17,6 +17,19 @@
   text-align: center;
 }
 
+.logo,
+.tagline,
+.subline,
+.primary,
+.secondary {
+  opacity: var(--intro-opacity, 1);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  opacity: 1;
+}
+
 .logo svg {
   display: block;
   width: auto;

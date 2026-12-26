@@ -117,6 +117,12 @@
   background-color: var(--color-fd-card);
 }
 
+.steps[data-visible] ~ .window {
+  --covered-opacity: 0;
+  --intro-opacity: 0;
+  --links: hidden;
+}
+
 .frame {
   position: absolute;
   inset: 0;
@@ -142,20 +148,11 @@
 
   & a {
     pointer-events: auto;
+    visibility: var(--links, visible);
   }
 
   .frame[data-ready] + & {
     opacity: calc((0.8 - var(--position)) / 0.3);
-  }
-
-  .steps[data-visible] ~ .window & {
-    & :is([role='img'], h1, p) {
-      opacity: 0;
-    }
-
-    & a {
-      visibility: hidden;
-    }
   }
 }
 
@@ -240,19 +237,18 @@
     background-color: transparent;
 
     .frame[data-ready] + & {
+      --covered-opacity: 0;
+
       opacity: 1;
+    }
+
+    .frame[data-intro] + & {
+      --intro-opacity: var(--covered-opacity, 1);
     }
   }
 
   .page {
     --moved: 1;
-
-    .frame[data-ready][data-intro]
-      + .cover
-      &
-      :is([role='img'], h1, p, a:not(:focus-visible)) {
-      opacity: 0;
-    }
   }
 }
 
