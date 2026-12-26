@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.37.2] - 2026-12-26
+
+Released because its dependency `@rblocks/core` was updated.
 ## [0.37.1] - 2026-12-26
 
 Released because its dependency `@rblocks/core` was updated.

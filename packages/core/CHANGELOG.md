@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.46.1] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- *(core)* #215, a symbol takes along what others change while it is created (#429)
 ## [0.46.0] - 2026-12-26
 
 ### 🚀 Features
