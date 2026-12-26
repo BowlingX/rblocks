@@ -1,0 +1,43 @@
+{
+  "sha": "dc1b5350b9da8a2aa87edff34223b18bfcf9b3fb",
+  "releasedAt": "2026-12-26T21:52:37.000Z",
+  "headline": "Symbols now keep changes others make while they are being created",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.46.1",
+      "summary": "Fixed a bug where edits made by other collaborators while a symbol was being created could be lost. The new symbol now carries those concurrent changes along.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.2",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.3",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.38.2",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.23.1",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.3",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    }
+  ]
+}
