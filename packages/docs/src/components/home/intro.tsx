@@ -2,7 +2,7 @@ import { LogoLockup } from '@rblocks/core/ui/layout/logo'
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 
-import { tagline } from '@/lib/metadata'
+import { subline, tagline } from '@/lib/metadata'
 
 import styles from './intro.module.css'
 
@@ -14,10 +14,7 @@ export function Intro() {
         <LogoLockup title="reactive blocks" />
       </div>
       <h1 className={styles['tagline']}>{tagline}</h1>
-      <p className={styles['subline']}>
-        You own the code and infrastructure. Editors and AI agents get a live
-        multiplayer canvas.
-      </p>
+      <p className={styles['subline']}>{subline}</p>
       <div className={styles['actions']}>
         <Link href="/demo" className={styles['primary']}>
           Live demo

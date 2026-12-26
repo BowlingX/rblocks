@@ -5,6 +5,12 @@ export const siteName = 'reactive blocks'
 export const tagline =
   'A self-hosted CMS for building pages with your React components.'
 
+export const subline =
+  'You own the code and infrastructure. Editors and AI agents get a live multiplayer canvas.'
+
+/** What search engines and link previews say about the homepage. */
+export const siteDescription = `${tagline} ${subline}`
+
 interface PageMetadata {
   title: string
   description?: string
@@ -32,4 +38,13 @@ export function pageMetadata({
       images: image,
     },
   }
+}
+
+/** The page title of a schema field: `collectionPick` becomes "Collection pick field". */
+export function fieldPageTitle(name: string) {
+  const words = name.replaceAll(
+    /[A-Z]/gu,
+    (letter) => ` ${letter.toLowerCase()}`,
+  )
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)} field`
 }

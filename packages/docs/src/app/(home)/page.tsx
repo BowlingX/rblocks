@@ -5,16 +5,20 @@ import Link from 'next/link'
 import { ContentStack } from '@/components/home/content-stack'
 import { CreateCommand } from '@/components/home/create-command'
 import { EditorStory } from '@/components/home/editor-story'
-import { pageMetadata, siteName, tagline } from '@/lib/metadata'
+import { SiteSchema } from '@/components/home/site-schema'
+import { pageMetadata, siteDescription, siteName } from '@/lib/metadata'
 
 export const metadata: Metadata = {
-  ...pageMetadata({ title: siteName, description: tagline, path: '/' }),
-  title: { absolute: `${siteName} - Self-hosted CMS for React components` },
+  ...pageMetadata({ title: siteName, description: siteDescription, path: '/' }),
+  title: {
+    absolute: `${siteName} - Self-hosted React CMS for teams and AI agents`,
+  },
 }
 
 export default function HomePage() {
   return (
     <>
+      <SiteSchema />
       <EditorStory />
       <ContentStack>
         <h2 className="text-2xl font-semibold">Create a site</h2>
