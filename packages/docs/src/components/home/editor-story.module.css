@@ -124,6 +124,8 @@
 
 /* Below the editor's topbar, over the canvas. In a low window it hides the canvas, whose toolbar would lie on the intro, until the window grows. */
 .cover {
+  --hint-space: calc(2.75rem * var(--scale));
+
   position: absolute;
   inset: var(--topbar) 0 0;
   background-color: var(--color-fd-card);
@@ -145,32 +147,32 @@
     & a {
       visibility: hidden;
     }
-
-    & svg {
-      animation: none;
-    }
   }
 }
 
 /* The canvas's empty page, a phone's or a desktop's, fitted between the canvas's margins, so that the intro stays in place once the editor is ready. A low window shows it centred and as large as fits, and moves it there as it grows. */
 .page {
   --page-width: calc(375 / 16);
-  --intro-height: 24;
+  --intro-height: 19;
   --canvas-size: min(
     1rem * var(--scale),
     (100cqw - 2 * var(--canvas-margin)) / var(--page-width)
   );
   --low-size: min(
     var(--canvas-size),
-    (var(--start-height) - var(--topbar)) / var(--intro-height)
+    (var(--start-height) - var(--topbar) - var(--hint-space)) /
+      var(--intro-height)
   );
   --moved: min(2 * var(--position), 1);
   --intro-size: calc(
     var(--low-size) + (var(--canvas-size) - var(--low-size)) * var(--moved)
   );
+  --middle: calc((100% - var(--hint-space)) / 2);
 
   position: absolute;
-  top: calc(50% + (var(--canvas-margin) - 50%) * var(--moved));
+  top: calc(
+    var(--middle) + (var(--canvas-margin) - var(--middle)) * var(--moved)
+  );
   left: 50%;
   display: flex;
   align-items: center;
@@ -183,9 +185,48 @@
   font-size: var(--intro-size);
 }
 
+/* Goes as the window makes room for the steps. */
+.hint {
+  position: absolute;
+  bottom: var(--hint-bottom, calc(1rem * var(--scale)));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.375em;
+  font-size: calc(0.875rem * var(--scale));
+  line-height: 1.5;
+  color: light-dark(oklch(45% 0 0), oklch(72% 0 0));
+  white-space: nowrap;
+  opacity: calc(1 - 1.25 * var(--position));
+  translate: -50%;
+
+  &:hover {
+    color: var(--color-fd-foreground);
+  }
+
+  & svg {
+    width: 1.125em;
+    height: 1.125em;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hint svg {
+    animation: hint 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes hint {
+  50% {
+    translate: 0 0.25em;
+  }
+}
+
 /* High enough for the intro above the canvas's toolbar: the canvas shows its own as soon as the page scrolls. It takes no input, so the links stay on top, unseen. */
 @media (height >= 44.5rem), (width < 36rem) and (height >= 41rem) {
   .cover {
+    --hint-bottom: 5.75rem;
+
     background-color: transparent;
 
     .frame[data-ready] + & {
@@ -195,15 +236,12 @@
 
   .page {
     --moved: 1;
-  }
 
-  .frame[data-ready][data-intro] + .cover {
-    & :is(h1, p, a:not(:focus-visible)) {
+    .frame[data-ready][data-intro]
+      + .cover
+      &
+      :is(h1, p, a:not(:focus-visible)) {
       opacity: 0;
-    }
-
-    & svg {
-      animation: none;
     }
   }
 }
@@ -271,6 +309,6 @@
 
   .page {
     --page-width: calc(1024 / 16);
-    --intro-height: 22;
+    --intro-height: 17;
   }
 }
