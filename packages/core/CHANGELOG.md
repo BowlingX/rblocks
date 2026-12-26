@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.46.0] - 2026-12-26
+
+### 🚀 Features
+
+- *(native-bridge)* The app unlinks a symbol with symbol.unlink
+- *(native-bridge)* The app turns a component into a symbol with symbol.extract and symbol.place
+- *(core)* The logo's r is the mark, and "blocks" takes the mark's colour
+- *(core)* The logo's words read "reactive blocks"
+
+### 🐛 Bug Fixes
+
+- *(core)* The symbol that replaces a component is an undo step of its own on the web too
+
+### 📚 Documentation
+
+- The READMEs, the docs and the docs site call the product reactive blocks
+- *(core)* The logo may be used and redistributed unmodified as part of rblocks
+- *(core)* The logo's sources carry their own copyright, outside the open source license
 ## [0.45.0] - 2026-12-25
 
 ### 🚀 Features
