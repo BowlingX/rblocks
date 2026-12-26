@@ -2,6 +2,7 @@ import { type RefObject, useCallback, useSyncExternalStore } from 'react'
 
 const POSITION_ATTRIBUTE = 'data-position'
 const READY_ATTRIBUTE = 'data-ready'
+const INTRO_ATTRIBUTE = 'data-intro'
 
 export function writeScenePosition(frame: HTMLElement, position: number) {
   const value = position.toFixed(4)
@@ -12,6 +13,11 @@ export function writeScenePosition(frame: HTMLElement, position: number) {
 
 export function markSceneReady() {
   window.frameElement?.setAttribute(READY_ATTRIBUTE, '')
+}
+
+/** Tells the homepage whether the scene shows the intro, which takes over from the homepage's own. */
+export function markSceneIntro(shown: boolean) {
+  window.frameElement?.toggleAttribute(INTRO_ATTRIBUTE, shown)
 }
 
 /** How many of the scenes in an element are ready. */

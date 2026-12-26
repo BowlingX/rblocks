@@ -1,6 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 
 import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import {
@@ -15,7 +21,12 @@ import { demoParticipants, VISITOR_USER } from '../demo/participants'
 import { demoComponents } from '../demo/registry'
 import { Intro } from '../home/intro'
 import { SceneApp } from './scene-app'
-import { followFramePosition, markSceneReady } from './scene-frame'
+import {
+  followFramePosition,
+  markSceneIntro,
+  markSceneReady,
+  useFramePosition,
+} from './scene-frame'
 import { buildScene, type SceneLayout } from './scene-script'
 
 const NARROW_WIDTH = 200
@@ -36,6 +47,17 @@ function sidebarSizing(layout: SceneLayout, open: boolean) {
     collapsed: !open,
     width: layout === 'desktop' ? undefined : NARROW_WIDTH,
   }
+}
+
+/** Unseen until the page scrolls: the homepage's own intro lies over it with links that work. */
+function SceneIntro() {
+  const scrolled = useFramePosition((position) => position > 0)
+  useLayoutEffect(() => markSceneIntro(scrolled), [scrolled])
+  return (
+    <div className={scrolled ? undefined : 'invisible'}>
+      <Intro />
+    </div>
+  )
 }
 
 function Scene({ layout }: { layout: SceneLayout }) {
@@ -74,7 +96,7 @@ function Scene({ layout }: { layout: SceneLayout }) {
         registry={demoComponents}
         doc={doc}
         sidebars={sidebars}
-        emptyPlaceholder={<Intro />}
+        emptyPlaceholder={<SceneIntro />}
         onReady={markSceneReady}
         suspendKeyBindings
       />
