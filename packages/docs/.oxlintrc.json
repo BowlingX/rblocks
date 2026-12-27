@@ -35,6 +35,17 @@
       }
     },
     {
+      "files": [
+        "src/components/home/wiring/button.tsx",
+        "src/components/home/wiring/hero-snippet.tsx"
+      ],
+      "rules": {
+        "nextjs/no-img-element": "off",
+        "react-doctor/only-export-components": "off",
+        "tailwindcss/no-unknown-classes": "off"
+      }
+    },
+    {
       "files": ["src/app/**/page.tsx", "src/app/**/layout.tsx"],
       "rules": {
         "import/no-unassigned-import": "off"

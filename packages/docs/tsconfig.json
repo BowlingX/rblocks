@@ -6,6 +6,7 @@
     "forceConsistentCasingInFileNames": true,
     "customConditions": ["development"],
     "incremental": true,
+    "types": ["node", "mdx"],
     "paths": {
       "@/*": ["./src/*"]
     },

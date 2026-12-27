@@ -6,15 +6,18 @@
 @utility release-link {
   /* The home layout can render without the editor's default color scheme. */
   text-decoration-line: underline;
-  text-decoration-color: var(
-    --blocks-primary,
-    light-dark(oklch(48.49% 0.1161 120.77), oklch(72.81% 0.1791 123.23))
-  );
+  text-decoration-color: var(--blocks-primary, var(--site-accent));
   text-decoration-thickness: 1.5px;
   text-underline-offset: 3.5px;
 }
 
 html {
+  --site-header: 3.5rem;
+  --site-accent: light-dark(
+    oklch(48.49% 0.1161 120.77),
+    oklch(72.81% 0.1791 123.23)
+  );
+
   scrollbar-gutter: stable;
 }
 
