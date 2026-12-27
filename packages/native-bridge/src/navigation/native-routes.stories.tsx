@@ -5,7 +5,13 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import preview from '#.storybook/preview'
 import { createNativePeer } from '#__fixtures__/native-peer.js'
 import { inStrictMode } from '#__fixtures__/strict-mode.jsx'
-import { BridgeSession, useBridgeRuntime, useRouteRequests } from '#bridge'
+import {
+  BridgeSession,
+  Configured,
+  useBridgeHandlers,
+  useBridgeRuntime,
+  useRouteRequests,
+} from '#bridge'
 import { type Hello } from '#bridge/bridge-runtime.js'
 import { type RouteOpen } from '#protocol'
 
@@ -61,6 +67,33 @@ const renderSlowly = renderingAt('slow', (params) => (
 ))
 
 const renderBreaking = renderingAt('broken', () => <BrokenRoute />)
+
+const HISTORY_HANDLERS = { 'history.undo': () => ({ ran: true }) }
+
+function HistoryHandlers() {
+  useBridgeHandlers(HISTORY_HANDLERS)
+  return null
+}
+
+function LateDocument({ opensLate }: { opensLate: boolean }) {
+  const [open, setOpen] = useState(!opensLate)
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Open the document
+      </button>
+    )
+  }
+  return (
+    <Configured>
+      <HistoryHandlers />
+    </Configured>
+  )
+}
+
+function renderDocument(params: NativeRouteParams) {
+  return <LateDocument opensLate={params.treeRowId === 'late'} />
+}
 
 const documentRoute = (treeRowId: string): RouteOpen => ({
   treeRowId,
@@ -372,5 +405,53 @@ export const AnswersOnceTheRouteRendered = meta.story({
         'slow rendered',
       ]),
     )
+  },
+})
+
+const undo = () => peer.client.request('history.undo', {})
+
+const undoWhileTheDocumentOpens = async () => {
+  await waitFor(() => expect(peer.last('hello')).toBeDefined())
+  await expect(undo()).resolves.toEqual({ ran: true })
+  await peer.client.request('route.open', documentRoute('late'))
+  await waitFor(() => expect(peer.all('route.opened')).toHaveLength(1))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  const answer = undo()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  return { answer }
+}
+
+const holdsWhileTheDocumentOpens = async (canvasElement: HTMLElement) => {
+  const { answer } = await undoWhileTheDocumentOpens()
+  await userEvent.click(within(canvasElement).getByRole('button'))
+  await expect(answer).resolves.toEqual({ ran: true })
+}
+
+/** Holds what native asks after `route.opened` while the route's document still opens, and answers it through the handlers that mount with it. */
+export const HoldsRequestsWhileTheDocumentOpens = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <NativeRoutes>{renderDocument}</NativeRoutes>),
+  play: ({ canvasElement }) => holdsWhileTheDocumentOpens(canvasElement),
+})
+
+/** Holds and answers it in `StrictMode` too. */
+export const HoldsRequestsInStrictMode = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  decorators: [inStrictMode],
+  render: inSession('canvas', <NativeRoutes>{renderDocument}</NativeRoutes>),
+  play: ({ canvasElement }) => holdsWhileTheDocumentOpens(canvasElement),
+})
+
+/** Answers what still waits for a route as native opens the next one, whose document it was never meant for. */
+export const AnswersWhatWaitsAsTheNextRouteOpens = meta.story({
+  beforeEach: startingAt('?node=n1&group=g1'),
+  render: inSession('canvas', <NativeRoutes>{renderDocument}</NativeRoutes>),
+  play: async () => {
+    const { answer } = await undoWhileTheDocumentOpens()
+    const refused = expect(answer).rejects.toMatchObject({
+      code: 'unsupported',
+    })
+    await peer.client.request('route.open', documentRoute('n3'))
+    await refused
   },
 })

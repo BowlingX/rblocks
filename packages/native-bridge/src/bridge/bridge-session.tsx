@@ -50,6 +50,7 @@ function handleRouteRequests(
           message: `A ${surface} page opens ${surface} routes only`,
         })
       }
+      runtime.routeOpening()
       await routes.open(route)
       return {}
     },
