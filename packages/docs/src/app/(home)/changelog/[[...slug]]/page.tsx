@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 
 import { ActionMenu } from '@/components/action-menu'
 import { ChangelogPagination, ChangelogTimeline } from '@/components/changelog'
+import { TextPage } from '@/components/text-page'
 import { changelog } from '@/lib/changelog-source'
 import { pageMetadata } from '@/lib/metadata'
 
@@ -47,20 +48,19 @@ function packageFilters(name: string) {
 export default async function Changelog(props: Props) {
   const { entries, name, label, newer, older } = await getPage(props)
   return (
-    <div className="mx-auto w-full max-w-[900px] px-4 py-12">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-          Changelog
-        </h1>
+    <TextPage
+      title="Changelog"
+      actions={
         <ActionMenu
           label={label}
           icon={<Package className="size-3.5 text-fd-muted-foreground" />}
           align="end"
           links={packageFilters(name)}
         />
-      </div>
+      }
+    >
       <ChangelogTimeline entries={entries} filtered={Boolean(name)} />
       <ChangelogPagination newer={newer} older={older} />
-    </div>
+    </TextPage>
   )
 }
