@@ -10,7 +10,7 @@ import {
   administrationOperations,
   INVITED_EMAIL,
 } from './administration-content'
-import { EventApp } from './event-app'
+import { BlogApp } from './blog-app'
 import { ScenePane } from './scene-app'
 import { readFramePosition, useFramePosition } from './scene-frame'
 import { typedText, useTypedInput } from './use-typed-input'
@@ -69,12 +69,12 @@ function AdministrationScene() {
   )
 }
 
-/** The administration of the event's site; a user is invited, then the audit log and the OAuth clients are shown up to the position the homepage asks for. */
+/** The administration of the blog; a user is invited, then the audit log and the OAuth clients are shown up to the position the homepage asks for. */
 export function SceneAdministration() {
   return (
-    <EventApp operations={operations}>
+    <BlogApp operations={operations}>
       <AdministrationScene />
       <InvitationEdits />
-    </EventApp>
+    </BlogApp>
   )
 }

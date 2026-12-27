@@ -2,6 +2,8 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 
+import Link from 'next/link'
+
 import { EmbeddedScene } from '../../scene/embedded-scene'
 import { writeScenePosition } from '../../scene/scene-frame'
 import { useScrolledScreens } from '../use-scrolled-screens'
@@ -126,17 +128,17 @@ export function WiringStory({ code, hero }: WiringStoryProps) {
   return (
     <section aria-labelledby="wire-it-up" className={styles['section']}>
       <div className={styles['text']}>
-        <p className="text-sm font-medium text-fd-muted-foreground">
-          How developers wire it up
-        </p>
-        <h2 id="wire-it-up" className="mt-1 text-2xl font-semibold">
-          Your React components are the editing tools.
+        <h2 id="wire-it-up" className="text-2xl font-semibold">
+          Your React components are the editing tools
         </h2>
         <p className="mt-2 max-w-2xl text-fd-muted-foreground">
-          Define editable fields, allowed slots, and nesting rules in a schema.
-          Reactive Blocks derives your TypeScript types, validation rules, and
-          editor UI from it. Your components control the markup, styling, and
-          behavior in both the editor and production.
+          Define fields, slots, and nesting rules in a{' '}
+          <Link href="/docs/schema/components" className="release-link">
+            schema
+          </Link>
+          . reactive blocks derives TypeScript props, validation, and the editor
+          form from it, while your components control markup and styling in both
+          the editor and production.
         </p>
       </div>
       <div className={styles['track']} style={trackStyle}>

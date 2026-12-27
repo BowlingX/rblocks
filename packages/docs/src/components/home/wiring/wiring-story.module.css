@@ -246,7 +246,7 @@
 
 @media (width >= 64rem) and (height >= 30rem) {
   .section {
-    --text-height: 9.5rem;
+    --text-height: 8rem;
     --gap: 2rem;
     --pane-height: min(
       35rem,

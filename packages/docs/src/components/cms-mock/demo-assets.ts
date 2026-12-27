@@ -10,7 +10,7 @@ import {
   displaySize,
 } from '@rblocks/core/internal/ui/image-editor/image-transform.js'
 
-import { EVENT_IMAGES } from './event-assets'
+import { BLOG_IMAGES } from './blog-assets'
 
 export interface DemoFile {
   id: string
@@ -263,6 +263,6 @@ export function demoImageDataUrl(image: DemoImage) {
 
 export function findDemoImage(id: string) {
   return (
-    [...DEMO_IMAGES, ...EVENT_IMAGES].find((image) => image.id === id) ?? null
+    [...DEMO_IMAGES, ...BLOG_IMAGES].find((image) => image.id === id) ?? null
   )
 }

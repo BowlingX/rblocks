@@ -107,6 +107,18 @@
   place-content: center;
 }
 
+/* The last step fits a phone, also one on its side. */
+@media (height < 30rem), (width < 36rem) and (height < 40rem) {
+  .finish {
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+
+    & > * {
+      margin-block: 0;
+    }
+  }
+}
+
 /* The windows fade in on top of each other instead of sliding. */
 @media (prefers-reduced-motion: reduce) {
   .text,

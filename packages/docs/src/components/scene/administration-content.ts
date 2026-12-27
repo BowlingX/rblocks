@@ -11,7 +11,7 @@ import {
   AdminUsersQuery,
 } from '@rblocks/core/internal/app/admin/operations.js'
 
-import { EVENT_FOLDER_ID, EVENT_IMAGES } from '../cms-mock/event-assets'
+import { BLOG_FOLDER_ID, BLOG_IMAGES } from '../cms-mock/blog-assets'
 import { lastPage, mockOperation } from '../cms-mock/mock-operation'
 import { publishedTitle } from './collections-content'
 import { editorSession } from './editor-session'
@@ -54,8 +54,8 @@ const users = [
     createdAt: '2026-11-18T09:00:00Z',
     lastSeenAt: '2026-12-20T11:30:00Z',
   }),
-  user(EDITOR_ID, 'Mara Lindt', {
-    email: 'mara@example.com',
+  user(EDITOR_ID, 'David Lindt', {
+    email: 'david@example.com',
     role: 'admin',
     hasPassword: true,
     createdAt: '2026-11-16T09:00:00Z',
@@ -106,7 +106,7 @@ const profile = (rowId: string, name: string) => ({
   kind: 'user' as const,
 })
 
-const mara = profile(EDITOR_ID, 'Mara Lindt')
+const david = profile(EDITOR_ID, 'David Lindt')
 const lena = profile('lena', 'Lena Brandt')
 
 const clients = [
@@ -114,12 +114,12 @@ const clients = [
     kind: 'self_registered',
     scopes: ['content:read', 'content:write', 'asset:read'],
     hasSecret: false,
-    owner: mara,
+    owner: david,
   }),
-  client('ticket-shop', 'Ticket shop', {
+  client('editorial-site', 'Editorial site', {
     kind: 'app',
     scopes: ['openid', 'profile', 'email'],
-    redirectUris: ['https://tickets.example.com/callback'],
+    redirectUris: ['https://blog.example.com/callback'],
     applicationType: 'web',
   }),
   client('deploy-hook', 'Deploy hook', {
@@ -128,7 +128,7 @@ const clients = [
   }),
 ]
 
-const auditBase = (rowId: string, occurredAt: string, actor = mara) => ({
+const auditBase = (rowId: string, occurredAt: string, actor = david) => ({
   id: `audit:${rowId}`,
   rowId,
   auditId: null,
@@ -141,7 +141,7 @@ const auditBase = (rowId: string, occurredAt: string, actor = mara) => ({
 })
 
 const uploaded = (index: number, occurredAt: string): AuditEventRowFragment => {
-  const { id, filename } = EVENT_IMAGES[index]!
+  const { id, filename } = BLOG_IMAGES[index]!
   return {
     ...auditBase(id, occurredAt, lena),
     __typename: 'AuditAssetEvent',
@@ -150,8 +150,8 @@ const uploaded = (index: number, occurredAt: string): AuditEventRowFragment => {
     targetId: id,
     name: filename,
     assetId: id,
-    nodeId: EVENT_FOLDER_ID,
-    slugPath: `berlin/${filename}`,
+    nodeId: BLOG_FOLDER_ID,
+    slugPath: `blog/${filename}`,
     nodeType: 'asset',
   }
 }
@@ -168,14 +168,14 @@ const auditEvents: AuditEventRowFragment[] = [
     summary: { email: INVITED_EMAIL },
   },
   {
-    ...auditBase('talk', '2026-12-22T09:04:00Z'),
+    ...auditBase('post', '2026-12-22T09:04:00Z'),
     __typename: 'AuditCollectionItemEvent',
     targetKind: 'collection_item',
     action: 'published',
-    targetId: 'talk',
+    targetId: 'post',
     name: publishedTitle,
     publishId: 'publish',
-    summary: { collection: 'talks' },
+    summary: { collection: 'posts' },
   },
   uploaded(5, '2026-12-22T08:51:00Z'),
   uploaded(4, '2026-12-22T08:51:00Z'),
@@ -184,11 +184,11 @@ const auditEvents: AuditEventRowFragment[] = [
     __typename: 'AuditPageEvent',
     targetKind: 'page',
     action: 'created',
-    targetId: 'conference',
-    name: 'Conference',
-    documentId: 'conference',
-    nodeId: 'conference',
-    slugPath: 'conference',
+    targetId: 'home',
+    name: 'Home',
+    documentId: 'home',
+    nodeId: 'home',
+    slugPath: 'home',
     nodeType: 'document',
     publishId: null,
     variantId: null,

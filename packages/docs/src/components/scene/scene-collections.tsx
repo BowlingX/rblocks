@@ -7,21 +7,21 @@ import { useApolloClient } from '@apollo/client/react'
 import { CollectionsView } from '@rblocks/core/cms/collections'
 import { itemTitle } from '@rblocks/core/internal/cms/collections/item-title.js'
 
+import { BlogApp } from './blog-app'
 import {
   collectionOperations,
-  draftTalk,
-  eventCollections,
+  draftPost,
+  blogCollections,
   publishedTitle,
-  talks,
+  posts,
 } from './collections-content'
-import { EventApp } from './event-app'
 import { ScenePane } from './scene-app'
 import { useFramePosition } from './scene-frame'
 import { typedText, useTypedInput } from './use-typed-input'
 
-const collections = Object.values(eventCollections)
+const collections = Object.values(blogCollections)
 
-const TITLE = itemTitle(talks, draftTalk)
+const TITLE = itemTitle(posts, draftPost)
 const ADDED_TITLE = publishedTitle.slice(TITLE.length)
 
 const OPENED = 0.15
@@ -32,13 +32,13 @@ const LIVE = 0.9
 
 const EDITS_LAYER = 'scene-edits'
 
-const StoredTalkFragment: TypedDocumentNode<{
+const StoredPostFragment: TypedDocumentNode<{
   __typename: 'CollectionItem'
   status: string
   pendingOperation: string | null
   draftData: unknown
 }> = gql`
-  fragment StoredTalk on CollectionItem {
+  fragment StoredPost on CollectionItem {
     status
     pendingOperation
     draftData
@@ -60,7 +60,7 @@ const isOpen = (position: number) => position >= OPENED && position < SAVED
 const isSaved = (position: number) => position >= SAVED
 const isLive = (position: number) => position >= LIVE
 
-function useSavedTalk() {
+function useSavedPost() {
   const { cache } = useApolloClient()
   const saved = useFramePosition(isSaved)
   const live = useFramePosition(isLive)
@@ -68,13 +68,13 @@ function useSavedTalk() {
     if (!saved) return
     cache.recordOptimisticTransaction((layer) => {
       layer.writeFragment({
-        id: cache.identify(draftTalk),
-        fragment: StoredTalkFragment,
+        id: cache.identify(draftPost),
+        fragment: StoredPostFragment,
         data: {
           __typename: 'CollectionItem',
           status: live ? 'published' : 'draft',
           pendingOperation: live ? null : 'publish_content',
-          draftData: { ...draftTalk.draftData, title: publishedTitle },
+          draftData: { ...draftPost.draftData, title: publishedTitle },
         },
       })
     }, EDITS_LAYER)
@@ -82,9 +82,9 @@ function useSavedTalk() {
   }, [cache, saved, live])
 }
 
-/** Edits the talk next to the view, which does not render again for each letter. */
-function TalkEdits() {
-  useSavedTalk()
+/** Edits the post next to the view, which does not render again for each letter. */
+function PostEdits() {
+  useSavedPost()
   useTypedInput('title', useFramePosition(typedTitle), useFramePosition(isOpen))
   return null
 }
@@ -95,8 +95,8 @@ function CollectionsScene() {
     <ScenePane>
       <CollectionsView
         collections={collections}
-        collection={talks}
-        itemId={open ? draftTalk.rowId : null}
+        collection={posts}
+        itemId={open ? draftPost.rowId : null}
         renderCollectionLink={renderCollectionLink}
         onOpenItem={noop}
         trash={false}
@@ -106,12 +106,12 @@ function CollectionsScene() {
   )
 }
 
-/** The talks of the event as a collection; one is opened, edited and published up to the position the homepage asks for. */
+/** The posts of the blog as a collection; one is opened, edited and published up to the position the homepage asks for. */
 export function SceneCollections() {
   return (
-    <EventApp assets operations={collectionOperations}>
+    <BlogApp assets operations={collectionOperations}>
       <CollectionsScene />
-      <TalkEdits />
-    </EventApp>
+      <PostEdits />
+    </BlogApp>
   )
 }

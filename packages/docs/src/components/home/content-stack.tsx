@@ -34,15 +34,15 @@ const contentWindows: ContentWindow[] = [
     title: 'Collections',
     description: (
       <>
-        Content that several pages share, such as talks or blog posts, lives in
-        a{' '}
+        Shared records such as blog posts, authors, or topics live in a{' '}
         <Link href="/docs/schema/collections" className="release-link">
           collection
         </Link>
-        . You define its fields, and editors get a table and a form.
+        . Define fields and references once; editors get a sortable table, form,
+        and publish workflow.
       </>
     ),
-    frameTitle: 'Talks in the CMS, one of them being edited',
+    frameTitle: 'Blog posts in the CMS, one of them being edited',
     screens: 1,
   },
   {
@@ -50,11 +50,15 @@ const contentWindows: ContentWindow[] = [
     title: 'Assets',
     description: (
       <>
-        You can manage{' '}
+        Organize images, videos, and files in folders on your own{' '}
+        <Link href="/docs/self-hosting/storage" className="release-link">
+          S3-compatible storage
+        </Link>
+        . Editors can crop images,{' '}
         <Link href="/docs/editors/assets" className="release-link">
-          assets
-        </Link>{' '}
-        like images, videos and other files centrally across all fields.
+          replace files in place
+        </Link>
+        , and restore earlier versions.
       </>
     ),
     frameTitle: 'The asset library with files being uploaded',
@@ -63,8 +67,23 @@ const contentWindows: ContentWindow[] = [
   {
     id: 'administration',
     title: 'Users and access',
-    description:
-      'You can invite users, see who changed what in the audit log, and give apps and agents access as OAuth clients.',
+    description: (
+      <>
+        Sign in with passwords or{' '}
+        <Link href="/docs/self-hosting/auth" className="release-link">
+          OpenID Connect
+        </Link>
+        , separate editors from publishers with roles, track edits in the audit
+        log, and issue scoped{' '}
+        <Link
+          href="/docs/self-hosting/auth/oauth-clients"
+          className="release-link"
+        >
+          OAuth clients
+        </Link>{' '}
+        for apps and MCP agents.
+      </>
+    ),
     frameTitle: 'The administration with a user being invited',
     screens: 2.1,
   },

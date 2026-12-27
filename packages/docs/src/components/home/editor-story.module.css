@@ -285,7 +285,7 @@
 @media (width >= 48rem) and (height >= 30rem) {
   .panel {
     --margin: 0.75rem;
-    --steps-height: 6.75rem;
+    --steps-height: 7.25rem;
   }
 
   .steps {
@@ -302,6 +302,10 @@
     position: static;
   }
 
+  .title {
+    white-space: nowrap;
+  }
+
   .description {
     margin-top: 0.125rem;
   }
@@ -309,11 +313,18 @@
 
 @media (width >= 64rem) and (height >= 30rem) {
   .panel {
-    --steps-height: 5.75rem;
+    --steps-height: 6.25rem;
   }
 
   .cover {
     --page-width: calc(1024 / 16);
     --intro-height: 19;
+  }
+}
+
+/* The descriptions take two lines from here. */
+@media (width >= 68rem) and (height >= 30rem) {
+  .panel {
+    --steps-height: 5.75rem;
   }
 }

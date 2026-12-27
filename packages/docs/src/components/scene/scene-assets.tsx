@@ -18,8 +18,8 @@ import { Button } from '@rblocks/core/ui/button'
 import { Toast } from '@rblocks/core/ui/toast'
 import { Upload } from 'lucide-react'
 
+import { BLOG_FOLDER_ID, BLOG_IMAGES } from '../cms-mock/blog-assets'
 import { demoImageDataUrl } from '../cms-mock/demo-assets'
-import { EVENT_FOLDER_ID, EVENT_IMAGES } from '../cms-mock/event-assets'
 import { SceneApp, ScenePane } from './scene-app'
 import { useFramePosition } from './scene-frame'
 
@@ -28,11 +28,11 @@ const UPLOAD_TO = 0.4
 const OPENED = 0.5
 const CLOSED = 0.92
 
-const UPLOADED = EVENT_IMAGES.slice(-2)
-const OPENED_IMAGE = EVENT_IMAGES[0]!
+const UPLOADED = BLOG_IMAGES.slice(-2)
+const OPENED_IMAGE = BLOG_IMAGES[0]!
 
 const folder: AssetGalleryViewState = {
-  folderId: EVENT_FOLDER_ID,
+  folderId: BLOG_FOLDER_ID,
   search: '',
   sort: DEFAULT_GALLERY_SORT,
   category: null,
@@ -139,7 +139,7 @@ function AssetsScene() {
   )
 }
 
-/** The library folder of the event; files are uploaded and one is looked at up to the position the homepage asks for. */
+/** The library folder of the blog; files are uploaded and one is looked at up to the position the homepage asks for. */
 export function SceneAssets() {
   return (
     <SceneApp assets>

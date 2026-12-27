@@ -20,57 +20,57 @@ import {
 import { ContentCollectionChangedSubscription } from '@rblocks/core/internal/content/collections/operations.js'
 import { defineCollection, field } from '@rblocks/core/schema'
 
-import { EVENT_IMAGES } from '../cms-mock/event-assets'
+import { BLOG_IMAGES } from '../cms-mock/blog-assets'
 import { mockOperation } from '../cms-mock/mock-operation'
 
-const speakers = defineCollection({
-  name: 'speakers',
-  label: 'Speakers',
+const authors = defineCollection({
+  name: 'authors',
+  label: 'Authors',
   titleField: 'name',
   publishable: true,
   fields: field.object({ name: field.string({ label: 'Name' }) }),
 })
 
-const rooms = defineCollection({
-  name: 'rooms',
-  label: 'Rooms',
+const topics = defineCollection({
+  name: 'topics',
+  label: 'Topics',
   titleField: 'name',
   fields: field.object({ name: field.string({ label: 'Name' }) }),
 })
 
-export const talks = defineCollection({
-  name: 'talks',
-  label: 'Talks',
+export const posts = defineCollection({
+  name: 'posts',
+  label: 'Posts',
   titleField: 'title',
   publishable: true,
   sortable: true,
   fields: field.object({
     title: field.string({ label: 'Title', index: true }),
     image: asset({ label: 'Image', accept: ['image'] }).optional(),
-    speaker: reference(speakers, { label: 'Speaker' }),
-    starts: field.string({ label: 'Starts' }),
+    author: reference(authors, { label: 'Author' }),
+    topic: reference(topics, { label: 'Topic' }),
   }),
 })
 
-export const eventCollections = { talks, speakers, rooms }
+export const blogCollections = { posts, authors, topics }
 
-export const eventWorkspace: WorkspaceConfigValue = {
+export const blogWorkspace: WorkspaceConfigValue = {
   schemaRegistry: {},
   componentRegistry: {},
-  collections: eventCollections,
+  collections: blogCollections,
 }
 
-type EventCollection = keyof typeof eventCollections
+type BlogCollection = keyof typeof blogCollections
 
 const UPDATED_AT = '2026-12-18T10:00:00Z'
 
 function itemRow(
-  collection: EventCollection,
+  collection: BlogCollection,
   index: number,
   draftData: Record<string, unknown>,
   status: 'draft' | 'published' = 'published',
 ) {
-  const prefix = Object.keys(eventCollections).indexOf(collection) + 1
+  const prefix = Object.keys(blogCollections).indexOf(collection) + 1
   return {
     __typename: 'CollectionItem' as const,
     rowId: `4${prefix}000000-0000-7000-8000-${String(index).padStart(12, '0')}`,
@@ -83,69 +83,67 @@ function itemRow(
     deletedAt: null,
     pendingOperation: null,
     draftData,
+    draftTitle: itemTitle(blogCollections[collection], { draftData }),
   }
 }
 
-const speakerRows = [
+const authorRows = [
   'Lena Brandt',
   'Tomasz Wolny',
   'Aiko Mori',
   'Jonas Reuter',
   'Priya Nair',
-].map((name, index) => itemRow('speakers', index, { name }))
+].map((name, index) => itemRow('authors', index, { name }))
 
-const roomRows = ['Main hall', 'Workshop room'].map((name, index) =>
-  itemRow('rooms', index, { name }),
+const topicRows = ['Engineering', 'Design systems', 'Releases'].map(
+  (name, index) => itemRow('topics', index, { name }),
 )
 
-const schedule = [
-  { title: 'Forms people finish', starts: '9:30', speaker: 0 },
-  { title: 'Tables with a million rows', starts: '10:15', speaker: 1 },
-  { title: 'Maps', starts: '11:00', speaker: 2 },
-  { title: 'Charts for small screens', starts: '11:45', speaker: 3 },
-  { title: 'Lunch in the hall', starts: '12:30', speaker: null },
-  { title: 'Build a component', starts: '14:00', speaker: 4 },
+const articles = [
+  { title: 'Forms people finish', author: 0, topic: 1 },
+  { title: 'Tables with a million rows', author: 1, topic: 0 },
+  { title: 'Maps', author: 2, topic: 0 },
+  { title: 'Charts for small screens', author: 3, topic: 1 },
+  { title: 'Schemas as a single source', author: 4, topic: 0 },
+  { title: 'Reusable layout blocks', author: 0, topic: 2 },
 ]
 
 const DRAFT_INDEX = 2
 
-const talkRows = schedule.map(({ title, starts, speaker }, index) =>
+const postRows = articles.map(({ title, author, topic }, index) =>
   itemRow(
-    'talks',
+    'posts',
     index,
     {
       title,
-      starts,
-      image: assetMarker(EVENT_IMAGES[index]!.id, 'image'),
-      speaker:
-        speaker === null
-          ? null
-          : itemReference('speakers', speakerRows[speaker]!.rowId),
+      image: assetMarker(BLOG_IMAGES[index]!.id, 'image'),
+      author: itemReference('authors', authorRows[author]!.rowId),
+      topic: itemReference('topics', topicRows[topic]!.rowId),
     },
     index === DRAFT_INDEX ? 'draft' : 'published',
   ),
 )
 
-export const draftTalk = talkRows[DRAFT_INDEX]!
+export const draftPost = postRows[DRAFT_INDEX]!
 
 /** The title the draft is published with. */
 export const publishedTitle = 'Maps without a map library'
 
 const rows = new Map([
-  ['talks', talkRows],
-  ['speakers', speakerRows],
-  ['rooms', roomRows],
+  ['posts', postRows],
+  ['authors', authorRows],
+  ['topics', topicRows],
 ])
 
-const speakerReferences = {
+const references = {
   __typename: 'ContentRefConnection' as const,
-  nodes: speakerRows.map((speaker) => ({
+  nodes: [...authorRows, ...topicRows].map(({ rowId, draftTitle }) => ({
     __typename: 'ItemReference' as const,
-    rowId: `reference-${speaker.rowId}`,
+    rowId: `reference-${rowId}`,
     item: {
       __typename: 'CollectionItem' as const,
-      rowId: speaker.rowId,
-      draftTitle: itemTitle(speakers, speaker),
+      rowId,
+      draftTitle,
       deletedAt: null,
     },
   })),
@@ -169,7 +167,7 @@ export const collectionOperations = [
     collectionItemsList: rowsOf(collection).map((row) =>
       Object.assign({}, row, {
         treePath: [row.rowId],
-        references: speakerReferences,
+        references,
       }),
     ),
   })),
@@ -178,12 +176,7 @@ export const collectionOperations = [
       [...rows.values()].flat().find((row) => row.rowId === rowId) ?? null,
   })),
   mockOperation(ItemReferenceOptionsQuery, ({ collection }) => ({
-    collectionItemsList: rowsOf(collection).map((row) => ({
-      __typename: 'CollectionItem' as const,
-      rowId: row.rowId,
-      status: row.status,
-      draftTitle: itemTitle(speakers, row),
-    })),
+    collectionItemsList: rowsOf(collection),
   })),
   mockOperation(PublishChangedSubscription, () => ({ publishChanged: null })),
   mockOperation(PublishOperationChangedSubscription, () => ({

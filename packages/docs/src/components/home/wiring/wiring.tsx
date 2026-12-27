@@ -41,7 +41,7 @@ function SnippetPre({ children, ...props }: ComponentProps<'pre'>) {
 
 const heroSlots = {
   actions: slotFixture('actions', [
-    <Button key="reserve" label="Reserve a seat" />,
+    <Button key="docs" label="Read the docs" />,
   ]),
 }
 

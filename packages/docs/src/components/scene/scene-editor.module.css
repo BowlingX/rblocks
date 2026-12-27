@@ -4,10 +4,24 @@
 
   & [data-blocks-bottom-bar] {
     opacity: 0;
+    translate: var(--toolbar-shift, 0);
     transition: opacity 300ms ease-out;
   }
 
   &[data-started] [data-blocks-bottom-bar] {
     opacity: 1;
+  }
+
+  /* On a tablet the open inspector would cover the toolbar's end. */
+  &[data-layout='tablet']:has([data-position='right']:not([data-collapsed])) {
+    --toolbar-shift: -8.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .root [data-blocks-bottom-bar] {
+    transition:
+      opacity 300ms ease-out,
+      translate 300ms ease-out;
   }
 }
