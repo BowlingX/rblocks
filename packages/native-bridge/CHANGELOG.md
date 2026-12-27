@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.23.2] - 2026-12-27
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* Requests wait for the next document's handlers after `route.open`
 ## [0.23.1] - 2026-12-26
 
 Released because its dependency `@rblocks/core` was updated.

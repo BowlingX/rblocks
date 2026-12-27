@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.46.2] - 2026-12-27
+
+### 🐛 Bug Fixes
+
+- *(core)* A page opens no rooms for symbols it no longer references
 ## [0.46.1] - 2026-12-26
 
 ### 🐛 Bug Fixes
