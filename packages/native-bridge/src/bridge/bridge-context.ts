@@ -64,7 +64,7 @@ export function useBridge() {
   return { runtime, configure }
 }
 
-/** Renders `children` once native has answered `hello` with its configuration, and says the page mounted their handlers once they committed. */
+/** Renders `children` once native has answered `hello` with its configuration, and says the page mounted their handlers as long as it renders them. */
 export function Configured({ children }: { children: ReactNode }) {
   const { runtime, configure } = useSession()
   if (!configure) return null

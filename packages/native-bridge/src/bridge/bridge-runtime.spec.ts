@@ -6,6 +6,7 @@ import {
   message,
   pageMessages,
   PROTOCOL_VERSION,
+  type RouteOpen,
 } from '#protocol'
 import { createDispatcher, createMemoryChannel } from '#transport'
 
@@ -39,6 +40,7 @@ function connected(answerHello: () => Configure = () => configuration) {
       'document.status': (payload) => {
         events.push(payload)
       },
+      'route.opened': () => {},
       'outline.reveal': ({ nodeId }) => {
         if (nodeId === 'missing') throw new Error('No such row')
         events.push(nodeId)
@@ -122,6 +124,80 @@ it('holds a message of a type no handler takes until the page mounted its handle
     kind: 'error',
     error: { code: 'unsupported' },
   })
+})
+
+const ROUTE: RouteOpen = {
+  treeRowId: 'n2',
+  kind: 'document',
+  variantId: null,
+  richtext: null,
+}
+
+const crossed = () => new Promise((resolve) => setTimeout(resolve))
+
+const UNSUPPORTED = { kind: 'error', error: { code: 'unsupported' } }
+
+/** A page whose first route mounted its handlers and left for the next one. */
+async function betweenRoutes() {
+  const { channel, runtime } = connected()
+  const stop = runtime.open(vi.fn())
+  const leave = runtime.mounted()
+  await crossed()
+  runtime.routeOpening()
+  leave()
+  const undo = (id: string) =>
+    channel.native.post(message('history.undo', {}, id))
+  return { runtime, stop, undo }
+}
+
+it('holds what native sends once it took `route.opened` until the route mounted its handlers', async () => {
+  const { runtime, undo } = await betweenRoutes()
+  runtime.routeOpened(ROUTE)
+  await crossed()
+  const answered = vi.fn()
+  const early = undo('u1')
+  void early.then(answered)
+  await crossed()
+  expect(answered).not.toHaveBeenCalled()
+  runtime.handle({ 'history.undo': () => ({ ran: true }) })
+  runtime.mounted()
+  expect(await early).toMatchObject({ kind: 'reply', result: { ran: true } })
+})
+
+it('keeps what native sent for the route left from the next one', async () => {
+  const { runtime, undo } = await betweenRoutes()
+  const late = undo('u1')
+  runtime.routeOpened(ROUTE)
+  await crossed()
+  runtime.handle({ 'history.undo': () => ({ ran: true }) })
+  runtime.mounted()
+  expect(await late).toMatchObject(UNSUPPORTED)
+})
+
+it('answers what waits for a route as another one opens', async () => {
+  const { runtime, undo } = await betweenRoutes()
+  runtime.routeOpened(ROUTE)
+  await crossed()
+  const early = undo('u1')
+  await crossed()
+  runtime.routeOpening()
+  expect(await early).toMatchObject(UNSUPPORTED)
+})
+
+it('holds nothing for a route that another one replaced before native took it', async () => {
+  const { runtime, undo } = await betweenRoutes()
+  runtime.routeOpened(ROUTE)
+  runtime.routeOpening()
+  await crossed()
+  expect(await undo('u1')).toMatchObject(UNSUPPORTED)
+})
+
+it('holds nothing for a route that mounted its handlers before native took it', async () => {
+  const { runtime, undo } = await betweenRoutes()
+  runtime.routeOpened(ROUTE)
+  runtime.mounted()
+  await crossed()
+  expect(await undo('u1')).toMatchObject(UNSUPPORTED)
 })
 
 it('keeps a newer handler of a type when an older registration ends', async () => {

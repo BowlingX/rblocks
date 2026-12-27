@@ -204,3 +204,26 @@ export const HelloForAnotherSurface = meta.story({
     expect(peer.last('hello')?.surface).toBe('richtext')
   },
 })
+
+/** Answers it once the server refused the document's room too, as the document never opens then. */
+export const AnswersWhatWaitsOnceTheRoomIsRefused = meta.story({
+  beforeEach: () => {
+    peer = createNativePeer()
+  },
+  render: () => (
+    <BridgeSession transport={peer.transport} surface="canvas">
+      <ConfiguredMark />
+      <DocumentStatusReporter
+        session={IN_MEMORY_SESSION}
+        history={NO_HISTORY}
+        refused
+      />
+    </BridgeSession>
+  ),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('configured')
+    await expect(peer.client.request('history.undo', {})).rejects.toMatchObject(
+      { code: 'unsupported' },
+    )
+  },
+})

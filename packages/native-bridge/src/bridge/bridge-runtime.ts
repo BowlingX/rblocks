@@ -8,6 +8,7 @@ import {
   type PayloadInput,
   type ReplyOutput,
   type RequestType,
+  type RouteOpen,
 } from '#protocol'
 import {
   type BridgeClient,
@@ -42,8 +43,12 @@ export interface BridgeRuntime {
   flush(): void
   /** Answers native's messages of these types until the returned function runs. */
   handle(handlers: Handlers): () => void
-  /** Says the page mounted what handles native's messages; until then a message of a type no handler takes waits. */
-  mounted(): void
+  /** Says the page mounted what handles native's messages, until the returned function runs. A message of a type no handler takes waits for it after `hello` and after `routeOpened`. */
+  mounted(): () => void
+  /** Says native asked for another route; what waits belongs to the one before and goes through now. */
+  routeOpening(): void
+  /** Posts `route.opened`; what native sends once it took that belongs to `route` and waits until its handlers mounted. */
+  routeOpened(route: RouteOpen): void
   open(onConfigure: (configure: Configure) => void): () => void
 }
 
@@ -66,16 +71,48 @@ function handlerTable() {
   return { handlers: table as Handlers, add }
 }
 
-/** Holds a message of a type no handler takes until `mounted`, as native asks once `hello` is answered and the page's handlers mount a render later. */
+function mountGate() {
+  const mounts = new Set<symbol>()
+  let waiting: PromiseWithResolvers<void> | null = Promise.withResolvers<void>()
+  let route = 0
+  const release = () => {
+    waiting?.resolve()
+    waiting = null
+  }
+  return {
+    whenMounted: () => waiting?.promise,
+    mounted() {
+      const mount = Symbol('mount')
+      mounts.add(mount)
+      release()
+      return () => {
+        mounts.delete(mount)
+      }
+    },
+    routeOpening() {
+      route += 1
+      release()
+    },
+    async routeOpened(taken: Promise<void>) {
+      const opened = route
+      await taken
+      if (opened === route && mounts.size === 0) {
+        waiting ??= Promise.withResolvers<void>()
+      }
+    },
+  }
+}
+
+/** Holds a message of a type no handler takes while the gate waits, as native asks once `hello` is answered or it took `route.opened`, and the page's handlers mount later. */
 function heldUntilMounted(
   dispatch: EnvelopeHandler,
   handlers: Handlers,
-  mounted: Promise<void>,
+  whenMounted: () => Promise<void> | undefined,
 ): EnvelopeHandler {
   return async (envelope) => {
     const type = (envelope as { type?: unknown } | null)?.type
     if (typeof type === 'string' && !Object.hasOwn(handlers, type)) {
-      await mounted
+      await whenMounted()
     }
     return dispatch(envelope)
   }
@@ -117,11 +154,11 @@ export function createBridgeRuntime(
   { onError, ...frames }: BridgeRuntimeOptions,
 ): BridgeRuntime {
   const { handlers, add } = handlerTable()
-  const { promise: mounted, resolve: mount } = Promise.withResolvers<void>()
+  const gate = mountGate()
   const dispatch = heldUntilMounted(
     createDispatcher(nativeMessages, handlers),
     handlers,
-    mounted,
+    gate.whenMounted,
   )
   const client = createBridgeClient(pageMessages, transport)
   let configured: ((configure: Configure) => void) | null = null
@@ -159,7 +196,11 @@ export function createBridgeRuntime(
       }
     },
     handle: add,
-    mounted: mount,
+    mounted: gate.mounted,
+    routeOpening: gate.routeOpening,
+    routeOpened(route) {
+      gate.routeOpened(send('route.opened', route)).catch(onError)
+    },
     open(onConfigure) {
       configured = onConfigure
       const stop = transport.listen(dispatch)

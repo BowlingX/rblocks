@@ -57,7 +57,7 @@ function RouteRendered({
   const runtime = useBridgeRuntime()
   useEffect(() => {
     if (routes?.rendered(openingOf(state))) {
-      runtime.emit('route.opened', routeOf(params))
+      runtime.routeOpened(routeOf(params))
     }
   }, [routes, runtime, state, params])
   return null

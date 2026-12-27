@@ -15,7 +15,7 @@ For a local setup, see [native app development](/docs/architecture/native-app-de
 2. The app replies with its version, capabilities, input mode, safe area insets, read-only state, locale and time zone.
 3. The app can send `configure` again to replace that configuration.
 
-Requests that arrive before the surface has mounted wait for its handlers. If the document fails to load, waiting requests without handlers receive `unsupported`.
+Requests that arrive before the surface has mounted wait for its handlers. After `route.open`, so do requests the app sends once it has taken `route.opened`; earlier ones belong to the previous document. If the document fails to load, its room is refused or another route opens, waiting requests without handlers receive `unsupported`.
 
 ### Envelopes
 
