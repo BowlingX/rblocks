@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { assertType, describe, expect, it } from 'vitest'
+import { assertType, describe, expect, expectTypeOf, it } from 'vitest'
 import * as z from 'zod'
 
 import type { SlotContent } from './component.js'
@@ -102,6 +102,12 @@ const enumBranchDiscriminatedUnionSchema = defineComponent({
 })
 
 describe('PropsOf', () => {
+  it('is just the props of a schema without slots, refetch or an editor api', () => {
+    expectTypeOf<PropsOf<typeof noSlotsSchema>>().toEqualTypeOf<{
+      content: string
+    }>()
+  })
+
   it('does not include slots when none are defined', () => {
     type Props = PropsOf<typeof noSlotsSchema>
     assertType<Props>({ content: '' })
