@@ -32,6 +32,7 @@ const DOC = {
   undoManager: null,
   getSymbolPageDoc: () => DOC,
   onSymbolDocReady: () => {},
+  requestSymbols: () => {},
   offSymbolDocReady: () => {},
 } as unknown as PageDocument<SchemaRegistry>
 const REGISTRY = {} as ComponentRegistry<SchemaRegistry>

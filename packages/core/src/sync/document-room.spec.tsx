@@ -8,6 +8,8 @@ import { act, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
 import * as Y from 'yjs'
 
+import { testRegistry } from '../cms/__tests__/fixtures.js'
+import { createPageDocument } from '../cms/document.js'
 import {
   authAddresses,
   closeFrames,
@@ -137,6 +139,51 @@ describe('SubdocSync', () => {
     })
 
     expect(findRoom(socket, SYM)?.document).toBe(replacing)
+  })
+
+  it('opens the room of a stored subdoc once the document asks to load it', () => {
+    const stored = new Y.Doc()
+    stored.getMap('refs').set(SYM, new Y.Doc({ guid: SYM }))
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+    Y.applyUpdate(doc, Y.encodeStateAsUpdate(stored))
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+    const subdoc = doc.getMap<Y.Doc>('refs').get(SYM)!
+    expect(findRoom(socket, SYM)).toBeUndefined()
+
+    act(() => subdoc.load())
+
+    expect(findRoom(socket, SYM)?.document).toBe(subdoc)
+  })
+
+  it('opens rooms for the symbols an arriving page references and none for one it dropped', () => {
+    const stored = new Y.Doc()
+    using page = createPageDocument({ ydoc: stored, registry: testRegistry })
+    const refNodeId = page.addSymbolRef('root', SYM)
+    page.addSymbolRef('root', LATE)
+    page.deleteNode(refNodeId)
+
+    const socket = createStubSocket()
+    const doc = new Y.Doc()
+    using opened = createPageDocument({ ydoc: doc, registry: testRegistry })
+    render(
+      <SocketWrapper socket={socket}>
+        <DocumentRoom id="room-a" document={doc} />
+      </SocketWrapper>,
+    )
+    act(() => Y.applyUpdate(doc, Y.encodeStateAsUpdate(stored)))
+
+    expect(findRoom(socket, LATE)?.document).toBe(opened.getSymbolDoc(LATE))
+    expect(findRoom(socket, SYM)).toBeUndefined()
+
+    act(() => {
+      opened.addSymbolRef('root', SYM)
+    })
+    expect(findRoom(socket, SYM)?.document).toBe(opened.getSymbolDoc(SYM))
   })
 })
 

@@ -123,6 +123,7 @@ function useSymbolDocStack(
     }
     const docs = new Set([rootDoc, ...stack.map((entry) => entry.doc)])
     for (const doc of docs) doc.onSymbolDocReady(readyListener)
+    rootDoc.requestSymbols(symbolStack)
     return () => {
       for (const doc of docs) doc.offSymbolDocReady(readyListener)
     }
