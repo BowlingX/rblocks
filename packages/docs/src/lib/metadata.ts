@@ -40,6 +40,11 @@ export function pageMetadata({
   }
 }
 
+/** Legal pages show a postal address, which search engines should not list. */
+export function legalMetadata(page: PageMetadata): Metadata {
+  return { ...pageMetadata(page), robots: { index: false } }
+}
+
 /** The page title of a schema field: `collectionPick` becomes "Collection pick field". */
 export function fieldPageTitle(name: string) {
   const words = name.replaceAll(

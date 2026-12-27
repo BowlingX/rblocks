@@ -11,6 +11,7 @@ import { createRelativeLink } from 'fumadocs-ui/mdx'
 import { notFound } from 'next/navigation'
 
 import { LLMCopyButton, ViewOptions } from '@/components/ai/page-actions'
+import { SiteFooter } from '@/components/site-footer'
 import { fieldPageTitle, pageMetadata } from '@/lib/metadata'
 import { gitConfig, githubUrl } from '@/lib/site'
 import { getMarkdownUrl, getPageImage, getPageUrl, source } from '@/lib/source'
@@ -19,6 +20,8 @@ import { getMDXComponents } from '@/mdx-components'
 const FIELD_PAGES = '/docs/schema/fields/'
 
 const tocStyle: Partial<DocsPageProps['tableOfContent']> = { style: 'clerk' }
+
+const footer: DocsPageProps['footer'] = { children: <SiteFooter /> }
 
 export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const params = await props.params
@@ -29,7 +32,12 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
   const markdownUrl = getMarkdownUrl(page)
 
   return (
-    <DocsPage tableOfContent={tocStyle} toc={toc} full={page.data.full}>
+    <DocsPage
+      tableOfContent={tocStyle}
+      toc={toc}
+      full={page.data.full}
+      footer={footer}
+    >
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-0">
         {page.data.description}

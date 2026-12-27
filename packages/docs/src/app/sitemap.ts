@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = new Set([
     '',
     '/demo',
+    '/license',
     ...source.getPages().map((page) => page.url),
     ...changelog.map((page) => page.canonical),
   ])
