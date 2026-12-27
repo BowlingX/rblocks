@@ -112,10 +112,13 @@ describe('collaboration rooms', () => {
     )
 
   test('refuses a room whose name is not an existing document variant instead of syncing it empty', async () => {
+    using printed = vi.spyOn(console, 'error')
+    using logged = vi.spyOn(logger, 'info')
+    const room = randomUUID()
     await using client = await openCollabClient({
       port: server.port,
       cookie,
-      room: randomUUID(),
+      room,
     })
 
     const outcome = await Promise.race([
@@ -135,6 +138,11 @@ describe('collaboration rooms', () => {
 
     expect(outcome).toBe('refused')
     await untilDocumentsCount(server.hocuspocus, 0)
+    expect(printed).not.toHaveBeenCalled()
+    expect(logged).toHaveBeenCalledWith(
+      { variantId: room, component: 'collaboration' },
+      expect.stringContaining('not found or not readable'),
+    )
   })
 
   test('closes the room of a variant that was deleted while it was open', async () => {
