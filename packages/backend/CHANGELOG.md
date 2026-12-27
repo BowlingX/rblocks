@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.37.3] - 2026-12-27
+
+### 🐛 Bug Fixes
+
+- *(backend)* The room of a deleted document is refused without an error
 ## [0.37.2] - 2026-12-26
 
 Released because its dependency `@rblocks/core` was updated.

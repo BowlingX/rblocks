@@ -1,0 +1,43 @@
+{
+  "sha": "dd3d6e1f20e6a3882748f9b65bd0435640ed93f0",
+  "releasedAt": "2026-12-27T13:05:02.000Z",
+  "headline": "Fixes for room handling of deleted documents and unused symbols, plus native-bridge routing",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.46.2",
+      "summary": "Pages no longer open rooms for symbols they have stopped referencing.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.3",
+      "summary": "Requests to join the room of a deleted document are now refused cleanly instead of raising an error.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.23.2",
+      "summary": "After route.open, requests now wait for the next document's handlers to be ready instead of reaching the previous page.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.4",
+      "summary": "Picks up the updated @rblocks/backend dependency; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.38.3",
+      "summary": "Picks up the updated @rblocks/core dependency; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.4",
+      "summary": "Picks up the updated @rblocks/native-bridge dependency; no other changes.",
+      "hasRelease": true
+    }
+  ]
+}
