@@ -36,7 +36,7 @@ function symbolPageDocOf(store: SymbolStore, symbolId: string) {
 
 /** Symbol docs and their page documents loaded under this room, the root document included. */
 export function createSymbolStoreOps({ symbolStore }: Context) {
-  const { symbols, pageDocs, readyListeners } = symbolStore
+  const { symbols, pageDocs, readyListeners, requested } = symbolStore
 
   return {
     getSymbolDoc(symbolId: string) {
@@ -61,6 +61,14 @@ export function createSymbolStoreOps({ symbolStore }: Context) {
 
     symbolDocs() {
       return [...pageDocs.values()]
+    },
+
+    /** Loads symbols nothing may reference, such as the ones a URL names, as soon as the document holds them. */
+    requestSymbols(symbolIds: Iterable<string>) {
+      for (const symbolId of symbolIds) {
+        requested.add(symbolId)
+        symbols.get(symbolId)?.load()
+      }
     },
 
     onSymbolDocReady(callback: SymbolListener) {

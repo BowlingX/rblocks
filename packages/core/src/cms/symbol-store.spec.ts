@@ -120,6 +120,54 @@ describe('symbols map across peers', () => {
       const symbolDoc = doc.getSymbolDoc('symbol-shared')!
       Y.applyUpdate(symbolDoc, content)
       expect(doc.getSymbolPageDoc('symbol-shared')?.ydoc).toBe(symbolDoc)
+      expect(symbolDoc.shouldLoad).toBe(true)
     }
+  })
+})
+
+describe('symbols a stored document asks to load', () => {
+  const reopen = (stored: Y.Doc) => {
+    const reopened = makeDoc()
+    sync(stored, reopened.ydoc)
+    return reopened.doc
+  }
+
+  const isRequested = (doc: PageDocument<SchemaRegistry>, symbolId: string) =>
+    doc.getSymbolDoc(symbolId)?.shouldLoad
+
+  it('leaves out a symbol nothing references anymore', () => {
+    const { ydoc, doc } = makeDoc()
+    doc.addSymbolRef('root', 'symbol-used')
+    doc.deleteNode(doc.addSymbolRef('root', 'symbol-gone'))
+
+    const reopened = reopen(ydoc)
+
+    expect(reopened.getSymbolIds()).toContain('symbol-gone')
+    expect(isRequested(reopened, 'symbol-gone')).toBe(false)
+    expect(isRequested(reopened, 'symbol-used')).toBe(true)
+  })
+
+  it('takes a symbol in again once a reference to it returns', () => {
+    const { ydoc, doc } = makeDoc()
+    doc.deleteNode(doc.addSymbolRef('root', 'symbol-back'))
+    const reopened = reopen(ydoc)
+    expect(isRequested(reopened, 'symbol-back')).toBe(false)
+
+    reopened.addSymbolRef('root', 'symbol-back')
+
+    expect(isRequested(reopened, 'symbol-back')).toBe(true)
+  })
+
+  it('takes in a symbol only another symbol references once that one arrived', () => {
+    const { ydoc, doc } = makeDoc()
+    const outer = addSymbol(doc, 'outer')
+    doc.getSymbolPageDoc(outer)!.addSymbolRef('root', 'symbol-inner')
+
+    const reopened = reopen(ydoc)
+    expect(isRequested(reopened, outer)).toBe(true)
+    expect(isRequested(reopened, 'symbol-inner')).toBe(false)
+
+    sync(doc.getSymbolDoc(outer)!, reopened.getSymbolDoc(outer)!)
+    expect(isRequested(reopened, 'symbol-inner')).toBe(true)
   })
 })

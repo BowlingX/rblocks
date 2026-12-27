@@ -154,22 +154,25 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
     [websocket, roomName],
   )
 
-  useHocuspocusEvent('synced', () => {
-    for (const subdoc of document.getSubdocs()) {
-      syncSubdoc(subdoc)
-    }
-  })
+  const syncSubdocs = useCallback(
+    (loading?: ReadonlySet<Y.Doc>) => {
+      for (const subdoc of document.getSubdocs()) {
+        if (subdoc.shouldLoad || loading?.has(subdoc)) syncSubdoc(subdoc)
+      }
+    },
+    [document, syncSubdoc],
+  )
+
+  useHocuspocusEvent('synced', () => syncSubdocs())
 
   useEffect(() => {
-    for (const subdoc of document.getSubdocs()) {
-      syncSubdoc(subdoc)
-    }
+    syncSubdocs()
 
     const handler = ({
-      added,
+      loaded,
       removed,
     }: {
-      added: Set<Y.Doc>
+      loaded: Set<Y.Doc>
       removed: Set<Y.Doc>
     }) => {
       for (const subdoc of removed) {
@@ -177,9 +180,7 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
         releaseSubdocProvider(websocket, subdoc.guid)
         acquired.current.delete(subdoc.guid)
       }
-      for (const subdoc of added) {
-        syncSubdoc(subdoc)
-      }
+      syncSubdocs(loaded)
     }
     document.on('subdocs', handler)
 
@@ -192,7 +193,7 @@ const SubdocSync = ({ document, roomName }: SubdocProps) => {
       }
       acquiredGuids.clear()
     }
-  }, [document, websocket, syncSubdoc])
+  }, [document, websocket, syncSubdocs])
 
   return null
 }
@@ -239,9 +240,9 @@ function useRoom(name: string | null, document: Y.Doc | null) {
 
 /**
  * Opens a Hocuspocus collaboration room for a specific Y.Doc. Must be rendered
- * inside a `<Hocuspocus>` (websocket provider). Handles subdoc syncing for
- * nested symbol documents. Without `id` and `document` it renders children
- * outside any room.
+ * inside a `<Hocuspocus>` (websocket provider). Opens a room for each subdoc
+ * the document asks to load, such as the symbols a page references. Without
+ * `id` and `document` it renders children outside any room.
  */
 export function DocumentRoom({ id, document, user, children }: Props) {
   const room = useRoom(id, document)
