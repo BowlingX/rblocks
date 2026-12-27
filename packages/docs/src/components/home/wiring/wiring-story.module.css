@@ -132,6 +132,11 @@
   background-color: var(--color-fd-card);
 }
 
+/* Safari on iOS draws the back of a frame despite its hidden backface. */
+.form {
+  opacity: round(1 - var(--flip), 1);
+}
+
 .page {
   transform: rotateY(180deg);
 }
