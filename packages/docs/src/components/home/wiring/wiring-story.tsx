@@ -105,8 +105,7 @@ function useScrolledWiring() {
   useScrolledScreens(panelRef, WIRING_END, (screens, reducedMotion) => {
     const position = reducedMotion ? settledPosition(screens) : screens
     positionRef.current = position
-    const panel = panelRef.current!
-    panel.toggleAttribute('data-complete', position >= COMPLETE)
+    codeRef.current!.toggleAttribute('data-complete', position >= COMPLETE)
     if (frameRef.current) writeScenePosition(frameRef.current, position)
     writeRef.current?.(position)
   })

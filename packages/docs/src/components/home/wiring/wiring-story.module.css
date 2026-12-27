@@ -34,6 +34,11 @@
 
   container-type: inline-size;
 
+  /* Scrolling over the code moves the page until the scene is complete. */
+  &:not([data-complete]) {
+    pointer-events: none;
+  }
+
   & > figure {
     display: flex;
     flex-direction: column;
@@ -51,11 +56,6 @@
       clip-path: inset(0 calc((1 - var(--shown, 1)) * 100%) 0 0);
     }
   }
-}
-
-/* Scrolling over the code moves the page until the scene is complete. */
-.panel:not([data-complete]) .code {
-  pointer-events: none;
 }
 
 /* The end of the code stays in view when it is higher than the pane. */

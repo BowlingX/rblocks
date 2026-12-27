@@ -21,6 +21,7 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* fallow-ignore-next-line css-selector-complexity -- react-remove-scroll sets the margin with !important */
 html > body[data-scroll-locked] {
   margin-right: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;

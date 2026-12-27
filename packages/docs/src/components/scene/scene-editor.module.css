@@ -1,4 +1,3 @@
-/* The editor's toolbar comes with the steps. */
 .root {
   display: contents;
 
@@ -12,7 +11,7 @@
     opacity: 1;
   }
 
-  /* On a tablet the open inspector would cover the toolbar's end. */
+  /* fallow-ignore-next-line css-selector-complexity -- on a tablet the open inspector would cover the toolbar's end */
   &[data-layout='tablet']:has([data-position='right']:not([data-collapsed])) {
     --toolbar-shift: -8.5rem;
   }

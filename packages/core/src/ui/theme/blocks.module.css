@@ -9,6 +9,7 @@
  *
  */
 
+/* fallow-ignore-file css-selector-complexity -- the reset lists elements in :where(), which adds no specificity */
 @layer blocks;
 @layer blocks.reset, blocks.tokens, blocks.components, blocks.modifiers;
 @import './tokens.css';
@@ -19,7 +20,6 @@
  * .root is outside :where() to satisfy CSS modules purity requirements
  */
 @layer blocks.reset {
-  /* Box sizing and border reset */
   .root,
   .root :where(*, *::before, *::after) {
     box-sizing: border-box;
@@ -28,7 +28,6 @@
     border-color: currentColor;
   }
 
-  /* Root element setup */
   .root {
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
@@ -41,29 +40,24 @@
     margin: 0;
   }
 
-  /* Remove default margin */
   .root :where(blockquote, dl, dd, h1, h2, h3, h4, h5, h6, hr, figure, p, pre) {
     margin: 0;
   }
 
-  /* Headings */
   .root :where(h1, h2, h3, h4, h5, h6) {
     font-size: inherit;
     font-weight: inherit;
   }
 
-  /* Links */
   .root :where(a) {
     color: inherit;
     text-decoration: inherit;
   }
 
-  /* Bold */
   .root :where(b, strong) {
     font-weight: bolder;
   }
 
-  /* Monospace */
   .root :where(code, kbd, samp, pre) {
     font-family: var(--blocks-font-mono);
     font-feature-settings: var(--blocks-font-mono-feature-settings, normal);
@@ -71,12 +65,10 @@
     font-size: 1em;
   }
 
-  /* Small */
   .root :where(small) {
     font-size: 80%;
   }
 
-  /* Sub/superscript */
   .root :where(sub, sup) {
     font-size: 75%;
     line-height: 0;
@@ -92,14 +84,12 @@
     top: -0.5em;
   }
 
-  /* Tables */
   .root :where(table) {
     text-indent: 0;
     border-color: inherit;
     border-collapse: collapse;
   }
 
-  /* Form elements - inherit font */
   .root :where(button, input, optgroup, select, textarea) {
     font-family: inherit;
     font-feature-settings: inherit;
@@ -113,12 +103,10 @@
     padding: 0;
   }
 
-  /* Button and select */
   .root :where(button, select) {
     text-transform: none;
   }
 
-  /* Button appearance */
   .root
     :where(
       button,
@@ -129,111 +117,91 @@
     background-image: none;
   }
 
-  /* Focus visible - Firefox */
   .root :where(:-moz-focusring) {
     outline: auto;
   }
 
-  /* Remove invalid box-shadow in Firefox */
   .root :where(:-moz-ui-invalid) {
     box-shadow: none;
   }
 
-  /* Progress bar */
   .root :where(progress) {
     vertical-align: baseline;
   }
 
-  /* Spinner buttons in WebKit */
   .root :where(::-webkit-inner-spin-button, ::-webkit-outer-spin-button) {
     height: auto;
   }
 
-  /* Search input appearance */
   .root :where([type='search']) {
     -webkit-appearance: textfield;
     outline-offset: -2px;
   }
 
-  /* Search cancel button */
   .root :where(::-webkit-search-decoration) {
     -webkit-appearance: none;
   }
 
-  /* File upload button */
   .root :where(::-webkit-file-upload-button) {
     -webkit-appearance: button;
     font: inherit;
   }
 
-  /* Summary */
   .root :where(summary) {
     display: list-item;
   }
 
-  /* Lists */
   .root :where(ol, ul, menu) {
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  /* Textarea resize */
   .root :where(textarea) {
     resize: vertical;
   }
 
-  /* Placeholder color */
   .root :where(input::placeholder, textarea::placeholder) {
     opacity: 1;
     color: var(--blocks-muted-foreground);
   }
 
-  /* Button cursor */
   .root :where(button, [role='button']) {
     cursor: pointer;
   }
 
-  /* Disabled cursor */
   .root :where(:disabled) {
     cursor: default;
   }
 
-  /* Media elements */
   .root :where(img, svg, video, canvas, audio, iframe, embed, object) {
     display: block;
     vertical-align: middle;
   }
 
-  /* Responsive media */
   .root :where(img, video) {
     max-width: 100%;
     height: auto;
   }
 
-  /* Hidden attribute */
   .root :where([hidden]:not([hidden='until-found'])) {
     display: none;
   }
 
-  /* Text overflow */
   .root :where(p, h1, h2, h3, h4, h5, h6) {
     overflow-wrap: break-word;
   }
 
-  /* HR */
   .root :where(hr) {
     height: 0;
     color: inherit;
     border-top-width: 1px;
   }
 
-  /* Abbr with title */
   .root :where(abbr[title]) {
     text-decoration: underline dotted;
   }
 
-  /* Fieldset and legend */
   .root :where(fieldset) {
     margin: 0;
     padding: 0;
@@ -243,22 +211,17 @@
     padding: 0;
   }
 
-  /* Dialog */
   .root :where(dialog) {
     padding: 0;
   }
 }
 
-/**
- * Design tokens - scoped to .blocks-root
- */
 @layer blocks.tokens {
   .root {
     isolation: isolate;
   }
 
   .root {
-    /* Apply base font size and color scheme */
     font-size: var(--blocks-font-size-base);
     color-scheme: light dark;
   }
