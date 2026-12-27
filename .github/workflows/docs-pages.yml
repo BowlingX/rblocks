@@ -46,9 +46,10 @@ jobs:
       - uses: actions/cache@v6.1.0
         with:
           path: packages/docs/.next/cache
-          key: docs-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('packages/docs/src/**', 'packages/docs/content/**', 'packages/core/src/**') }}
+          # Next does not see that code blocks print core's types; a cache is reused for the same core only
+          key: docs-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('packages/core/src/**') }}-${{ hashFiles('packages/docs/src/**', 'packages/docs/content/**') }}
           restore-keys: |
-            docs-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+            docs-next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('packages/core/src/**') }}-
       - run: pnpm turbo run build --filter=@rblocks/docs...
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
