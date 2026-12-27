@@ -73,6 +73,9 @@ async function withUser<T>(
   return result
 }
 
+/** Hocuspocus prints the message of a hook's error as an error, unless it is empty. */
+const UNPRINTED = ''
+
 async function fetchDocumentState(
   pool: Pool,
   variantId: string,
@@ -86,9 +89,11 @@ async function fetchDocumentState(
   })
   const data = result.rows[0]?.data as Buffer | undefined
   if (!data) {
-    throw new Error(
-      `fetchDocumentState: variant ${variantId} not found or not readable`,
+    logger.info(
+      { variantId, component: 'collaboration' },
+      'Refused the room of a document variant that was not found or not readable',
     )
+    throw new SkipFurtherHooksError(UNPRINTED)
   }
   return data
 }
