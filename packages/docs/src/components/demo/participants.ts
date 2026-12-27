@@ -3,13 +3,13 @@ import type { AwarenessUser } from '@rblocks/core/sync/awareness'
 import { SESSION_COLOR } from '@rblocks/core/sync/awareness'
 
 const AGENT_USER: AwarenessUser = {
-  name: 'Ada',
+  name: 'Roxy',
   color: '#2B4BFF',
   kind: 'agent',
-  via: 'reactive blocks',
+  via: 'agent',
 }
 
-const HUMAN_USER: AwarenessUser = { name: 'Mara', color: '#566800' }
+const HUMAN_USER: AwarenessUser = { name: 'David', color: '#566800' }
 
 export const VISITOR_USER: AwarenessUser = { name: 'You', color: SESSION_COLOR }
 

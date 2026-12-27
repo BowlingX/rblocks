@@ -3,7 +3,7 @@ import Link from 'next/link'
 const links = [
   { text: 'Imprint', href: '/imprint' },
   { text: 'Privacy', href: '/privacy' },
-  { text: 'License', href: '/license' },
+  { text: 'License (MPL-2.0)', href: '/license' },
 ]
 
 export function SiteFooter() {

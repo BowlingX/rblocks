@@ -31,7 +31,9 @@ import {
 } from './scene-frame'
 import { buildScene, type SceneLayout } from './scene-script'
 
-const NARROW_WIDTH = 200
+const LAYERS_WIDTH = 200
+
+const INSPECTOR_WIDTH = { phone: 200, tablet: 280, desktop: undefined }
 
 function readLayout(): SceneLayout {
   const { innerWidth, innerHeight } = window.parent
@@ -44,10 +46,18 @@ function subscribeLayout(onChange: () => void) {
   return () => window.removeEventListener('resize', onChange)
 }
 
-function sidebarSizing(layout: SceneLayout, open: boolean) {
+/** On a tablet the layers make room for the inspector. */
+function sidebarSizing(
+  layout: SceneLayout,
+  layersOpen: boolean,
+  inspectorOpen: boolean,
+) {
   return {
-    collapsed: !open,
-    width: layout === 'desktop' ? undefined : NARROW_WIDTH,
+    left: {
+      collapsed: !layersOpen || (layout === 'tablet' && inspectorOpen),
+      width: layout === 'desktop' ? undefined : LAYERS_WIDTH,
+    },
+    right: { collapsed: !inspectorOpen, width: INSPECTOR_WIDTH[layout] },
   }
 }
 
@@ -63,7 +73,7 @@ function SceneIntro() {
 }
 
 function Scene({ layout }: { layout: SceneLayout }) {
-  const [doc] = useState(() => createDemoDocument('Conference'))
+  const [doc] = useState(() => createDemoDocument('Home'))
   const [layersOpen, setLayersOpen] = useState(false)
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [playhead] = useState(() =>
@@ -76,10 +86,7 @@ function Scene({ layout }: { layout: SceneLayout }) {
     ),
   )
   const sidebars = useMemo(
-    () => ({
-      left: sidebarSizing(layout, layersOpen),
-      right: sidebarSizing(layout, inspectorOpen),
-    }),
+    () => sidebarSizing(layout, layersOpen, inspectorOpen),
     [layout, layersOpen, inspectorOpen],
   )
 
@@ -118,7 +125,11 @@ export function SceneEditor() {
 
   return (
     <SceneApp>
-      <div className={styles['root']} data-started={started || undefined}>
+      <div
+        className={styles['root']}
+        data-layout={layout}
+        data-started={started || undefined}
+      >
         <Scene key={layout} layout={layout} />
       </div>
     </SceneApp>

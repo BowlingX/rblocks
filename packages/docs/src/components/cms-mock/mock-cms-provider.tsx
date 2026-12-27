@@ -49,6 +49,12 @@ import {
 
 import { DEMO_DOCUMENT_ID, DEMO_TREE_ID } from '../demo/demo-ids'
 import {
+  BLOG_FILE,
+  BLOG_FOLDER_ID,
+  BLOG_IMAGES,
+  BLOG_VIDEO,
+} from './blog-assets'
+import {
   DEMO_IMAGES,
   DEMO_THUMBHASH,
   DEMO_VIDEO,
@@ -59,12 +65,6 @@ import {
   MARKETING_FOLDER_ID,
   demoImageDataUrl,
 } from './demo-assets'
-import {
-  EVENT_FILE,
-  EVENT_FOLDER_ID,
-  EVENT_IMAGES,
-  EVENT_VIDEO,
-} from './event-assets'
 import { type DataOf, lastPage, mockOperation } from './mock-operation'
 import { snapshotFromDoc } from './preview-snapshot'
 
@@ -234,13 +234,13 @@ const assetFolders = [
     ),
   },
   {
-    id: EVENT_FOLDER_ID,
-    name: 'Berlin, 22 December',
-    slug: 'berlin',
+    id: BLOG_FOLDER_ID,
+    name: 'Blog',
+    slug: 'blog',
     nodes: [
-      videoAssetNode(EVENT_VIDEO, EVENT_FOLDER_ID),
-      pdfAssetNode(EVENT_FILE, EVENT_FOLDER_ID),
-      ...EVENT_IMAGES.map((image) => imageAssetNode(image, EVENT_FOLDER_ID)),
+      videoAssetNode(BLOG_VIDEO, BLOG_FOLDER_ID),
+      pdfAssetNode(BLOG_FILE, BLOG_FOLDER_ID),
+      ...BLOG_IMAGES.map((image) => imageAssetNode(image, BLOG_FOLDER_ID)),
     ],
   },
 ]

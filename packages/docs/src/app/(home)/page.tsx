@@ -27,13 +27,21 @@ export default function HomePage() {
         <Wiring />
         <ContentStack>
           <h2 className="text-2xl font-semibold">Create a site</h2>
+          <p className="mt-2 text-fd-muted-foreground">
+            Scaffolds a Next.js app with the editor, MCP endpoint, and a Docker
+            Compose stack using PostgreSQL and S3-compatible storage.
+          </p>
           <CreateCommand />
           <p className="text-fd-muted-foreground">
-            Check out the{' '}
+            Follow the{' '}
             <Link href="/docs/quick-start" className="release-link">
-              quickstart guide
-            </Link>{' '}
-            or{' '}
+              quick start
+            </Link>
+            , read{' '}
+            <Link href="/docs/why-rblocks" className="release-link">
+              why reactive blocks
+            </Link>
+            , or{' '}
             <Link href="/demo" className="release-link">
               try the editor live
             </Link>

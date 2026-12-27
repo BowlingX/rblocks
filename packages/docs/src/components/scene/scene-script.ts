@@ -22,21 +22,21 @@ interface SceneOptions {
   onInspectorChange: (open: boolean) => void
 }
 
-const talks = [
+const capabilities = [
   {
     icon: 'component',
-    title: 'Morning talks',
-    body: 'Four short talks on forms, tables, maps and charts.',
-  },
-  {
-    icon: 'users',
-    title: 'Lunch in the hall',
-    body: 'Long tables, two kinds of soup and mulled wine for later.',
+    title: 'Symbols and templates',
+    body: 'Reuse shared sections across pages or copy starter layouts.',
   },
   {
     icon: 'zap',
-    title: 'Afternoon workshop',
-    body: 'Bring a laptop and leave with a working component.',
+    title: 'Scheduled variants',
+    body: 'Run a timed version at the same URL without replacing the page.',
+  },
+  {
+    icon: 'users',
+    title: 'Publish queue and history',
+    body: 'Pick which pending edits go live and restore earlier versions.',
   },
 ] as const
 
@@ -57,11 +57,11 @@ function* insertHero(): ScenarioScript {
     as: 'hero',
     name: 'Hero',
     props: {
-      eyebrow: rt('inline', 'Berlin, 22 December'),
+      eyebrow: rt('inline', 'REACT · ZOD SCHEMAS · MCP'),
       title: rtEmpty('heading'),
       subtitle: rtEmpty('paragraph'),
-      primaryCtaLabel: rt('inline', 'Get a ticket'),
-      secondaryCtaLabel: rt('inline', 'See the schedule'),
+      primaryCtaLabel: rt('inline', 'Read the docs'),
+      secondaryCtaLabel: rt('inline', 'View the schema'),
     },
   })
   yield act.wait(600)
@@ -72,13 +72,13 @@ function* writeHero(): ScenarioScript {
   yield act.type<'hero'>({
     node: '@hero',
     path: 'title',
-    text: 'A day about building interfaces.',
+    text: 'Edit real React pages together.',
     cps: 20,
   })
   yield act.type<'hero'>({
     node: '@hero',
     path: 'subtitle',
-    text: 'Talks before lunch, one long workshop after it.',
+    text: 'Write inline, adjust typed props, and publish when ready.',
     cps: 40,
   })
   yield act.pointerAway()
@@ -96,28 +96,31 @@ function* restyleHero(): ScenarioScript {
   yield act.wait(700)
 }
 
-function* agentAddsSchedule(): ScenarioScript {
+function* agentAddsCapabilities(): ScenarioScript {
   yield act.add({
     parent: 'root',
     component: 'features',
-    as: 'schedule',
-    name: 'Schedule',
+    as: 'capabilities',
+    name: 'Capabilities',
     props: {
-      title: rt('heading', 'Schedule', 2),
-      intro: rt('paragraph', 'Doors open at nine.'),
+      title: rt('heading', 'What editors can do', 2),
+      intro: rt(
+        'paragraph',
+        'Edits stay in draft until a publisher chooses what goes live.',
+      ),
     },
   })
-  yield act.reveal({ node: '@schedule', align: 'width' })
-  for (const [index, { icon, title, body }] of talks.entries()) {
+  yield act.reveal({ node: '@capabilities', align: 'width' })
+  for (const [index, { icon, title, body }] of capabilities.entries()) {
     yield act.add({
-      parent: '@schedule:items',
+      parent: '@capabilities:items',
       component: 'feature',
-      as: `talk-${index}`,
+      as: `capability-${index}`,
       name: title,
       props: { icon, title: rt('inline', title), body: rtEmpty('paragraph') },
     })
     yield act.type<'feature'>({
-      node: `@talk-${index}`,
+      node: `@capability-${index}`,
       path: 'body',
       text: body,
       cps: 60,
@@ -126,14 +129,14 @@ function* agentAddsSchedule(): ScenarioScript {
   yield act.wait(500)
 }
 
-function* humanRenamesSchedule(): ScenarioScript {
+function* humanRenamesCapabilities(): ScenarioScript {
   yield act.select({ node: null })
   yield act.wait(1_600)
-  yield act.pointer({ to: '@schedule', durationMs: 700 })
+  yield act.pointer({ to: '@capabilities', durationMs: 700 })
   yield act.type<'features'>({
-    node: '@schedule',
+    node: '@capabilities',
     path: 'title',
-    text: ' for the day',
+    text: ' without a deploy',
     cps: 12,
   })
 }
@@ -170,12 +173,13 @@ export function buildScene({
     }),
     'work-with-an-agent': {
       tracks: [
-        { participant: AGENT_ID, script: agentAddsSchedule },
+        { participant: AGENT_ID, script: agentAddsCapabilities },
         {
           participant: HUMAN_ID,
           *script() {
-            if (phone) yield act.toggle((closed) => onInspectorChange(!closed))
-            yield* humanRenamesSchedule()
+            if (layout !== 'desktop')
+              yield act.toggle((closed) => onInspectorChange(!closed))
+            yield* humanRenamesCapabilities()
           },
         },
       ],

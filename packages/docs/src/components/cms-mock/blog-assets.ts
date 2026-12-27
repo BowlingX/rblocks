@@ -39,32 +39,36 @@ const artwork = {
     `<g opacity="0.45">${bars([180, 300, 250, 400, 350, 520])}</g>`,
     '<path d="M385 520L545 400L705 450L865 300L1025 340L1185 180" fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>',
   ].join(''),
-  lunch: [
-    '<circle cx="800" cy="533" r="330" opacity="0.45"/>',
-    '<circle cx="800" cy="533" r="215"/>',
-    '<g fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round">',
-    '<path d="M330 260v170a70 70 0 0 0 140 0V260M400 260v547M1240 807V260c-90 60-100 220-100 300h100"/>',
+  schemas: [
+    '<g fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">',
+    '<path d="M540 230c-95 0-120 45-120 125v75c0 65-35 103-100 103 65 0 100 38 100 103v75c0 80 25 125 120 125"/>',
+    '<path d="M1060 230c95 0 120 45 120 125v75c0 65 35 103 100 103-65 0-100 38-100 103v75c0 80-25 125-120 125"/>',
+    '</g>',
+    '<rect x="590" y="350" width="420" height="86" rx="43"/>',
+    '<g opacity="0.45">',
+    '<rect x="590" y="490" width="290" height="86" rx="43"/>',
+    '<rect x="590" y="630" width="360" height="86" rx="43"/>',
     '</g>',
   ].join(''),
-  workshop: [
+  blocks: [
     '<rect x="470" y="550" width="310" height="310" rx="36" opacity="0.45"/>',
     '<rect x="820" y="550" width="310" height="310" rx="36"/>',
     '<rect x="645" y="200" width="310" height="310" rx="36" opacity="0.7"/>',
   ].join(''),
 }
 
-export const EVENT_FOLDER_ID = 'f0000000-0000-4000-8000-00000000000e'
+export const BLOG_FOLDER_ID = 'f0000000-0000-4000-8000-00000000000e'
 
-const eventAssetId = (index: number) =>
+const blogAssetId = (index: number) =>
   `11000000-0000-4000-8000-${String(index).padStart(12, '0')}`
 
-function eventImage(
+function blogImage(
   index: number,
   motif: keyof typeof artwork,
   colors: DemoImage['colors'],
 ): DemoImage {
   return {
-    id: eventAssetId(index),
+    id: blogAssetId(index),
     name: motif.charAt(0).toUpperCase() + motif.slice(1),
     filename: `${motif}.jpg`,
     sizeBytes: String(700_000 + index * 137_000),
@@ -77,28 +81,28 @@ function eventImage(
   }
 }
 
-export const EVENT_IMAGES: DemoImage[] = [
-  eventImage(1, 'forms', ['#f97316', '#db2777']),
-  eventImage(2, 'tables', ['#0ea5e9', '#14b8a6']),
-  eventImage(3, 'maps', ['#16a34a', '#365314']),
-  eventImage(4, 'charts', ['#6366f1', '#a21caf']),
-  eventImage(5, 'lunch', ['#f59e0b', '#b45309']),
-  eventImage(6, 'workshop', ['#0f766e', '#1e3a8a']),
+export const BLOG_IMAGES: DemoImage[] = [
+  blogImage(1, 'forms', ['#f97316', '#db2777']),
+  blogImage(2, 'tables', ['#0ea5e9', '#14b8a6']),
+  blogImage(3, 'maps', ['#16a34a', '#365314']),
+  blogImage(4, 'charts', ['#6366f1', '#a21caf']),
+  blogImage(5, 'schemas', ['#f59e0b', '#b45309']),
+  blogImage(6, 'blocks', ['#0f766e', '#1e3a8a']),
 ]
 
-export const EVENT_VIDEO: DemoVideo = {
-  id: eventAssetId(7),
-  name: 'Trailer',
-  filename: 'trailer.mp4',
+export const BLOG_VIDEO: DemoVideo = {
+  id: blogAssetId(7),
+  name: 'Walkthrough',
+  filename: 'walkthrough.mp4',
   sizeBytes: '18874368',
   width: 1920,
   height: 1080,
   durationSeconds: 34,
 }
 
-export const EVENT_FILE: DemoFile = {
-  id: eventAssetId(8),
-  name: 'Floor plan',
-  filename: 'floor-plan.pdf',
+export const BLOG_FILE: DemoFile = {
+  id: blogAssetId(8),
+  name: 'Editorial guide',
+  filename: 'editorial-guide.pdf',
   sizeBytes: '412672',
 }

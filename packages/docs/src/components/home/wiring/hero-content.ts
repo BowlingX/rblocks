@@ -11,8 +11,8 @@ import type { Hero } from './hero-snippet'
 
 /** What the component gets once the values of the form are resolved. */
 export const heroProps = {
-  title: 'A day about building interfaces.',
-  subtitle: 'Talks before lunch, one long workshop after it.',
+  title: 'Edit real React pages together.',
+  subtitle: 'Write inline, edit props.',
   background: {
     status: 'resolved',
     error: null,
