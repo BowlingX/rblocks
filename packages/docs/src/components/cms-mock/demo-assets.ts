@@ -45,6 +45,33 @@ export const DEMO_THUMBHASH = '1QcSHQRnh493V4dIh4eXh1h4kJUI'
 
 export const MARKETING_FOLDER_ID = 'f0000000-0000-4000-8000-00000000000f'
 
+/** Blocks that climb to the top right and leave the bottom left calm, on a 1600 x 1200 image. */
+function climbingBlocks() {
+  const size = 168
+  const gap = 18
+  const opacities = [0.1, 0.24, 0.14, 0.42, 0.18, 0.08, 0.3]
+  return Array.from({ length: 6 }, (_row, row) =>
+    Array.from({ length: 6 - row }, (_step, step) => {
+      const column = row + step
+      const opacity = opacities[(column * 3 + row * 5) % opacities.length]
+      return `<rect x="${520 + column * (size + gap)}" y="${row * (size + gap) - 60}" width="${size}" height="${size}" rx="26" opacity="${opacity}"/>`
+    }).join(''),
+  ).join('')
+}
+
+export const HERO_BACKGROUND: DemoImage = {
+  id: '10000000-0000-4000-8000-000000000006',
+  name: 'Blocks',
+  filename: 'blocks.jpg',
+  sizeBytes: '1048576',
+  width: 1600,
+  height: 1200,
+  colors: ['#4d7c0f', '#132a13'],
+  artwork: climbingBlocks(),
+  watermark: false,
+  watermarkPosition: null,
+}
+
 export const DEMO_IMAGES: DemoImage[] = [
   {
     id: '10000000-0000-4000-8000-000000000001',
@@ -90,6 +117,7 @@ export const DEMO_IMAGES: DemoImage[] = [
     watermark: true,
     watermarkPosition: 'nw',
   },
+  HERO_BACKGROUND,
 ]
 
 export const DEMO_VIDEO: DemoVideo = {

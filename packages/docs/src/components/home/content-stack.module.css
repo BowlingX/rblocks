@@ -12,7 +12,6 @@
 }
 
 .panel {
-  --site-header: 3.5rem;
   --entered: 1;
   /* How far a covered window shows above the one on top of it. */
   --stack-offset: 1rem;
@@ -21,19 +20,13 @@
   top: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 29rem);
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   gap: 2.25rem;
   max-width: 80rem;
   height: var(--screen);
   margin-inline: auto;
   padding: calc(var(--site-header) + 1rem) 1rem 1rem;
-}
-
-.text,
-.windows,
-.finish {
-  grid-column: 1;
-  min-width: 0;
 }
 
 .text,
@@ -55,7 +48,7 @@
     clamp(0, var(--enter) * 2 - 1, 1) -
       clamp(0, (var(--entered) - 1 - var(--index)) * 2, 1)
   );
-  grid-row: 1;
+  grid-area: 1 / 1;
   align-self: end;
   margin-bottom: calc(var(--index) * var(--stack-offset));
 }
@@ -64,7 +57,7 @@
 .windows {
   --scale: 0.77;
 
-  grid-row: 2;
+  grid-area: 2 / 1;
   display: grid;
   opacity: calc(1 - clamp(0, (var(--entered) - var(--windows)) * 2, 1));
   will-change: opacity;
@@ -102,10 +95,13 @@
   }
 }
 
+/* It covers both rows without a say in how high they are. */
 .finish {
+  position: absolute;
+  inset: 0;
   z-index: 1;
   opacity: var(--enter);
-  grid-row: 1 / -1;
+  grid-area: 1 / 1 / -1 / -1;
   display: grid;
   grid-template-columns: minmax(0, 42rem);
   place-content: center;
@@ -150,10 +146,6 @@
     --scale: 0.65;
 
     grid-area: 1 / 2;
-  }
-
-  .finish {
-    grid-area: 1 / 1 / -1 / -1;
   }
 }
 

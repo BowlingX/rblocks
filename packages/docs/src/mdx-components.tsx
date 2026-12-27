@@ -11,6 +11,7 @@ import { Step, Steps } from 'fumadocs-ui/components/steps'
 import { Tab, Tabs } from 'fumadocs-ui/components/tabs'
 import defaultMdxComponents from 'fumadocs-ui/mdx'
 
+import { AppBadges } from '@/components/app-badges'
 import { Accordion } from '@/components/mdx/accordion'
 import { Mermaid } from '@/components/mdx/mermaid'
 import { PreviewCard } from '@/components/mdx/preview-card'
@@ -24,6 +25,7 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
     ...defaultMdxComponents,
     Accordion,
     Accordions,
+    AppBadges,
     Mermaid,
     PreviewCard,
     Step,

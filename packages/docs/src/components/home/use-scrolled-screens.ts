@@ -4,11 +4,11 @@ import { clamp } from '@rblocks/core/internal/ui/canvas/geometry.js'
 
 import { createSpring } from './spring'
 
-/** Calls `update` with how many screens a pinned panel has been scrolled through its track, up to `end`. That follows the scroll position like a spring: Safari reports it in every seventh frame only while its bars move. */
+/** Calls `update` with how many screens a pinned panel has been scrolled through its track, up to `end` or else the end of the track. That follows the scroll position like a spring: Safari reports it in every seventh frame only while its bars move. */
 export function useScrolledScreens(
   panelRef: RefObject<HTMLElement | null>,
-  end: number,
-  update: (screens: number, reducedMotion: boolean) => void,
+  end: number | undefined,
+  update: (screens: number, reducedMotion: boolean, last: number) => void,
 ) {
   const handleUpdate = useEffectEvent(update)
 
@@ -22,14 +22,16 @@ export function useScrolledScreens(
     const spring = createSpring()
     let start = 0
     let screen = 1
+    let last = 0
     let shown: number | null = null
     let request: number | null = null
 
     const showFrame = (time: number) => {
       request = null
-      const target = clamp((window.scrollY - start) / screen, 0, end)
+      const target = clamp((window.scrollY - start) / screen, 0, last)
       const position = spring.step(target, time)
-      if (position !== shown) handleUpdate(position, reducedMotion.matches)
+      if (position !== shown)
+        handleUpdate(position, reducedMotion.matches, last)
       shown = position
       if (position !== target) schedule()
     }
@@ -39,6 +41,7 @@ export function useScrolledScreens(
     const restart = () => {
       start = track.getBoundingClientRect().top + window.scrollY
       screen = panel.offsetHeight
+      last = end ?? track.offsetHeight / screen - 1
       shown = null
       spring.reset()
       schedule()

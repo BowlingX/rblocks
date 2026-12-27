@@ -14,6 +14,7 @@ import Link from 'next/link'
 import { EmbeddedScene } from '../scene/embedded-scene'
 import { useReadyScenes, writeScenePosition } from '../scene/scene-frame'
 import styles from './content-stack.module.css'
+import { ENTER, REST } from './content-steps'
 import { easeOut } from './ease-out'
 import { useScrolledScreens } from './use-scrolled-screens'
 
@@ -68,12 +69,6 @@ const contentWindows: ContentWindow[] = [
     screens: 2.1,
   },
 ]
-
-/** How many screens a scene rests at the end of its step, where links to it land. */
-const REST = 0.1
-
-/** How many screens a window or text takes to enter. */
-const ENTER = 0.55
 
 /** After how many screens the scene of a window plays; the window has all but settled by then. */
 const PLAYS_FROM = 0.45
