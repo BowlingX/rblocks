@@ -1,0 +1,43 @@
+{
+  "sha": "3581ec95f4b28658d5786442ff8d942fa7283402",
+  "releasedAt": "2026-12-27T20:05:41.000Z",
+  "headline": "Cleaner schema-derived prop types in core",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.46.3",
+      "summary": "Props types derived from a schema no longer end in a trailing \"& object\", so they read cleanly in editor hints and type errors.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.4",
+      "summary": "Picks up the updated core package; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.5",
+      "summary": "Picks up the updated core package; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.38.4",
+      "summary": "Picks up the updated core package; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.23.3",
+      "summary": "Picks up the updated core package; no other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.5",
+      "summary": "Picks up the updated core package; no other changes.",
+      "hasRelease": true
+    }
+  ]
+}

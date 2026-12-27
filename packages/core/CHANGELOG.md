@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.46.3] - 2026-12-27
+
+### 🐛 Bug Fixes
+
+- *(core)* The props derived from a schema no longer end in `& object`
 ## [0.46.2] - 2026-12-27
 
 ### 🐛 Bug Fixes
