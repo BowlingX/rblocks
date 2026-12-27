@@ -200,11 +200,11 @@ type EditorApiRefProp<T> = T extends {
   editor?: ComponentEditorConfig<infer _P, infer TApi> | undefined
 }
   ? TApi extends Record<string, never>
-    ? object
+    ? unknown
     : EditorApiMethods extends TApi
-      ? object
+      ? unknown
       : { editorApiRef?: Ref<TApi> }
-  : object
+  : unknown
 
 export type PropsOf<T> = T extends {
   props: z.ZodObject<infer TShape extends z.ZodRawShape>
@@ -214,9 +214,9 @@ export type PropsOf<T> = T extends {
       [K in keyof TShape]: InferFieldWithExternals<TShape[K]>
     }> &
       (ShapeExternalOverloads<TShape> extends never
-        ? object
+        ? unknown
         : { refetch: RefetchFn<TShape> }) &
-      ([S[keyof S]] extends [never] ? object : { slots: InferSlots<S> }) &
+      ([S[keyof S]] extends [never] ? unknown : { slots: InferSlots<S> }) &
       EditorApiRefProp<T>
   : never
 
