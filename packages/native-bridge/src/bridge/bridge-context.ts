@@ -11,13 +11,11 @@ import {
 
 import type { Capability, Configure } from '#protocol'
 
-import type { BridgeRuntime, Hello } from './bridge-runtime.js'
+import type { BridgeRuntime } from './bridge-runtime.js'
 import type { RouteRequests } from './route-requests.js'
 
 export interface BridgeSessionValue {
   runtime: BridgeRuntime
-  /** What the page shows, as it announced in `hello`. */
-  surface: Hello['surface']
   /** Native's `route.open` requests; null unless the session is `navigable`. */
   routes: RouteRequests | null
   /** Native's current configuration; null until native answered `hello`. */
@@ -35,11 +33,6 @@ function useSession() {
 /** The page's end of the session the nearest `BridgeSession` opened; what it reports waits for native's answer to `hello`. */
 export function useBridgeRuntime() {
   return useSession().runtime
-}
-
-/** What the page shows, as it announced in `hello`. */
-export function useBridgeSurface() {
-  return useSession().surface
 }
 
 /** Native's `route.open` requests, for the routes to open; null unless the session is `navigable`. */

@@ -9,7 +9,7 @@ export interface BackdropFrame {
   dark: boolean
 }
 
-export interface BackdropRuntime {
+interface BackdropRuntime {
   redraw: () => void
   dispose: () => void
 }

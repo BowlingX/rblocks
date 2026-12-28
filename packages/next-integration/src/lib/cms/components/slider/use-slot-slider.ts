@@ -9,7 +9,7 @@ import { useReinitOnSlideChange } from './use-reinit-on-slide-change'
 
 type EmblaApi = UseEmblaCarouselType[1]
 
-export interface SlotSliderOptions {
+interface SlotSliderOptions {
   autoplay?: boolean
 }
 

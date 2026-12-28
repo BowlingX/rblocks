@@ -1,16 +1,6 @@
 import type { Pool } from 'pg'
 
-import { DEFAULT_ROLE, isRoleName, type RoleName } from '../lib/permissions.js'
-
-export interface UserIdentity {
-  role: RoleName
-  email: string
-  name: string
-  /** Enforcement blocks this user until they enrol a second factor. */
-  secondFactorPending: boolean
-  /** Scopes of the delegating client; null without one. */
-  clientScopes: string[] | null
-}
+import { DEFAULT_ROLE, isRoleName } from '../lib/permissions.js'
 
 /**
  * Null when the user no longer exists, a ban is in force or the delegating
@@ -61,9 +51,4 @@ export async function currentUserIdentity(
     secondFactorPending: row.second_factor_pending,
     clientScopes: row.client_scopes,
   }
-}
-
-export async function currentUserRole(pool: Pool, userId: string) {
-  const identity = await currentUserIdentity(pool, userId)
-  return identity?.role ?? null
 }

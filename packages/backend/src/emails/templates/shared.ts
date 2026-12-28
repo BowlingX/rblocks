@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 
 import type { FontProps } from 'react-email'
 
-export const fontFamily =
+const fontFamily =
   '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
 
 export const fontPrimary = '-apple-system'

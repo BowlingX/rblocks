@@ -14,7 +14,7 @@ import type { RoleName } from '../permissions.js'
 
 import { RESET_PASSWORD_PREFIX } from './invite-passkey.js'
 
-export interface InviteUserInput {
+interface InviteUserInput {
   email: string
   name: string
   role: RoleName

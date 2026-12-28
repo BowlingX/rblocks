@@ -4,7 +4,7 @@ export {
   followMoves,
   followPointer,
 } from './follow-pointer.js'
-export { NativeCanvas, type NativeCanvasProps } from './native-canvas.js'
+export { NativeCanvas } from './native-canvas.js'
 export { createNodeRectCache, iframeOf } from './node-rects.js'
 export { useFrameLayoutChanges, useFrameMoves } from './use-canvas-changes.js'
 export { whenChanged } from './when-changed.js'

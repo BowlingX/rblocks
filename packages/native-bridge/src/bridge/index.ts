@@ -3,7 +3,6 @@ export {
   useBridge,
   useBridgeConfiguration,
   useBridgeRuntime,
-  useBridgeSurface,
   useNativeCapability,
   useRouteRequests,
 } from './bridge-context.js'
