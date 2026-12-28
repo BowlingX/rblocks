@@ -9,6 +9,8 @@ import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 import * as iframeLayoutObserver from '#frame/iframe-observer.js'
 import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
+import type { EditorStore } from '../store.js'
+
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { getElementRect, getScale } from '../utils.js'
 import { useRichTextEditingStoreApi } from './richtext-store-context.js'
@@ -27,6 +29,28 @@ function rectChanged(
     prevDims?.width !== nextW ||
     prevDims?.height !== nextH
   )
+}
+
+/** Writes the element's rect in canvas coordinates to the rich-text store when it moved. */
+function measureOverlay(
+  el: HTMLElement,
+  iframeEl: HTMLIFrameElement,
+  state: EditorStore,
+  richTextStore: ReturnType<typeof useRichTextEditingStoreApi>,
+) {
+  const canvasEl = state.transformedElementRef?.current
+  if (!canvasEl) return
+  const { left, top, width, height } = getElementRect(el)
+  const canvasRect = canvasEl.getBoundingClientRect()
+  const iframeRect = iframeEl.getBoundingClientRect()
+  const scale = getScale(state)
+  const x = (iframeRect.left - canvasRect.left) / scale + left
+  const y = (iframeRect.top - canvasRect.top) / scale + top
+  const { canvasPosition, dimensions, updatePosition } =
+    richTextStore.getState()
+  if (rectChanged(canvasPosition, dimensions, x, y, width, height)) {
+    updatePosition({ x, y }, { width, height })
+  }
 }
 
 interface UseRichTextOverlayPositionParams {
@@ -53,35 +77,8 @@ export function useRichTextOverlayPosition({
     const iframeEl = iframeWin?.frameElement as HTMLIFrameElement | null
     if (!iframeWin || !iframeEl) return
 
-    const measure = () => {
-      const state = store.getState()
-      const canvasEl = state.transformedElementRef?.current
-      if (!canvasEl) return
-      const localRect = getElementRect(el)
-      const canvasRect = canvasEl.getBoundingClientRect()
-      const iframeRect = iframeEl.getBoundingClientRect()
-      const scale = getScale(state)
-      const canvasX =
-        (iframeRect.left - canvasRect.left) / scale + localRect.left
-      const canvasY = (iframeRect.top - canvasRect.top) / scale + localRect.top
-      const { canvasPosition, dimensions, updatePosition } =
-        richTextStore.getState()
-      if (
-        rectChanged(
-          canvasPosition,
-          dimensions,
-          canvasX,
-          canvasY,
-          localRect.width,
-          localRect.height,
-        )
-      ) {
-        updatePosition(
-          { x: canvasX, y: canvasY },
-          { width: localRect.width, height: localRect.height },
-        )
-      }
-    }
+    const measure = () =>
+      measureOverlay(el, iframeEl, store.getState(), richTextStore)
 
     measure()
 

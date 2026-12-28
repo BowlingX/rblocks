@@ -34,6 +34,42 @@ function evictLingering(entries: Map<string, HeldEntry>) {
   }
 }
 
+/** Takes over the current targets and starts the countdown of those that left. */
+function mergeTargets(
+  entries: Map<string, HeldEntry>,
+  targets: RemoteEditingTarget[],
+) {
+  const incoming = new Map(
+    targets.map((target) => [editingTargetKey(target), target]),
+  )
+  for (const [key, target] of incoming) {
+    const appearedAt = entries.get(key)?.appearedAt ?? Date.now()
+    entries.set(key, { target, appearedAt, deadline: null })
+  }
+  for (const [key, entry] of entries) {
+    if (incoming.has(key) || entry.deadline !== null) continue
+    entry.deadline = Math.max(Date.now(), entry.appearedAt + MIN_VISIBLE_MS)
+  }
+  evictLingering(entries)
+}
+
+function removeExpired(entries: Map<string, HeldEntry>) {
+  const now = Date.now()
+  const expired = [...entries].filter(
+    ([, { deadline }]) => deadline !== null && deadline <= now,
+  )
+  for (const [key] of expired) entries.delete(key)
+  return expired.length > 0
+}
+
+const nextDeadline = (entries: Map<string, HeldEntry>) =>
+  Math.min(
+    ...Array.from(
+      entries.values(),
+      ({ deadline }) => deadline ?? Number.POSITIVE_INFINITY,
+    ),
+  )
+
 export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
   const [held, setHeld] = useState<HeldEditingTarget[]>([])
   const entriesRef = useRef(new Map<string, HeldEntry>())
@@ -56,12 +92,7 @@ export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
     }
 
     const scheduleSweep = () => {
-      let nextAt = Number.POSITIVE_INFINITY
-      for (const entry of entries.values()) {
-        if (entry.deadline !== null && entry.deadline < nextAt) {
-          nextAt = entry.deadline
-        }
-      }
+      const nextAt = nextDeadline(entries)
       clearTimer()
       if (nextAt === Number.POSITIVE_INFINITY) return
       timerRef.current = setTimeout(sweep, Math.max(0, nextAt - Date.now()))
@@ -69,43 +100,11 @@ export function useHeldEditingTargets(targets: RemoteEditingTarget[]) {
 
     function sweep() {
       timerRef.current = null
-      const now = Date.now()
-      let changed = false
-      for (const [key, entry] of entries) {
-        if (entry.deadline === null || entry.deadline > now) continue
-        entries.delete(key)
-        changed = true
-      }
-      if (changed) emit()
+      if (removeExpired(entries)) emit()
       scheduleSweep()
     }
 
-    const incoming = new Map(
-      targets.map((target) => [editingTargetKey(target), target]),
-    )
-    for (const [key, target] of incoming) {
-      const entry = entries.get(key)
-      if (entry) {
-        entry.deadline = null
-        entry.target = target
-      } else {
-        entries.set(key, {
-          target,
-          appearedAt: Date.now(),
-          deadline: null,
-        })
-      }
-    }
-    for (const entry of entries.values()) {
-      if (
-        incoming.has(editingTargetKey(entry.target)) ||
-        entry.deadline !== null
-      )
-        continue
-      entry.deadline = Math.max(Date.now(), entry.appearedAt + MIN_VISIBLE_MS)
-    }
-    evictLingering(entries)
-
+    mergeTargets(entries, targets)
     scheduleSweep()
     emit()
   }, [targets])

@@ -93,6 +93,31 @@ describe('useHeldEditingTargets', () => {
     )
   })
 
+  it('removes targets one by one as the minimum display of each passes', () => {
+    const nodes = () => result.current.map((held) => held.node)
+    const { result, rerender } = setup([target('a')])
+    act(() => vi.advanceTimersByTime(1000))
+    rerender({ targets: [target('a'), target('b')] })
+    rerender({ targets: [] })
+    expect(nodes()).toEqual(['a', 'b'])
+
+    act(() => vi.advanceTimersByTime(MIN_VISIBLE_MS - 1000))
+    expect(nodes()).toEqual(['b'])
+
+    act(() => vi.advanceTimersByTime(1000))
+    expect(nodes()).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('updates a held target in its place', () => {
+    const { result, rerender } = setup([target('a'), target('b')])
+    rerender({ targets: [target('b'), target('a', { color: '#654321' })] })
+    expect(result.current).toMatchObject([
+      { node: 'a', color: '#654321' },
+      { node: 'b' },
+    ])
+  })
+
   it('cancels all timers on unmount', () => {
     const { rerender, unmount } = setup([target('a')])
     rerender({ targets: [] })

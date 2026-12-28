@@ -116,6 +116,17 @@ function CanvasFrames({
   )
 }
 
+/** Calls `onReady` once the frames show. */
+function useRevealed(onReady: (() => void) | undefined) {
+  const [revealed, setRevealed] = useState(false)
+  const markRevealed = useCallback(() => setRevealed(true), [])
+  const announceReady = useEffectEvent(() => onReady?.())
+  useEffect(() => {
+    if (revealed) announceReady()
+  }, [revealed])
+  return { revealed, markRevealed }
+}
+
 export function EditorCanvasArea({
   viewportPadding: viewportPaddingProp,
   initialView = 'fit-width',
@@ -134,12 +145,7 @@ export function EditorCanvasArea({
     )
     return { ...insets, top: insets.top + FRAME_LABEL_SPACE }
   }, [viewportPaddingProp, canvasRef])
-  const [revealed, setRevealed] = useState(false)
-  const markRevealed = useCallback(() => setRevealed(true), [])
-  const announceReady = useEffectEvent(() => onReady?.())
-  useEffect(() => {
-    if (revealed) announceReady()
-  }, [revealed])
+  const { revealed, markRevealed } = useRevealed(onReady)
   const skeleton = revealed ? null : (
     <CanvasSkeleton framePadding={viewportPadding} />
   )

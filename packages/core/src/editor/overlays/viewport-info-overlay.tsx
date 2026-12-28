@@ -173,6 +173,41 @@ function useRevealAddedFrame(
   }, [])
 }
 
+/** Each frame's place in the canvas, measured again whenever the layout changes. */
+function useFrameRects(
+  frames: readonly EditorFrame[],
+  iframes: Map<string, RegisteredIframe>,
+  hidden: boolean,
+) {
+  const { canvasRef } = useEditorCanvasContext()
+  const [rects, setRects] = useState<FrameRects>({})
+
+  const measure = useCallback(() => {
+    const canvas = canvasRef.current?.canvasElement?.getBoundingClientRect()
+    setRects((previous) => {
+      const next: FrameRects = Object.fromEntries(
+        frames.map((frame) => [
+          frame.id,
+          measureFrameRect(iframes, frame.id, canvas),
+        ]),
+      )
+      return isEqual(previous, next) ? previous : next
+    })
+  }, [iframes, frames, canvasRef])
+
+  // Layout effect: the bars un-hide in the same commit that ends a
+  // transform or document load, so they must be re-measured before that
+  // frame paints.
+  useLayoutEffect(() => {
+    if (hidden) return
+    measure()
+  }, [hidden, measure])
+
+  useCanvasLayoutMeasure(measure)
+
+  return rects
+}
+
 export interface ViewportInfoOverlayProps {
   onPlay?: (frame: ViewportFrame) => void
 }
@@ -200,32 +235,8 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   )
   const hidden = isCanvasTransforming || documentLoading
 
-  const { canvasRef } = useEditorCanvasContext()
-  const [rects, setRects] = useState<FrameRects>({})
+  const rects = useFrameRects(frameList, iframes, hidden)
   const revealAdded = useRevealAddedFrame(frameList, rects)
-
-  const measure = useCallback(() => {
-    const canvas = canvasRef.current?.canvasElement?.getBoundingClientRect()
-    setRects((previous) => {
-      const next: FrameRects = Object.fromEntries(
-        frameList.map((frame) => [
-          frame.id,
-          measureFrameRect(iframes, frame.id, canvas),
-        ]),
-      )
-      return isEqual(previous, next) ? previous : next
-    })
-  }, [iframes, frameList, canvasRef])
-
-  // Layout effect: the bars un-hide in the same commit that ends a
-  // transform or document load, so they must be re-measured before that
-  // frame paints.
-  useLayoutEffect(() => {
-    if (hidden) return
-    measure()
-  }, [hidden, measure])
-
-  useCanvasLayoutMeasure(measure)
 
   return (
     <>
