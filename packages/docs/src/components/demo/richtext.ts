@@ -2,7 +2,7 @@ import type { ProseMirrorJSON } from '@rblocks/core/schema'
 
 import { singleBlockNodeName } from '@rblocks/core/tiptap/extensions'
 
-export type RichTextTag = 'inline' | 'heading' | 'paragraph'
+type RichTextTag = 'inline' | 'heading' | 'paragraph'
 
 export function rt(
   tag: RichTextTag,

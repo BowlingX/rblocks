@@ -98,11 +98,10 @@ export function BridgeSession({
   const value = useMemo(
     () => ({
       runtime,
-      surface,
       routes: navigable ? routes : null,
       configure,
     }),
-    [runtime, surface, navigable, routes, configure],
+    [runtime, navigable, routes, configure],
   )
   return (
     <BridgeContext value={value}>

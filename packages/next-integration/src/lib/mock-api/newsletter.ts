@@ -3,7 +3,7 @@ const MAX_SUBSCRIBERS = 5
 
 const subscribers = new Set<string>()
 
-export type SubscribeResult = 'subscribed' | 'duplicate'
+type SubscribeResult = 'subscribed' | 'duplicate'
 
 export async function subscribeToNewsletter(
   email: string,

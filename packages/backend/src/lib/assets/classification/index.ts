@@ -4,7 +4,6 @@ import type { AssetClassifier } from './types.js'
 
 import { AnthropicClassifier } from './anthropic.js'
 
-export type { AssetClassifier, ClassificationResult } from './types.js'
 export { isPermanentClassificationError } from './anthropic.js'
 
 let classifier: AssetClassifier | undefined

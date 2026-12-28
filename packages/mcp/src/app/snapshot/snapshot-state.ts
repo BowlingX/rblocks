@@ -12,7 +12,7 @@ export type SnapshotState =
   | { status: 'error'; message: MessageDescriptor | string }
   | { status: 'ready'; document: StaticDocument; deleted: boolean }
 
-export function failed(message: MessageDescriptor | string): SnapshotState {
+function failed(message: MessageDescriptor | string): SnapshotState {
   return { status: 'error', message }
 }
 
