@@ -10,7 +10,7 @@ import type { FrameSize } from '#viewport'
 import { Button } from '#ui/button'
 import { TooltipIconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
-import { presetForWidth } from '#ui/viewport-presets'
+import { nameForWidth } from '#ui/viewport-presets'
 
 import { FrameWidthField } from './frame-width-field.js'
 import { messages } from './frames.lang.js'
@@ -36,7 +36,7 @@ function RemoveButton({ id }: { id: string }) {
 export function FrameWidthButton({ id, width }: FrameSize) {
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
-  const name = intl.formatMessage(presetForWidth(width).label)
+  const name = nameForWidth(intl, width)
   const label = intl.formatMessage(messages.changeWidth, { name })
   const trigger = useMemo(
     () => (

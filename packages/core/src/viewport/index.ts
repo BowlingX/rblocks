@@ -1,7 +1,9 @@
 export {
   DEVICE_PRESETS,
+  deviceNameForWidth,
   type DevicePreset,
   type DevicePresetGroup,
+  viewportForWidth,
 } from './device-presets.js'
 export {
   DEFAULT_FRAMES,
@@ -24,7 +26,6 @@ export {
   VIEWPORT_PRESET_IDS,
   VIEWPORT_WIDTHS,
   type ViewportFrame,
-  viewportForWidth,
   type ViewportPresetId,
   viewportFrame,
 } from './viewport-sizes.js'

@@ -8,7 +8,7 @@ import { type IntlShape, useIntl } from 'react-intl'
 
 import { fieldIcon } from '#ui/form/field-trigger.js'
 import { SelectPopup } from '#ui/form/select'
-import { VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
+import { nameForWidth, VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
 import {
   DEVICE_PRESETS,
   type DevicePreset,
@@ -33,12 +33,13 @@ function groupLabel(
     : name
 }
 
-function deviceOption({ name, width }: DevicePreset) {
+function deviceOption(intl: IntlShape, { width }: DevicePreset) {
   return {
     value: width,
     label: (
       <span className={styles['device']}>
-        {name} <span className={styles['deviceWidth']}>{width}</span>
+        {nameForWidth(intl, width)}{' '}
+        <span className={styles['deviceWidth']}>{width}</span>
       </span>
     ),
   }
@@ -66,7 +67,7 @@ export function DevicePresetSelect({
     () =>
       DEVICE_PRESETS.map((group) => ({
         groupLabel: groupLabel(intl, group),
-        options: group.devices.map((device) => deviceOption(device)),
+        options: group.devices.map((device) => deviceOption(intl, device)),
       })),
     [intl],
   )

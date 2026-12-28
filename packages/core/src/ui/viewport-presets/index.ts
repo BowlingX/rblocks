@@ -1,4 +1,5 @@
 export {
+  nameForWidth,
   presetForWidth,
   VIEWPORT_PRESET_BY_ID,
   VIEWPORT_PRESETS,
