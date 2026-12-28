@@ -175,7 +175,7 @@ function WindowTexts({ active }: { active: number }) {
       data-window={id}
       onFocus={showFocused}
     >
-      <h2 className="text-2xl font-semibold">{title}</h2>
+      <h2 className="text-2xl font-semibold lg:text-[1.75rem]">{title}</h2>
       <p className="mt-2 max-w-2xl text-fd-muted-foreground">{description}</p>
     </div>
   ))
