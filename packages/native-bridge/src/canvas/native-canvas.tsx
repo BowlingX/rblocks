@@ -109,7 +109,8 @@ const PlacedFrame = memo(function PlacedFrame({
   content,
   interactive,
 }: PlacedFrameProps) {
-  const { store, register, place } = useCanvas()
+  const { store, register, placements, place } = useCanvas()
+  const [startsCanvas] = useState(() => placements.size === 0)
   const origin = useStore(store, (state) => state.origins[frame.id])
   const generation = useStore(store, (state) => state.lifted[frame.id])
   const width = useStore(
@@ -124,7 +125,10 @@ const PlacedFrame = memo(function PlacedFrame({
     (element: HTMLDivElement) => place(frame.id, element),
     [place, frame.id],
   )
-  const frameStyle = useMemo<CSSProperties>(() => ({ width }), [width])
+  const frameStyle = useMemo<CSSProperties>(
+    () => ({ width, transition: startsCanvas ? 'none' : undefined }),
+    [width, startsCanvas],
+  )
   return (
     <div
       ref={placementRef}
@@ -208,8 +212,9 @@ function useNativeCanvas() {
  * shows through the web view. The frames leave pointer events to
  * native but stay in the accessibility tree, so assistive technology and UI
  * tests read the canvas. They mount in the order of their ids, since a frame
- * moved in the document loads anew. Answers the camera and frame messages and reports
- * `frames.layout`.
+ * moved in the document loads anew. The first frames show at once when ready, as
+ * native covers the canvas until then; one added later fades in. Answers the
+ * camera and frame messages and reports `frames.layout`.
  */
 export function NativeCanvas({
   content,

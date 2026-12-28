@@ -88,7 +88,7 @@ export function useCameraViewport({ cameraRef, markerRef }: CameraElements) {
   useBridgeHandlers(handlers)
 }
 
-/** Reports `frames.layout` whenever a frame moves, resizes, comes or goes. */
+/** Reports `frames.layout` whenever a frame moves, resizes, gets ready, comes or goes. */
 export function useFramesLayout() {
   const canvas = useCanvas()
   const { runtime } = useBridge()

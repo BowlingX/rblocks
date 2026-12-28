@@ -61,7 +61,7 @@ Field paths name list items by index, for example `items.0.body`, in the URL and
 
 ## Canvas and camera
 
-`frames.layout` reports frame positions in a 100,000 CSS pixel world centered at the origin. Measurements arrive at most once per animation frame. Panning and zooming leave these coordinates unchanged. The app draws the background beneath the transparent web view.
+`frames.layout` reports frame positions in a 100,000 CSS pixel world centered at the origin. Measurements arrive at most once per animation frame. Panning and zooming leave these coordinates unchanged. `ready` says that a frame loaded its document and its layout settled; the app covers the canvas until every frame is ready. The app draws the background beneath the transparent web view.
 
 By default, the web view scrolls and zooms the document. With the `camera` capability, use the following messages.
 

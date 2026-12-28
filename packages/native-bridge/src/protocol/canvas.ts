@@ -67,6 +67,10 @@ const frameLayoutSchema = named(
       rectSchema,
       "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",
     ),
+    ready: described(
+      z.boolean(),
+      'Whether the document loaded in the frame and its layout settled; the frame is hidden until then.',
+    ),
   }),
   'A canvas frame and its rect in world coordinates.',
 )
@@ -87,7 +91,7 @@ const cameraViewSchema = named(
 
 export const canvasPageMessages = defineMessages({
   'frames.layout': event(
-    'The canvas frames, whenever one moves or resizes.',
+    'The canvas frames, whenever one moves, resizes or gets ready.',
     z.strictObject({
       frames: z.array(frameLayoutSchema),
       world: described(
