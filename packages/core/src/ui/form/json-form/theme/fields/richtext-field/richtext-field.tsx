@@ -88,9 +88,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     uiSchema,
   })
 
-  // yjsContext is optional — when null, the field runs standalone (no
-  // collaborative editing) instead of requiring it.
-
   return (
     <div className={styles['fieldWrapper']} data-field-type="richtext">
       <RichTextFieldLabel

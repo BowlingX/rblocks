@@ -37,9 +37,37 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
+function ExifFacts({
+  exif,
+}: {
+  exif: NonNullable<AssetGalleryAssetFragment['exif']>
+}) {
+  const intl = useIntl()
+  return (
+    <>
+      <Text variant="secondary" size="sm" bold>
+        {intl.formatMessage(messages.exifHeading)}
+      </Text>
+      <dl className={styles['facts']}>
+        {EXIF_ROWS.map(({ key, label }) => {
+          const value = exif[key]
+          return value ? (
+            <Fact key={key} label={intl.formatMessage(label)} value={value} />
+          ) : null
+        })}
+        {exif.capturedAt && (
+          <Fact
+            label={intl.formatMessage(messages.exifCaptured)}
+            value={intl.formatDate(exif.capturedAt, DATETIME_DISPLAY_FORMAT)}
+          />
+        )}
+      </dl>
+    </>
+  )
+}
+
 export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
   const intl = useIntl()
-  const exif = asset.exif
   const size = assetSize(asset)
 
   return (
@@ -70,34 +98,7 @@ export function AssetFacts({ asset }: { asset: AssetGalleryAssetFragment }) {
           value={intl.formatDate(asset.updatedAt, DATETIME_DISPLAY_FORMAT)}
         />
       </dl>
-      {exif && (
-        <>
-          <Text variant="secondary" size="sm" bold>
-            {intl.formatMessage(messages.exifHeading)}
-          </Text>
-          <dl className={styles['facts']}>
-            {EXIF_ROWS.map(({ key, label }) => {
-              const value = exif[key]
-              return value ? (
-                <Fact
-                  key={key}
-                  label={intl.formatMessage(label)}
-                  value={value}
-                />
-              ) : null
-            })}
-            {exif.capturedAt && (
-              <Fact
-                label={intl.formatMessage(messages.exifCaptured)}
-                value={intl.formatDate(
-                  exif.capturedAt,
-                  DATETIME_DISPLAY_FORMAT,
-                )}
-              />
-            )}
-          </dl>
-        </>
-      )}
+      {asset.exif && <ExifFacts exif={asset.exif} />}
     </>
   )
 }

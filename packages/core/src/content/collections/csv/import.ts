@@ -73,6 +73,17 @@ function keyIssues(key: string) {
   }
 }
 
+const emptyResult = (): CsvImportResult => ({
+  rows: 0,
+  imported: 0,
+  created: 0,
+  updated: 0,
+  unchanged: 0,
+  failedRows: 0,
+  errors: [],
+  unknownColumns: [],
+})
+
 /** Streams CSV into a collection in batches, reporting invalid rows. */
 export async function importCsv<C extends CollectionSchema>(
   client: CollectionClient<C>,
@@ -80,16 +91,7 @@ export async function importCsv<C extends CollectionSchema>(
   options: CsvImportOptions<C> = {},
 ) {
   const { batchSize = 1000, dryRun = false, maxErrors = 100, upsert } = options
-  const result: CsvImportResult = {
-    rows: 0,
-    imported: 0,
-    created: 0,
-    updated: 0,
-    unchanged: 0,
-    failedRows: 0,
-    errors: [],
-    unknownColumns: [],
-  }
+  const result = emptyResult()
   const checkKey = upsert === undefined ? null : keyIssues(upsert)
   let fields: CollectionFieldKey<C>[] | undefined
   let batch: CollectionInput<C>[] = []

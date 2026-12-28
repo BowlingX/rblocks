@@ -67,15 +67,9 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
     expandedIds: new Set(defaultExpandedIds ?? []),
 
     toggleExpanded: (nodeId) =>
-      set((state) => {
-        const newSet = new Set(state.expandedIds)
-        if (newSet.has(nodeId)) {
-          newSet.delete(nodeId)
-        } else {
-          newSet.add(nodeId)
-        }
-        return { expandedIds: newSet }
-      }),
+      set((state) => ({
+        expandedIds: state.expandedIds.symmetricDifference(new Set([nodeId])),
+      })),
 
     setExpanded: (nodeIds) =>
       set((state) => {
@@ -105,39 +99,22 @@ export function createTreeStore(defaultExpandedIds?: string[]) {
         return { expandedIds: next }
       }),
 
-    setSelectedId: (nodeId) =>
-      set(() => ({
-        selectedId: nodeId,
-        focusedId: nodeId,
-      })),
+    setSelectedId: (nodeId) => set({ selectedId: nodeId, focusedId: nodeId }),
 
     setHoveredId: (nodeId) =>
       set((state) =>
         state.hoveredId === nodeId ? state : { hoveredId: nodeId },
       ),
 
-    setFocusedId: (nodeId) =>
-      set(() => ({
-        focusedId: nodeId,
-      })),
+    setFocusedId: (nodeId) => set({ focusedId: nodeId }),
 
-    setEditingId: (nodeId) =>
-      set(() => ({
-        editingId: nodeId,
-      })),
+    setEditingId: (nodeId) => set({ editingId: nodeId }),
 
-    setFilterText: (text) =>
-      set(() => ({
-        filterText: text,
-      })),
+    setFilterText: (text) => set({ filterText: text }),
 
-    setDragging: (isDragging, draggedId) =>
-      set(() => ({
-        isDragging,
-        draggedId,
-      })),
+    setDragging: (isDragging, draggedId) => set({ isDragging, draggedId }),
 
-    reset: () => set(() => ({ ...initialState })),
+    reset: () => set({ ...initialState }),
   }))
 }
 
