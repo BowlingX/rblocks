@@ -14,7 +14,6 @@ import {
   type EditorFrame,
   editorFrameList,
   type FrameSize,
-  withFrameWidth,
 } from '#viewport'
 
 import { useStoredFrames } from './frames/stored-frames.js'
@@ -23,7 +22,7 @@ interface EditorFramesControl {
   primaryId: string
   /** Whether people can't change the frames. */
   isFixed: boolean
-  /** Shows a frame at a width that isn't stored, or null for the stored one. */
+  /** Shows a frame at a width that isn't stored, in the viewport it has, or null for the stored one. */
   previewFrame: (size: FrameSize | null) => void
 }
 
@@ -51,10 +50,11 @@ export function EditorFramesProvider({
   const stored = useStoredFrames()
   const [previewed, previewFrame] = useState<FrameSize | null>(null)
   const frames = useMemo(() => {
-    const sizes = previewed
-      ? withFrameWidth(stored, previewed.id, previewed.width)
-      : stored
-    return editorFrameList(fixed ?? sizes, id)
+    const kept = editorFrameList(fixed ?? stored, id)
+    const index = kept.findIndex(({ sizeId }) => sizeId === previewed?.id)
+    return previewed && index >= 0
+      ? kept.with(index, { ...kept[index]!, width: previewed.width })
+      : kept
   }, [id, stored, fixed, previewed])
   const primaryId = frames[0]!.id
   const isFixed = fixed !== undefined

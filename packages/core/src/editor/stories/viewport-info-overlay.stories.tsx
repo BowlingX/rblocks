@@ -83,6 +83,12 @@ function frameWidths(canvasElement: HTMLElement) {
   )
 }
 
+function viewportHeightOf(iframe: HTMLIFrameElement) {
+  return iframe.contentDocument!.documentElement.style.getPropertyValue(
+    '--rblocks-viewport-height',
+  )
+}
+
 async function pickDevice(name: string) {
   const body = within(document.body)
   await userEvent.click(await body.findByRole('combobox', { name: 'Devices' }))
@@ -107,6 +113,7 @@ export const ChangingBreakpoints = meta.story({
     await waitFor(() => expect(width).toHaveFocus())
     await pickDevice('iPhone Pro Max 440')
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 440]))
+    expect(canvas.getByText('iPhone Pro Max')).toBeVisible()
 
     await userEvent.clear(width)
     await userEvent.type(width, '100{Enter}')
@@ -119,7 +126,7 @@ export const ChangingBreakpoints = meta.story({
     await userEvent.clear(width)
     await userEvent.type(width, '820{Enter}')
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 820]))
-    expect(canvas.getByText('Tablet')).toBeVisible()
+    expect(canvas.getByText('iPad Air 11″')).toBeVisible()
     await userEvent.keyboard('{Escape}')
 
     await userEvent.click(canvas.getByRole('button', { name: 'Add Mobile' }))
@@ -140,7 +147,7 @@ export const ChangingBreakpoints = meta.story({
   },
 })
 
-/** A drag on a frame's right edge resizes it live, takes a device's width nearby and stores the width it ends at. */
+/** A drag on a frame's right edge resizes it live, in the viewport it has, takes a device's width nearby and stores the width it ends at. */
 export const DraggingAnEdge = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
   play: async ({ canvasElement }) => {
@@ -163,9 +170,8 @@ export const DraggingAnEdge = meta.story({
     fireEvent.pointerDown(edge, at(0))
     fireEvent.pointerMove(edge, at(125))
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 500]))
-    const frame = canvasElement
-      .querySelectorAll('iframe')[1]!
-      .getBoundingClientRect()
+    const mobile = canvasElement.querySelectorAll('iframe')[1]!
+    const frame = mobile.getBoundingClientRect()
     const dragged = edge.getBoundingClientRect()
     expect(Math.abs(dragged.left - left - 125 * scale)).toBeLessThanOrEqual(1)
     expect(dragged.left).toBeLessThan(frame.right)
@@ -174,6 +180,7 @@ export const DraggingAnEdge = meta.story({
     fireEvent.pointerMove(edge, at(396))
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 768]))
     expect(canvas.getByText('Tablet')).toBeVisible()
+    expect(viewportHeightOf(mobile)).toBe('812px')
     await userEvent.keyboard('{Escape}')
     expect(frameWidths(canvasElement)).toEqual([1024, 375])
 

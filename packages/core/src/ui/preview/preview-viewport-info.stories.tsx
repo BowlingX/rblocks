@@ -16,12 +16,12 @@ const meta = preview.meta({
   parameters: { layout: 'centered' },
 })
 
-function sized(inlineSize: number, presetId: 'desktop' | 'mobile') {
+function sized(inlineSize: number, name: 'Desktop' | 'Mobile') {
   return (
     <div style={{ inlineSize }}>
       <Preview.ViewportInfo
-        presetId={presetId}
-        width={presetId === 'desktop' ? 1440 : 375}
+        name={name}
+        width={name === 'Desktop' ? 1440 : 375}
         onPlay={playSpy}
       />
     </div>
@@ -29,7 +29,7 @@ function sized(inlineSize: number, presetId: 'desktop' | 'mobile') {
 }
 
 export const Full = meta.story({
-  render: () => sized(480, 'desktop'),
+  render: () => sized(480, 'Desktop'),
   play: async ({ canvasElement }) => {
     playSpy.mockClear()
     const canvas = within(canvasElement)
@@ -44,7 +44,7 @@ export const Full = meta.story({
 })
 
 export const NameAndWidth = meta.story({
-  render: () => sized(150, 'mobile'),
+  render: () => sized(150, 'Mobile'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     expect(canvas.queryByRole('button')).toBeNull()
@@ -58,7 +58,7 @@ export const NarrowWithAction = meta.story({
   render: () => (
     <div style={{ inlineSize: 110 }}>
       <Preview.ViewportInfo
-        presetId="mobile"
+        name="Mobile"
         width={375}
         onPlay={playSpy}
         suffix={<button type="button">Suffix</button>}
@@ -79,7 +79,7 @@ export const NarrowWithAction = meta.story({
 })
 
 export const NameOnly = meta.story({
-  render: () => sized(70, 'mobile'),
+  render: () => sized(70, 'Mobile'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     expect(canvas.getByText('Mobile')).toBeVisible()
@@ -88,7 +88,7 @@ export const NameOnly = meta.story({
 })
 
 export const TruncatedName = meta.story({
-  render: () => sized(32, 'mobile'),
+  render: () => sized(32, 'Mobile'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     expect(
@@ -103,7 +103,7 @@ export const TruncatedName = meta.story({
 export const WithoutPlay = meta.story({
   render: () => (
     <div style={{ inlineSize: 480 }}>
-      <Preview.ViewportInfo presetId="desktop" width={1024} />
+      <Preview.ViewportInfo name="Desktop" width={1024} />
     </div>
   ),
   play: async ({ canvasElement }) => {

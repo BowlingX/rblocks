@@ -14,7 +14,7 @@ import type { NumberField as BaseNumberField } from '@base-ui/react/number-field
 import { useIntl } from 'react-intl'
 
 import { NumberField } from '#ui/form/number-field'
-import { presetForWidth } from '#ui/viewport-presets'
+import { nameForWidth } from '#ui/viewport-presets'
 import {
   type FrameSize,
   MAX_VIEWPORT_WIDTH,
@@ -61,7 +61,7 @@ export function FrameWidthField({
     },
     [id],
   )
-  const name = intl.formatMessage(presetForWidth(width).label)
+  const name = nameForWidth(intl, width)
   const inputProps = useMemo(
     () => ({
       'aria-label': intl.formatMessage(messages.widthOf, { name }),

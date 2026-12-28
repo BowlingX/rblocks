@@ -15,7 +15,7 @@ import {
 } from '#editor/frames/stored-frames.js'
 import { Button } from '#ui/button'
 import { TooltipIconButton } from '#ui/icon-button'
-import { presetForWidth } from '#ui/viewport-presets'
+import { nameForWidth, presetForWidth } from '#ui/viewport-presets'
 import { DEFAULT_FRAMES, type FrameSize } from '#viewport'
 
 import list from '../settings-item-list.module.css'
@@ -31,8 +31,8 @@ function RemoveFrameButton({ id, name }: { id: string; name: string }) {
 
 function FrameItem({ id, width, isLast }: FrameSize & { isLast: boolean }) {
   const intl = useIntl()
-  const { icon: Icon, label } = presetForWidth(width)
-  const name = intl.formatMessage(label)
+  const { icon: Icon } = presetForWidth(width)
+  const name = nameForWidth(intl, width)
   return (
     <li className={list['item']}>
       <Icon size={16} aria-hidden="true" />

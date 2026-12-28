@@ -14,12 +14,14 @@ import {
 
 import { cx } from 'cva'
 import { isEqual } from 'es-toolkit'
+import { useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { RegisteredIframe } from '#frame'
 import type { EditorFrame, ViewportFrame } from '#viewport'
 
 import { Preview } from '#ui/preview'
+import { nameForWidth } from '#ui/viewport-presets'
 
 import type { OverlayRect } from '../store.js'
 
@@ -92,6 +94,7 @@ function ViewportInfoBar({
   suffix,
   action,
 }: ViewportInfoBarProps) {
+  const intl = useIntl()
   const barRef = useRef<HTMLDivElement>(null)
   const isFixed = useHasFixedFrames()
   useOverlayGesturePassthrough(barRef)
@@ -118,7 +121,7 @@ function ViewportInfoBar({
       style={style}
     >
       <Preview.ViewportInfo
-        presetId={frame.viewport}
+        name={nameForWidth(intl, frame.width)}
         width={
           isFixed ? (
             frame.width

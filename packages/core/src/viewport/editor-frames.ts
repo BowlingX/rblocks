@@ -1,13 +1,12 @@
 import { uniq } from 'es-toolkit'
 
-import { DEVICE_WIDTHS } from './device-presets.js'
+import { DEVICE_WIDTHS, viewportForWidth } from './device-presets.js'
 import {
   clampViewportWidth,
   VIEWPORT_HEIGHTS,
   VIEWPORT_PRESET_IDS,
   VIEWPORT_WIDTHS,
   type ViewportFrame,
-  viewportForWidth,
   type ViewportPresetId,
 } from './viewport-sizes.js'
 

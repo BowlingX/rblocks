@@ -6,7 +6,7 @@ import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
 import { ResizeHandle } from '#ui/layout/resize'
-import { VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
+import { nameForWidth } from '#ui/viewport-presets'
 import {
   type EditorFrame,
   MAX_VIEWPORT_WIDTH,
@@ -51,7 +51,7 @@ export function FrameEdgeHandle({ frame, rect, hidden }: FrameEdgeHandleProps) {
       <ResizeHandle
         position="left"
         label={intl.formatMessage(messages.widthOf, {
-          name: intl.formatMessage(VIEWPORT_PRESET_BY_ID[frame.viewport].label),
+          name: nameForWidth(intl, frame.width),
         })}
         size={frame.width}
         minSize={MIN_VIEWPORT_WIDTH}

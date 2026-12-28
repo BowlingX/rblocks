@@ -5,10 +5,7 @@ import type { ReactNode } from 'react'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
-import type { ViewportPresetId } from '#viewport'
-
 import { truncate } from '#ui/shared/truncate.js'
-import { VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
 
 import { PlayButton } from './preview-play-button.js'
 import styles from './preview-viewport-info.module.css'
@@ -30,7 +27,7 @@ function isolateSpaceKey(element: HTMLElement | null) {
 }
 
 export interface PreviewViewportInfoProps {
-  presetId: ViewportPresetId
+  name: string
   /** The frame's width, or the control that shows and changes it */
   width: ReactNode
   onPlay?: () => void
@@ -42,12 +39,12 @@ export interface PreviewViewportInfoProps {
 }
 
 /**
- * Compact viewport label shown above a canvas frame: play button, preset name
- * and width. Container queries drop the play button, then the width, as the
+ * Compact viewport label shown above a canvas frame: play button, name and
+ * width. Container queries drop the play button, then the width, as the
  * frame shrinks on screen.
  */
 export function ViewportInfo({
-  presetId,
+  name,
   width,
   onPlay,
   suffix,
@@ -55,8 +52,6 @@ export function ViewportInfo({
   className,
 }: PreviewViewportInfoProps) {
   const intl = useIntl()
-  const preset = VIEWPORT_PRESET_BY_ID[presetId]
-  const name = intl.formatMessage(preset.label)
 
   return (
     <div

@@ -31,13 +31,6 @@ export interface ViewportFrame {
   height: number
 }
 
-/** The preset a width counts as: the widest one that fits in it, else the narrowest. */
-export function viewportForWidth(width: number): ViewportPresetId {
-  return (
-    VIEWPORT_PRESET_IDS.find((id) => width >= VIEWPORT_WIDTHS[id]) ?? 'mobile'
-  )
-}
-
 export function viewportFrame(viewport: ViewportPresetId): ViewportFrame {
   return {
     viewport,
