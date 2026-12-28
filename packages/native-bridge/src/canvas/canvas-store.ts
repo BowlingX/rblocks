@@ -1,5 +1,6 @@
 import type { FrameSize } from '@rblocks/core/viewport'
 
+import { mapValues } from 'es-toolkit'
 import { createStore } from 'zustand/vanilla'
 
 import type { FramesMove, FramesResize, Point } from '#protocol'
@@ -31,21 +32,45 @@ export function createCanvasStore(frames: readonly FrameSize[]) {
 
 export type CanvasStore = ReturnType<typeof createCanvasStore>
 
-/** Places `frames`, which replace the ones placed so far. */
+/** `values` of the frames `isPlaced` holds for. */
+function valuesOf<T>(
+  values: Readonly<Record<string, T>>,
+  isPlaced: (id: string) => boolean,
+): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([id]) => isPlaced(id)),
+  )
+}
+
+/** `configured` with the widths native drags frames to in place of theirs. */
+function withDraggedWidths(
+  { frames, followers }: CanvasState,
+  configured: readonly FrameSize[],
+) {
+  const dragged = frames.filter(({ id }) => Object.hasOwn(followers, id))
+  if (dragged.length === 0) return configured
+  return configured.map(
+    (frame) => dragged.find(({ id }) => id === frame.id) ?? frame,
+  )
+}
+
+/** Places `configured`, which replace the frames placed so far; one whose edge native drags keeps its width. */
 export function arrangeFrames(
   store: CanvasStore,
-  frames: readonly FrameSize[],
+  configured: readonly FrameSize[],
 ) {
   const state = store.getState()
-  if (state.frames === frames) return
+  if (state.frames === configured) return
+  const frames = withDraggedWidths(state, configured)
   const origins = arrangedOrigins(state.origins, state.frames, frames)
+  const isPlaced = (id: string) => Object.hasOwn(origins, id)
   store.setState({
     frames,
     origins,
-    lifted: Object.fromEntries(
-      Object.entries(state.lifted).filter(([id]) => Object.hasOwn(origins, id)),
+    lifted: valuesOf(state.lifted, isPlaced),
+    followers: mapValues(valuesOf(state.followers, isPlaced), (ids) =>
+      ids.filter((id) => isPlaced(id)),
     ),
-    followers: {},
   })
 }
 
@@ -106,7 +131,7 @@ function movedOrigins(
 }
 
 /**
- * Gives a frame a width until `arrangeFrames` replaces the frames, and lifts it or puts it down as `moveFrame` does.
+ * Gives a frame a width, and lifts it or puts it down as `moveFrame` does; once down it has what `arrangeFrames` gives it.
  * While it is lifted the same frames follow its edge, so the width it had puts them back.
  */
 export function resizeFrame(
