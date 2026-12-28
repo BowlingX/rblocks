@@ -82,6 +82,35 @@ it('puts the frames back as a resized one gets its width back', () => {
   expect(store.getState().origins['page-2']).toEqual({ x: 800, y: 2000 })
 })
 
+it('keeps who follows a resized frame as another one is put down', () => {
+  const store = createCanvasStore([...both, { id: 'page-3', width: 768 }])
+  const over = { x: 900, y: 0 }
+  moveFrame(store, { frameId: 'page-3', origin: over })
+  resizeFrame(store, { frameId: 'page-1', width: 800, generation: 1 })
+  moveFrame(store, { frameId: 'page-2', origin: { x: 2000, y: 0 } })
+  resizeFrame(store, { frameId: 'page-2', width: 430 })
+  resizeFrame(store, { frameId: 'page-1', width: 1024, generation: 2 })
+  expect(store.getState().origins['page-3']).toEqual(over)
+})
+
+it('keeps the width of a frame native resizes as others are configured', () => {
+  const store = createCanvasStore([...both, { id: 'page-3', width: 768 }])
+  resizeFrame(store, { frameId: 'page-1', width: 800, generation: 1 })
+  arrangeFrames(store, [frames[0]!, { id: 'page-3', width: 768 }])
+  expect(store.getState().frames).toEqual([
+    { id: 'page-1', width: 800 },
+    { id: 'page-3', width: 768 },
+  ])
+  resizeFrame(store, { frameId: 'page-1', width: 1024, generation: 2 })
+  expect(store.getState().origins).toEqual({
+    'page-1': { x: 0, y: 0 },
+    'page-3': { x: 1144, y: 0 },
+  })
+  resizeFrame(store, { frameId: 'page-1', width: 900 })
+  arrangeFrames(store, frames)
+  expect(store.getState().frames).toEqual(frames)
+})
+
 it('places the frames that replace others, and puts down one that went', () => {
   const store = createCanvasStore(both)
   const lift = { origin: { x: 0, y: 0 }, generation: 1 }
