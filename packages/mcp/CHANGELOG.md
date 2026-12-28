@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.39.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(core)* Breakpoints on the canvas can be added, resized and removed
+
+### 🚜 Refactor
+
+- Exports nothing imports are private or gone
 ## [0.38.4] - 2026-12-27
 
 Released because its dependency `@rblocks/core` was updated.
