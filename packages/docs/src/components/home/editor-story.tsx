@@ -94,6 +94,29 @@ function useScenePath() {
   return path
 }
 
+function StorySteps({ active }: { active: number | null }) {
+  return (
+    <ol className={styles['steps']} data-visible={active !== null || undefined}>
+      {storySteps.map((step, index) => (
+        <li
+          key={step.id}
+          className={styles['step']}
+          style={stepStyles[index]}
+          data-active={index === active || undefined}
+        >
+          <a
+            href={`#${step.id}`}
+            aria-current={index === active ? 'step' : undefined}
+          >
+            <span className={styles['title']}>{step.title}</span>
+          </a>
+          <p className={styles['description']}>{step.description}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 /** The editor building a page while the visitor scrolls, with a link to each step. */
 export function EditorStory() {
   const { panelRef, frameRef, active, running } = useScrolledScene()
@@ -115,27 +138,7 @@ export function EditorStory() {
         />
       ))}
       <div ref={panelRef} className={styles['panel']}>
-        <ol
-          className={styles['steps']}
-          data-visible={active !== null || undefined}
-        >
-          {storySteps.map((step, index) => (
-            <li
-              key={step.id}
-              className={styles['step']}
-              style={stepStyles[index]}
-              data-active={index === active || undefined}
-            >
-              <a
-                href={`#${step.id}`}
-                aria-current={index === active ? 'step' : undefined}
-              >
-                <span className={styles['title']}>{step.title}</span>
-              </a>
-              <p className={styles['description']}>{step.description}</p>
-            </li>
-          ))}
-        </ol>
+        <StorySteps active={active} />
         <div className={styles['window']}>
           <EmbeddedScene
             ref={frameRef}
