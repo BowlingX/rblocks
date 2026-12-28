@@ -1,11 +1,4 @@
 @layer blocks.components {
-  .treePanelHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-sm);
-  }
-
   .actions {
     display: flex;
     align-items: center;

@@ -5,4 +5,9 @@
     gap: var(--blocks-spacing-xs);
     min-width: 0;
   }
+
+  .spread {
+    justify-content: space-between;
+    gap: var(--blocks-spacing-sm);
+  }
 }

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Popover as BasePopover } from '@base-ui/react/popover'
 
 import { ArrowSvg } from '#ui/shared/icons'
+import { inlineRow } from '#ui/shared/inline-row.js'
 import { popupArrow } from '#ui/shared/popup-arrow.js'
 
 import styles from './styles.module.css'
@@ -30,7 +31,7 @@ export function PopoverTitle({ children, action }: PopoverTitleProps) {
   )
   if (!action) return title
   return (
-    <div className={styles['titleRow']}>
+    <div className={inlineRow({ spread: true })}>
       {title}
       {action}
     </div>

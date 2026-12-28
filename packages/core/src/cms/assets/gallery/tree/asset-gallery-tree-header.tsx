@@ -10,6 +10,7 @@ import type { TreeDataSource } from '#ui/tree'
 import { folderMessages } from '#editor/create-node'
 import { TrashButton } from '#editor/restore'
 import { IconButton } from '#ui/icon-button'
+import { inlineRow } from '#ui/shared/inline-row.js'
 import { Text } from '#ui/text'
 
 import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
@@ -46,7 +47,7 @@ export function AssetGalleryTreeHeader({
   )
 
   return (
-    <div className={styles['treePanelHeader']}>
+    <div className={inlineRow({ spread: true })}>
       <Text variant="secondary" size="sm">
         {intl.formatMessage(messages.folders)}
       </Text>
