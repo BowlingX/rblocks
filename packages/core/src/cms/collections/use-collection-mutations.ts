@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 
-import type { ApolloCache } from '@apollo/client'
+import type { ApolloCache, ApolloClient } from '@apollo/client'
 
 import { useApolloClient } from '@apollo/client/react'
 
@@ -70,6 +70,40 @@ const restoring = (row: ItemRef, data: unknown, place?: RestorePlace) => ({
   },
 })
 
+type ListChanged = <T>(result: T) => T
+
+const trashMutations = (
+  client: ApolloClient,
+  { name, fields }: CollectionSchema,
+  listChanged: ListChanged,
+) => ({
+  /** Restores a deleted item with the items deleted with it. */
+  restore: (row: ItemRef, data?: unknown, place?: RestorePlace) =>
+    client
+      .mutate({
+        mutation: ContentRestoreCollectionItemMutation,
+        ...restoring(
+          row,
+          data === undefined ? null : fields.parse(data),
+          place,
+        ),
+      })
+      .then(listChanged),
+  /** Permanently deletes a deleted item that is not live. */
+  purge: (row: ItemRef) =>
+    client
+      .mutate({ mutation: PurgeCollectionItemMutation, ...evicting(row) })
+      .then(listChanged),
+  /** Permanently deletes every deleted item that is not live and resolves to their number. */
+  async emptyTrash() {
+    const result = await client.mutate({
+      mutation: EmptyCollectionTrashMutation,
+      variables: { collection: name },
+    })
+    return listChanged(result.data?.emptyCollectionTrash?.result ?? 0)
+  },
+})
+
 /** Writes to one collection's items, keeping the cached lists in step; `onListChanged` runs after a create, delete or restore. */
 export function useCollectionMutations(
   collection: CollectionSchema,
@@ -109,31 +143,7 @@ export function useCollectionMutations(
             ...evicting(row),
           })
           .then(listChanged),
-      /** Restores a deleted item with the items deleted with it. */
-      restore: (row: ItemRef, data?: unknown, place?: RestorePlace) =>
-        client
-          .mutate({
-            mutation: ContentRestoreCollectionItemMutation,
-            ...restoring(
-              row,
-              data === undefined ? null : fields.parse(data),
-              place,
-            ),
-          })
-          .then(listChanged),
-      /** Permanently deletes a deleted item that is not live. */
-      purge: (row: ItemRef) =>
-        client
-          .mutate({ mutation: PurgeCollectionItemMutation, ...evicting(row) })
-          .then(listChanged),
-      /** Permanently deletes every deleted item that is not live and resolves to their number. */
-      async emptyTrash() {
-        const result = await client.mutate({
-          mutation: EmptyCollectionTrashMutation,
-          variables: { collection: name },
-        })
-        return listChanged(result.data?.emptyCollectionTrash?.result ?? 0)
-      },
+      ...trashMutations(client, collection, listChanged),
       publish: (row: Pick<CollectionRow, 'rowId'>) =>
         client.mutate({
           mutation: ContentPublishCollectionItemMutation,

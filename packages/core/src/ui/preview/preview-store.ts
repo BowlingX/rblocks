@@ -122,9 +122,7 @@ export function createPreviewStore({
     frameKey: 0,
     availableSize: null,
 
-    setWidth: (width) => {
-      set({ width: clampViewportWidth(width) })
-    },
+    setWidth: (width) => set({ width: clampViewportWidth(width) }),
 
     setHeight: (height) => {
       const { maxHeight } = selectFrameGeometry(get())
@@ -137,33 +135,19 @@ export function createPreviewStore({
       }
     },
 
-    selectDevice: (id) => {
-      set({ width: VIEWPORT_WIDTHS[id] })
-    },
+    selectDevice: (id) => set({ width: VIEWPORT_WIDTHS[id] }),
 
-    nextDevice: () => {
-      stepDevice(get(), 1)
-    },
+    nextDevice: () => stepDevice(get(), 1),
 
-    previousDevice: () => {
-      stepDevice(get(), -1)
-    },
+    previousDevice: () => stepDevice(get(), -1),
 
-    setFullscreen: (fullscreen) => {
-      set({ fullscreen })
-    },
+    setFullscreen: (fullscreen) => set({ fullscreen }),
 
-    reload: () => {
-      set({ frameKey: get().frameKey + 1 })
-    },
+    reload: () => set({ frameKey: get().frameKey + 1 }),
 
-    setAvailableSize: (size) => {
-      set({ availableSize: size })
-    },
+    setAvailableSize: (size) => set({ availableSize: size }),
 
-    resetHeight: () => {
-      set({ heightOverride: null })
-    },
+    resetHeight: () => set({ heightOverride: null }),
 
     resetViewport: (width) => {
       set({
