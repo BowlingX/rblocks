@@ -213,11 +213,12 @@ function renderOption<Value>(option: Options<Value>) {
 
 interface SelectPopupProps<Value> {
   options: readonly Options<Value>[]
-  portalProps: ComponentProps<typeof BaseSelect.Portal> | undefined
-  positionerProps: ComponentProps<typeof BaseSelect.Positioner> | undefined
+  portalProps?: ComponentProps<typeof BaseSelect.Portal>
+  positionerProps?: ComponentProps<typeof BaseSelect.Positioner>
 }
 
-function SelectPopup<Value>({
+/** The list of a `Select`, for a `BaseSelect.Root` with a trigger of its own. */
+export function SelectPopup<Value>({
   options,
   portalProps,
   positionerProps,

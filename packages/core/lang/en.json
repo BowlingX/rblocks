@@ -8,6 +8,9 @@
   "+1phjc": {
     "defaultMessage": "Field path"
   },
+  "+20FW7": {
+    "defaultMessage": "Devices"
+  },
   "+2H/H5": {
     "defaultMessage": "The live version determines the rendered variant"
   },
@@ -1235,6 +1238,9 @@
   },
   "Itcl1/": {
     "defaultMessage": "Choose what to start from."
+  },
+  "Iv3svC": {
+    "defaultMessage": "{name}, landscape"
   },
   "IvjoDS": {
     "defaultMessage": "Connected"
@@ -2628,6 +2634,9 @@
   "eqFqRj": {
     "defaultMessage": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
   },
+  "eqGcS7": {
+    "defaultMessage": "{name}, portrait"
+  },
   "etLhMS": {
     "defaultMessage": "Indigo"
   },
@@ -3332,9 +3341,6 @@
   },
   "qW1+7M": {
     "defaultMessage": "Rotate secret"
-  },
-  "qWNrjY": {
-    "defaultMessage": "{width} pixels"
   },
   "qYDMxV": {
     "defaultMessage": "Profile picture removed"

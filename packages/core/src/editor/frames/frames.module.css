@@ -1,31 +1,38 @@
 @layer blocks.components {
-  .controls {
-    display: flex;
-    flex-direction: column;
-    align-items: start;
-    gap: var(--blocks-spacing-sm);
+  .device {
+    display: inline-flex;
+    justify-content: space-between;
+    inline-size: 100%;
   }
 
-  .width {
-    inline-size: 7rem;
+  .deviceWidth {
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
   }
 
-  .commonWidths {
-    display: flex;
-    flex-direction: column;
-    gap: var(--blocks-spacing-xs);
-  }
-
-  .commonRow {
+  .devices {
     display: flex;
     align-items: center;
-    gap: var(--blocks-spacing-xs);
-  }
+    justify-content: center;
+    inline-size: 1.75rem;
+    padding: 0;
+    border: none;
+    border-inline-start: 1px solid var(--blocks-input);
+    background: transparent;
+    color: var(--blocks-foreground);
+    cursor: pointer;
+    outline: none;
 
-  .icon {
-    inline-size: 1rem;
-    block-size: 1rem;
-    color: var(--blocks-muted-foreground);
+    &:focus-visible,
+    &[data-popup-open] {
+      background-color: var(--blocks-accent);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: var(--blocks-accent);
+      }
+    }
   }
 
   .widthButton {

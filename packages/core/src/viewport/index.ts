@@ -1,4 +1,9 @@
 export {
+  DEVICE_PRESETS,
+  type DevicePreset,
+  type DevicePresetGroup,
+} from './device-presets.js'
+export {
   DEFAULT_FRAMES,
   type EditorFrame,
   editorFrameList,
@@ -13,7 +18,6 @@ export {
 } from './editor-frames.js'
 export {
   clampViewportWidth,
-  COMMON_VIEWPORT_WIDTHS,
   MAX_VIEWPORT_WIDTH,
   MIN_VIEWPORT_WIDTH,
   VIEWPORT_HEIGHTS,

@@ -21,13 +21,6 @@ export const VIEWPORT_HEIGHTS = {
 export const MIN_VIEWPORT_WIDTH = 240
 export const MAX_VIEWPORT_WIDTH = 3840
 
-/** The widths people pick from for each preset, narrowest first. */
-export const COMMON_VIEWPORT_WIDTHS = {
-  desktop: [1024, 1280, 1440, 1920],
-  tablet: [768, 820, 834],
-  mobile: [320, 375, 393, 430],
-} as const satisfies Record<ViewportPresetId, readonly number[]>
-
 export function clampViewportWidth(width: number) {
   return clamp(Math.round(width), MIN_VIEWPORT_WIDTH, MAX_VIEWPORT_WIDTH)
 }

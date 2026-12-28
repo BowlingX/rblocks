@@ -1,4 +1,8 @@
 @layer blocks.components {
+  .width {
+    inline-size: 9rem;
+  }
+
   .actions {
     display: flex;
     align-items: center;

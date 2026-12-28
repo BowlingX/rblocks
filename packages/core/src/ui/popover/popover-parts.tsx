@@ -15,12 +15,25 @@ export function PopoverArrow() {
   )
 }
 
-export function PopoverTitle({ children }: { children?: ReactNode }) {
+interface PopoverTitleProps {
+  children?: ReactNode
+  /** Controls at the end of the title's row */
+  action?: ReactNode
+}
+
+export function PopoverTitle({ children, action }: PopoverTitleProps) {
   if (!children) return null
-  return (
+  const title = (
     <BasePopover.Title className={styles['title']}>
       {children}
     </BasePopover.Title>
+  )
+  if (!action) return title
+  return (
+    <div className={styles['titleRow']}>
+      {title}
+      {action}
+    </div>
   )
 }
 

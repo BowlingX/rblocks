@@ -19,6 +19,8 @@ export interface NumberFieldProps extends Omit<
   showButtons?: boolean
   /** Short unit suffix rendered at the end of the field (e.g. "W", "px") */
   unit?: ReactNode
+  /** Controls at the end of the field, inside its border */
+  endContent?: ReactNode
   /** Pass-through props for the inner input element */
   inputProps?: Omit<ComponentProps<typeof BaseNumberField.Input>, 'ref'>
   ref?: Ref<HTMLInputElement>
@@ -31,6 +33,7 @@ function NumberField({
   allowWheelScrub = true,
   locale,
   unit,
+  endContent,
   inputProps,
   className,
   ref,
@@ -68,6 +71,7 @@ function NumberField({
             {unit}
           </span>
         )}
+        {endContent}
       </BaseNumberField.Group>
     </BaseNumberField.Root>
   )

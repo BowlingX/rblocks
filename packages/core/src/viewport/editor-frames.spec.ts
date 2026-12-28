@@ -104,8 +104,11 @@ describe('snappedFrameWidth', () => {
   const snapped = (width: number, reach = 6) =>
     snappedFrameWidth(sizes, 'page-2', width, reach)
 
-  it('takes the nearest common width in reach', () => {
-    expect([snapped(764), snapped(433), snapped(428)]).toEqual([768, 430, 430])
+  it("takes the nearest device's width in reach", () => {
+    expect([snapped(764), snapped(443), snapped(437)]).toEqual([768, 440, 440])
+  })
+  it('leaves room between devices of similar widths', () => {
+    expect([snapped(399), snapped(396), snapped(393)]).toEqual([402, 396, 390])
   })
   it('takes the width of another frame in reach', () => {
     expect(snapped(703)).toBe(700)

@@ -1,6 +1,8 @@
+import { uniq } from 'es-toolkit'
+
+import { DEVICE_WIDTHS } from './device-presets.js'
 import {
   clampViewportWidth,
-  COMMON_VIEWPORT_WIDTHS,
   VIEWPORT_HEIGHTS,
   VIEWPORT_PRESET_IDS,
   VIEWPORT_WIDTHS,
@@ -90,7 +92,10 @@ export function withFrameWidth(
   )
 }
 
-/** The width a frame drags to: a common one, or another frame's, where it is at most `reach` away. */
+/**
+ * The width a frame drags to: a device's or another frame's, where it is at most `reach` away and twice as close as the
+ * next one, which leaves room between devices of similar widths.
+ */
 export function snappedFrameWidth(
   sizes: readonly FrameSize[],
   id: string,
@@ -98,15 +103,13 @@ export function snappedFrameWidth(
   reach: number,
 ) {
   const others = sizes.filter((size) => size.id !== id)
-  const [nearest] = [
-    ...Object.values(COMMON_VIEWPORT_WIDTHS).flat(),
+  const distance = (target: number) => Math.abs(target - width)
+  const [nearest = width, next = Infinity] = uniq([
+    ...DEVICE_WIDTHS,
     ...others.map((other) => other.width),
-  ].toSorted((a, b) => Math.abs(a - width) - Math.abs(b - width))
-  return clampViewportWidth(
-    nearest !== undefined && Math.abs(nearest - width) <= reach
-      ? nearest
-      : width,
-  )
+  ]).toSorted((a, b) => distance(a) - distance(b))
+  const snaps = distance(nearest) <= Math.min(reach, distance(next) / 2)
+  return clampViewportWidth(snaps ? nearest : width)
 }
 
 /** Takes a frame away; the last one stays. */

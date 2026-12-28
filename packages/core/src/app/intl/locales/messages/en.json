@@ -17,6 +17,12 @@
       "value": "Field path"
     }
   ],
+  "+20FW7": [
+    {
+      "type": 0,
+      "value": "Devices"
+    }
+  ],
   "+2H/H5": [
     {
       "type": 0,
@@ -2894,6 +2900,16 @@
     {
       "type": 0,
       "value": "Choose what to start from."
+    }
+  ],
+  "Iv3svC": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": ", landscape"
     }
   ],
   "IvjoDS": [
@@ -6269,6 +6285,16 @@
       "value": "Your browser blocked the sign-in window. Allow pop-ups for this site, then try again."
     }
   ],
+  "eqGcS7": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": ", portrait"
+    }
+  ],
   "etLhMS": [
     {
       "type": 0,
@@ -8066,16 +8092,6 @@
     {
       "type": 0,
       "value": "Rotate secret"
-    }
-  ],
-  "qWNrjY": [
-    {
-      "type": 1,
-      "value": "width"
-    },
-    {
-      "type": 0,
-      "value": " pixels"
     }
   ],
   "qYDMxV": [

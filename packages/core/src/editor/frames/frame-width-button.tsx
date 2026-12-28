@@ -1,79 +1,41 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useRef } from 'react'
 
 import { Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
+import type { FrameSize } from '#viewport'
+
 import { Button } from '#ui/button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
-import { presetForWidth, VIEWPORT_PRESETS } from '#ui/viewport-presets'
-import { COMMON_VIEWPORT_WIDTHS, type FrameSize } from '#viewport'
+import { presetForWidth } from '#ui/viewport-presets'
 
 import { FrameWidthField } from './frame-width-field.js'
 import { messages } from './frames.lang.js'
 import styles from './frames.module.css'
-import { removeFrame, resizeFrame, useStoredFrames } from './stored-frames.js'
+import { removeFrame, useStoredFrames } from './stored-frames.js'
 
-function CommonWidth({
-  id,
-  width,
-  isPicked,
-}: FrameSize & { isPicked: boolean }) {
-  const intl = useIntl()
-  const pick = useCallback(() => resizeFrame(id, width), [id, width])
-  return (
-    <Button
-      size="sm"
-      variant={isPicked ? 'primary' : 'secondary'}
-      aria-label={intl.formatMessage(messages.pixels, { width })}
-      aria-pressed={isPicked}
-      onClick={pick}
-    >
-      {width}
-    </Button>
-  )
-}
-
-function FrameControls({ id, width }: FrameSize) {
+function RemoveButton({ id }: { id: string }) {
   const intl = useIntl()
   const isLast = useStoredFrames().length === 1
   const remove = useCallback(() => removeFrame(id), [id])
+  if (isLast) return null
   return (
-    <div className={styles['controls']}>
-      <FrameWidthField id={id} width={width} />
-      <div className={styles['commonWidths']}>
-        {VIEWPORT_PRESETS.map(({ id: viewport, icon: Icon }) => (
-          <div key={viewport} className={styles['commonRow']}>
-            <Icon className={styles['icon']} aria-hidden="true" />
-            {COMMON_VIEWPORT_WIDTHS[viewport].map((common) => (
-              <CommonWidth
-                key={common}
-                id={id}
-                width={common}
-                isPicked={common === width}
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-      {!isLast && (
-        <Button
-          size="sm"
-          variant="ghost"
-          startIcon={<Trash2 />}
-          onClick={remove}
-        >
-          {intl.formatMessage(messages.remove)}
-        </Button>
-      )}
-    </div>
+    <TooltipIconButton
+      size="sm"
+      label={intl.formatMessage(messages.remove)}
+      icon={<Trash2 />}
+      onClick={remove}
+    />
   )
 }
 
-/** A frame's width as a button that opens its controls: the number, the common widths and removing it. */
+/** A frame's width as a button that opens its controls: the width as a number or a device's, and removing it. */
 export function FrameWidthButton({ id, width }: FrameSize) {
   const intl = useIntl()
+  const inputRef = useRef<HTMLInputElement>(null)
   const name = intl.formatMessage(presetForWidth(width).label)
   const label = intl.formatMessage(messages.changeWidth, { name })
   const trigger = useMemo(
@@ -83,15 +45,18 @@ export function FrameWidthButton({ id, width }: FrameSize) {
     [],
   )
   const triggerProps = useMemo(() => ({ 'aria-label': label }), [label])
+  const popupProps = useMemo(() => ({ initialFocus: inputRef }), [])
   return (
     <Popover
       title={name}
+      titleAction={<RemoveButton id={id} />}
       renderTrigger={trigger}
       triggerContent={width}
       triggerProps={triggerProps}
+      popupProps={popupProps}
       tooltip={label}
     >
-      <FrameControls id={id} width={width} />
+      <FrameWidthField id={id} width={width} inputRef={inputRef} />
     </Popover>
   )
 }
