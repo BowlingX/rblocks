@@ -36,15 +36,12 @@ const UserHeader = ({ user }: { user: SessionUser }) => {
   )
 }
 
-export const AppShellUserMenu = () => {
+function useLogout() {
   const intl = useIntl()
   const toast = useToast()
-  const { data } = useSession()
   const authClient = useAuthClient()
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const user = data?.user
 
-  const handleLogout = useCallback(() => {
+  return useCallback(() => {
     const run = async () => {
       try {
         const { error } = await authClient.signOut()
@@ -58,6 +55,14 @@ export const AppShellUserMenu = () => {
     }
     void run()
   }, [authClient, intl, toast])
+}
+
+export const AppShellUserMenu = () => {
+  const intl = useIntl()
+  const { data } = useSession()
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const handleLogout = useLogout()
+  const user = data?.user
 
   const openSettings = useCallback(() => setSettingsOpen(true), [])
 

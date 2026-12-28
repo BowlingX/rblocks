@@ -2,6 +2,8 @@
 
 import { type TransitionStartFunction, useCallback, useTransition } from 'react'
 
+import type { ApolloClient } from '@apollo/client'
+
 import { useApolloClient } from '@apollo/client/react'
 import { type MessageDescriptor, useIntl } from 'react-intl'
 
@@ -26,6 +28,24 @@ async function putFile(
     body: file,
   })
   if (!response.ok) throw new Error(response.statusText)
+}
+
+async function uploadAvatar(client: ApolloClient, file: File) {
+  const { data } = await client.mutate({
+    mutation: CreateAvatarUploadMutation,
+    variables: {
+      input: {
+        contentType: resolveAssetMime(file.type, file.name),
+        sizeBytes: String(file.size),
+      },
+    },
+  })
+  const target = data!.createAvatarUpload!
+  await putFile(target, file)
+  await client.mutate({
+    mutation: FinalizeAvatarUploadMutation,
+    variables: { userAssetId: target.userAssetId },
+  })
 }
 
 /** Uploads and removes the signed-in user's profile picture, toasting the outcome. */
@@ -56,23 +76,7 @@ export function useAvatarActions() {
     (file: File) =>
       change(
         startUpload,
-        async () => {
-          const { data } = await client.mutate({
-            mutation: CreateAvatarUploadMutation,
-            variables: {
-              input: {
-                contentType: resolveAssetMime(file.type, file.name),
-                sizeBytes: String(file.size),
-              },
-            },
-          })
-          const target = data!.createAvatarUpload!
-          await putFile(target, file)
-          await client.mutate({
-            mutation: FinalizeAvatarUploadMutation,
-            variables: { userAssetId: target.userAssetId },
-          })
-        },
+        () => uploadAvatar(client, file),
         messages.pictureUpdated,
       ),
     [change, client],

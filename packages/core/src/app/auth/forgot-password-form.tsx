@@ -1,8 +1,5 @@
 'use client'
 
-import { useCallback } from 'react'
-
-import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
 import { cx } from 'cva'
@@ -19,6 +16,7 @@ import { framelessPanels, Panel } from '#ui/panel'
 
 import { messages } from './forgot-password-form.lang.js'
 import styles from './styles.module.css'
+import { useSubmitValues } from './use-submit-values.js'
 
 const createForgotPasswordDefinition = (intl: IntlShape) =>
   defineComponent({
@@ -64,13 +62,7 @@ export const ForgotPasswordForm = ({
     onValuesChange,
   )
 
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<ForgotPasswordFormValues>) => {
-      if (!event.formData) return
-      return onFormSubmit(event.formData)
-    },
-    [onFormSubmit],
-  )
+  const handleSubmit = useSubmitValues(onFormSubmit)
 
   return (
     <JsonForm<ForgotPasswordFormValues>
