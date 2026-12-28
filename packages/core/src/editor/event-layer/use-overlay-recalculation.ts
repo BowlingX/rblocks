@@ -80,7 +80,6 @@ function useRecalculationTriggers(
       })),
     )
 
-  // Another width, or a frame more or less, moves the frames beside it.
   const frames = useEditorFrameList()
   useEffect(() => {
     if (isCanvasTransforming || !transformedElementRef) return

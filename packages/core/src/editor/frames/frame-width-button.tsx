@@ -7,12 +7,8 @@ import { useIntl } from 'react-intl'
 
 import { Button } from '#ui/button'
 import { Popover } from '#ui/popover'
-import { VIEWPORT_PRESET_BY_ID, VIEWPORT_PRESETS } from '#ui/viewport-presets'
-import {
-  COMMON_VIEWPORT_WIDTHS,
-  type FrameSize,
-  viewportForWidth,
-} from '#viewport'
+import { presetForWidth, VIEWPORT_PRESETS } from '#ui/viewport-presets'
+import { COMMON_VIEWPORT_WIDTHS, type FrameSize } from '#viewport'
 
 import { FrameWidthField } from './frame-width-field.js'
 import { messages } from './frames.lang.js'
@@ -78,9 +74,7 @@ function FrameControls({ id, width }: FrameSize) {
 /** A frame's width as a button that opens its controls: the number, the common widths and removing it. */
 export function FrameWidthButton({ id, width }: FrameSize) {
   const intl = useIntl()
-  const name = intl.formatMessage(
-    VIEWPORT_PRESET_BY_ID[viewportForWidth(width)].label,
-  )
+  const name = intl.formatMessage(presetForWidth(width).label)
   const label = intl.formatMessage(messages.changeWidth, { name })
   const trigger = useMemo(
     () => (

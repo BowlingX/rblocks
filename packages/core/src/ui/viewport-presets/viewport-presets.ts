@@ -5,6 +5,7 @@ import { type LucideIcon, Monitor, Smartphone, Tablet } from 'lucide-react'
 import {
   VIEWPORT_PRESET_IDS,
   VIEWPORT_WIDTHS,
+  viewportForWidth,
   type ViewportPresetId,
 } from '#viewport'
 
@@ -34,3 +35,8 @@ export const VIEWPORT_PRESETS: readonly ViewportPreset[] =
 export const VIEWPORT_PRESET_BY_ID = Object.fromEntries(
   VIEWPORT_PRESETS.map((preset) => [preset.id, preset]),
 ) as Record<ViewportPresetId, ViewportPreset>
+
+/** The preset a width counts as. */
+export function presetForWidth(width: number) {
+  return VIEWPORT_PRESET_BY_ID[viewportForWidth(width)]
+}

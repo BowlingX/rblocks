@@ -7,41 +7,44 @@ export const FRAME_GAP = 120
 
 type Origins = Readonly<Record<string, Point>>
 
-type PlacedFrame = FrameSize & Point
+type PlacedFrame = FrameSize & { origin: Point }
 
 /** `placed` with every frame that starts at `from` or right of it moved by `by`. */
 function shifted(placed: readonly PlacedFrame[], from: number, by: number) {
-  return placed.map(({ id, width, x, y }) => ({
-    id,
-    width,
-    x: x >= from ? x + by : x,
-    y,
-  }))
+  return placed.map((frame) => {
+    const { x, y } = frame.origin
+    return x >= from ? { ...frame, origin: { x: x + by, y } } : frame
+  })
 }
+
+const rightEdge = ({ origin, width }: PlacedFrame) => origin.x + width
 
 function withoutFrame(placed: readonly PlacedFrame[], frame: PlacedFrame) {
   return shifted(
     placed.filter(({ id }) => id !== frame.id),
-    frame.x + frame.width,
+    rightEdge(frame),
     -(frame.width + FRAME_GAP),
   )
 }
 
 function withWidth(
   placed: readonly PlacedFrame[],
-  frame: PlacedFrame,
+  { id, width: before, origin }: PlacedFrame,
   width: number,
 ) {
-  const others = placed.filter(({ id }) => id !== frame.id)
-  const by = width - frame.width
-  return [...shifted(others, frame.x + frame.width, by), { ...frame, width }]
+  return shifted(placed, origin.x + before, width - before).map((frame) =>
+    frame.id === id ? { id, width, origin } : frame,
+  )
 }
 
 /** Where a new frame goes and from where the others make room: right of the frame before it, else where the frame after it was. */
 function placeFor(previous?: PlacedFrame, next?: PlacedFrame) {
-  if (!previous) return { x: next?.x ?? 0, y: next?.y ?? 0, from: next?.x ?? 0 }
-  const edge = previous.x + previous.width
-  return { x: edge + FRAME_GAP, y: previous.y, from: edge }
+  if (!previous) {
+    const origin = next?.origin ?? { x: 0, y: 0 }
+    return { origin, from: origin.x }
+  }
+  const from = rightEdge(previous)
+  return { origin: { x: from + FRAME_GAP, y: previous.origin.y }, from }
 }
 
 /**
@@ -54,10 +57,11 @@ export function arrangedOrigins(
   before: readonly FrameSize[],
   after: readonly FrameSize[],
 ): Origins {
-  let placed: readonly PlacedFrame[] = before.map(({ id, width }) => {
-    const { x, y } = origins[id]!
-    return { id, width, x, y }
-  })
+  let placed: readonly PlacedFrame[] = before.map(({ id, width }) => ({
+    id,
+    width,
+    origin: origins[id]!,
+  }))
   const placedFrame = (id: string | undefined) =>
     placed.find((frame) => frame.id === id)
   for (const { id } of before) {
@@ -66,18 +70,21 @@ export function arrangedOrigins(
   }
   for (const { id, width } of after) {
     const kept = placedFrame(id)
-    if (kept) placed = withWidth(placed, kept, width)
+    if (kept && kept.width !== width) placed = withWidth(placed, kept, width)
   }
   for (const [index, { id, width }] of after.entries()) {
     if (placedFrame(id)) continue
     const next = after.slice(index + 1).find((frame) => placedFrame(frame.id))
-    const { x, y, from } = placeFor(
+    const { origin, from } = placeFor(
       placedFrame(after[index - 1]?.id),
       placedFrame(next?.id),
     )
-    placed = [...shifted(placed, from, width + FRAME_GAP), { id, width, x, y }]
+    placed = [
+      ...shifted(placed, from, width + FRAME_GAP),
+      { id, width, origin },
+    ]
   }
-  return Object.fromEntries(placed.map(({ id, x, y }) => [id, { x, y }]))
+  return Object.fromEntries(placed.map(({ id, origin }) => [id, origin]))
 }
 
 /** The smallest rect around every rect; null without rects. */

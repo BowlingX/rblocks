@@ -5,9 +5,8 @@ import { useCallback } from 'react'
 import { Plus } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
-import { WithTooltip } from '#ui/tooltip'
 import {
   VIEWPORT_PRESET_BY_ID,
   type ViewportPreset,
@@ -67,14 +66,5 @@ export function AddFrameButton({ onAdd }: AddFrameButtonProps) {
   const label = intl.formatMessage(messages.addViewport, {
     name: intl.formatMessage(VIEWPORT_PRESET_BY_ID[first].label),
   })
-  return (
-    <WithTooltip
-      label={label}
-      render={
-        <IconButton aria-label={label} onClick={addFirst}>
-          <Plus />
-        </IconButton>
-      }
-    />
-  )
+  return <TooltipIconButton label={label} icon={<Plus />} onClick={addFirst} />
 }

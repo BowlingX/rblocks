@@ -2,6 +2,7 @@
 
 import { useCallback } from 'react'
 
+import { isEqual } from 'es-toolkit'
 import { Trash2 } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
@@ -13,10 +14,9 @@ import {
   useStoredFrames,
 } from '#editor/frames/stored-frames.js'
 import { Button } from '#ui/button'
-import { IconButton } from '#ui/icon-button'
-import { WithTooltip } from '#ui/tooltip'
-import { VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
-import { DEFAULT_FRAMES, type FrameSize, viewportForWidth } from '#viewport'
+import { TooltipIconButton } from '#ui/icon-button'
+import { presetForWidth } from '#ui/viewport-presets'
+import { DEFAULT_FRAMES, type FrameSize } from '#viewport'
 
 import list from '../settings-item-list.module.css'
 import { messages } from './frame-list.lang.js'
@@ -26,21 +26,12 @@ function RemoveFrameButton({ id, name }: { id: string; name: string }) {
   const intl = useIntl()
   const remove = useCallback(() => removeFrame(id), [id])
   const label = intl.formatMessage(messages.removeViewport, { name })
-  return (
-    <WithTooltip
-      label={label}
-      render={
-        <IconButton aria-label={label} onClick={remove}>
-          <Trash2 />
-        </IconButton>
-      }
-    />
-  )
+  return <TooltipIconButton label={label} icon={<Trash2 />} onClick={remove} />
 }
 
 function FrameItem({ id, width, isLast }: FrameSize & { isLast: boolean }) {
   const intl = useIntl()
-  const { icon: Icon, label } = VIEWPORT_PRESET_BY_ID[viewportForWidth(width)]
+  const { icon: Icon, label } = presetForWidth(width)
   const name = intl.formatMessage(label)
   return (
     <li className={list['item']}>
@@ -56,7 +47,7 @@ function FrameItem({ id, width, isLast }: FrameSize & { isLast: boolean }) {
 export function FrameList() {
   const intl = useIntl()
   const frames = useStoredFrames()
-  const isDefault = JSON.stringify(frames) === JSON.stringify(DEFAULT_FRAMES)
+  const isDefault = isEqual(frames, DEFAULT_FRAMES)
   return (
     <>
       <ul className={list['itemList']}>

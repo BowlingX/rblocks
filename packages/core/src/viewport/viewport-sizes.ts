@@ -1,3 +1,5 @@
+import { clamp } from 'es-toolkit'
+
 /** The viewport presets, widest first. */
 export const VIEWPORT_PRESET_IDS = ['desktop', 'tablet', 'mobile'] as const
 
@@ -27,10 +29,7 @@ export const COMMON_VIEWPORT_WIDTHS = {
 } as const satisfies Record<ViewportPresetId, readonly number[]>
 
 export function clampViewportWidth(width: number) {
-  return Math.min(
-    Math.max(Math.round(width), MIN_VIEWPORT_WIDTH),
-    MAX_VIEWPORT_WIDTH,
-  )
+  return clamp(Math.round(width), MIN_VIEWPORT_WIDTH, MAX_VIEWPORT_WIDTH)
 }
 
 export interface ViewportFrame {

@@ -5,12 +5,11 @@ import { type KeyboardEvent, useCallback, useMemo, useState } from 'react'
 import { useIntl } from 'react-intl'
 
 import { NumberField } from '#ui/form/number-field'
-import { VIEWPORT_PRESET_BY_ID } from '#ui/viewport-presets'
+import { presetForWidth } from '#ui/viewport-presets'
 import {
   type FrameSize,
   MAX_VIEWPORT_WIDTH,
   MIN_VIEWPORT_WIDTH,
-  viewportForWidth,
 } from '#viewport'
 
 import { messages } from './frames.lang.js'
@@ -29,7 +28,6 @@ function commitOnEnter({ key, currentTarget }: KeyboardEvent<HTMLElement>) {
 /** A frame's width, which applies as people finish typing it. */
 export function FrameWidthField({ id, width }: FrameSize) {
   const intl = useIntl()
-  /** What the field holds while people type, null once emptied. */
   const [draft, setDraft] = useState<number | null>()
   const commit = useCallback(
     (value: number | null) => {
@@ -38,9 +36,7 @@ export function FrameWidthField({ id, width }: FrameSize) {
     },
     [id],
   )
-  const name = intl.formatMessage(
-    VIEWPORT_PRESET_BY_ID[viewportForWidth(width)].label,
-  )
+  const name = intl.formatMessage(presetForWidth(width).label)
   const inputProps = useMemo(
     () => ({
       'aria-label': intl.formatMessage(messages.widthOf, { name }),
