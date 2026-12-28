@@ -1,8 +1,7 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
 import { cx } from 'cva'
@@ -21,6 +20,7 @@ import {
   type ProviderSignInProps,
 } from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
+import { useSubmitValues } from './use-submit-values.js'
 
 const createLoginDefinition = (intl: IntlShape) =>
   defineComponent({
@@ -121,13 +121,7 @@ function CredentialsForm({
     onValuesChange,
   )
 
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<LoginFormValues>) => {
-      if (!event.formData) return
-      return onFormSubmit(event.formData)
-    },
-    [onFormSubmit],
-  )
+  const handleSubmit = useSubmitValues(onFormSubmit)
 
   return (
     <JsonForm<LoginFormValues>

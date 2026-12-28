@@ -1,8 +1,7 @@
 'use client'
 
-import { type ReactNode, useCallback } from 'react'
+import type { ReactNode } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
 import { cx } from 'cva'
@@ -22,6 +21,7 @@ import {
   type ProviderSignInProps,
 } from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
+import { useSubmitValues } from './use-submit-values.js'
 
 const createResetPasswordDefinition = (intl: IntlShape) =>
   defineComponent({
@@ -69,13 +69,7 @@ export const ResetPasswordForm = ({
     onValuesChange,
   )
 
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<ResetPasswordFormValues>) => {
-      if (!event.formData) return
-      return onFormSubmit(event.formData)
-    },
-    [onFormSubmit],
-  )
+  const handleSubmit = useSubmitValues(onFormSubmit)
 
   return (
     <JsonForm<ResetPasswordFormValues>
