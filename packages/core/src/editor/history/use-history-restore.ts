@@ -36,6 +36,14 @@ export function useVersionRestoreConfirm(
   }))
 }
 
+const toVariantOptions = (
+  variants: ReturnType<typeof useDocumentVariants>['variants'],
+): VariantOption[] =>
+  variants.toSorted(byOrderIndexAsc).map((variant) => ({
+    value: variant.rowId,
+    label: variant.displayName,
+  }))
+
 /** Confirmed restore of a history entry, with the variant conflict fallback when its variant is gone. */
 export function useHistoryRestore(
   documentId: string | null,
@@ -47,14 +55,7 @@ export function useHistoryRestore(
   const failRestore = useFailureToast(messages.restoreFailed)
   const [conflict, setConflict] = useState<VariantRestoreConflict | null>(null)
 
-  const variantOptions = useMemo<VariantOption[]>(
-    () =>
-      variants.toSorted(byOrderIndexAsc).map((variant) => ({
-        value: variant.rowId,
-        label: variant.displayName,
-      })),
-    [variants],
-  )
+  const variantOptions = useMemo(() => toVariantOptions(variants), [variants])
 
   const restoreConfirmed = useCallback(
     async (row: HistoryVersionRow) => {

@@ -129,19 +129,21 @@ export function createNodeReadOps<TRegistry extends SchemaRegistry>(
   }
 }
 
+function fieldSchemaOf<TRegistry extends SchemaRegistry>(
+  { values, registry }: PageDocumentContext<TRegistry>,
+  nodeId: string,
+  fieldPath: string,
+) {
+  const nodeMap = values.get(nodeId)
+  const schema = nodeMap ? ownValue(registry, nodeMapType(nodeMap)) : undefined
+  return schema ? getSchemaAtPath(schema.props, fieldPath) : null
+}
+
 export function createFieldOps<TRegistry extends SchemaRegistry>(
   ctx: PageDocumentContext<TRegistry>,
 ) {
   type ComponentType = keyof TRegistry & string
-  const { ydoc, values, registry } = ctx
-
-  const fieldSchemaOf = (nodeId: string, fieldPath: string) => {
-    const nodeMap = values.get(nodeId)
-    const schema = nodeMap
-      ? ownValue(registry, nodeMapType(nodeMap))
-      : undefined
-    return schema ? getSchemaAtPath(schema.props, fieldPath) : null
-  }
+  const { ydoc, values } = ctx
 
   return {
     setNodeName(nodeId: string, name: string) {
@@ -171,7 +173,7 @@ export function createFieldOps<TRegistry extends SchemaRegistry>(
     },
 
     getNodeFieldMeta(nodeId: string, fieldPath: string): CMSFieldMeta | null {
-      const schema = fieldSchemaOf(nodeId, fieldPath)
+      const schema = fieldSchemaOf(ctx, nodeId, fieldPath)
       return schema ? (getFieldMeta(schema) ?? null) : null
     },
 

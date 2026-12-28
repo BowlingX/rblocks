@@ -131,6 +131,11 @@ interface DragActions {
   setDropTarget: (target: DropTarget | null) => void
 }
 
+interface AddComponentActions {
+  openAddComponent: (target?: NodeTarget | null) => void
+  closeAddComponent: () => void
+}
+
 interface RegistryActions {
   registerEditorApiHandle: (
     nodeId: string,
@@ -142,7 +147,11 @@ interface RegistryActions {
 }
 
 interface EditorActions
-  extends PointerTargetActions, DragActions, RegistryActions {
+  extends
+    PointerTargetActions,
+    DragActions,
+    AddComponentActions,
+    RegistryActions {
   setIsCanvasTransforming: (transforming: boolean) => void
   setTransformedElementRef: (ref: RefObject<HTMLElement | null>) => void
   setCanvasElement: (element: HTMLElement | null) => void
@@ -152,9 +161,6 @@ interface EditorActions
 
   setLastPointerPosition: (position: PointerPosition) => void
   getLastPointerPosition: () => PointerPosition | null
-
-  openAddComponent: (target?: NodeTarget | null) => void
-  closeAddComponent: () => void
 
   clearInteraction: () => void
   reset: () => void
@@ -388,6 +394,18 @@ function createRegistryActions(set: SetEditorState): RegistryActions {
   }
 }
 
+function createAddComponentActions(set: SetEditorState): AddComponentActions {
+  return {
+    openAddComponent: (target = null) =>
+      set({ addComponent: { open: true, target } }),
+
+    closeAddComponent: () =>
+      set((state) => ({
+        addComponent: { ...state.addComponent, open: false },
+      })),
+  }
+}
+
 function createInitialState(): EditorState {
   return {
     isCanvasTransforming: false,
@@ -417,6 +435,7 @@ export function createEditorStore() {
     ...initialState,
     ...createPointerTargetActions(set, get),
     ...createDragActions(set),
+    ...createAddComponentActions(set),
     ...createRegistryActions(set),
 
     setIsCanvasTransforming: (transforming) =>
@@ -443,14 +462,6 @@ export function createEditorStore() {
     },
 
     getLastPointerPosition: () => lastPointerPosition,
-
-    openAddComponent: (target = null) =>
-      set({ addComponent: { open: true, target } }),
-
-    closeAddComponent: () =>
-      set((state) => ({
-        addComponent: { ...state.addComponent, open: false },
-      })),
 
     clearInteraction: () =>
       set((state) => {

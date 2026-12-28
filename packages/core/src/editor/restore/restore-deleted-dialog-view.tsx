@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 
 import { Folder } from 'lucide-react'
-import { useIntl } from 'react-intl'
+import { type IntlShape, useIntl } from 'react-intl'
 
 import type { OrphanedDocumentRow } from '#cms/restore'
 import type { TreeKind } from '#gql/graphql.js'
@@ -116,6 +116,19 @@ export interface RestoreDeletedDialogViewProps extends RestoreGridDialogProps {
   onEmptyTrash?: () => void
 }
 
+function orphanActions(
+  intl: IntlShape,
+  row: OrphanedTreeRow,
+  onRestore: RowHandler,
+  onPurge?: RowHandler,
+) {
+  if (!canRestore(row)) return []
+  const restore = restoreRowAction(intl, () => onRestore(row))
+  return onPurge && !row.isLive
+    ? [restore, purgeRowAction(intl, () => onPurge(row))]
+    : [restore]
+}
+
 function useOrphanColumns(
   tree: TreeKind,
   onRestore: RowHandler,
@@ -166,13 +179,9 @@ function useOrphanColumns(
           size: 150,
           user: (row) => row.deletedByUser,
         }),
-        createActionsColumn<OrphanedTreeRow>((row) => {
-          if (!canRestore(row)) return []
-          const restore = restoreRowAction(intl, () => onRestore(row))
-          return onPurge && !row.isLive
-            ? [restore, purgeRowAction(intl, () => onPurge(row))]
-            : [restore]
-        }),
+        createActionsColumn<OrphanedTreeRow>((row) =>
+          orphanActions(intl, row, onRestore, onPurge),
+        ),
       ]),
     [intl, tree, onRestore, onPurge],
   )
