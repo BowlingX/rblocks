@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.25.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(native-bridge)* Frames.layout says when each frame shows its document
 ## [0.24.0] - 2026-12-28
 
 ### 🚀 Features
