@@ -2,7 +2,6 @@ import { defineMessage, defineMessages, type MessageValue } from 'react-intl'
 
 export const messages = {
   ...defineMessages({
-    custom: { defaultMessage: 'Custom' },
     nextDevice: { defaultMessage: 'Next' },
     previousDevice: { defaultMessage: 'Previous' },
     width: { defaultMessage: 'Viewport width' },

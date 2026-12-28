@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { useIntl } from 'react-intl'
 
-import type { ViewportPresetId } from '#viewport'
+import type { FrameSize, ViewportFrame } from '#viewport'
 
 import {
   type ComponentRegistry,
@@ -26,6 +26,7 @@ import {
   useDocumentNavigation,
 } from './document-navigation.js'
 import { EditorCanvasArea } from './editor-canvas-area.js'
+import { EditorFramesProvider } from './editor-frames-context.js'
 import { useEditorInstanceId } from './editor-instance-context.js'
 import { messages } from './editor.lang.js'
 import { AddComponentPopover } from './sidebar/add-component-popover/index.js'
@@ -44,8 +45,8 @@ export interface EditorProps {
   viewportPadding?: Insets | (() => Insets)
   /** `'fit'` shows all canvas pages; `'fit-width'` (the default) fits the primary page's width. */
   initialView?: InitialView
-  /** Opens the preview for the given canvas frame viewport. */
-  onPlay?: (presetId: ViewportPresetId) => void
+  /** Opens the preview at the size of the given canvas frame. */
+  onPlay?: (frame: ViewportFrame) => void
   /** Ignores canvas keyboard shortcuts, e.g. while an overlay covers the canvas. */
   suspendKeyBindings?: boolean
   /** Shown on the canvas of an empty page instead of the hint to add a component. */
@@ -54,6 +55,8 @@ export interface EditorProps {
   onReady?: () => void
   /** Controls the size of the sidebars; each keeps its own state without it. */
   sidebars?: { left?: SidebarSizing; right?: SidebarSizing }
+  /** Canvas frames people can't change, in place of the ones they keep in this browser. */
+  fixedFrames?: readonly FrameSize[]
   /** Non-visual extensions mounted inside the editor's contexts, e.g. in-browser agent tools. */
   children?: ReactNode
 }
@@ -70,8 +73,24 @@ export function Editor({
   emptyPlaceholder,
   onReady,
   sidebars,
+  fixedFrames,
   children,
 }: EditorProps) {
+  const content = (
+    <>
+      <EditorInner
+        layerActions={layerActions}
+        viewportPadding={viewportPadding}
+        initialView={initialView}
+        onPlay={onPlay}
+        suspendKeyBindings={suspendKeyBindings}
+        emptyPlaceholder={emptyPlaceholder}
+        onReady={onReady}
+        sidebars={sidebars}
+      />
+      {children}
+    </>
+  )
   return (
     <DocumentNavigation
       doc={doc}
@@ -79,17 +98,13 @@ export function Editor({
       externalDataStore={externalDataStore}
     >
       <EditorCanvasProvider>
-        <EditorInner
-          layerActions={layerActions}
-          viewportPadding={viewportPadding}
-          initialView={initialView}
-          onPlay={onPlay}
-          suspendKeyBindings={suspendKeyBindings}
-          emptyPlaceholder={emptyPlaceholder}
-          onReady={onReady}
-          sidebars={sidebars}
-        />
-        {children}
+        {fixedFrames ? (
+          <EditorFramesProvider fixed={fixedFrames}>
+            {content}
+          </EditorFramesProvider>
+        ) : (
+          content
+        )}
       </EditorCanvasProvider>
     </DocumentNavigation>
   )

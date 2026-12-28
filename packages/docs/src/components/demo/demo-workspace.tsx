@@ -3,7 +3,7 @@
 import { Suspense, useCallback } from 'react'
 
 import type { PageDocument, SchemaRegistry } from '@rblocks/core/cms'
-import type { ViewportPresetId } from '@rblocks/core/viewport'
+import type { ViewportFrame } from '@rblocks/core/viewport'
 
 import { Editor, PresenceAvatars } from '@rblocks/core/editor'
 import {
@@ -74,8 +74,8 @@ export function DemoWorkspace({
   const openPreview = useOpenPreview()
 
   const handlePlay = useCallback(
-    (presetId: ViewportPresetId) => {
-      openPreview?.({ viewport: presetId })
+    ({ width }: ViewportFrame) => {
+      openPreview?.({ width })
     },
     [openPreview],
   )

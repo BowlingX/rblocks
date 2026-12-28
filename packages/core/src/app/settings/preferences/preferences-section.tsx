@@ -8,9 +8,12 @@ import { useAuthClient } from '#app/auth/client.jsx'
 import { type AppLocale, LanguageSwitcher, useLanguage } from '#app/intl'
 import { Combobox, type ComboboxOption } from '#ui/form/combobox'
 import { Field } from '#ui/form/field'
+import { Text } from '#ui/text'
 import { useToast } from '#ui/toast'
 
 import { SettingsGroup } from '../settings-group.js'
+import layout from '../settings-layout.module.css'
+import { FrameList } from './frame-list.js'
 import { messages } from './preferences-section.lang.js'
 
 let cachedTimeZoneOptions: ComboboxOption<string>[] | undefined
@@ -64,18 +67,32 @@ export function PreferencesSection() {
   )
 
   return (
-    <SettingsGroup title={intl.formatMessage(messages.title)}>
-      <Field label={intl.formatMessage(messages.language)} labelPosition="top">
-        <LanguageSwitcher onLocaleChange={handleLocaleChange} />
-      </Field>
-      <Field label={intl.formatMessage(messages.timezone)} labelPosition="top">
-        <Combobox
-          options={timeZoneOptions}
-          value={timeZone}
-          onValueChange={handleTimeZoneChange}
-          placeholder={intl.formatMessage(messages.timezonePlaceholder)}
-        />
-      </Field>
-    </SettingsGroup>
+    <div className={layout['sections']}>
+      <SettingsGroup title={intl.formatMessage(messages.title)}>
+        <Field
+          label={intl.formatMessage(messages.language)}
+          labelPosition="top"
+        >
+          <LanguageSwitcher onLocaleChange={handleLocaleChange} />
+        </Field>
+        <Field
+          label={intl.formatMessage(messages.timezone)}
+          labelPosition="top"
+        >
+          <Combobox
+            options={timeZoneOptions}
+            value={timeZone}
+            onValueChange={handleTimeZoneChange}
+            placeholder={intl.formatMessage(messages.timezonePlaceholder)}
+          />
+        </Field>
+      </SettingsGroup>
+      <SettingsGroup title={intl.formatMessage(messages.canvas)}>
+        <Text variant="secondary">
+          {intl.formatMessage(messages.canvasNote)}
+        </Text>
+        <FrameList />
+      </SettingsGroup>
+    </div>
   )
 }

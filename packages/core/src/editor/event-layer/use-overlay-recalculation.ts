@@ -9,6 +9,7 @@ import * as iframeLayoutObserver from '#frame/iframe-observer.js'
 import type { RichTextEditingStore } from '../richtext/richtext-store.js'
 import type { EditorStore } from '../store.js'
 
+import { useEditorFrameList } from '../editor-frames-context.js'
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { getSelectionInfo } from '../selection.js'
@@ -65,7 +66,7 @@ function recalculateSelection(state: EditorStore, clearOnMiss: boolean) {
   else if (clearOnMiss) state.setSelected(null)
 }
 
-/** Re-runs `recalculateOverlays` on transform end, iframe layout changes and doc tree changes. */
+/** Re-runs `recalculateOverlays` on transform end, iframe layout changes, doc tree changes and other frames. */
 function useRecalculationTriggers(
   doc: PageDocument<SchemaRegistry> | null | undefined,
   recalculateOverlays: (clearOnMiss?: boolean) => void,
@@ -79,10 +80,12 @@ function useRecalculationTriggers(
       })),
     )
 
+  // Another width, or a frame more or less, moves the frames beside it.
+  const frames = useEditorFrameList()
   useEffect(() => {
     if (isCanvasTransforming || !transformedElementRef) return
     recalculateOverlays()
-  }, [isCanvasTransforming, transformedElementRef, recalculateOverlays])
+  }, [isCanvasTransforming, transformedElementRef, recalculateOverlays, frames])
 
   useEffect(() => {
     if (!transformedElementRef || !layoutIframeId) return

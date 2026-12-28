@@ -1,12 +1,13 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
+import { useEditorFrameList } from '#editor/editor-frames-context.jsx'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
 import { useIframeLayoutMeasure } from '#editor/use-iframe-layout-measure.js'
 import { useStructureChangeMeasure } from '#editor/use-structure-change-measure.js'
@@ -64,6 +65,9 @@ function useMeasuredEditingTargets(
       })),
     )
 
+  const frames = useEditorFrameList()
+  const frameIds = useMemo(() => frames.map(({ id }) => id), [frames])
+
   const [measured, setMeasured] = useState<MeasuredEditingTarget[]>([])
   const heldRef = useRef<HeldEditingTarget[]>([])
   const docRef = useRef<PageDocument<SchemaRegistry> | null>(null)
@@ -85,9 +89,9 @@ function useMeasuredEditingTargets(
     } else {
       measure()
     }
-  }, [held, doc, isCanvasTransforming, measure])
+  }, [held, doc, isCanvasTransforming, measure, frames])
 
-  useIframeLayoutMeasure([...iframes.keys()], measure, held.length > 0)
+  useIframeLayoutMeasure(frameIds, measure, held.length > 0)
   useStructureChangeMeasure(doc, measure)
 
   return { measured, isCanvasTransforming }

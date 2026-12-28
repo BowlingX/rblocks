@@ -67,9 +67,18 @@ function ownerNodeId(target: string) {
 
 type FrameScope = Pick<ScenarioRuntime, 'refs' | 'frame'>
 
+function isBefore(a: Node | null, b: Node | null) {
+  if (!a || !b) return false
+  return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+}
+
+/** The frame of the role on this canvas; the only one where it shows no second. */
 export function canvasFrame(role: FrameRole) {
   const { iframes } = getActiveEditorStore().getState()
-  return [...iframes.values()][role === 'primary' ? 0 : 1] ?? null
+  const [first, second] = [...iframes.values()].toSorted((a, b) =>
+    isBefore(a.iframeRef.current, b.iframeRef.current) ? -1 : 1,
+  )
+  return (role === 'secondary' ? second : null) ?? first ?? null
 }
 
 export function nodeInFrame({ refs, frame }: FrameScope, ref: NodeRef) {

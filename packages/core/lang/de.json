@@ -1755,9 +1755,6 @@
   "SiJcGL": {
     "defaultMessage": "Claim-Wert"
   },
-  "Sjo1P4": {
-    "defaultMessage": "Benutzerdefiniert"
-  },
   "SmNT4O": {
     "defaultMessage": "Passwort festgelegt"
   },
@@ -3851,5 +3848,35 @@
   },
   "W/QSsV": {
     "defaultMessage": "Übergibt den Zugriff an die App auf Ihrem Gerät, die „{scheme}“-Links öffnet. Fahren Sie nur fort, wenn Sie diese Anfrage selbst gestartet haben."
+  },
+  "5SkDqJ": {
+    "defaultMessage": "Die Breakpoints, die die Arbeitsfläche in diesem Browser nebeneinander zeigt."
+  },
+  "T0e6Lh": {
+    "defaultMessage": "{name} entfernen"
+  },
+  "TpW+4O": {
+    "defaultMessage": "Breakpoint entfernen"
+  },
+  "U7/M41": {
+    "defaultMessage": "Breakpoint hinzufügen"
+  },
+  "UPIXEb": {
+    "defaultMessage": "{name} hinzufügen"
+  },
+  "gF7Rul": {
+    "defaultMessage": "Breite von {name}"
+  },
+  "qWNrjY": {
+    "defaultMessage": "{width} Pixel"
+  },
+  "rDpZc6": {
+    "defaultMessage": "Breite von {name} ändern"
+  },
+  "ss6kle": {
+    "defaultMessage": "Auf Standard zurücksetzen"
+  },
+  "ui026m": {
+    "defaultMessage": "px"
   }
 }

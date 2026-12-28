@@ -6,13 +6,14 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 import { type PreviewStoreApi, createPreviewStore } from '#ui/preview'
-import { presetForWidth } from '#ui/viewport-presets'
+import { VIEWPORT_WIDTHS } from '#viewport'
 
 import {
   buildExitPath,
   isPreviewPath,
   parseAtParam,
   parseViewportParam,
+  presetOfWidth,
 } from './preview-path.js'
 
 export function useIsPreviewRoute() {
@@ -33,39 +34,37 @@ export function setSearchParams(
   return next
 }
 
-function viewportParamForWidth(width: number) {
-  return presetForWidth(width)?.id ?? null
-}
-
 export function usePreviewUrlSyncedStore(): PreviewStoreApi {
   const [params, setParams] = useSearchParams()
   const active = useIsPreviewRoute()
-  const viewportParam = parseViewportParam(params.get('viewport'))
+  const paramWidth = parseViewportParam(params.get('viewport'))
+  const startWidth = paramWidth ?? VIEWPORT_WIDTHS.desktop
   const [store] = useState(() =>
-    createPreviewStore({ initialDevice: viewportParam ?? 'desktop' }),
+    createPreviewStore({ initialWidth: startWidth }),
   )
 
   const wasActiveRef = useRef(false)
   useEffect(() => {
     if (active === wasActiveRef.current) return
     wasActiveRef.current = active
-    if (active) store.getState().resetViewport(viewportParam ?? 'desktop')
-  }, [active, viewportParam, store])
+    if (active) store.getState().resetViewport(startWidth)
+  }, [active, startWidth, store])
 
   // Mirrors the param so resize drags skip the router entirely while the
-  // written value would not change (custom widths map to an absent param).
-  const viewportParamRef = useRef(viewportParam)
+  // written value would not change (widths of no preset map to an absent param).
+  const paramWidthRef = useRef(paramWidth)
   useEffect(() => {
-    viewportParamRef.current = viewportParam
+    paramWidthRef.current = paramWidth
   })
 
   useEffect(() => {
     if (!active) return
     return store.subscribe((state, previous) => {
       if (state.width === previous.width) return
-      const presetId = viewportParamForWidth(state.width)
-      if (viewportParamRef.current === presetId) return
-      viewportParamRef.current = presetId
+      const presetId = presetOfWidth(state.width)
+      const nextWidth = presetId && state.width
+      if (paramWidthRef.current === nextWidth) return
+      paramWidthRef.current = nextWidth
       setParams((current) => setSearchParams(current, { viewport: presetId }), {
         replace: true,
       })
@@ -73,12 +72,9 @@ export function usePreviewUrlSyncedStore(): PreviewStoreApi {
   }, [active, store, setParams])
 
   useEffect(() => {
-    if (!active || !viewportParam) return
-    const state = store.getState()
-    if (viewportParamForWidth(state.width) !== viewportParam) {
-      state.selectDevice(viewportParam)
-    }
-  }, [active, viewportParam, store])
+    if (!active || !paramWidth) return
+    store.getState().setWidth(paramWidth)
+  }, [active, paramWidth, store])
 
   return store
 }

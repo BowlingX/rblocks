@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { cx } from 'cva'
-import { ChevronDown, Monitor } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { ViewportPresetId } from '#viewport'
@@ -41,15 +41,13 @@ function DeviceMenu({ maxWidth }: { maxWidth: number | null }) {
     [selectDevice],
   )
 
-  const TriggerIcon = activePreset?.icon ?? Monitor
+  const TriggerIcon = activePreset.icon
 
   return (
     <Menu.Root>
       <Menu.Trigger className={menuTriggerClassName()}>
         <TriggerIcon className={styles['deviceIcon']} />
-        {activePreset
-          ? intl.formatMessage(activePreset.label)
-          : intl.formatMessage(messages.custom)}
+        {intl.formatMessage(activePreset.label)}
         <ChevronDown className={styles['deviceIcon']} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -61,7 +59,7 @@ function DeviceMenu({ maxWidth }: { maxWidth: number | null }) {
                 <CheckableMenuItem
                   key={preset.id}
                   value={preset.id}
-                  active={preset.id === activePreset?.id}
+                  active={preset.id === activePreset.id}
                   disabled={!presetFits(preset, maxWidth)}
                   onSelect={handleSelect}
                 >
