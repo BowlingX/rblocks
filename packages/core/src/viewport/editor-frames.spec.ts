@@ -4,6 +4,7 @@ import {
   DEFAULT_FRAMES,
   editorFrameList,
   missingViewports,
+  snappedFrameWidth,
   withFrame,
   withFrameWidth,
   withoutFrame,
@@ -95,5 +96,25 @@ describe('changing the canvas frames', () => {
     const last = withoutFrame(DEFAULT_FRAMES, 'page-1')
     expect(last).toEqual([{ id: 'page-2', width: 375 }])
     expect(withoutFrame(last, 'page-2')).toBe(last)
+  })
+})
+
+describe('snappedFrameWidth', () => {
+  const sizes = [...DEFAULT_FRAMES, { id: 'page-3', width: 700 }]
+  const snapped = (width: number, reach = 6) =>
+    snappedFrameWidth(sizes, 'page-2', width, reach)
+
+  it('takes the nearest common width in reach', () => {
+    expect([snapped(764), snapped(433), snapped(428)]).toEqual([768, 430, 430])
+  })
+  it('takes the width of another frame in reach', () => {
+    expect(snapped(703)).toBe(700)
+    expect(snappedFrameWidth(sizes, 'page-3', 703, 6)).toBe(703)
+  })
+  it('keeps any other width, whole and within the limits', () => {
+    expect([snapped(500.4), snapped(764, 3), snapped(20)]).toEqual([
+      500, 764, 240,
+    ])
+    expect(snapped(9999)).toBe(3840)
   })
 })

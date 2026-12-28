@@ -6,6 +6,7 @@ export {
   type FrameSize,
   MAX_FRAMES,
   missingViewports,
+  snappedFrameWidth,
   withFrame,
   withFrameWidth,
   withoutFrame,

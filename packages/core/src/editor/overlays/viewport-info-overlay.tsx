@@ -22,7 +22,10 @@ import { Preview } from '#ui/preview'
 
 import type { OverlayRect } from '../store.js'
 
-import { useEditorCanvasStore } from '../canvas/editor-canvas-context.js'
+import {
+  useEditorCanvasContext,
+  useEditorCanvasStore,
+} from '../canvas/editor-canvas-context.js'
 import { useDocumentNavigation } from '../document-navigation.js'
 import { useDocumentSyncStore } from '../document-sync-store.js'
 import {
@@ -31,6 +34,7 @@ import {
 } from '../editor-frames-context.js'
 import { useEditorStore } from '../editor-store-context.js'
 import { AddFrameButton } from '../frames/add-frame-button.js'
+import { FrameEdgeHandle } from '../frames/frame-edge-handle.js'
 import { FrameWidthButton } from '../frames/frame-width-button.js'
 import { rectsEqual } from '../store.js'
 import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
@@ -39,12 +43,24 @@ import { FRAME_LABEL_SPACE } from './frame-label.js'
 import { useOverlayGesturePassthrough } from './use-overlay-gesture-passthrough.js'
 import styles from './viewport-info-overlay.module.css'
 
-type FrameRects = Record<string, OverlayRect | null>
+interface FrameRect extends OverlayRect {
+  /** What the canvas shows of its height; null while it is out of sight. */
+  visible: OverlayRect | null
+}
+
+type FrameRects = Record<string, FrameRect | null>
+
+function visibleRect(rect: DOMRect, canvas: DOMRect): OverlayRect | null {
+  const top = Math.max(rect.top, canvas.top)
+  const height = Math.min(rect.bottom, canvas.bottom) - top
+  return height > 0 ? { top, left: rect.left, width: rect.width, height } : null
+}
 
 function measureFrameRect(
   iframes: Map<string, RegisteredIframe>,
   id: string,
-): OverlayRect | null {
+  canvas: DOMRect | undefined,
+): FrameRect | null {
   const container = iframes
     .get(id)
     ?.iframeRef.current?.closest<HTMLElement>('[data-ready]')
@@ -55,7 +71,13 @@ function measureFrameRect(
     left: rect.left,
     width: rect.width,
     height: rect.height,
+    visible: canvas ? visibleRect(rect, canvas) : null,
   }
+}
+
+function sameRect(a: FrameRect | null, b: FrameRect | null) {
+  if (!a || !b) return a === b
+  return rectsEqual(a, b) && rectsEqual(a.visible, b.visible)
 }
 
 function sameRects(
@@ -65,9 +87,7 @@ function sameRects(
 ) {
   return (
     Object.keys(a).length === Object.keys(b).length &&
-    frames.every((frame) =>
-      rectsEqual(a[frame.id] ?? null, b[frame.id] ?? null),
-    )
+    frames.every(({ id }) => sameRect(a[id] ?? null, b[id] ?? null))
   )
 }
 
@@ -130,6 +150,23 @@ function ViewportInfoBar({
   )
 }
 
+/** The bar above a frame and, where people can change it, the handle on its edge. */
+function FrameChrome({
+  rect,
+  ...props
+}: Omit<ViewportInfoBarProps, 'rect'> & { rect: FrameRect }) {
+  const { frame, hidden } = props
+  const isFixed = useHasFixedFrames()
+  return (
+    <>
+      <ViewportInfoBar {...props} rect={rect} />
+      {!isFixed && rect.visible && (
+        <FrameEdgeHandle frame={frame} rect={rect.visible} hidden={hidden} />
+      )}
+    </>
+  )
+}
+
 /** Brings a frame into view once it has its place; returns how to name one just added. */
 function useRevealAddedFrame(
   frames: readonly EditorFrame[],
@@ -156,7 +193,8 @@ export interface ViewportInfoOverlayProps {
 /**
  * Screen-space bars above each canvas frame with the frame's viewport and its
  * width, which opens its controls, and on the first one the + that adds a
- * frame; hidden while the canvas transforms, like the other editor overlays.
+ * frame, and a handle on each frame's right edge that drags its width; hidden
+ * while the canvas transforms, like the other editor overlays.
  */
 export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   onPlay,
@@ -175,20 +213,22 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   )
   const hidden = isCanvasTransforming || documentLoading
 
+  const { canvasRef } = useEditorCanvasContext()
   const [rects, setRects] = useState<FrameRects>({})
   const revealAdded = useRevealAddedFrame(frameList, rects)
 
   const measure = useCallback(() => {
+    const canvas = canvasRef.current?.canvasElement?.getBoundingClientRect()
     setRects((previous) => {
       const next: FrameRects = Object.fromEntries(
         frameList.map((frame) => [
           frame.id,
-          measureFrameRect(iframes, frame.id),
+          measureFrameRect(iframes, frame.id, canvas),
         ]),
       )
       return sameRects(frameList, previous, next) ? previous : next
     })
-  }, [iframes, frameList])
+  }, [iframes, frameList, canvasRef])
 
   // Layout effect: the bars un-hide in the same commit that ends a
   // transform or document load, so they must be re-measured before that
@@ -210,7 +250,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
         const rect = rects[frame.id]
         if (!rect) return null
         return (
-          <ViewportInfoBar
+          <FrameChrome
             key={frame.id}
             frame={frame}
             rect={rect}

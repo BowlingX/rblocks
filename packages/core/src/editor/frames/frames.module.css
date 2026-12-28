@@ -36,4 +36,20 @@
     font-weight: inherit;
     font-variant-numeric: tabular-nums;
   }
+
+  .edge {
+    position: fixed;
+    margin-inline-start: var(--blocks-spacing-xs);
+    z-index: var(--blocks-z-overlay-ambient);
+
+    @media not (any-hover: hover) {
+      display: none;
+    }
+  }
+}
+
+@layer blocks.modifiers {
+  .isHidden {
+    visibility: hidden;
+  }
 }
