@@ -19,16 +19,20 @@ import {
 
 import { useStoredFrames } from './frames/stored-frames.js'
 
-interface EditorFrames {
-  frames: readonly EditorFrame[]
-  /** Whether people can't change them. */
+interface EditorFramesControl {
+  primaryId: string
+  /** Whether people can't change the frames. */
   isFixed: boolean
   /** Shows a frame at a width that isn't stored, or null for the stored one. */
   previewFrame: (size: FrameSize | null) => void
 }
 
-const EditorFramesContext = createContext<EditorFrames>({
-  frames: editorFrameList(DEFAULT_FRAMES),
+const defaultFrames = editorFrameList(DEFAULT_FRAMES)
+
+const EditorFramesContext = createContext<readonly EditorFrame[]>(defaultFrames)
+
+const EditorFramesControlContext = createContext<EditorFramesControl>({
+  primaryId: defaultFrames[0]!.id,
   isFixed: true,
   previewFrame: () => {},
 })
@@ -46,33 +50,38 @@ export function EditorFramesProvider({
   const id = useId()
   const stored = useStoredFrames()
   const [previewed, previewFrame] = useState<FrameSize | null>(null)
-  const isFixed = fixed !== undefined
-  const value = useMemo(() => {
+  const frames = useMemo(() => {
     const sizes = previewed
       ? withFrameWidth(stored, previewed.id, previewed.width)
       : stored
-    return {
-      frames: editorFrameList(fixed ?? sizes, id),
-      isFixed,
-      previewFrame,
-    }
-  }, [id, stored, fixed, isFixed, previewed])
-  return <EditorFramesContext value={value}>{children}</EditorFramesContext>
+    return editorFrameList(fixed ?? sizes, id)
+  }, [id, stored, fixed, previewed])
+  const primaryId = frames[0]!.id
+  const isFixed = fixed !== undefined
+  const control = useMemo(
+    () => ({ primaryId, isFixed, previewFrame }),
+    [primaryId, isFixed],
+  )
+  return (
+    <EditorFramesControlContext value={control}>
+      <EditorFramesContext value={frames}>{children}</EditorFramesContext>
+    </EditorFramesControlContext>
+  )
 }
 
 /** The canvas frames with their viewport and size, in render order. */
 export function useEditorFrameList() {
-  return use(EditorFramesContext).frames
+  return use(EditorFramesContext)
 }
 
 export function useHasFixedFrames() {
-  return use(EditorFramesContext).isFixed
+  return use(EditorFramesControlContext).isFixed
 }
 
 export function usePreviewFrame() {
-  return use(EditorFramesContext).previewFrame
+  return use(EditorFramesControlContext).previewFrame
 }
 
 export function usePrimaryFrameId() {
-  return useEditorFrameList()[0]!.id
+  return use(EditorFramesControlContext).primaryId
 }

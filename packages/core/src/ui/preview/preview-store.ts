@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from 'zustand'
 
 import {
-  VIEWPORT_PRESET_BY_ID,
+  presetForWidth,
   VIEWPORT_PRESETS,
   type ViewportPreset,
 } from '#ui/viewport-presets'
@@ -10,7 +10,6 @@ import {
   MAX_VIEWPORT_WIDTH,
   MIN_VIEWPORT_WIDTH,
   VIEWPORT_WIDTHS,
-  viewportForWidth,
   type ViewportPresetId,
 } from '#viewport'
 
@@ -86,9 +85,7 @@ function stepDevice(state: PreviewStore, step: 1 | -1) {
 }
 
 export function selectActivePreset(state: PreviewStore) {
-  return VIEWPORT_PRESET_BY_ID[
-    viewportForWidth(selectFrameGeometry(state).width)
-  ]
+  return presetForWidth(selectFrameGeometry(state).width)
 }
 
 export function selectFrameGeometry(state: PreviewStore): FrameGeometry {

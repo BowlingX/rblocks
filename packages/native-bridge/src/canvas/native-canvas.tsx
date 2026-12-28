@@ -207,7 +207,8 @@ function useNativeCanvas() {
  * layers show. It paints nothing behind the frames, so native's backdrop
  * shows through the web view. The frames leave pointer events to
  * native but stay in the accessibility tree, so assistive technology and UI
- * tests read the canvas. Answers the camera and frame messages and reports
+ * tests read the canvas. They mount in the order of their ids, since a frame
+ * moved in the document loads anew. Answers the camera and frame messages and reports
  * `frames.layout`.
  */
 export function NativeCanvas({
@@ -221,8 +222,7 @@ export function NativeCanvas({
   const cameraRef = useRef<HTMLDivElement>(null)
   const markerRef = useRef<HTMLDivElement>(null)
   const followsCamera = useNativeCapability('camera')
-  // A frame moved in the document loads anew, so the order in it never changes.
-  const mounted = useMemo(
+  const inMountOrder = useMemo(
     () => value.frames.toSorted((a, b) => a.id.localeCompare(b.id)),
     [value.frames],
   )
@@ -252,7 +252,7 @@ export function NativeCanvas({
           data-layered={followsCamera || undefined}
         >
           <div ref={contentRef} className={styles['world']}>
-            {mounted.map((frame) => (
+            {inMountOrder.map((frame) => (
               <PlacedFrame
                 key={frame.id}
                 frame={frame}

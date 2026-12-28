@@ -13,6 +13,10 @@ function setHeight(container: HTMLElement | null, height: number) {
   }
 }
 
+/**
+ * Keeps the container as high as the frame's content. Another width measures it
+ * from the viewport's height, where content as high as its frame adds nothing.
+ */
 export function useAutoResize(
   id: string,
   iframeRef: RefObject<HTMLIFrameElement | null>,
@@ -35,7 +39,6 @@ export function useAutoResize(
         return
       }
       width = iframe.clientWidth
-      // Content wraps anew: from the viewport's height, what follows the frame's own height can't add up.
       setHeight(container, viewportHeight)
       setHeight(container, guard.restart(body.scrollHeight))
     }

@@ -13,6 +13,7 @@ import {
 } from 'react'
 
 import { cx } from 'cva'
+import { isEqual } from 'es-toolkit'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { RegisteredIframe } from '#frame'
@@ -36,8 +37,7 @@ import { useEditorStore } from '../editor-store-context.js'
 import { AddFrameButton } from '../frames/add-frame-button.js'
 import { FrameEdgeHandle } from '../frames/frame-edge-handle.js'
 import { FrameWidthButton } from '../frames/frame-width-button.js'
-import { rectsEqual } from '../store.js'
-import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
+import { useCanvasLayoutMeasure } from '../use-canvas-layout-measure.js'
 import { EmptyDocumentAddButton } from './empty-document-add-button.js'
 import { FRAME_LABEL_SPACE } from './frame-label.js'
 import { useOverlayGesturePassthrough } from './use-overlay-gesture-passthrough.js'
@@ -73,22 +73,6 @@ function measureFrameRect(
     height: rect.height,
     visible: canvas ? visibleRect(rect, canvas) : null,
   }
-}
-
-function sameRect(a: FrameRect | null, b: FrameRect | null) {
-  if (!a || !b) return a === b
-  return rectsEqual(a, b) && rectsEqual(a.visible, b.visible)
-}
-
-function sameRects(
-  frames: readonly EditorFrame[],
-  a: FrameRects,
-  b: FrameRects,
-) {
-  return (
-    Object.keys(a).length === Object.keys(b).length &&
-    frames.every(({ id }) => sameRect(a[id] ?? null, b[id] ?? null))
-  )
 }
 
 interface ViewportInfoBarProps {
@@ -226,7 +210,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
           measureFrameRect(iframes, frame.id, canvas),
         ]),
       )
-      return sameRects(frameList, previous, next) ? previous : next
+      return isEqual(previous, next) ? previous : next
     })
   }, [iframes, frameList, canvasRef])
 
@@ -238,11 +222,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
     measure()
   }, [hidden, measure])
 
-  const frameIds = useMemo(
-    () => frameList.map((frame) => frame.id),
-    [frameList],
-  )
-  useIframeLayoutMeasure(frameIds, measure)
+  useCanvasLayoutMeasure(measure)
 
   return (
     <>

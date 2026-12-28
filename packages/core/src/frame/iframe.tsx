@@ -128,8 +128,7 @@ export function IFrame({
   ...props
 }: IFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
-  // A new ref on each render would detach the frame in every commit, while others measure it.
-  const mergedRef = useMemo(() => mergeRefs(frameRef, ref), [ref])
+  const stableRef = useMemo(() => mergeRefs(frameRef, ref), [ref])
   const stylesReady = useSyncWindowHeadNodes(
     frameRef,
     'style, link[rel="stylesheet"]',
@@ -147,7 +146,7 @@ export function IFrame({
         srcDoc="<!DOCTYPE html>"
         {...props}
         {...framePresentation(interactive, scrollable, className)}
-        ref={mergedRef}
+        ref={stableRef}
       >
         <IFramePortal mountNode={stylesReady ? mountNode : null}>
           <RenderSurfaceContext value={surface}>

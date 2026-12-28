@@ -5,8 +5,6 @@ import {
   computeRemotePointers,
   NO_POINTERS,
   publishPointer,
-  type RemotePointer,
-  reuseRemotePointers,
 } from './pointer-presence.js'
 
 const anchor = <T>(x: T, y: T) => ({ frame: 1024, node: null, x, y })
@@ -96,41 +94,6 @@ describe('computeRemotePointers', () => {
     ])
 
     expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
-  })
-})
-
-describe('reuseRemotePointers', () => {
-  const pointer = (overrides: Partial<RemotePointer> = {}) => ({
-    clientId: 2,
-    name: 'Ada',
-    color: '#111111',
-    ...anchor(1, 2),
-    ...overrides,
-  })
-
-  it('returns the previous array for identical content', () => {
-    const prev = [pointer()]
-    expect(reuseRemotePointers(prev, [pointer()])).toBe(prev)
-  })
-
-  it('keeps the identity of an unmoved pointer when another moves', () => {
-    const prev = [pointer(), pointer({ clientId: 3, name: 'Grace' })]
-    const next = [pointer(), pointer({ clientId: 3, name: 'Grace', x: 9 })]
-
-    const result = reuseRemotePointers(prev, next)
-    expect(result).not.toBe(prev)
-    expect(result[0]).toBe(prev[0])
-    expect(result[1]).toBe(next[1])
-  })
-
-  it('keeps surviving identities when a pointer clears', () => {
-    const prev = [pointer(), pointer({ clientId: 3, name: 'Grace' })]
-
-    const result = reuseRemotePointers(prev, [
-      pointer({ clientId: 3, name: 'Grace' }),
-    ])
-    expect(result).toHaveLength(1)
-    expect(result[0]).toBe(prev[1])
   })
 })
 

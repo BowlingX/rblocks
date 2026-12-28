@@ -1,5 +1,5 @@
 import { getCanvasPointTransform } from '@rblocks/core/internal/editor/utils.js'
-import { clamp, getRenderedScale } from '@rblocks/core/ui/canvas'
+import { clamp } from '@rblocks/core/ui/canvas'
 
 import type { Point, Rect } from '#protocol'
 
@@ -28,10 +28,7 @@ export function clientPointOf(
   { surface }: Pick<CanvasValue, 'surface'>,
   { x, y }: Point,
 ): Point {
-  const world = surface.transformedElementRef?.current ?? null
-  const box = world?.getBoundingClientRect()
-  const scale = getRenderedScale(world, box)
-  return { x: (box?.left ?? 0) + x * scale, y: (box?.top ?? 0) + y * scale }
+  return getCanvasPointTransform(surface).toClient(x, y)
 }
 
 /** A point in the page's client coordinates in world coordinates. */

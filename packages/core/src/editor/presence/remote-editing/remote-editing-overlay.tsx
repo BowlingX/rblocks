@@ -1,18 +1,18 @@
 'use client'
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 
 import { type IntlShape, useIntl } from 'react-intl'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { PageDocument, SchemaRegistry } from '#cms'
 
-import { useEditorFrameList } from '#editor/editor-frames-context.jsx'
 import { useEditorStore } from '#editor/editor-store-context.jsx'
-import { useIframeLayoutMeasure } from '#editor/use-iframe-layout-measure.js'
+import { useCanvasLayoutMeasure } from '#editor/use-canvas-layout-measure.js'
 import { useStructureChangeMeasure } from '#editor/use-structure-change-measure.js'
 import { useOptionalHocuspocusProvider } from '#sync'
 import { useExitTransition } from '#ui/transition'
+import { reuseUnchanged } from '#utils/reuse-unchanged.js'
 
 import type { PresenceAwareness } from '../pointer-presence.js'
 import type { MeasuredEditingTarget } from './measure-editing-targets.js'
@@ -22,7 +22,6 @@ import { usePresenceDocKey } from '../use-presence-doc-key.js'
 import {
   measuredKey,
   measureEditingTargets,
-  reuseMeasuredTargets,
 } from './measure-editing-targets.js'
 import { RemoteEditingIndicator } from './remote-editing-indicator.js'
 import { messages } from './remote-editing.lang.js'
@@ -65,9 +64,6 @@ function useMeasuredEditingTargets(
       })),
     )
 
-  const frames = useEditorFrameList()
-  const frameIds = useMemo(() => frames.map(({ id }) => id), [frames])
-
   const [measured, setMeasured] = useState<MeasuredEditingTarget[]>([])
   const heldRef = useRef<HeldEditingTarget[]>([])
   const docRef = useRef<PageDocument<SchemaRegistry> | null>(null)
@@ -78,7 +74,7 @@ function useMeasuredEditingTargets(
       docRef.current,
       heldRef.current,
     )
-    setMeasured((prev) => reuseMeasuredTargets(prev, next))
+    setMeasured((prev) => reuseUnchanged(prev, next, measuredKey))
   }, [transformedElementRef, iframes])
 
   useEffect(() => {
@@ -89,9 +85,9 @@ function useMeasuredEditingTargets(
     } else {
       measure()
     }
-  }, [held, doc, isCanvasTransforming, measure, frames])
+  }, [held, doc, isCanvasTransforming, measure])
 
-  useIframeLayoutMeasure(frameIds, measure, held.length > 0)
+  useCanvasLayoutMeasure(measure, held.length > 0)
   useStructureChangeMeasure(doc, measure)
 
   return { measured, isCanvasTransforming }

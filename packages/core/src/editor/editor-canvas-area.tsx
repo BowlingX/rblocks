@@ -83,6 +83,7 @@ function CanvasPage({
   )
 }
 
+/** The document in each frame, as one element: a frame that gets another width renders no page again. */
 function CanvasFrames({
   currentDoc,
   registry,
@@ -91,7 +92,6 @@ function CanvasFrames({
   onRevealed,
 }: CanvasFramesProps) {
   const frameList = useEditorFrameList()
-  // Stays the same while a frame is dragged to another width, so no page renders again.
   const page = useMemo(
     () => (
       <EditorPageRenderer

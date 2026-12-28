@@ -1,4 +1,3 @@
-import { isEqual } from 'es-toolkit'
 import * as z from 'zod'
 
 import { parseAwarenessUser } from '#sync/awareness-user.js'
@@ -79,21 +78,8 @@ export function computeRemotePointers(
   return pointers.toSorted((a, b) => a.clientId - b.clientId)
 }
 
-/** `next` with the entries of `prev` that did not change, and `prev` itself when none did. */
-export function reuseRemotePointers<T extends { clientId: number }>(
-  prev: T[],
-  next: T[],
-) {
-  const prevById = new Map(prev.map((pointer) => [pointer.clientId, pointer]))
-  const merged = next.map((pointer) => {
-    const previous = prevById.get(pointer.clientId)
-    return previous && isEqual(previous, pointer) ? previous : pointer
-  })
-  const unchanged =
-    merged.length === prev.length &&
-    merged.every((pointer, index) => pointer === prev[index])
-  return unchanged ? prev : merged
-}
+export const pointerKey = ({ clientId }: Pick<RemotePointer, 'clientId'>) =>
+  clientId
 
 export type PointerAwarenessWriter = Pick<
   PresenceAwareness,

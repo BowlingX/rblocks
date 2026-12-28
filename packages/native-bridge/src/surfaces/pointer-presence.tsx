@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect } from 'react'
+import { useEffect } from 'react'
 
 import type {
   PresenceAwareness,
@@ -120,7 +120,7 @@ function ReportRemotePointers({ awareness }: { awareness: PresenceAwareness }) {
   }))
   useEffect(invalidate, [invalidate, pointers])
   useFrameMoves(invalidate)
-  useFrameLayoutChanges(useCallback(() => invalidate(), [invalidate]))
+  useFrameLayoutChanges(invalidate)
   return null
 }
 
