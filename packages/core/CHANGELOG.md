@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.47.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(core)* A breakpoint goes by the device its width belongs to
+- *(core)* A breakpoint's width is a number or a device's from a list
+- *(core)* A drag on its edge resizes a breakpoint on the canvas
+- *(core)* Breakpoints on the canvas can be added, resized and removed
+- *(native-bridge)* The canvas shows the frames native configures
+
+### 🐛 Bug Fixes
+
+- *(core)* A variant's popover opens beside the settings
+- *(backend)* The native app reads the email address again
+- *(core)* A cancelled edge drag keeps the width that shows
+- *(core)* The labels above the frames stay while a frame changes
+- *(core)* A frame follows its content's height while its width changes
+
+### 🚜 Refactor
+
+- *(core)* Forms share one handler for their values
+- *(core)* The sign-in forms share one submit hook
+- *(core)* Shorter tree and preview stores, collection mutations and asset facts
+- *(core)* The editor's long hooks and store parts are split by what they do
+- *(core)* A popover's title row and the folder header share one row class
+- *(core)* The reset sizes text in em, and two corners take the radius token
+- *(core)* Overlays measure the canvas frames through one hook
+
+### ⚙️ Miscellaneous Tasks
+
+- Resolve fallow's css selector findings
 ## [0.46.3] - 2026-12-27
 
 ### 🐛 Bug Fixes

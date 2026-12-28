@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.24.0] - 2026-12-28
+
+### 🚀 Features
+
+- *(native-bridge)* Native resizes a frame by its edge
+- *(native-bridge)* The canvas shows the frames native configures
+
+### 🐛 Bug Fixes
+
+- *(native-bridge)* A frame keeps its dragged width as others are configured
+
+### 🚜 Refactor
+
+- Exports nothing imports are private or gone
+- *(core)* Overlays measure the canvas frames through one hook
 ## [0.23.3] - 2026-12-27
 
 Released because its dependency `@rblocks/core` was updated.
