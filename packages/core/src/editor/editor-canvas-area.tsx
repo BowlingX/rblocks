@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { ViewportFrame } from '#viewport'
+import type { EditorFrame, ViewportFrame } from '#viewport'
 
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
 import { resolveInsets } from '#ui/canvas'
@@ -58,6 +58,31 @@ interface CanvasFramesProps extends Pick<
   onRevealed: () => void
 }
 
+function CanvasPage({
+  frame: { id, role, width, height },
+  onRevealed,
+  children,
+}: {
+  frame: EditorFrame
+  onRevealed: () => void
+  children: ReactNode
+}) {
+  const isPrimary = role === 'primary'
+  const style = useMemo<CSSProperties>(() => ({ width }), [width])
+  return (
+    <EditorIframe
+      id={id}
+      data-testid={isPrimary ? 'canvas-iframe' : undefined}
+      data-canvas-fit={isPrimary || undefined}
+      style={style}
+      viewportHeight={height}
+      onRevealed={isPrimary ? onRevealed : undefined}
+    >
+      {children}
+    </EditorIframe>
+  )
+}
+
 function CanvasFrames({
   currentDoc,
   registry,
@@ -66,36 +91,26 @@ function CanvasFrames({
   onRevealed,
 }: CanvasFramesProps) {
   const frameList = useEditorFrameList()
-  const frameStyles = useMemo(
-    () =>
-      new Map<string, CSSProperties>(
-        frameList.map((frame) => [frame.id, { width: frame.width }]),
-      ),
-    [frameList],
+  // Stays the same while a frame is dragged to another width, so no page renders again.
+  const page = useMemo(
+    () => (
+      <EditorPageRenderer
+        doc={currentDoc}
+        registry={registry}
+        externalDataStore={externalDataStore}
+        emptyPlaceholder={
+          <EmptyCanvasPlaceholder>{emptyPlaceholder}</EmptyCanvasPlaceholder>
+        }
+      />
+    ),
+    [currentDoc, registry, externalDataStore, emptyPlaceholder],
   )
   return (
     <div className={styles['canvasContent']}>
       {frameList.map((frame) => (
-        <EditorIframe
-          key={frame.id}
-          id={frame.id}
-          data-testid={frame.role === 'primary' ? 'canvas-iframe' : undefined}
-          data-canvas-fit={frame.role === 'primary' || undefined}
-          style={frameStyles.get(frame.id)}
-          viewportHeight={frame.height}
-          onRevealed={frame.role === 'primary' ? onRevealed : undefined}
-        >
-          <EditorPageRenderer
-            doc={currentDoc}
-            registry={registry}
-            externalDataStore={externalDataStore}
-            emptyPlaceholder={
-              <EmptyCanvasPlaceholder>
-                {emptyPlaceholder}
-              </EmptyCanvasPlaceholder>
-            }
-          />
-        </EditorIframe>
+        <CanvasPage key={frame.id} frame={frame} onRevealed={onRevealed}>
+          {page}
+        </CanvasPage>
       ))}
     </div>
   )

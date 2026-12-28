@@ -1,6 +1,13 @@
 'use client'
 
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import {
+  expect,
+  fireEvent,
+  fn,
+  userEvent,
+  waitFor,
+  within,
+} from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import { DEFAULT_FRAMES } from '#viewport'
@@ -8,6 +15,7 @@ import { DEFAULT_FRAMES } from '#viewport'
 import { getActiveEditorStore } from '../editor-store-context.js'
 import { Editor } from '../editor.js'
 import { getSelectionInfo } from '../selection.js'
+import { getScale } from '../utils.js'
 import { createBannerDoc } from './collab.story-fixtures.js'
 import { storyComponentRegistry } from './dnd.story-fixtures.js'
 
@@ -126,6 +134,53 @@ export const ChangingBreakpoints = meta.story({
   },
 })
 
+/** A drag on a frame's right edge resizes it live, takes a common width nearby and stores the width it ends at. */
+export const DraggingAnEdge = meta.story({
+  render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const edge = await canvas.findByRole(
+      'slider',
+      { name: 'Width of Mobile' },
+      { timeout: 10_000 },
+    )
+    const scale = getScale(getActiveEditorStore().getState())
+    const { left, top, height, width } = edge.getBoundingClientRect()
+    const at = (dragged: number) => ({
+      pointerId: 1,
+      clientX: left + width / 2 + dragged * scale,
+      clientY: top + height / 2,
+    })
+    const stored = () => localStorage.getItem('rblocks.canvas-frames')
+
+    fireEvent.pointerDown(edge, at(0))
+    fireEvent.pointerMove(edge, at(125))
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 500]))
+    const frame = canvasElement
+      .querySelectorAll('iframe')[1]!
+      .getBoundingClientRect()
+    const dragged = edge.getBoundingClientRect()
+    expect(Math.abs(dragged.left - left - 125 * scale)).toBeLessThanOrEqual(1)
+    expect(dragged.left).toBeLessThan(frame.right)
+    expect(stored()).toBeNull()
+
+    fireEvent.pointerMove(edge, at(396))
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 768]))
+    expect(canvas.getByText('Tablet')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    expect(frameWidths(canvasElement)).toEqual([1024, 375])
+
+    fireEvent.pointerDown(edge, at(0))
+    fireEvent.pointerUp(edge, at(-1000))
+    expect(frameWidths(canvasElement)).toEqual([1024, 240])
+    expect(stored()).toContain('"width":240')
+
+    edge.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 250]))
+  },
+})
+
 /** A selection stays on its node as the frame beside it gets another width. */
 export const SelectionFollowsItsFrame = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
@@ -202,5 +257,6 @@ export const FixedFrames = meta.story({
     await waitFor(() => expect(width).toBeVisible())
     expect(canvas.queryByRole('button', { name: /width/u })).toBeNull()
     expect(canvas.queryByRole('button', { name: 'Add Tablet' })).toBeNull()
+    expect(canvas.queryByRole('slider', { name: /^Width of/u })).toBeNull()
   },
 })

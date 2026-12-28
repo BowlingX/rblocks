@@ -1,12 +1,18 @@
 'use client'
 
+import type { HTMLAttributes } from 'react'
+
 import { cx } from 'cva'
 
 import type { useResize } from './use-resize.js'
 
 import styles from './resize-handle.module.css'
 
-type ResizeHandleProps = ReturnType<typeof useResize>['handle'] & {
+type ResizeHandleProps = Omit<
+  ReturnType<typeof useResize>['handle'],
+  'handleProps'
+> & {
+  handleProps: HTMLAttributes<HTMLDivElement>
   /** Accessible name of the handle. */
   label: string
   className?: string

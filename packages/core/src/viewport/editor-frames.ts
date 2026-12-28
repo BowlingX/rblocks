@@ -1,5 +1,6 @@
 import {
   clampViewportWidth,
+  COMMON_VIEWPORT_WIDTHS,
   VIEWPORT_HEIGHTS,
   VIEWPORT_PRESET_IDS,
   VIEWPORT_WIDTHS,
@@ -86,6 +87,25 @@ export function withFrameWidth(
 ): readonly FrameSize[] {
   return sizes.map((size) =>
     size.id === id ? { id, width: clampViewportWidth(width) } : size,
+  )
+}
+
+/** The width a frame drags to: a common one, or another frame's, where it is at most `reach` away. */
+export function snappedFrameWidth(
+  sizes: readonly FrameSize[],
+  id: string,
+  width: number,
+  reach: number,
+) {
+  const others = sizes.filter((size) => size.id !== id)
+  const [nearest] = [
+    ...Object.values(COMMON_VIEWPORT_WIDTHS).flat(),
+    ...others.map((other) => other.width),
+  ].toSorted((a, b) => Math.abs(a - width) - Math.abs(b - width))
+  return clampViewportWidth(
+    nearest !== undefined && Math.abs(nearest - width) <= reach
+      ? nearest
+      : width,
   )
 }
 
