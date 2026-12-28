@@ -1,0 +1,43 @@
+{
+  "sha": "5bfaf655a4efe16801fa1e2e2197850920cd2463",
+  "releasedAt": "2026-12-28T21:21:43.000Z",
+  "headline": "Add, resize and remove breakpoints directly on the canvas, named by device",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.47.0",
+      "summary": "Breakpoints can be added, resized and removed on the canvas, including by dragging a frame's edge. Widths can be a number or a device preset, and breakpoints are named after their device. Fixes keep cancelled drags, frame labels, frame heights and variant popovers behaving correctly.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.24.0",
+      "summary": "The canvas now shows the frames the native app configures, and native can resize a frame by its edge. A frame keeps its dragged width when other frames are configured. Unused exports were made private or removed, so check your imports.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.39.0",
+      "summary": "Updated alongside the new canvas breakpoint support in core. Unused exports were made private or removed, so check your imports when upgrading.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.37.5",
+      "summary": "Picks up the updated core, which includes a fix so the native app reads the email address again.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.6",
+      "summary": "Released to pick up the updated native-bridge dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.6",
+      "summary": "Released to pick up the updated core dependency.",
+      "hasRelease": true
+    }
+  ]
+}
