@@ -127,7 +127,10 @@ export function WiringStory({ code, hero }: WiringStoryProps) {
   return (
     <section aria-labelledby="wire-it-up" className={styles['section']}>
       <div className={styles['text']}>
-        <h2 id="wire-it-up" className="text-2xl font-semibold">
+        <h2
+          id="wire-it-up"
+          className="text-2xl font-semibold lg:text-[1.75rem]"
+        >
           Your React components are the editing tools
         </h2>
         <p className="mt-2 max-w-2xl text-fd-muted-foreground">
