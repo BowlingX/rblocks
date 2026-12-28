@@ -62,13 +62,13 @@ export default function Page({ params }: PageProps<'/rblocks/[[...rblocks]]'>) {
 
 The app signs in with the authorization code flow and PKCE, through the public client the discovery document names. By default that is the built-in client:
 
-| Setting   | Value                                                                                            |
-| --------- | ------------------------------------------------------------------------------------------------ |
-| Client id | `dev.rblocks.editor`                                                                             |
-| Redirect  | `dev.rblocks.editor:/oauth/callback`                                                             |
-| Scopes    | `content:read content:write document:publish publish:read asset:read asset:write offline_access` |
+| Setting   | Value                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------ |
+| Client id | `dev.rblocks.editor`                                                                                   |
+| Redirect  | `dev.rblocks.editor:/oauth/callback`                                                                   |
+| Scopes    | `content:read content:write document:publish publish:read asset:read asset:write email offline_access` |
 
-[`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing, publishing and assets only; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
+[`rblocks provision`](/docs/self-hosting/cli#rblocks-provision) creates the client on every deploy, and `fixtures:import` does it locally. The scopes cover editing, publishing and assets, and the email address the app shows the account by; the app never gets `user:manage`, `audit:read` or `schema:sync`, so administration stays in the web editor. Access tokens last five minutes, and each refresh token lasts 30 days from its last use.
 
 ### Custom clients
 
