@@ -142,6 +142,7 @@ function VariantsListForm({ form }: { form: VariantsFormController }) {
       uiSchema={variantsArraySchemaProps.uiSchema}
       validator={variantsArraySchemaProps.validator}
       formData={form.formData}
+      popoverPosition="left"
       onChange={handleChange}
       onSubmit={form.save}
     >
