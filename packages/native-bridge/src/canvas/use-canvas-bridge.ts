@@ -16,7 +16,7 @@ import { type NativeMessages } from '#protocol'
 import { fitTarget, fitView, revealView } from './camera-views.js'
 import { cameraOf, cameraStyle, markerStyle, screenRectOf } from './camera.js'
 import { useCanvas } from './canvas-context.js'
-import { moveFrame } from './canvas-store.js'
+import { moveFrame, resizeFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
 import { inPrimaryFrame } from './frame-layout.js'
 import { createNodeRectCache } from './node-rects.js'
@@ -46,6 +46,7 @@ export function useCameraHandlers() {
         return { camera: transform && cameraOf(transform) }
       },
       'frames.move': (move) => moveFrame(canvas.store, move),
+      'frames.resize': (resize) => resizeFrame(canvas.store, resize),
     }),
     [canvas, insets],
   )

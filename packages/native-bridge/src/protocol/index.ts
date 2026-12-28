@@ -4,6 +4,7 @@ export {
   VIEWPORT_PRESET_IDS,
   type FrameLayout,
   type FramesMove,
+  type FramesResize,
   frameRoleSchema,
   type ViewportPreset,
   viewportPresetSchema,

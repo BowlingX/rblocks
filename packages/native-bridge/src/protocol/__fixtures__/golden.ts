@@ -388,6 +388,7 @@ const EVENTS: Events = {
     origin: { x: 1180, y: 40 },
     generation: 12,
   },
+  'frames.resize': { frameId: 'page-1', width: 1180, generation: 13 },
   'pointer.hover': { enabled: false, inside: true },
   'selection.set': { nodeIds: ['hero', 'footer'] },
   'selection.hover': { nodeId: null },

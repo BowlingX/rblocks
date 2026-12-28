@@ -112,6 +112,10 @@ const PlacedFrame = memo(function PlacedFrame({
   const { store, register, place } = useCanvas()
   const origin = useStore(store, (state) => state.origins[frame.id])
   const generation = useStore(store, (state) => state.lifted[frame.id])
+  const width = useStore(
+    store,
+    (state) => state.frames.find(({ id }) => id === frame.id)?.width,
+  )
   const placementStyle = useMemo<CSSProperties>(
     () => ({ left: origin?.x, top: origin?.y }),
     [origin],
@@ -120,10 +124,7 @@ const PlacedFrame = memo(function PlacedFrame({
     (element: HTMLDivElement) => place(frame.id, element),
     [place, frame.id],
   )
-  const frameStyle = useMemo<CSSProperties>(
-    () => ({ width: frame.width }),
-    [frame.width],
-  )
+  const frameStyle = useMemo<CSSProperties>(() => ({ width }), [width])
   return (
     <div
       ref={placementRef}

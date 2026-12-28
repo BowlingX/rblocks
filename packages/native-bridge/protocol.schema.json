@@ -1474,6 +1474,29 @@
       "required": ["frameId", "origin"],
       "additionalProperties": false
     },
+    "FramesResizePayload": {
+      "type": "object",
+      "properties": {
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 3840,
+          "description": "The width the page renders at in the frame, in CSS pixels."
+        },
+        "generation": {
+          "description": "Lifts the frame as in frames.move, its marker naming the newest width its document is laid out in.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": ["frameId", "width"],
+      "additionalProperties": false
+    },
     "Graphic": {
       "type": "object",
       "properties": {
@@ -2331,6 +2354,25 @@
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
               "description": "Moves a frame to an origin in world coordinates, e.g. while native drags it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "frames.resize"
+                },
+                "payload": {
+                  "$ref": "#/$defs/FramesResizePayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Lays a frame out at another width while native drags its edge; the frames right of it keep their distance to it, and its viewport stays until Configure gives it the width. A cancelled drag ends with the old width, since an equal Configure changes nothing."
             },
             {
               "type": "object",
