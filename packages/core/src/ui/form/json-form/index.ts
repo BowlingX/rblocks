@@ -21,6 +21,7 @@ export { useFormSubmit } from './use-form-submit.js'
 export { FormContextProvider } from './theme/inherited-form-context.js'
 export { useFormNavigationOptional } from './theme/form-navigation-context.js'
 export { useFormSubmitState } from './use-form-submit-state.js'
+export { useFormValues } from './use-form-values.js'
 export { useJsonFormState } from './use-json-form-state.js'
 export { withFormDefaults } from './form-defaults.js'
 export {

@@ -4,6 +4,8 @@ import { useEffect } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
+import { isEqual } from 'es-toolkit'
+
 import type { PageDocument, SchemaRegistry } from '#cms/document.js'
 
 import * as iframeLayoutObserver from '#frame/iframe-observer.js'
@@ -12,24 +14,8 @@ import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 import type { EditorStore } from '../store.js'
 
 import { useEditorStoreApi } from '../editor-store-context.js'
-import { getElementRect, getScale } from '../utils.js'
+import { getCanvasPointTransform, getElementRect } from '../utils.js'
 import { useRichTextEditingStoreApi } from './richtext-store-context.js'
-
-function rectChanged(
-  prevPos: { x: number; y: number } | null,
-  prevDims: { width: number; height: number } | null,
-  nextX: number,
-  nextY: number,
-  nextW: number,
-  nextH: number,
-) {
-  return (
-    prevPos?.x !== nextX ||
-    prevPos?.y !== nextY ||
-    prevDims?.width !== nextW ||
-    prevDims?.height !== nextH
-  )
-}
 
 /** Writes the element's rect in canvas coordinates to the rich-text store when it moved. */
 function measureOverlay(
@@ -38,19 +24,19 @@ function measureOverlay(
   state: EditorStore,
   richTextStore: ReturnType<typeof useRichTextEditingStoreApi>,
 ) {
-  const canvasEl = state.transformedElementRef?.current
-  if (!canvasEl) return
+  if (!state.transformedElementRef?.current) return
   const { left, top, width, height } = getElementRect(el)
-  const canvasRect = canvasEl.getBoundingClientRect()
   const iframeRect = iframeEl.getBoundingClientRect()
-  const scale = getScale(state)
-  const x = (iframeRect.left - canvasRect.left) / scale + left
-  const y = (iframeRect.top - canvasRect.top) / scale + top
+  const origin = getCanvasPointTransform(state).toLocal(
+    iframeRect.left,
+    iframeRect.top,
+  )
+  const position = { x: origin.x + left, y: origin.y + top }
+  const size = { width, height }
   const { canvasPosition, dimensions, updatePosition } =
     richTextStore.getState()
-  if (rectChanged(canvasPosition, dimensions, x, y, width, height)) {
-    updatePosition({ x, y }, { width, height })
-  }
+  if (isEqual(canvasPosition, position) && isEqual(dimensions, size)) return
+  updatePosition(position, size)
 }
 
 interface UseRichTextOverlayPositionParams {

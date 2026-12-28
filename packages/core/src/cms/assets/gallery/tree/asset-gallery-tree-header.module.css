@@ -1,7 +1,0 @@
-@layer blocks.components {
-  .actions {
-    display: flex;
-    align-items: center;
-    gap: var(--blocks-spacing-xs);
-  }
-}
