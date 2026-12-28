@@ -10,6 +10,7 @@ import {
 } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { centerOf } from '#ui/__fixtures__/pointer-events.js'
 import { DEFAULT_FRAMES } from '#viewport'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
@@ -145,11 +146,12 @@ export const DraggingAnEdge = meta.story({
       { timeout: 10_000 },
     )
     const scale = getScale(getActiveEditorStore().getState())
-    const { left, top, height, width } = edge.getBoundingClientRect()
+    const { left } = edge.getBoundingClientRect()
+    const center = centerOf(edge)
     const at = (dragged: number) => ({
       pointerId: 1,
-      clientX: left + width / 2 + dragged * scale,
-      clientY: top + height / 2,
+      clientX: center.x + dragged * scale,
+      clientY: center.y,
     })
     const stored = () => localStorage.getItem('rblocks.canvas-frames')
 
@@ -175,9 +177,14 @@ export const DraggingAnEdge = meta.story({
     expect(frameWidths(canvasElement)).toEqual([1024, 240])
     expect(stored()).toContain('"width":240')
 
+    fireEvent.pointerDown(edge, at(0))
+    fireEvent.pointerMove(edge, at(60))
+    fireEvent.pointerCancel(edge, { pointerId: 1, clientX: 0, clientY: 0 })
+    expect(frameWidths(canvasElement)).toEqual([1024, 300])
+
     edge.focus()
     await userEvent.keyboard('{ArrowRight}')
-    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 250]))
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 310]))
   },
 })
 

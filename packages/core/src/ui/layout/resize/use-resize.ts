@@ -27,7 +27,7 @@ const RUBBER_BAND_SCALE = 65
 const ROUNDING = 1
 
 /** Size change per arrow key press (in pixels) */
-const KEYBOARD_STEP = 10
+export const KEYBOARD_STEP = 10
 
 const DIRECTIONS = {
   left: {
@@ -53,7 +53,8 @@ const DIRECTIONS = {
   },
 } as const
 
-function keyboardResizeDirection(key: string, position: ResizeSide) {
+/** Whether an arrow key makes the element larger (1) or smaller (-1); 0 for other keys. */
+export function keyboardResizeDirection(key: string, position: ResizeSide) {
   const { grow, shrink } = DIRECTIONS[position]
   if (key === grow) return 1
   return key === shrink ? -1 : 0
