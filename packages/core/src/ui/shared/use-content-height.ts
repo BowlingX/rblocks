@@ -15,7 +15,7 @@ export function useContentHeight(viewportHeight: number) {
 
       const guard = createGrowthGuard(viewportHeight)
       const observer = new ResizeObserver(([entry]) => {
-        setHeight(guard(entry!.contentRect.height, false))
+        setHeight(guard.follow(entry!.contentRect.height, false))
       })
       observer.observe(el)
       observerRef.current = observer

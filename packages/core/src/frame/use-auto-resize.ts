@@ -24,12 +24,20 @@ export function useAutoResize(
     if (!iframe) return
 
     let guard: ReturnType<typeof createGrowthGuard>
+    let width = -1
 
     const syncHeight = (domChanged: boolean) => {
       const body = iframe.contentDocument?.body
-      if (body) {
-        setHeight(containerRef.current, guard(body.scrollHeight, domChanged))
+      if (!body) return
+      const container = containerRef.current
+      if (width === iframe.clientWidth) {
+        setHeight(container, guard.follow(body.scrollHeight, domChanged))
+        return
       }
+      width = iframe.clientWidth
+      // Content wraps anew: from the viewport's height, what follows the frame's own height can't add up.
+      setHeight(container, viewportHeight)
+      setHeight(container, guard.restart(body.scrollHeight))
     }
 
     const setup = () => {

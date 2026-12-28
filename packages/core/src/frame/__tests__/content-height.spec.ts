@@ -24,7 +24,7 @@ function frameDependentPage(page: (frame: number) => number) {
     const next = page(frame)
     if (next === content) break
     content = next
-    frame = guard(content, syncs === 0)
+    frame = guard.follow(content, syncs === 0)
   }
   return { guard, frame, content, syncs, settled: syncs < 200 }
 }
@@ -32,7 +32,7 @@ function frameDependentPage(page: (frame: number) => number) {
 /** The frame height after each of `contents`, which grow on their own. */
 function followed(contents: readonly number[]) {
   const guard = createGrowthGuard(VIEWPORT)
-  return contents.map((content, sync) => guard(content, sync === 0))
+  return contents.map((content, sync) => guard.follow(content, sync === 0))
 }
 
 const steps = (count: number, height: (step: number) => number) =>
@@ -42,10 +42,10 @@ describe('createGrowthGuard', () => {
   it('follows content that does not depend on the frame height', () => {
     const guard = createGrowthGuard(VIEWPORT)
     expect([
-      guard(400, true),
-      guard(500, false),
-      guard(600, false),
-      guard(300, true),
+      guard.follow(400, true),
+      guard.follow(500, false),
+      guard.follow(600, false),
+      guard.follow(300, true),
     ]).toEqual([400, 500, 600, 300])
   })
 
@@ -113,13 +113,13 @@ describe('createGrowthGuard', () => {
     (_, page) => {
       const { guard, frame } = frameDependentPage(page)
       const load = (extra: number, held: number) =>
-        guard(page(held) + extra, false)
+        guard.follow(page(held) + extra, false)
 
       const once = load(300, frame)
       const twice = load(600, once)
       expect(twice).toBeGreaterThanOrEqual(frame + 600)
       expect(load(600, twice)).toBe(twice)
-      expect(guard(500, true)).toBe(500)
+      expect(guard.follow(500, true)).toBe(500)
     },
   )
 })

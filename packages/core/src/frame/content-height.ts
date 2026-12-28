@@ -93,14 +93,23 @@ export function createGrowthGuard(viewportHeight: number) {
     return hold()
   }
 
-  return (measured: number, domChanged: boolean) => {
-    const delta = measured - content
-    content = measured
-    const followable = !domChanged && grown > 0
-    if (held && delta >= 0) return heldStep(delta, followable)
-    held = false
-    if (followable && delta >= grown) return loopStep(measured, delta)
-    loop = newLoop()
-    return resize(measured)
+  return {
+    follow(measured: number, domChanged: boolean) {
+      const delta = measured - content
+      content = measured
+      const followable = !domChanged && grown > 0
+      if (held && delta >= 0) return heldStep(delta, followable)
+      held = false
+      if (followable && delta >= grown) return loopStep(measured, delta)
+      loop = newLoop()
+      return resize(measured)
+    },
+    /** Starts over with the content of a frame `viewportHeight` tall; content known to follow the frame stays known. */
+    restart(measured: number) {
+      height = viewportHeight
+      content = measured
+      loop = newLoop()
+      return resize(measured)
+    },
   }
 }
