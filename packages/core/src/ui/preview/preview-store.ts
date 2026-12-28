@@ -5,10 +5,15 @@ import {
   type ViewportPreset,
   presetForWidth,
 } from '#ui/viewport-presets'
-import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#viewport'
+import {
+  MAX_VIEWPORT_WIDTH,
+  MIN_VIEWPORT_WIDTH,
+  VIEWPORT_WIDTHS,
+  type ViewportPresetId,
+} from '#viewport'
 
-export const MIN_FRAME_SIZE = 240
-export const MAX_FRAME_WIDTH = 3840
+export const MIN_FRAME_SIZE = MIN_VIEWPORT_WIDTH
+export const MAX_FRAME_WIDTH = MAX_VIEWPORT_WIDTH
 
 export interface PreviewSize {
   width: number

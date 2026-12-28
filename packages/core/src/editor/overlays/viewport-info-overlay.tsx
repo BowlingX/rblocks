@@ -51,7 +51,11 @@ function measureFrameRect(
   }
 }
 
-function sameRects(frames: EditorFrame[], a: FrameRects, b: FrameRects) {
+function sameRects(
+  frames: readonly EditorFrame[],
+  a: FrameRects,
+  b: FrameRects,
+) {
   return frames.every((frame) =>
     rectsEqual(a[frame.id] ?? null, b[frame.id] ?? null),
   )

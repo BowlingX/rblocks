@@ -18,7 +18,7 @@ import {
 import { useIsLiveSymbolRef, useIsTrashedSymbolRef } from '#cms/symbol-tree'
 import { useEditorCanvasContext, useEditorCanvasStore } from '#editor/canvas'
 import { rememberView } from '#editor/canvas/editor-canvas-store.js'
-import { useEditorFrames } from '#editor/editor-frames-context.jsx'
+import { usePrimaryFrameId } from '#editor/editor-frames-context.jsx'
 import {
   useEditorStore,
   useEditorStoreApi,
@@ -205,7 +205,7 @@ function useRememberedOutline(documentId: string) {
 export const StructureTree = memo(function StructureTree({
   doc,
 }: StructureTreeProps) {
-  const iframeId = useEditorFrames().primary
+  const iframeId = usePrimaryFrameId()
   const { selectedNodeId, hoveredNodeId, draggedNodeId } = useEditorStore(
     useShallow((s) => ({
       selectedNodeId: s.selectedNodeId,

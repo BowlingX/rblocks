@@ -296,12 +296,12 @@ export const PointerEditing = meta.story({
       expect(selectedText(canvasElement, 'page-1')).toBe('Hello'),
     )
 
-    const body = worldPointIn(root, fieldPoint(canvasElement, 'page-1', 'body'))
     await waitFor(() => {
       moveMouseInField(canvasElement, 'page-1', 'body')
-      const shared = awareness.getLocalState()?.['pointer'] as Point
-      expect(shared.x).toBeCloseTo(body.x, 0)
-      expect(shared.y).toBeCloseTo(body.y, 0)
+      expect(awareness.getLocalState()?.['pointer']).toMatchObject({
+        frame: 1024,
+        node: ids.quote,
+      })
     })
 
     const { field } = peer.last('overlay')!.richtext!

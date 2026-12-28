@@ -8,19 +8,14 @@ import type { EditorStoreApi } from '../store.js'
 
 import { useEditorStore, useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStore } from '../richtext/richtext-store-context.js'
-import {
-  getCanvasPointTransform,
-  getScale,
-  isCanvasOverlayElement,
-} from '../utils.js'
+import { getScale, isCanvasOverlayElement } from '../utils.js'
+import { anchorPointer } from './pointer-anchor.js'
 import {
   type PointerAwarenessState,
   type PresenceAwareness,
   POINTER_PUBLISH_INTERVAL_MS,
   publishPointer,
 } from './pointer-presence.js'
-
-const roundCoordinate = (value: number) => Math.round(value * 10) / 10
 
 function isCanvasTarget(
   canvasElement: HTMLElement,
@@ -31,10 +26,16 @@ function isCanvasTarget(
   return target instanceof Element && isCanvasOverlayElement(target)
 }
 
+/** The document pointers are over: its key in the room and the id its nodes carry. */
+export interface PointerDocument {
+  key: string
+  id: string | undefined
+}
+
 function createPointerPublisher(
   store: EditorStoreApi,
   awareness: PresenceAwareness,
-  docKey: string,
+  { key, id }: PointerDocument,
 ) {
   let didPublish = false
   const publish = (pointer: PointerAwarenessState | null) => {
@@ -46,12 +47,8 @@ function createPointerPublisher(
   const move = throttle((clientX: number, clientY: number) => {
     const state = store.getState()
     if (!state.transformedElementRef) return
-    const point = getCanvasPointTransform(state).toLocal(clientX, clientY)
-    publish({
-      x: roundCoordinate(point.x),
-      y: roundCoordinate(point.y),
-      doc: docKey,
-    })
+    const anchor = anchorPointer(state, clientX, clientY, id)
+    publish(anchor && { ...anchor, doc: key })
   }, POINTER_PUBLISH_INTERVAL_MS)
 
   const clear = () => {
@@ -122,7 +119,7 @@ function listenForIframePointer(
 
 export function useBroadcastPointer(
   awareness: PresenceAwareness | null,
-  docKey: string,
+  { key, id }: PointerDocument,
 ) {
   const store = useEditorStoreApi()
   const canvasElement = useEditorStore((s) => s.canvasElement)
@@ -132,7 +129,7 @@ export function useBroadcastPointer(
 
   useEffect(() => {
     if (!awareness || !canvasElement) return
-    const pointer = createPointerPublisher(store, awareness, docKey)
+    const pointer = createPointerPublisher(store, awareness, { key, id })
     const controller = new AbortController()
     listenForWindowPointer(canvasElement, pointer, controller.signal)
 
@@ -159,5 +156,5 @@ export function useBroadcastPointer(
       unsubscribeTransformEnd()
       pointer.clear()
     }
-  }, [awareness, canvasElement, docKey, interactiveIframeId, store])
+  }, [awareness, canvasElement, key, id, interactiveIframeId, store])
 }

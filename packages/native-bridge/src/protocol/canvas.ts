@@ -33,12 +33,37 @@ export const frameRoleSchema = named(
   z.enum(['primary', 'secondary']),
 )
 
+export const MIN_FRAME_WIDTH = 240
+export const MAX_FRAME_WIDTH = 3840
+
+const MAX_FRAMES = 3
+
+const frameSizeSchema = named(
+  'FrameSize',
+  z.strictObject({
+    frameId: idSchema,
+    width: described(
+      z.number().int().min(MIN_FRAME_WIDTH).max(MAX_FRAME_WIDTH),
+      'The width the page renders at in the frame, in CSS pixels.',
+    ),
+  }),
+  'A canvas frame and its width.',
+)
+
+export const frameSizesSchema = described(
+  z.array(frameSizeSchema).min(1).max(MAX_FRAMES),
+  'The canvas frames in the order they stand side by side; the first is the primary one. A frame keeps its page and its place while its frameId stays. A new one goes right of the frame before it, and the frames right of a change move along.',
+)
+
 const frameLayoutSchema = named(
   'FrameLayout',
   z.strictObject({
     frameId: idSchema,
     role: frameRoleSchema,
-    viewport: presetIdSchema,
+    viewport: described(
+      presetIdSchema,
+      "The widest of hello's presets that fits in the frame's width, else the narrowest.",
+    ),
     rect: described(
       rectSchema,
       "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",

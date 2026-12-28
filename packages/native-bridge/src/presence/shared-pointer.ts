@@ -1,3 +1,5 @@
+import type { PointerAnchor } from '@rblocks/core/internal/editor/presence/pointer-anchor.js'
+
 import {
   type PointerAwarenessWriter,
   POINTER_PUBLISH_INTERVAL_MS,
@@ -8,34 +10,25 @@ import { throttle } from 'es-toolkit'
 
 import type { Point } from '#protocol'
 
-const rounded = (value: number) => Math.round(value * 10) / 10
-
 /**
- * Shares the local pointer with the room as the web editor does: where `place`
- * puts its client point on the web editor's canvas, at most once per publish
- * interval. `place` answers null while the pointer has no place there, which
- * withdraws it.
+ * Shares the local pointer with the room as the web editor does: where `anchor`
+ * puts its client point on the page, at most once per publish interval.
+ * `anchor` answers null while the pointer has no place there, which withdraws
+ * it.
  */
 export function sharedPointer(
   awareness: PointerAwarenessWriter,
-  place: (client: Point) => Point | null,
+  anchor: (client: Point) => PointerAnchor | null,
 ) {
   let resting: Point | null = null
   let shared = false
-  const publish = (point: Point | null) => {
-    if (!point && !shared) return
-    shared = point !== null
-    publishPointer(
-      awareness,
-      point && {
-        x: rounded(point.x),
-        y: rounded(point.y),
-        doc: EDITING_ROOT_DOC,
-      },
-    )
+  const publish = (pointer: PointerAnchor | null) => {
+    if (!pointer && !shared) return
+    shared = pointer !== null
+    publishPointer(awareness, pointer && { ...pointer, doc: EDITING_ROOT_DOC })
   }
   const send = throttle(() => {
-    if (resting) publish(place(resting))
+    if (resting) publish(anchor(resting))
   }, POINTER_PUBLISH_INTERVAL_MS)
   const drop = () => {
     resting = null

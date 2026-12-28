@@ -2,33 +2,32 @@
 
 import { type ReactNode, createContext, use, useId, useMemo } from 'react'
 
-import {
-  DEFAULT_FRAMES,
-  type EditorFrame,
-  type EditorFrames,
-  editorFrameList,
-} from '#viewport'
+import { DEFAULT_FRAMES, type EditorFrame, editorFrameList } from '#viewport'
 
-const EditorFramesContext = createContext<EditorFrames | null>(null)
+const EditorFramesContext = createContext<readonly EditorFrame[]>(
+  editorFrameList(DEFAULT_FRAMES),
+)
 
 export function EditorFramesProvider({ children }: { children: ReactNode }) {
   const id = useId()
   const frames = useMemo(
-    () => ({
-      primary: `${id}${DEFAULT_FRAMES.primary}`,
-      secondary: `${id}${DEFAULT_FRAMES.secondary}`,
-    }),
+    () =>
+      editorFrameList(
+        DEFAULT_FRAMES.map(({ id: frameId, width }) => ({
+          id: `${id}${frameId}`,
+          width,
+        })),
+      ),
     [id],
   )
   return <EditorFramesContext value={frames}>{children}</EditorFramesContext>
 }
 
-export function useEditorFrames() {
-  return use(EditorFramesContext) ?? DEFAULT_FRAMES
+/** The canvas frames with their viewport and size, in render order. */
+export function useEditorFrameList() {
+  return use(EditorFramesContext)
 }
 
-/** The canvas frames with their viewport preset and size, in render order. */
-export function useEditorFrameList(): EditorFrame[] {
-  const frames = useEditorFrames()
-  return useMemo(() => editorFrameList(frames), [frames])
+export function usePrimaryFrameId() {
+  return useEditorFrameList()[0]!.id
 }

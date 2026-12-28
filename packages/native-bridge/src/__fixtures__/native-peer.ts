@@ -1,3 +1,5 @@
+import { DEFAULT_FRAMES } from '@rblocks/core/viewport'
+
 import {
   CAPABILITIES,
   type CatalogType,
@@ -26,6 +28,7 @@ export const POINTER_CONFIGURATION: Configure = {
   capabilities: [...CAPABILITIES],
   input: 'pointer',
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
+  frames: DEFAULT_FRAMES.map(({ id, width }) => ({ frameId: id, width })),
   readOnly: false,
   locale: 'en',
   timeZone: 'UTC',

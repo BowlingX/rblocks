@@ -1,6 +1,6 @@
 import * as z from 'zod'
 
-import { viewportPresetSchema } from './canvas.js'
+import { frameSizesSchema, viewportPresetSchema } from './canvas.js'
 import { defineMessages, request } from './catalog.js'
 import {
   emptySchema,
@@ -25,6 +25,7 @@ const configureSchema = named(
       'Who selects: with touch the page leaves selection to selection.at; with pointer it selects on pointerdown. Hover and field hints follow any mouse or pen.',
     ),
     insets: insetsSchema,
+    frames: frameSizesSchema,
     readOnly: described(
       z.boolean(),
       'Turns editing off, e.g. after a major version mismatch.',

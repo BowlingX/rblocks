@@ -21,11 +21,7 @@ const meta = preview.meta({
 
 const publisherDoc = createBannerDoc()
 
-/**
- * Moving the pointer over the canvas publishes zoom/pan-invariant
- * content-space coordinates into the `pointer` awareness field; leaving the
- * canvas publishes null.
- */
+/** Moving the pointer over the canvas publishes the node under it and the share of its box; leaving the canvas publishes null. */
 export const PublishesPointerAwareness = meta.story({
   args: { doc: publisherDoc },
   play: async ({ canvasElement }) => {
@@ -41,18 +37,14 @@ export const PublishesPointerAwareness = meta.story({
       clientY: target.y,
     })
 
-    const rect = canvasContent.getBoundingClientRect()
-    const scale = getRenderedScale(canvasContent)
     await waitFor(() => {
-      const pointer = getActiveAwareness().getLocalState()?.['pointer'] as {
-        x: number
-        y: number
-        doc: string
-      } | null
-      expect(pointer).toBeTruthy()
-      expect(pointer!.doc).toBe('root')
-      expect(pointer!.x).toBeCloseTo((target.x - rect.left) / scale, 0)
-      expect(pointer!.y).toBeCloseTo((target.y - rect.top) / scale, 0)
+      expect(getActiveAwareness().getLocalState()?.['pointer']).toEqual({
+        frame: iframe.clientWidth,
+        node: bannerId,
+        x: expect.closeTo(0.5, 2),
+        y: expect.closeTo(0.5, 2),
+        doc: 'root',
+      })
     })
 
     await fireEvent.pointerMove(document.body, { clientX: 2, clientY: 2 })
@@ -73,12 +65,15 @@ export const TracksZoomWithConstantSize = meta.story({
   args: { doc: rendererDoc },
   play: async ({ canvasElement }) => {
     const [bannerId] = rendererDoc.getChildren('root')
-    const { canvasContent } = await awaitCanvasReady(canvasElement, bannerId!)
+    const { iframe, canvasContent } = await awaitCanvasReady(
+      canvasElement,
+      bannerId!,
+    )
     const canvas = within(canvasElement)
 
     getActiveAwareness().setRemoteState(99, {
       user: { name: 'Remote User', color: '#123456' },
-      pointer: { x: 100, y: 50, doc: 'root' },
+      pointer: { frame: 1024, node: null, x: 100, y: 50, doc: 'root' },
     })
 
     const chip = await waitFor(() => canvas.getByText('Remote User'))
@@ -88,7 +83,7 @@ export const TracksZoomWithConstantSize = meta.story({
     const initialChipHeight = chip.getBoundingClientRect().height
 
     await waitFor(() => {
-      const rect = canvasContent.getBoundingClientRect()
+      const rect = iframe.getBoundingClientRect()
       expect(cursor.getBoundingClientRect().left).toBeCloseTo(
         rect.left + 100 * initialScale,
         0,
@@ -111,7 +106,7 @@ export const TracksZoomWithConstantSize = meta.story({
     await waitFor(() => {
       const scale = getRenderedScale(canvasContent)
       expect(scale).toBeGreaterThan(initialScale * 1.05)
-      const rect = canvasContent.getBoundingClientRect()
+      const rect = iframe.getBoundingClientRect()
       const cursorRect = cursor.getBoundingClientRect()
       expect(cursorRect.left).toBeCloseTo(rect.left + 100 * scale, 0)
       expect(cursorRect.top).toBeCloseTo(rect.top + 50 * scale, 0)
@@ -125,5 +120,37 @@ export const TracksZoomWithConstantSize = meta.story({
     await waitFor(() => {
       expect(canvas.queryByText('Remote User')).toBeNull()
     })
+  },
+})
+
+const widthsDoc = createBannerDoc()
+
+/** A pointer over a node shows in the frame closest in width to the one it is over, at the same share of the node. */
+export const FollowsNodeAcrossWidths = meta.story({
+  args: { doc: widthsDoc },
+  play: async ({ canvasElement }) => {
+    const [bannerId] = widthsDoc.getChildren('root')
+    const { canvasContent } = await awaitCanvasReady(canvasElement, bannerId!)
+    const canvas = within(canvasElement)
+    const frames = [...canvasContent.querySelectorAll('iframe')]
+    const showsPointerOver = (frame: number, width: number) => {
+      const iframe = frames.find(({ clientWidth }) => clientWidth === width)!
+      getActiveAwareness().setRemoteState(98, {
+        user: { name: 'Other Width', color: '#123456' },
+        pointer: { frame, node: bannerId, x: 0.5, y: 0.5, doc: 'root' },
+      })
+      return waitFor(() => {
+        const target = getNodeScreenPosition(canvasContent, iframe, bannerId!)!
+        const cursor =
+          canvas.getByText('Other Width').parentElement!.parentElement!
+        const { left, top } = cursor.getBoundingClientRect()
+        expect(left).toBeCloseTo(target.x, 0)
+        expect(top).toBeCloseTo(target.y, 0)
+      })
+    }
+
+    await showsPointerOver(1440, 1024)
+    await showsPointerOver(320, 375)
+    getActiveAwareness().setRemoteState(98, null)
   },
 })

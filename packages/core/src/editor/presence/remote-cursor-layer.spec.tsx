@@ -4,12 +4,13 @@ import type { HocuspocusProvider } from '@hocuspocus/provider'
 
 import { HocuspocusRoomContext } from '@hocuspocus/provider-react'
 import { act, render, renderHook, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EXIT_FADE_MS, EXIT_GRACE_MS } from '#ui/transition'
 
 import type { PresenceAwareness } from './pointer-presence.js'
 
+import { clearCanvas, showFrame } from './__tests__/frames.js'
 import { RemoteCursorLayer } from './remote-cursor-layer.js'
 import { useRemotePointers } from './use-remote-pointers.js'
 
@@ -50,14 +51,24 @@ function createHarness(clientID = 1) {
   return { awareness, wrapper, setRemoteState }
 }
 
-const remoteState = (x: number, y: number, doc = 'root') => ({
-  user: { name: 'Remote User', color: '#123456' },
-  pointer: { x, y, doc },
+const pointerAt = (x: number, y: number, doc = 'root') => ({
+  frame: 1024,
+  node: null,
+  x,
+  y,
+  doc,
 })
 
-afterEach(() => {
-  document.body.innerHTML = ''
+const remoteState = (x: number, y: number, doc?: string) => ({
+  user: { name: 'Remote User', color: '#123456' },
+  pointer: pointerAt(x, y, doc),
 })
+
+beforeEach(() => {
+  showFrame('page-1', { left: 0, top: 0, width: 1024, height: 600 })
+})
+
+afterEach(clearCanvas)
 
 describe('RemoteCursorLayer', () => {
   it('renders a cursor with a name chip for a remote pointer', () => {
@@ -98,6 +109,18 @@ describe('RemoteCursorLayer', () => {
     }
   })
 
+  it('leaves out a pointer over a node no frame shows', () => {
+    const { wrapper, setRemoteState } = createHarness()
+    render(<RemoteCursorLayer />, { wrapper })
+
+    setRemoteState(2, {
+      user: { name: 'Ada', color: '#111111' },
+      pointer: { ...pointerAt(0.5, 0.5), node: 'gone' },
+    })
+
+    expect(screen.queryByText('Ada')).toBeNull()
+  })
+
   it('ignores pointers from a different document', () => {
     const { wrapper, setRemoteState } = createHarness()
     render(<RemoteCursorLayer />, { wrapper })
@@ -122,11 +145,11 @@ describe('RemoteCursorLayer', () => {
 
     setRemoteState(2, {
       user: { name: 'Ada', color: '#111111' },
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: pointerAt(1, 2),
     })
     setRemoteState(3, {
       user: { name: 'Grace', color: '#222222' },
-      pointer: { x: 3, y: 4, doc: 'root' },
+      pointer: pointerAt(3, 4),
     })
 
     expect(screen.queryByText('Ada')).not.toBeNull()
@@ -147,7 +170,7 @@ describe('useRemotePointers', () => {
     const userField = { name: 'Ada', color: '#111111' }
     setRemoteState(2, {
       user: userField,
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: pointerAt(1, 2),
       cursor: { anchor: 1, head: 1 },
     })
 
@@ -156,7 +179,7 @@ describe('useRemotePointers', () => {
 
     setRemoteState(2, {
       user: userField,
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: pointerAt(1, 2),
       cursor: { anchor: 5, head: 5 },
     })
 
@@ -182,17 +205,17 @@ describe('useRemotePointers', () => {
 
     setRemoteState(2, {
       user: { name: 'Ada', color: '#111111' },
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: pointerAt(1, 2),
     })
     setRemoteState(3, {
       user: { name: 'Grace', color: '#222222' },
-      pointer: { x: 3, y: 4, doc: 'root' },
+      pointer: pointerAt(3, 4),
     })
     const first = result.current
 
     setRemoteState(3, {
       user: { name: 'Grace', color: '#222222' },
-      pointer: { x: 5, y: 6, doc: 'root' },
+      pointer: pointerAt(5, 6),
     })
 
     expect(result.current[0]).toBe(first[0])

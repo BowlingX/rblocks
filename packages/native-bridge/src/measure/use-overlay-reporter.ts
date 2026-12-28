@@ -17,7 +17,7 @@ import {
   createNodeRectCache,
   useCanvas,
   useFrameLayoutChanges,
-  whenChanged,
+  useFrameMoves,
 } from '#canvas'
 import { useRemoteEditingTargets } from '#presence'
 import {
@@ -143,10 +143,7 @@ export function useOverlayReporter(doc: Doc) {
     ),
   )
   useForgetOnChanges(doc, rects, labels, invalidate)
-  useEffect(
-    () => whenChanged(canvas.store, (state) => state.origins, invalidate),
-    [canvas.store, invalidate],
-  )
+  useFrameMoves(invalidate)
   useRichtextChanges(richtext, invalidate)
   useEffect(invalidate, [invalidate, node, editing])
 }

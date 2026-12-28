@@ -4,21 +4,23 @@ import * as z from 'zod'
 import { parseAwarenessUser } from '#sync/awareness-user.js'
 import { ownClients } from '#sync/client-group.js'
 
+import type { PointerAnchor } from './pointer-anchor.js'
+
 const POINTER_FIELD = 'pointer'
 
 export const POINTER_PUBLISH_INTERVAL_MS = 40
 
 const COORDINATE_LIMIT = 1_000_000
 
-export interface PointerAwarenessState {
-  x: number
-  y: number
+export interface PointerAwarenessState extends PointerAnchor {
   doc: string
 }
 
 const coordinate = z.number().min(-COORDINATE_LIMIT).max(COORDINATE_LIMIT)
 
 const pointerSchema = z.object({
+  frame: coordinate,
+  node: z.string().nullable(),
   x: coordinate,
   y: coordinate,
   doc: z.string(),
@@ -40,12 +42,10 @@ export interface PresenceAwareness {
   off: (event: 'change', handler: () => void) => void
 }
 
-export interface RemotePointer {
+export interface RemotePointer extends PointerAnchor {
   clientId: number
   name: string
   color: string
-  x: number
-  y: number
 }
 
 export const NO_POINTERS: RemotePointer[] = []
@@ -72,21 +72,17 @@ export function computeRemotePointers(
   for (const { clientId, state, user } of remoteUserStates(awareness)) {
     const pointer = pointerForDoc(state.pointer, docKey)
     if (!pointer) continue
-    pointers.push({
-      clientId,
-      name: user.name,
-      color: user.color,
-      x: pointer.x,
-      y: pointer.y,
-    })
+    const { doc: _, ...anchor } = pointer
+    pointers.push({ clientId, name: user.name, color: user.color, ...anchor })
   }
   if (pointers.length === 0) return NO_POINTERS
   return pointers.toSorted((a, b) => a.clientId - b.clientId)
 }
 
-export function reuseRemotePointers(
-  prev: RemotePointer[],
-  next: RemotePointer[],
+/** `next` with the entries of `prev` that did not change, and `prev` itself when none did. */
+export function reuseRemotePointers<T extends { clientId: number }>(
+  prev: T[],
+  next: T[],
 ) {
   const prevById = new Map(prev.map((pointer) => [pointer.clientId, pointer]))
   const merged = next.map((pointer) => {

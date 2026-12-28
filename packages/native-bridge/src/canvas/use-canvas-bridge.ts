@@ -20,8 +20,7 @@ import { moveFrame } from './canvas-store.js'
 import { cameraFrame, frameLayouts } from './frame-geometry.js'
 import { inPrimaryFrame } from './frame-layout.js'
 import { createNodeRectCache } from './node-rects.js'
-import { useFrameLayoutChanges } from './use-canvas-changes.js'
-import { whenChanged } from './when-changed.js'
+import { useFrameLayoutChanges, useFrameMoves } from './use-canvas-changes.js'
 import { WORLD } from './world.js'
 
 /** Answers native's camera and frame messages; cameras are answered for the web view and camera native names. */
@@ -88,7 +87,7 @@ export function useCameraViewport({ cameraRef, markerRef }: CameraElements) {
   useBridgeHandlers(handlers)
 }
 
-/** Reports `frames.layout` whenever a frame moves or resizes. */
+/** Reports `frames.layout` whenever a frame moves, resizes, comes or goes. */
 export function useFramesLayout() {
   const canvas = useCanvas()
   const { runtime } = useBridge()
@@ -96,10 +95,8 @@ export function useFramesLayout() {
     frames: frameLayouts(canvas),
     world: WORLD,
   }))
-  useEffect(
-    () => whenChanged(canvas.store, (state) => state.origins, invalidate),
-    [canvas.store, invalidate],
-  )
+  useEffect(invalidate, [canvas.frames, invalidate])
+  useFrameMoves(invalidate)
   useFrameLayoutChanges(
     useCallback(() => {
       invalidate()

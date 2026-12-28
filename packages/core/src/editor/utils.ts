@@ -80,6 +80,7 @@ export interface ElementHit extends IframeHit {
 interface CanvasPointTransform {
   scale: number
   toLocal: (x: number, y: number) => { x: number; y: number }
+  toClient: (x: number, y: number) => { x: number; y: number }
 }
 
 interface IframeHitContext extends CanvasPointTransform {
@@ -89,14 +90,14 @@ interface IframeHitContext extends CanvasPointTransform {
   localY: number
 }
 
-const identityToLocal = (x: number, y: number) => ({ x, y })
+const unscaled = (x: number, y: number) => ({ x, y })
 
 export function getCanvasPointTransform({
   transformedElementRef,
 }: FrameSurface): CanvasPointTransform {
   const transformed = transformedElementRef?.current
   if (!transformed) {
-    return { scale: 1, toLocal: identityToLocal }
+    return { scale: 1, toLocal: unscaled, toClient: unscaled }
   }
 
   const rect = transformed.getBoundingClientRect()
@@ -106,6 +107,10 @@ export function getCanvasPointTransform({
     toLocal: (x: number, y: number) => ({
       x: (x - rect.left) / scale,
       y: (y - rect.top) / scale,
+    }),
+    toClient: (x: number, y: number) => ({
+      x: rect.left + x * scale,
+      y: rect.top + y * scale,
     }),
   }
 }

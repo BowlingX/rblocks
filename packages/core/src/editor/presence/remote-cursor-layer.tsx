@@ -11,10 +11,12 @@ import {
   useSettleOnTransitionEnd,
 } from '#ui/transition'
 
-import type { PresenceAwareness, RemotePointer } from './pointer-presence.js'
+import type { PresenceAwareness } from './pointer-presence.js'
 
+import { useDocumentNavigation } from '../document-navigation.js'
 import styles from './styles.module.css'
 import { useBroadcastPointer } from './use-broadcast-pointer.js'
+import { type PlacedPointer, usePlacedPointers } from './use-placed-pointers.js'
 import { usePresenceDocKey } from './use-presence-doc-key.js'
 import { useRemotePointers } from './use-remote-pointers.js'
 
@@ -27,14 +29,14 @@ const cursor = cva({
   },
 })
 
-const pointerKey = (pointer: RemotePointer) => String(pointer.clientId)
+const pointerKey = (pointer: PlacedPointer) => String(pointer.clientId)
 
 const RemoteCursor = memo(function RemoteCursor({
   pointer,
   phase,
   onExited,
 }: {
-  pointer: RemotePointer
+  pointer: PlacedPointer
   phase: 'active' | 'exiting'
   onExited: (key: string) => void
 }) {
@@ -77,8 +79,9 @@ export const RemoteCursorLayer = memo(function RemoteCursorLayer() {
   const provider = useOptionalHocuspocusProvider()
   const awareness = (provider?.awareness ?? null) as PresenceAwareness | null
   const docKey = usePresenceDocKey()
+  const docId = useDocumentNavigation()?.currentDoc.ydoc.guid
 
-  useBroadcastPointer(awareness, docKey)
+  useBroadcastPointer(awareness, { key: docKey, id: docId })
 
   return <DocScopedCursors key={docKey} awareness={awareness} docKey={docKey} />
 })
@@ -90,7 +93,7 @@ function DocScopedCursors({
   awareness: PresenceAwareness | null
   docKey: string
 }) {
-  const pointers = useRemotePointers(awareness, docKey)
+  const pointers = usePlacedPointers(useRemotePointers(awareness, docKey))
   const { entries, settleExit } = useExitTransition(pointers, {
     keyOf: pointerKey,
   })

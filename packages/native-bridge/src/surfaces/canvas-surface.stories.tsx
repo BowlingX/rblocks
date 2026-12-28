@@ -1,5 +1,6 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { MIN_VISIBLE_MS } from '@rblocks/core/internal/editor/presence/remote-editing/use-held-editing-targets.js'
+import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
 import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events.js'
 import { expect, waitFor, within } from 'storybook/test'
 
@@ -35,6 +36,9 @@ const meta = preview.meta({
 const { current, fresh, render } = canvasStories(createDemoDocument)
 const symbols = canvasStories(createSymbolDocument)
 const panels = canvasStories(createPanelDocument)
+
+/** The border of a canvas frame, which its page starts inside of. */
+const BORDER = 1
 
 const SCROLLING = CAPABILITIES.filter((capability) => capability !== 'camera')
 
@@ -83,6 +87,94 @@ export const FrameLayout = meta.story({
         origin: { x: 0, y: 0 },
       }),
     ).rejects.toMatchObject({ code: 'not_found' })
+  },
+})
+
+/** Renders the frames native configures: one that comes goes to its place, one that changes its width takes the ones right of it along, and every other frame keeps its page. */
+export const ConfiguredFrames = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await showFrames(peer)
+    const layout = () =>
+      peer
+        .last('frames.layout')
+        ?.frames.map(({ frameId, viewport, rect: { x, width } }) => [
+          frameId,
+          viewport,
+          x,
+          width,
+        ])
+    const configure = (frames: [string, number][]) =>
+      peer.client.request('configure', {
+        ...peer.configuration,
+        frames: frames.map(([frameId, width]) => ({ frameId, width })),
+      })
+    const [desktop, mobile] = canvasFrames(canvasElement)
+    const pages = [desktop!.contentDocument, mobile!.contentDocument]
+    const keptPages = () =>
+      expect([desktop!.contentDocument, mobile!.contentDocument]).toEqual(pages)
+
+    await configure([
+      ['page-1', 1024],
+      ['page-3', 768],
+      ['page-2', 375],
+    ])
+    await waitFor(() =>
+      expect(layout()).toEqual([
+        ['page-1', 'desktop', 0, 1024],
+        ['page-3', 'tablet', 1144, 768],
+        ['page-2', 'mobile', 2032, 375],
+      ]),
+    )
+    const tablet = canvasFrames(canvasElement).find(
+      ({ clientWidth }) => clientWidth === 768,
+    )!
+    await waitFor(() =>
+      expect(
+        tablet.contentDocument?.querySelector('[data-node-id]'),
+      ).toBeTruthy(),
+    )
+    keptPages()
+
+    await configure([
+      ['page-1', 1440],
+      ['page-3', 700],
+      ['page-2', 375],
+    ])
+    await waitFor(() =>
+      expect(layout()).toEqual([
+        ['page-1', 'desktop', 0, 1440],
+        ['page-3', 'mobile', 1560, 700],
+        ['page-2', 'mobile', 2380, 375],
+      ]),
+    )
+
+    await configure([['page-2', 375]])
+    await waitFor(() =>
+      expect(layout()).toEqual([['page-2', 'mobile', 0, 375]]),
+    )
+    expect(peer.last('frames.layout')?.frames[0]?.role).toBe('primary')
+    expect(mobile!.contentDocument).toBe(pages[1])
+
+    await configure([
+      ['page-2', 375],
+      ['page-1', 320],
+    ])
+    await waitFor(() => expect(layout()).toHaveLength(2))
+    await configure([
+      ['page-1', 1024],
+      ['page-2', 375],
+    ])
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.frames[0]).toMatchObject({
+        frameId: 'page-1',
+        role: 'primary',
+        viewport: 'desktop',
+      }),
+    )
+    expect(mobile!.contentDocument).toBe(pages[1])
   },
 })
 
@@ -854,10 +946,10 @@ export const Presence = meta.story({
 })
 
 /**
- * Shares the native user's mouse over the canvas with the room where the web
- * editor's canvas has that place, and reports the others' pointers in world
- * coordinates, both through the frame the pointer is over, also after native
- * moved it. A touch shares nothing; native's drags keep what is shared, and
+ * Shares the native user's mouse over the canvas with the room by the node
+ * under it, and reports the others' pointers in world coordinates through the
+ * frame closest in width to theirs, also after native moved it or gave it
+ * another width. A touch shares nothing; native's drags keep what is shared, and
  * the pointer leaving the canvas withdraws it. While native reports it off
  * the canvas a move shares nothing, until native reports it back.
  */
@@ -865,23 +957,26 @@ export const Pointers = meta.story({
   beforeEach: fresh({ input: 'pointer' }),
   render,
   play: async ({ canvasElement }) => {
-    const { peer, awareness } = current()
+    const { peer, ids, awareness } = current()
     await showFrames(peer)
     await waitFor(() =>
       expect(peer.last('presence.pointers')).toEqual({ pointers: [] }),
     )
     const ada = { clientId: 7, name: 'Ada', color: '#aa3355' }
+    const inMobile = { frame: 390, node: null, doc: 'root' }
     awareness.setRemoteState(7, {
       user: { name: ada.name, color: ada.color },
-      pointer: { x: 1066, y: 40, doc: 'root' },
+      pointer: { ...inMobile, x: 10, y: 40 },
     })
     awareness.setRemoteState(8, {
       user: { name: 'Grace', color: '#3355aa' },
-      pointer: { x: 5, y: 5, doc: 'symbol-1' },
+      pointer: { ...inMobile, x: 5, y: 5, doc: 'symbol-1' },
     })
     await waitFor(() =>
       expect(peer.last('presence.pointers')).toEqual({
-        pointers: [{ ...ada, point: { x: 1154, y: 40 } }],
+        pointers: [
+          { ...ada, point: { x: 1144 + BORDER + 10, y: BORDER + 40 } },
+        ],
       }),
     )
     await peer.client.emit('frames.move', {
@@ -890,8 +985,8 @@ export const Pointers = meta.story({
     })
     await waitFor(() =>
       expect(peer.last('presence.pointers')?.pointers[0]?.point).toEqual({
-        x: 1210,
-        y: 100,
+        x: 1200 + BORDER + 10,
+        y: 60 + BORDER + 40,
       }),
     )
 
@@ -902,21 +997,53 @@ export const Pointers = meta.story({
     await nextFrame()
     expect(shared()).toBeUndefined()
     pointer('pointermove', { pointerType: 'mouse' })
+    const overBanner = { frame: 375, node: ids.banner, doc: 'root' }
+    await waitFor(() => expect(shared()).toMatchObject(overBanner))
+    const own = shared() as { x: number }
+    awareness.setRemoteState(7, {
+      user: { name: ada.name, color: ada.color },
+      pointer: own,
+    })
+    const adaPoint = () => peer.last('presence.pointers')?.pointers[0]?.point
     await waitFor(() =>
-      expect(shared()).toEqual({ x: 1066, y: 40, doc: 'root' }),
+      expect(adaPoint()).toEqual({
+        x: expect.closeTo(1210, 1),
+        y: expect.closeTo(100, 1),
+      }),
     )
     await peer.client.emit('pointer.hover', { enabled: false, inside: true })
     await nextFrame()
-    expect(shared()).toEqual({ x: 1066, y: 40, doc: 'root' })
+    expect(shared()).toEqual(own)
     await peer.client.emit('pointer.hover', { enabled: false, inside: false })
     await waitFor(() => expect(shared()).toBeNull())
     pointer('pointermove', { pointerType: 'mouse' })
     await nextFrame()
     expect(shared()).toBeNull()
     await peer.client.emit('pointer.hover', { enabled: true, inside: true })
-    await waitFor(() => expect(shared()).toMatchObject({ x: 1066, y: 40 }))
+    await waitFor(() => expect(shared()).toMatchObject(overBanner))
     pointer('pointerleave', { pointerType: 'mouse' })
     await waitFor(() => expect(shared()).toBeNull())
+
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      frames: [
+        { frameId: 'page-1', width: 1024 },
+        { frameId: 'page-2', width: 750 },
+      ],
+    })
+    const mobile = canvasFrames(canvasElement)[1]!
+    await waitFor(() => {
+      expect(mobile.clientWidth).toBe(750)
+      const banner = getElementRect(
+        mobile.contentDocument!.querySelector(
+          `[data-node-id="${ids.banner}"]`,
+        )!,
+      )
+      expect(adaPoint()?.x).toBeCloseTo(
+        1200 + BORDER + banner.left + own.x * banner.width,
+        1,
+      )
+    })
 
     awareness.setRemoteState(7, null)
     await waitFor(() =>
@@ -934,7 +1061,7 @@ export const AnnouncedCapabilities = meta.story({
     awareness.setRemoteState(7, {
       user: { name: 'Ada', color: '#aa3355' },
       editing: { doc: 'root', targets: [{ node: ids.banner }] },
-      pointer: { x: 10, y: 20, doc: 'root' },
+      pointer: { frame: 1024, node: null, x: 10, y: 20, doc: 'root' },
     })
     await showFrames(peer)
     const root = within(canvasElement).getByTestId('native-canvas')
@@ -972,7 +1099,7 @@ export const AnnouncedCapabilities = meta.story({
     await waitFor(() => expect(peer.last('overlay')?.remote).toHaveLength(1))
     await waitFor(() =>
       expect(peer.last('presence.pointers')?.pointers).toMatchObject([
-        { name: 'Ada', point: { x: 10, y: 20 } },
+        { name: 'Ada', point: { x: BORDER + 10, y: BORDER + 20 } },
       ]),
     )
     await waitFor(() => {
@@ -980,8 +1107,7 @@ export const AnnouncedCapabilities = meta.story({
         pointerType: 'mouse',
       })
       expect(awareness.getLocalState()?.['pointer']).toMatchObject({
-        x: 30,
-        y: 30,
+        frame: 1024,
       })
     })
     await waitFor(() =>

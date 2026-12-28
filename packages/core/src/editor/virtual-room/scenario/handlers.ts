@@ -1,9 +1,9 @@
 import type { PageDocument, SchemaRegistry } from '#cms'
+import type { FrameRole } from '#viewport'
 
 import { getActiveEditorCanvasStore } from '#editor/canvas/active-editor-canvas-store.js'
 import { getActiveEditorStore } from '#editor/editor-store-context.jsx'
 import { getSelectionInfo } from '#editor/selection.js'
-import { FRAME_ROLES, type FrameRole } from '#viewport'
 
 import type { VirtualParticipant } from '../virtual-participant.js'
 import type {
@@ -69,7 +69,7 @@ type FrameScope = Pick<ScenarioRuntime, 'refs' | 'frame'>
 
 export function canvasFrame(role: FrameRole) {
   const { iframes } = getActiveEditorStore().getState()
-  return [...iframes.values()][FRAME_ROLES.indexOf(role)] ?? null
+  return [...iframes.values()][role === 'primary' ? 0 : 1] ?? null
 }
 
 export function nodeInFrame({ refs, frame }: FrameScope, ref: NodeRef) {

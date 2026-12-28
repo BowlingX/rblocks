@@ -7,6 +7,7 @@ import { HOLD_MS } from '#sync/awareness'
 
 import type { ScenarioActionErrorEvent, ScenarioDefinition } from './actions.js'
 
+import { clearCanvas, showFrame } from '../../presence/__tests__/frames.js'
 import { createVirtualRoom } from '../virtual-room.js'
 import { scenarioActs } from './actions.js'
 import { runScenario } from './player.js'
@@ -76,6 +77,7 @@ describe('runScenario', () => {
   })
 
   afterEach(() => {
+    clearCanvas()
     vi.useRealTimers()
   })
 
@@ -232,8 +234,11 @@ describe('runScenario', () => {
   it('clears the participant pointer when a track finishes', async () => {
     const { room } = setup()
     const agent = room.participants.get('agent')!
+    showFrame('page-1', { left: 0, top: 0, width: 1024, height: 600 })
     agent.pointer.publish({ x: 5, y: 6 })
     expect(room.awareness.getStates().get(agent.clientId)?.pointer).toEqual({
+      frame: 1024,
+      node: null,
       x: 5,
       y: 6,
       doc: 'root',

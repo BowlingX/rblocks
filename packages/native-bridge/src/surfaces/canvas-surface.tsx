@@ -86,7 +86,7 @@ function SurfaceBridges({ doc }: { doc: Doc }) {
     <>
       <SelectedNodeReport doc={doc} />
       <OutlineBridge doc={doc} />
-      <PointerPresence />
+      <PointerPresence docId={doc.ydoc.guid} />
     </>
   )
 }

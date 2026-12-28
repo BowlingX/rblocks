@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_FRAMES, editorFrameList } from './editor-frames.js'
 
 describe('editorFrameList', () => {
-  it('sizes each canvas frame by the viewport of its role', () => {
+  it('gives each canvas frame the viewport its width stands for', () => {
     expect(editorFrameList(DEFAULT_FRAMES)).toEqual([
       {
         role: 'primary',
@@ -19,6 +19,18 @@ describe('editorFrameList', () => {
         width: 375,
         height: 812,
       },
+    ])
+  })
+  it('makes the first frame the primary one, whatever its width', () => {
+    const frames = editorFrameList([
+      { id: 'a', width: 600 },
+      { id: 'b', width: 1440 },
+      { id: 'c', width: 1100 },
+    ])
+    expect(frames.map(({ role, viewport }) => [role, viewport])).toEqual([
+      ['primary', 'mobile'],
+      ['secondary', 'desktop'],
+      ['secondary', 'desktop'],
     ])
   })
 })

@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { computeRemotePointers } from '../presence/pointer-presence.js'
 import { createVirtualAwareness } from './virtual-awareness.js'
 
+const ANCHOR = { frame: 1024, node: null, x: 10, y: 20 }
+const POINTER = { ...ANCHOR, doc: 'root' }
+
 describe('createVirtualAwareness', () => {
   it('emits added, updated and removed change events', () => {
     const awareness = createVirtualAwareness(1)
@@ -27,11 +30,11 @@ describe('createVirtualAwareness', () => {
     const view = awareness.clientView(7)
 
     view.setLocalStateField('user', { name: 'Agent', color: '#7c3aed' })
-    view.setLocalStateField('pointer', { x: 10, y: 20, doc: 'root' })
+    view.setLocalStateField('pointer', POINTER)
 
     expect(awareness.getStates().get(7)).toEqual({
       user: { name: 'Agent', color: '#7c3aed' },
-      pointer: { x: 10, y: 20, doc: 'root' },
+      pointer: POINTER,
     })
     expect(view.getLocalState()).toEqual(awareness.getStates().get(7))
     expect(awareness.getLocalState()).toEqual({})
@@ -41,10 +44,10 @@ describe('createVirtualAwareness', () => {
     const awareness = createVirtualAwareness(1)
     const view = awareness.clientView(7)
     view.setLocalStateField('user', { name: 'Agent', color: '#7c3aed' })
-    view.setLocalStateField('pointer', { x: 10, y: 20, doc: 'root' })
+    view.setLocalStateField('pointer', POINTER)
 
     expect(computeRemotePointers(awareness, 'root')).toEqual([
-      { clientId: 7, name: 'Agent', color: '#7c3aed', x: 10, y: 20 },
+      { clientId: 7, name: 'Agent', color: '#7c3aed', ...ANCHOR },
     ])
     expect(computeRemotePointers(awareness, 'other')).toEqual([])
   })
@@ -53,7 +56,7 @@ describe('createVirtualAwareness', () => {
     const awareness = createVirtualAwareness(1)
     awareness.setLocalState({
       user: { name: 'Me', color: '#111111' },
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: POINTER,
     })
 
     expect(computeRemotePointers(awareness, 'root')).toEqual([])

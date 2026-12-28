@@ -1,36 +1,36 @@
 import {
+  VIEWPORT_HEIGHTS,
   type ViewportFrame,
-  type ViewportPresetId,
-  viewportFrame,
+  viewportForWidth,
 } from './viewport-sizes.js'
 
 export type FrameRole = 'primary' | 'secondary'
 
-/** The frame id of each canvas role. */
-export type EditorFrames = Readonly<Record<FrameRole, string>>
-
-export interface EditorFrame extends ViewportFrame {
-  role: FrameRole
+/** A canvas frame by its id and the width its page renders at. */
+export interface FrameSize {
   id: string
+  width: number
 }
 
-export const FRAME_ROLES: readonly FrameRole[] = ['primary', 'secondary']
-
-const FRAME_VIEWPORTS: Readonly<Record<FrameRole, ViewportPresetId>> = {
-  primary: 'desktop',
-  secondary: 'mobile',
+export interface EditorFrame extends FrameSize, ViewportFrame {
+  role: FrameRole
 }
 
-export const DEFAULT_FRAMES: EditorFrames = {
-  primary: 'page-1',
-  secondary: 'page-2',
-}
+export const DEFAULT_FRAMES = [
+  { id: 'page-1', width: 1024 },
+  { id: 'page-2', width: 375 },
+] as const satisfies readonly FrameSize[]
 
-function editorFrame(role: FrameRole, id: string): EditorFrame {
-  return { ...viewportFrame(FRAME_VIEWPORTS[role]), role, id }
-}
-
-/** The canvas frames with their viewport preset and size, in render order. */
-export function editorFrameList(ids: EditorFrames): EditorFrame[] {
-  return FRAME_ROLES.map((role) => editorFrame(role, ids[role]))
+/** The canvas frames with the viewport their width stands for, in render order; the first is the primary one. */
+export function editorFrameList(sizes: readonly FrameSize[]): EditorFrame[] {
+  return sizes.map(({ id, width }, index) => {
+    const viewport = viewportForWidth(width)
+    return {
+      role: index === 0 ? 'primary' : 'secondary',
+      id,
+      viewport,
+      width,
+      height: VIEWPORT_HEIGHTS[viewport],
+    }
+  })
 }
