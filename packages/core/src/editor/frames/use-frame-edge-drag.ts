@@ -9,7 +9,9 @@ import {
   useState,
 } from 'react'
 
+import { KEYBOARD_STEP, keyboardResizeDirection } from '#ui/layout/resize'
 import { capturePointer } from '#utils/capture-pointer.js'
+import { useEscape } from '#utils/use-escape.js'
 import { useFrameQueue } from '#utils/use-frame-queue.js'
 import { type EditorFrame, snappedFrameWidth } from '#viewport'
 
@@ -21,32 +23,12 @@ import { resizeFrame, useStoredFrames } from './stored-frames.js'
 
 /** How near a common width takes a dragged edge, in pixels on screen. */
 const SNAP_DISTANCE = 6
-const KEYBOARD_STEP = 10
-const KEY_DIRECTIONS: Record<string, 1 | -1> = { ArrowRight: 1, ArrowLeft: -1 }
 
 interface EdgeDrag {
   pointerId: number
   startX: number
   startWidth: number
   scale: number
-}
-
-/** Runs `onEscape` before anything else hears of the key. */
-function useEscape(enabled: boolean, onEscape: () => void) {
-  useEffect(() => {
-    if (!enabled) return
-    const controller = new AbortController()
-    window.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-        onEscape()
-      },
-      { signal: controller.signal, capture: true },
-    )
-    return () => controller.abort()
-  }, [enabled, onEscape])
 }
 
 /** Handlers that drag a frame's right edge: the frame follows live and keeps the width once let go; Escape gives it back. */
@@ -80,8 +62,7 @@ export function useFrameEdgeDrag({
     },
     [drag, id, iframeId, previewFrame, take],
   )
-  const cancel = useCallback(() => finish(null), [finish])
-  useEscape(drag !== null, cancel)
+  useEscape(drag !== null, () => finish(null))
   useEffect(
     () => () => {
       take()
@@ -103,10 +84,6 @@ export function useFrameEdgeDrag({
             SNAP_DISTANCE / drag.scale,
           )
     }
-    const onPointerEnd = (event: PointerEvent) => {
-      const next = dragged(event)
-      if (next !== null) finish(next)
-    }
     return {
       style: { cursor: 'col-resize', touchAction: 'none' },
       onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
@@ -123,16 +100,21 @@ export function useFrameEdgeDrag({
         const next = dragged(event)
         if (next !== null) schedule(next)
       },
-      onPointerUp: onPointerEnd,
-      onPointerCancel: onPointerEnd,
+      onPointerUp: (event: PointerEvent) => {
+        const next = dragged(event)
+        if (next !== null) finish(next)
+      },
+      onPointerCancel: (event: PointerEvent) => {
+        if (drag?.pointerId === event.pointerId) finish(take() ?? width)
+      },
       onKeyDown: (event: KeyboardEvent) => {
-        const direction = KEY_DIRECTIONS[event.key]
+        const direction = keyboardResizeDirection(event.key, 'left')
         if (drag || !direction) return
         event.preventDefault()
         resizeFrame(id, width + direction * KEYBOARD_STEP)
       },
     }
-  }, [drag, finish, id, schedule, store, stored, width])
+  }, [drag, finish, id, schedule, store, stored, take, width])
 
   return handleProps
 }

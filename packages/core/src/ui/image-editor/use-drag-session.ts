@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { useEscape } from '#utils/use-escape.js'
+
 import type { ImageTransform } from './image-transform.js'
 
 import { useRafValue } from './use-raf-value.js'
@@ -48,20 +50,7 @@ export function useDragSession<TState extends { startValue: ImageTransform }>({
     setDrag(null)
   }, [clear, flush])
 
-  useEffect(() => {
-    if (!drag) return
-    const controller = new AbortController()
-    window.addEventListener(
-      'keydown',
-      (event: globalThis.KeyboardEvent) => {
-        if (event.key !== 'Escape') return
-        event.stopPropagation()
-        cancel(drag)
-      },
-      { capture: true, signal: controller.signal },
-    )
-    return () => controller.abort()
-  }, [cancel, drag])
+  useEscape(drag !== null, () => drag && cancel(drag))
 
   return { drag, setDrag, pending, schedule, commit }
 }
