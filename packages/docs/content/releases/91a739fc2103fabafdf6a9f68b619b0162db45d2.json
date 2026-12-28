@@ -1,0 +1,25 @@
+{
+  "sha": "91a739fc2103fabafdf6a9f68b619b0162db45d2",
+  "releasedAt": "2026-12-28T22:26:05.000Z",
+  "headline": "Native bridge frame layouts now report when each frame shows its document",
+  "packages": [
+    {
+      "name": "native-bridge",
+      "version": "0.25.0",
+      "summary": "Frames.layout now tells you when each frame shows its document, so native hosts can react to frames becoming visible.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.29.7",
+      "summary": "Maintenance release that picks up the updated @rblocks/native-bridge dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.27.7",
+      "summary": "Maintenance release that picks up the updated @rblocks/next dependency, which in turn includes the latest @rblocks/native-bridge.",
+      "hasRelease": true
+    }
+  ]
+}
