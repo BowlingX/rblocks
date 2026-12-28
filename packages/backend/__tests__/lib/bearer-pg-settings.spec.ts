@@ -7,6 +7,7 @@ import { afterEach, describe, expect, test } from 'vitest'
 
 import { config } from '#config.js'
 import { updateAuthSettings } from '#lib/auth-settings.js'
+import { ensureNativeAppClient } from '#lib/oauth-clients/ensure-client.js'
 import { setOauthClientDisabled } from '#lib/oauth-clients/set-disabled.js'
 import { updateOauthClient } from '#lib/oauth-clients/update-client.js'
 import { SERVICE_ROLE } from '#lib/permissions.js'
@@ -20,6 +21,7 @@ import {
   createTestOAuthClient,
   fetchClientCredentialsToken,
   fetchDelegatedToken,
+  nativeAppSignIn,
   OAUTH_REDIRECT_URI,
   registerAgentClient,
 } from '../helpers/oauth.js'
@@ -229,6 +231,17 @@ describe('delegated tokens', () => {
 
     expect(await emailFor(read)).toBe('')
     expect(await emailFor(`openid email ${read}`)).toBe(user.email)
+  })
+
+  test('tell the native editor the email address', async () => {
+    const user = await newUser()
+    const { headers } = await loginTestUser(user.id)
+    await ensureNativeAppClient(getAuthPool())
+    const tokens = await nativeAppSignIn(getTestApp(), headers)
+
+    expect(await settingsFor(tokens.access_token)).toMatchObject({
+      'jwt.claims.email': user.email,
+    })
   })
 
   test('are limited to the scopes that were granted', async () => {

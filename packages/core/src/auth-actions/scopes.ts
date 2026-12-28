@@ -74,7 +74,7 @@ export const APP_CLIENT_SCOPES: readonly string[] = [
   OFFLINE_ACCESS_SCOPE,
 ]
 
-/** What the native editor may hold: editing, publishing and assets, without user administration, audit, schema sync or identity. */
+/** What the native editor may hold: editing, publishing, assets and the email address it shows the account by, without user administration, audit or schema sync. */
 export const NATIVE_APP_SCOPES: readonly string[] = [
   ...scopesForPermissions([
     'content_read',
@@ -84,6 +84,7 @@ export const NATIVE_APP_SCOPES: readonly string[] = [
     'asset_read',
     'asset_write',
   ]),
+  'email',
   OFFLINE_ACCESS_SCOPE,
 ]
 
