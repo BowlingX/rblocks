@@ -10,13 +10,12 @@ import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
-import { JsonForm, useJsonFormState } from '#ui/form/json-form'
+import { JsonForm, useFormValues, useJsonFormState } from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
 import { framelessPanels, Panel } from '#ui/panel'
 
 import { messages } from './forgot-password-form.lang.js'
 import styles from './styles.module.css'
-import { useSubmitValues } from './use-submit-values.js'
 
 const createForgotPasswordDefinition = (intl: IntlShape) =>
   defineComponent({
@@ -62,7 +61,7 @@ export const ForgotPasswordForm = ({
     onValuesChange,
   )
 
-  const handleSubmit = useSubmitValues(onFormSubmit)
+  const handleSubmit = useFormValues(onFormSubmit)
 
   return (
     <JsonForm<ForgotPasswordFormValues>

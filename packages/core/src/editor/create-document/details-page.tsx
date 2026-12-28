@@ -2,7 +2,6 @@
 
 import { type ReactNode, useCallback, useMemo } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
 import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
@@ -10,7 +9,7 @@ import { type IntlShape, type MessageDescriptor, useIntl } from 'react-intl'
 import type { WorkspaceKind } from '#app/routes/editor/workspace-path.js'
 
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
-import { JsonForm } from '#ui/form/json-form'
+import { JsonForm, useFormValues } from '#ui/form/json-form'
 
 import {
   buildDetailsDefinition,
@@ -72,12 +71,7 @@ export function DetailsPage({
     starts,
   })
   const fieldInfos = useDetailsInfos(tree, formData, homepage)
-  const handleChange = useCallback(
-    (event: IChangeEvent<DetailsFormData>) => {
-      if (event.formData) onFormData(event.formData)
-    },
-    [onFormData],
-  )
+  const handleChange = useFormValues<DetailsFormData>(onFormData)
   return (
     <JsonForm<DetailsFormData>
       title={intl.formatMessage(title)}

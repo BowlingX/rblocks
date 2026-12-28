@@ -1,14 +1,13 @@
 'use client'
 
-import { type ReactNode, useCallback } from 'react'
+import type { ReactNode } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
 import type { ErrorSchema } from '@rjsf/utils'
 
 import type { ConvertedSchema } from '#ui/form/json-form/json-schema'
 
 import { FormCustomControls } from '#editor/sidebar/form-custom-controls.jsx'
-import { JsonForm } from '#ui/form/json-form'
+import { JsonForm, useFormValues } from '#ui/form/json-form'
 import { PopoverStackBack } from '#ui/popover-stack'
 
 import type { PropertyValues } from './use-start-properties.js'
@@ -32,12 +31,7 @@ export function PropertiesPage({
   onSubmit,
   children,
 }: PropertiesPageProps) {
-  const handleChange = useCallback(
-    (event: IChangeEvent<PropertyValues>) => {
-      if (event.formData) onValues(event.formData)
-    },
-    [onValues],
-  )
+  const handleChange = useFormValues(onValues)
   return (
     <FormCustomControls>
       <JsonForm<PropertyValues>

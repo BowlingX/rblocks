@@ -2,8 +2,6 @@
 
 import { type ReactNode, useCallback, useMemo } from 'react'
 
-import type { IChangeEvent } from '@rjsf/core'
-
 import { ExternalLink, Unlink } from 'lucide-react'
 import { type IntlShape, useIntl } from 'react-intl'
 
@@ -15,8 +13,12 @@ import { useOptionalWorkspaceConfig } from '#app/workspace-config.jsx'
 import { useAssetRecord } from '#cms/assets/asset-records-context.js'
 import { useAssetProxyBase } from '#cms/assets/proxy-context.jsx'
 import { fieldControls } from '#fields/controls/asset-controls'
-import { CustomControlProvider, JsonForm } from '#ui/form/json-form'
-import { useJsonFormState } from '#ui/form/json-form/use-json-form-state.js'
+import {
+  CustomControlProvider,
+  JsonForm,
+  useFormValues,
+  useJsonFormState,
+} from '#ui/form/json-form'
 import { IconButton } from '#ui/icon-button'
 import { Tooltip } from '#ui/tooltip'
 
@@ -145,12 +147,7 @@ export function LinkPopoverForm({
     destination.kind === 'asset' ? (destination.assetRef?.id ?? null) : null,
   )?.updatedAt
 
-  const handleSubmit = useCallback(
-    (event: IChangeEvent<LinkFormValues>) => {
-      if (event.formData) onSubmit(event.formData)
-    },
-    [onSubmit],
-  )
+  const handleSubmit = useFormValues(onSubmit)
 
   const labels = LABELS[editing ? 'edit' : 'add']
   const title = intl.formatMessage(labels.title)

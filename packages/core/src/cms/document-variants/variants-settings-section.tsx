@@ -1,9 +1,5 @@
 'use client'
 
-import { useCallback } from 'react'
-
-import type { IChangeEvent } from '@rjsf/core'
-
 import { FormattedMessage, useIntl } from 'react-intl'
 import { useSearchParams } from 'react-router'
 
@@ -12,7 +8,7 @@ import type { DocumentVariantFragment as DocumentVariantData } from '#gql/graphq
 import { useCurrentUserPermissions } from '#app/auth/use-current-user-permissions.js'
 import { Alert } from '#ui/alert'
 import { Button } from '#ui/button'
-import { JsonForm } from '#ui/form/json-form'
+import { JsonForm, useFormValues } from '#ui/form/json-form'
 import { Panel } from '#ui/panel'
 import { skeletonBar } from '#ui/shared/skeleton.js'
 
@@ -128,12 +124,7 @@ function VariantsListForm({ form }: { form: VariantsFormController }) {
   const intl = useIntl()
   const variantsArraySchemaProps = useVariantsArraySchemaProps()
 
-  const handleChange = useCallback(
-    (event: IChangeEvent<VariantsArrayFormData>) => {
-      if (event.formData) form.setFormData(event.formData)
-    },
-    [form],
-  )
+  const handleChange = useFormValues(form.setFormData)
 
   return (
     <JsonForm<VariantsArrayFormData>

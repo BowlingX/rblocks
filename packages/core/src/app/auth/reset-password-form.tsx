@@ -10,7 +10,7 @@ import { type IntlShape, FormattedMessage, useIntl } from 'react-intl'
 import { useFormSchemaProps } from '#app/intl/use-form-schema-props.js'
 import { type PropsOf, defineComponent, field } from '#schema'
 import { Button } from '#ui/button'
-import { JsonForm, useJsonFormState } from '#ui/form/json-form'
+import { JsonForm, useFormValues, useJsonFormState } from '#ui/form/json-form'
 import { framelessPanels, Panel } from '#ui/panel'
 
 import { newPasswordField } from './new-password-field.js'
@@ -21,7 +21,6 @@ import {
   type ProviderSignInProps,
 } from './sso/provider-sign-in-buttons.js'
 import styles from './styles.module.css'
-import { useSubmitValues } from './use-submit-values.js'
 
 const createResetPasswordDefinition = (intl: IntlShape) =>
   defineComponent({
@@ -69,7 +68,7 @@ export const ResetPasswordForm = ({
     onValuesChange,
   )
 
-  const handleSubmit = useSubmitValues(onFormSubmit)
+  const handleSubmit = useFormValues(onFormSubmit)
 
   return (
     <JsonForm<ResetPasswordFormValues>

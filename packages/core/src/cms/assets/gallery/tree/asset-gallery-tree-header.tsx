@@ -16,7 +16,6 @@ import { Text } from '#ui/text'
 import type { GalleryTreeNode } from './use-asset-gallery-tree.js'
 
 import { AssetFolderParentProvider } from './asset-folder-parent-context.js'
-import styles from './asset-gallery-tree-header.module.css'
 import { messages } from './asset-gallery-tree.lang.js'
 import {
   type CreateAssetFolderResult,
@@ -52,7 +51,7 @@ export function AssetGalleryTreeHeader({
         {intl.formatMessage(messages.folders)}
       </Text>
       {readOnly ? null : (
-        <div className={styles['actions']}>
+        <div className={inlineRow()}>
           <TrashButton tree="asset" canPurge />
           {parentSelectContext ? (
             <AssetFolderParentProvider value={parentSelectContext}>
