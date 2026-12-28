@@ -31,21 +31,27 @@ function isolateSpaceKey(element: HTMLElement | null) {
 
 export interface PreviewViewportInfoProps {
   presetId: ViewportPresetId
+  /** The frame's width, or the control that shows and changes it */
+  width: ReactNode
   onPlay?: () => void
   /** Controls at the inline end; hidden when the frame is narrow on screen */
   suffix?: ReactNode
+  /** The control at the very end, shown at any width */
+  action?: ReactNode
   className?: string
 }
 
 /**
  * Compact viewport label shown above a canvas frame: play button, preset name
- * and width. Container queries drop the width, then the name, as the frame
- * shrinks on screen.
+ * and width. Container queries drop the play button, then the width, as the
+ * frame shrinks on screen.
  */
 export function ViewportInfo({
   presetId,
+  width,
   onPlay,
   suffix,
+  action,
   className,
 }: PreviewViewportInfoProps) {
   const intl = useIntl()
@@ -66,9 +72,10 @@ export function ViewportInfo({
           />
         )}
         <span className={truncate()}>{name}</span>
-        <span className={styles['viewportInfoWidth']}>{preset.width}</span>
+        <span className={styles['viewportInfoWidth']}>{width}</span>
       </div>
       {suffix && <div className={styles['viewportInfoSuffix']}>{suffix}</div>}
+      {action && <div className={styles['viewportInfoAction']}>{action}</div>}
     </div>
   )
 }

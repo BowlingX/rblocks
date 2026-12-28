@@ -2,30 +2,54 @@
 
 import { type ReactNode, createContext, use, useId, useMemo } from 'react'
 
-import { DEFAULT_FRAMES, type EditorFrame, editorFrameList } from '#viewport'
+import {
+  DEFAULT_FRAMES,
+  type EditorFrame,
+  editorFrameList,
+  type FrameSize,
+} from '#viewport'
 
-const EditorFramesContext = createContext<readonly EditorFrame[]>(
-  editorFrameList(DEFAULT_FRAMES),
-)
+import { useStoredFrames } from './frames/stored-frames.js'
 
-export function EditorFramesProvider({ children }: { children: ReactNode }) {
+interface EditorFrames {
+  frames: readonly EditorFrame[]
+  /** Whether people can't change them. */
+  isFixed: boolean
+}
+
+const EditorFramesContext = createContext<EditorFrames>({
+  frames: editorFrameList(DEFAULT_FRAMES),
+  isFixed: true,
+})
+
+export interface EditorFramesProviderProps {
+  /** Frames people can't change, in place of the ones they keep in this browser. */
+  fixed?: readonly FrameSize[]
+  children: ReactNode
+}
+
+export function EditorFramesProvider({
+  fixed,
+  children,
+}: EditorFramesProviderProps) {
   const id = useId()
-  const frames = useMemo(
-    () =>
-      editorFrameList(
-        DEFAULT_FRAMES.map(({ id: frameId, width }) => ({
-          id: `${id}${frameId}`,
-          width,
-        })),
-      ),
-    [id],
+  const stored = useStoredFrames()
+  const sizes = fixed ?? stored
+  const isFixed = fixed !== undefined
+  const value = useMemo(
+    () => ({ frames: editorFrameList(sizes, id), isFixed }),
+    [id, sizes, isFixed],
   )
-  return <EditorFramesContext value={frames}>{children}</EditorFramesContext>
+  return <EditorFramesContext value={value}>{children}</EditorFramesContext>
 }
 
 /** The canvas frames with their viewport and size, in render order. */
 export function useEditorFrameList() {
-  return use(EditorFramesContext)
+  return use(EditorFramesContext).frames
+}
+
+export function useHasFixedFrames() {
+  return use(EditorFramesContext).isFixed
 }
 
 export function usePrimaryFrameId() {

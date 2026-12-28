@@ -4,14 +4,13 @@ import { useCallback } from 'react'
 
 import { useLocation, useNavigate } from 'react-router'
 
-import type { ViewportPresetId } from '#viewport'
-
 import { useWorkspaceTarget } from '#app/routes/editor/use-workspace-kind.js'
 
 import { buildPreviewPath } from './preview-path.js'
 
 export interface OpenPreviewOptions {
-  viewport?: ViewportPresetId
+  /** The width the preview starts at; the desktop one by default. */
+  width?: number
 }
 
 export function useOpenPreview() {
@@ -22,7 +21,7 @@ export function useOpenPreview() {
   const openPreview = useCallback(
     (options?: OpenPreviewOptions) => {
       navigate(
-        buildPreviewPath(location.pathname, location.search, options?.viewport),
+        buildPreviewPath(location.pathname, location.search, options?.width),
       )
     },
     [navigate, location.pathname, location.search],

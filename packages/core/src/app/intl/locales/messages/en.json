@@ -1173,6 +1173,12 @@
       "value": "The site could not open the preview."
     }
   ],
+  "5SkDqJ": [
+    {
+      "type": 0,
+      "value": "The breakpoints the canvas shows side by side in this browser."
+    }
+  ],
   "5Tw3Ta": [
     {
       "type": 0,
@@ -4345,12 +4351,6 @@
       "value": "Claim value"
     }
   ],
-  "Sjo1P4": [
-    {
-      "type": 0,
-      "value": "Custom"
-    }
-  ],
   "SmNT4O": [
     {
       "type": 0,
@@ -4409,6 +4409,16 @@
     {
       "type": 0,
       "value": "Use a backup code"
+    }
+  ],
+  "T0e6Lh": [
+    {
+      "type": 0,
+      "value": "Remove "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "T4VxQN": [
@@ -4543,6 +4553,12 @@
       "value": "Read publishing status and history"
     }
   ],
+  "TpW+4O": [
+    {
+      "type": 0,
+      "value": "Remove breakpoint"
+    }
+  ],
   "TqSTI0": [
     {
       "type": 0,
@@ -4571,6 +4587,12 @@
     {
       "type": 0,
       "value": "Document navigation"
+    }
+  ],
+  "U7/M41": [
+    {
+      "type": 0,
+      "value": "Add breakpoint"
     }
   ],
   "U7pvDb": [
@@ -4603,6 +4625,16 @@
     {
       "type": 0,
       "value": "Published by"
+    }
+  ],
+  "UPIXEb": [
+    {
+      "type": 0,
+      "value": "Add "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "UaGiHn": [
@@ -6498,6 +6530,16 @@
       "value": "The current secret stops working immediately; you get the new one once."
     }
   ],
+  "gF7Rul": [
+    {
+      "type": 0,
+      "value": "Width of "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "gFsbd3": [
     {
       "type": 0,
@@ -8026,6 +8068,16 @@
       "value": "Rotate secret"
     }
   ],
+  "qWNrjY": [
+    {
+      "type": 1,
+      "value": "width"
+    },
+    {
+      "type": 0,
+      "value": " pixels"
+    }
+  ],
   "qYDMxV": [
     {
       "type": 0,
@@ -8090,6 +8142,16 @@
     {
       "type": 0,
       "value": "Defaults to the part of the email before the @."
+    }
+  ],
+  "rDpZc6": [
+    {
+      "type": 0,
+      "value": "Change width of "
+    },
+    {
+      "type": 1,
+      "value": "name"
     }
   ],
   "rELDbB": [
@@ -8312,6 +8374,12 @@
     {
       "type": 0,
       "value": "Caption"
+    }
+  ],
+  "ss6kle": [
+    {
+      "type": 0,
+      "value": "Reset to default"
     }
   ],
   "ssAV/7": [
@@ -8582,6 +8650,12 @@
     {
       "type": 0,
       "value": "Drag from the Components panel or the Tree"
+    }
+  ],
+  "ui026m": [
+    {
+      "type": 0,
+      "value": "px"
     }
   ],
   "ukQpDs": [

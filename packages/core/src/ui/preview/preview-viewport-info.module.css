@@ -10,7 +10,8 @@
     display: inline-flex;
     align-items: center;
     gap: var(--blocks-spacing-xs);
-    max-inline-size: 100%;
+    min-inline-size: 0;
+    margin-inline-end: auto;
     pointer-events: auto;
     touch-action: none;
     color: var(--blocks-muted-foreground);
@@ -18,10 +19,11 @@
     white-space: nowrap;
   }
 
-  .viewportInfoSuffix {
+  .viewportInfoSuffix,
+  .viewportInfoAction {
     display: flex;
+    flex: none;
     align-items: center;
-    margin-inline-start: auto;
     pointer-events: auto;
     touch-action: none;
   }
@@ -35,13 +37,13 @@
   }
 
   @container blocks-viewport-info (inline-size < 10rem) {
-    .viewportInfoWidth {
+    .viewportInfoPlay {
       display: none;
     }
   }
 
-  @container blocks-viewport-info (inline-size < 6rem) {
-    .viewportInfoPlay {
+  @container blocks-viewport-info (inline-size < 5rem) {
+    .viewportInfoWidth {
       display: none;
     }
   }

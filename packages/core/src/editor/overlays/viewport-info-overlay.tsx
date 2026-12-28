@@ -5,6 +5,7 @@ import {
   type ReactNode,
   memo,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,16 +16,22 @@ import { cx } from 'cva'
 import { useShallow } from 'zustand/react/shallow'
 
 import type { RegisteredIframe } from '#frame'
-import type { EditorFrame, ViewportPresetId } from '#viewport'
+import type { EditorFrame, ViewportFrame } from '#viewport'
 
 import { Preview } from '#ui/preview'
 
 import type { OverlayRect } from '../store.js'
 
+import { useEditorCanvasStore } from '../canvas/editor-canvas-context.js'
 import { useDocumentNavigation } from '../document-navigation.js'
 import { useDocumentSyncStore } from '../document-sync-store.js'
-import { useEditorFrameList } from '../editor-frames-context.js'
+import {
+  useEditorFrameList,
+  useHasFixedFrames,
+} from '../editor-frames-context.js'
 import { useEditorStore } from '../editor-store-context.js'
+import { AddFrameButton } from '../frames/add-frame-button.js'
+import { FrameWidthButton } from '../frames/frame-width-button.js'
 import { rectsEqual } from '../store.js'
 import { useIframeLayoutMeasure } from '../use-iframe-layout-measure.js'
 import { EmptyDocumentAddButton } from './empty-document-add-button.js'
@@ -56,32 +63,38 @@ function sameRects(
   a: FrameRects,
   b: FrameRects,
 ) {
-  return frames.every((frame) =>
-    rectsEqual(a[frame.id] ?? null, b[frame.id] ?? null),
+  return (
+    Object.keys(a).length === Object.keys(b).length &&
+    frames.every((frame) =>
+      rectsEqual(a[frame.id] ?? null, b[frame.id] ?? null),
+    )
   )
 }
 
 interface ViewportInfoBarProps {
-  viewport: ViewportPresetId
+  frame: EditorFrame
   rect: OverlayRect
   hidden: boolean
-  onPlay?: (presetId: ViewportPresetId) => void
+  onPlay?: (frame: ViewportFrame) => void
   suffix?: ReactNode
+  action?: ReactNode
 }
 
 function ViewportInfoBar({
-  viewport,
+  frame,
   rect,
   hidden,
   onPlay,
   suffix,
+  action,
 }: ViewportInfoBarProps) {
   const barRef = useRef<HTMLDivElement>(null)
+  const isFixed = useHasFixedFrames()
   useOverlayGesturePassthrough(barRef)
 
   const handlePlay = useCallback(() => {
-    onPlay?.(viewport)
-  }, [onPlay, viewport])
+    onPlay?.(frame)
+  }, [onPlay, frame])
 
   const style = useMemo<CSSProperties>(
     () => ({
@@ -101,26 +114,55 @@ function ViewportInfoBar({
       style={style}
     >
       <Preview.ViewportInfo
-        presetId={viewport}
+        presetId={frame.viewport}
+        width={
+          isFixed ? (
+            frame.width
+          ) : (
+            <FrameWidthButton id={frame.sizeId} width={frame.width} />
+          )
+        }
         onPlay={onPlay ? handlePlay : undefined}
         suffix={suffix}
+        action={action}
       />
     </div>
   )
 }
 
+/** Brings a frame into view once it has its place; returns how to name one just added. */
+function useRevealAddedFrame(
+  frames: readonly EditorFrame[],
+  rects: FrameRects,
+) {
+  const scrollToRect = useEditorCanvasStore((s) => s.scrollToRect)
+  const added = useRef<string | null>(null)
+  useEffect(() => {
+    const frame = frames.find(({ sizeId }) => sizeId === added.current)
+    const rect = frame && rects[frame.id]
+    if (!rect) return
+    added.current = null
+    scrollToRect({ ...rect, height: 1 })
+  }, [frames, rects, scrollToRect])
+  return useCallback((id: string) => {
+    added.current = id
+  }, [])
+}
+
 export interface ViewportInfoOverlayProps {
-  onPlay?: (presetId: ViewportPresetId) => void
+  onPlay?: (frame: ViewportFrame) => void
 }
 
 /**
- * Screen-space bars above each canvas frame showing the frame's viewport;
- * hidden while the canvas transforms, like the other editor overlays.
+ * Screen-space bars above each canvas frame with the frame's viewport and its
+ * width, which opens its controls, and on the first one the + that adds a
+ * frame; hidden while the canvas transforms, like the other editor overlays.
  */
 export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   onPlay,
 }: ViewportInfoOverlayProps) {
   const frameList = useEditorFrameList()
+  const isFixed = useHasFixedFrames()
   const doc = useDocumentNavigation()?.currentDoc
   const { iframes, isCanvasTransforming } = useEditorStore(
     useShallow((s) => ({
@@ -134,6 +176,7 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
   const hidden = isCanvasTransforming || documentLoading
 
   const [rects, setRects] = useState<FrameRects>({})
+  const revealAdded = useRevealAddedFrame(frameList, rects)
 
   const measure = useCallback(() => {
     setRects((previous) => {
@@ -169,15 +212,17 @@ export const ViewportInfoOverlay = memo(function ViewportInfoOverlay({
         return (
           <ViewportInfoBar
             key={frame.id}
-            viewport={frame.viewport}
+            frame={frame}
             rect={rect}
             hidden={hidden}
             onPlay={onPlay}
             suffix={
-              doc &&
-              frame.viewport === 'desktop' && (
-                <EmptyDocumentAddButton doc={doc} />
-              )
+              frame.role === 'primary' &&
+              doc && <EmptyDocumentAddButton doc={doc} />
+            }
+            action={
+              frame.role === 'primary' &&
+              !isFixed && <AddFrameButton onAdd={revealAdded} />
             }
           />
         )

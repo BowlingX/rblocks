@@ -213,7 +213,7 @@ export const DeviceSwitching = meta.story({
   },
 })
 
-export const ManualWidthMapsToPreset = meta.story({
+export const ManualWidthNamesItsRange = meta.story({
   render: () => <PreviewShell />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -225,7 +225,7 @@ export const ManualWidthMapsToPreset = meta.story({
     await userEvent.tab()
     await waitFor(() => {
       expect(
-        canvas.getByRole('button', { name: tabletFits ? 'Tablet' : 'Custom' }),
+        canvas.getByRole('button', { name: tabletFits ? 'Tablet' : 'Mobile' }),
       ).toBeVisible()
     })
 
@@ -233,7 +233,7 @@ export const ManualWidthMapsToPreset = meta.story({
     await userEvent.type(widthInput, '700')
     await userEvent.tab()
     await waitFor(() => {
-      expect(canvas.getByRole('button', { name: 'Custom' })).toBeVisible()
+      expect(canvas.getByRole('button', { name: 'Mobile' })).toBeVisible()
     })
   },
 })
@@ -244,13 +244,13 @@ export const PresetsWiderThanAreaDisabled = meta.story({
     const canvas = within(canvasElement)
     const body = within(document.body)
 
-    await userEvent.click(await canvas.findByRole('button', { name: 'Custom' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Tablet' }))
     expect(
       await body.findByRole('menuitem', { name: 'Desktop' }),
     ).toHaveAttribute('aria-disabled', 'true')
-    expect(body.getByRole('menuitem', { name: 'Tablet' })).not.toHaveAttribute(
-      'aria-disabled',
-    )
+    expect(
+      body.getByRole('menuitem', { name: /Tablet$/u }),
+    ).not.toHaveAttribute('aria-disabled')
   },
 })
 

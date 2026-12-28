@@ -1,0 +1,39 @@
+@layer blocks.components {
+  .controls {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: var(--blocks-spacing-sm);
+  }
+
+  .width {
+    inline-size: 7rem;
+  }
+
+  .commonWidths {
+    display: flex;
+    flex-direction: column;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .commonRow {
+    display: flex;
+    align-items: center;
+    gap: var(--blocks-spacing-xs);
+  }
+
+  .icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+    color: var(--blocks-muted-foreground);
+  }
+
+  .widthButton {
+    block-size: 1.25rem;
+    min-inline-size: 0;
+    padding-inline: var(--blocks-spacing-xs);
+    color: inherit;
+    font-weight: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+}

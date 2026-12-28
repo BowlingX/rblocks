@@ -1169,6 +1169,12 @@
       "value": "Die Website konnte die Vorschau nicht öffnen."
     }
   ],
+  "5SkDqJ": [
+    {
+      "type": 0,
+      "value": "Die Breakpoints, die die Arbeitsfläche in diesem Browser nebeneinander zeigt."
+    }
+  ],
   "5Tw3Ta": [
     {
       "type": 0,
@@ -4349,12 +4355,6 @@
       "value": "Claim-Wert"
     }
   ],
-  "Sjo1P4": [
-    {
-      "type": 0,
-      "value": "Benutzerdefiniert"
-    }
-  ],
   "SmNT4O": [
     {
       "type": 0,
@@ -4409,6 +4409,16 @@
     {
       "type": 0,
       "value": "Backup-Code verwenden"
+    }
+  ],
+  "T0e6Lh": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " entfernen"
     }
   ],
   "T4VxQN": [
@@ -4543,6 +4553,12 @@
       "value": "Veröffentlichungsstatus und -verlauf lesen"
     }
   ],
+  "TpW+4O": [
+    {
+      "type": 0,
+      "value": "Breakpoint entfernen"
+    }
+  ],
   "TqSTI0": [
     {
       "type": 0,
@@ -4571,6 +4587,12 @@
     {
       "type": 0,
       "value": "Dokumentnavigation"
+    }
+  ],
+  "U7/M41": [
+    {
+      "type": 0,
+      "value": "Breakpoint hinzufügen"
     }
   ],
   "U7pvDb": [
@@ -4603,6 +4625,16 @@
     {
       "type": 0,
       "value": "Veröffentlicht von"
+    }
+  ],
+  "UPIXEb": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " hinzufügen"
     }
   ],
   "UaGiHn": [
@@ -6474,6 +6506,16 @@
       "value": "Das aktuelle Secret wird sofort ungültig; das neue erhältst du einmalig."
     }
   ],
+  "gF7Rul": [
+    {
+      "type": 0,
+      "value": "Breite von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    }
+  ],
   "gFsbd3": [
     {
       "type": 0,
@@ -7998,6 +8040,16 @@
       "value": "Secret rotieren"
     }
   ],
+  "qWNrjY": [
+    {
+      "type": 1,
+      "value": "width"
+    },
+    {
+      "type": 0,
+      "value": " Pixel"
+    }
+  ],
   "qYDMxV": [
     {
       "type": 0,
@@ -8062,6 +8114,20 @@
     {
       "type": 0,
       "value": "Standard ist der Teil der E-Mail vor dem @."
+    }
+  ],
+  "rDpZc6": [
+    {
+      "type": 0,
+      "value": "Breite von "
+    },
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " ändern"
     }
   ],
   "rELDbB": [
@@ -8284,6 +8350,12 @@
     {
       "type": 0,
       "value": "Bildunterschrift"
+    }
+  ],
+  "ss6kle": [
+    {
+      "type": 0,
+      "value": "Auf Standard zurücksetzen"
     }
   ],
   "ssAV/7": [
@@ -8558,6 +8630,12 @@
     {
       "type": 0,
       "value": "Ziehe aus dem Komponenten-Panel oder dem Baum"
+    }
+  ],
+  "ui026m": [
+    {
+      "type": 0,
+      "value": "px"
     }
   ],
   "ukQpDs": [

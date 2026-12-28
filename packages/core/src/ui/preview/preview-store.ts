@@ -1,14 +1,16 @@
 import { createStore, type StoreApi } from 'zustand'
 
 import {
+  VIEWPORT_PRESET_BY_ID,
   VIEWPORT_PRESETS,
   type ViewportPreset,
-  presetForWidth,
 } from '#ui/viewport-presets'
 import {
+  clampViewportWidth,
   MAX_VIEWPORT_WIDTH,
   MIN_VIEWPORT_WIDTH,
   VIEWPORT_WIDTHS,
+  viewportForWidth,
   type ViewportPresetId,
 } from '#viewport'
 
@@ -48,8 +50,8 @@ interface PreviewActions {
   setAvailableSize: (size: PreviewSize) => void
   /** Back to auto height, tracking the available area. */
   resetHeight: () => void
-  /** Fresh session baseline: preset width, auto height, no fullscreen. */
-  resetViewport: (id: ViewportPresetId) => void
+  /** Fresh session baseline: the given width, auto height, no fullscreen. */
+  resetViewport: (width: number) => void
 }
 
 export type PreviewStore = PreviewState & PreviewActions
@@ -60,10 +62,6 @@ export interface CreatePreviewStoreOptions {
   initialDevice?: ViewportPresetId
   initialWidth?: number
   initialHeight?: number
-}
-
-function clampWidth(width: number) {
-  return Math.min(Math.max(Math.round(width), MIN_FRAME_SIZE), MAX_FRAME_WIDTH)
 }
 
 export function presetFits(preset: ViewportPreset, maxWidth: number | null) {
@@ -88,7 +86,9 @@ function stepDevice(state: PreviewStore, step: 1 | -1) {
 }
 
 export function selectActivePreset(state: PreviewStore) {
-  return presetForWidth(selectFrameGeometry(state).width)
+  return VIEWPORT_PRESET_BY_ID[
+    viewportForWidth(selectFrameGeometry(state).width)
+  ]
 }
 
 export function selectFrameGeometry(state: PreviewStore): FrameGeometry {
@@ -119,14 +119,14 @@ export function createPreviewStore({
   initialHeight,
 }: CreatePreviewStoreOptions = {}) {
   return createStore<PreviewStore>((set, get) => ({
-    width: clampWidth(initialWidth ?? VIEWPORT_WIDTHS[initialDevice]),
+    width: clampViewportWidth(initialWidth ?? VIEWPORT_WIDTHS[initialDevice]),
     heightOverride: initialHeight ?? null,
     fullscreen: false,
     frameKey: 0,
     availableSize: null,
 
     setWidth: (width) => {
-      set({ width: clampWidth(width) })
+      set({ width: clampViewportWidth(width) })
     },
 
     setHeight: (height) => {
@@ -168,9 +168,9 @@ export function createPreviewStore({
       set({ heightOverride: null })
     },
 
-    resetViewport: (id) => {
+    resetViewport: (width) => {
       set({
-        width: VIEWPORT_WIDTHS[id],
+        width: clampViewportWidth(width),
         heightOverride: null,
         fullscreen: false,
       })

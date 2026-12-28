@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback } from 'react'
 
-import type { ViewportPresetId } from '#viewport'
+import type { ViewportFrame } from '#viewport'
 
 import { LazyPreviewOverlay } from '#app/routes/preview/lazy.js'
 import { useOpenPreview } from '#app/routes/preview/use-open-preview.js'
@@ -18,8 +18,8 @@ export function DocumentRoute() {
   const openPreview = useOpenPreview()
 
   const handlePlay = useCallback(
-    (presetId: ViewportPresetId) => {
-      openPreview?.({ viewport: presetId })
+    ({ width }: ViewportFrame) => {
+      openPreview?.({ width })
     },
     [openPreview],
   )

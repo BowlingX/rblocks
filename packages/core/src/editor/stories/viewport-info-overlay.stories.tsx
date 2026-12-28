@@ -3,8 +3,11 @@
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { DEFAULT_FRAMES } from '#viewport'
 
+import { getActiveEditorStore } from '../editor-store-context.js'
 import { Editor } from '../editor.js'
+import { getSelectionInfo } from '../selection.js'
 import { createBannerDoc } from './collab.story-fixtures.js'
 import { storyComponentRegistry } from './dnd.story-fixtures.js'
 
@@ -17,6 +20,7 @@ const playSpy = fn()
 const meta = preview.meta({
   title: 'Editor/ViewportInfo',
   parameters: { layout: 'fullscreen' },
+  beforeEach: () => () => localStorage.clear(),
 })
 
 const doc = createBannerDoc()
@@ -50,11 +54,153 @@ export const BarsAboveFrames = meta.story({
     await userEvent.click(
       canvas.getByRole('button', { name: 'Preview Mobile viewport' }),
     )
-    expect(playSpy).toHaveBeenLastCalledWith('mobile')
+    expect(playSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ viewport: 'mobile', width: 375 }),
+    )
 
     await userEvent.click(
       canvas.getByRole('button', { name: 'Preview Desktop viewport' }),
     )
-    expect(playSpy).toHaveBeenLastCalledWith('desktop')
+    expect(playSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ viewport: 'desktop', width: 1024 }),
+    )
+  },
+})
+
+function frameWidths(canvasElement: HTMLElement) {
+  return Array.from(
+    canvasElement.querySelectorAll('iframe'),
+    (iframe) => iframe.clientWidth,
+  )
+}
+
+/** The width of a frame opens its controls; the + adds the viewport that is missing. */
+export const ChangingBreakpoints = meta.story({
+  render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+
+    await userEvent.click(
+      await canvas.findByRole(
+        'button',
+        { name: 'Change width of Mobile' },
+        { timeout: 10_000 },
+      ),
+    )
+    await userEvent.click(
+      await body.findByRole('button', { name: '430 pixels' }),
+    )
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 430]))
+
+    const width = body.getByRole('textbox', { name: 'Width of Mobile' })
+    await userEvent.clear(width)
+    await userEvent.type(width, '100{Enter}')
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 240]))
+    expect(width).toHaveValue('240')
+    expect(width).toHaveFocus()
+    await userEvent.clear(width)
+    await userEvent.type(width, '{Enter}')
+    expect(width).toHaveValue('240')
+    await userEvent.clear(width)
+    await userEvent.type(width, '820{Enter}')
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 820]))
+    expect(canvas.getByText('Tablet')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Add Mobile' }))
+    await waitFor(() =>
+      expect(frameWidths(canvasElement)).toEqual([1024, 820, 375]),
+    )
+    expect(
+      canvas.queryByRole('button', { name: /^Add (?!component)/u }),
+    ).toBeNull()
+
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Change width of Desktop' }),
+    )
+    await userEvent.click(
+      await body.findByRole('button', { name: 'Remove breakpoint' }),
+    )
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([820, 375]))
+  },
+})
+
+/** A selection stays on its node as the frame beside it gets another width. */
+export const SelectionFollowsItsFrame = meta.story({
+  render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
+  play: async ({ canvasElement }) => {
+    const nodeId = doc.getChildren('root')[0]!
+    const state = () => getActiveEditorStore().getState()
+    const nodeInMobile = () =>
+      getSelectionInfo(state(), [...state().iframes.keys()][1]!, nodeId)
+    const width = await within(canvasElement).findByRole(
+      'button',
+      { name: 'Change width of Desktop' },
+      { timeout: 10_000 },
+    )
+    await waitFor(() => expect(nodeInMobile()).toBeTruthy())
+    state().setSelected(nodeInMobile())
+    const before = state().selectedRect!.left
+
+    await userEvent.click(width)
+    await userEvent.click(
+      await within(document.body).findByRole('button', { name: '1440 pixels' }),
+    )
+    await waitFor(() => {
+      expect(state().selectedRect!.left).toBeGreaterThan(before + 1)
+      expect(state().selectedRect).toEqual(nodeInMobile()!.rect)
+    })
+  },
+})
+
+/** A frame that takes the place of a removed one comes into view. */
+export const AddingAfterRemoving = meta.story({
+  render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(document.body)
+    const pick = async (viewport: string, control: string) => {
+      await userEvent.click(
+        await canvas.findByRole(
+          'button',
+          { name: `Change width of ${viewport}` },
+          { timeout: 10_000 },
+        ),
+      )
+      await userEvent.click(await body.findByRole('button', { name: control }))
+    }
+
+    await pick('Mobile', 'Remove breakpoint')
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024]))
+    await userEvent.click(
+      canvas.getByRole('button', { name: 'Add breakpoint' }),
+    )
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Tablet' }))
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 768]))
+    await waitFor(() => {
+      const added = canvasElement.querySelectorAll('iframe')[1]!
+      const { left, right } = added.getBoundingClientRect()
+      expect(left).toBeGreaterThanOrEqual(0)
+      expect(right).toBeLessThanOrEqual(window.innerWidth)
+    })
+  },
+})
+
+/** Fixed frames have a width and no controls. */
+export const FixedFrames = meta.story({
+  render: () => (
+    <Editor
+      registry={storyComponentRegistry}
+      doc={doc}
+      fixedFrames={DEFAULT_FRAMES}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const width = await canvas.findByText('1024', {}, { timeout: 10_000 })
+    await waitFor(() => expect(width).toBeVisible())
+    expect(canvas.queryByRole('button', { name: /width/u })).toBeNull()
+    expect(canvas.queryByRole('button', { name: 'Add Tablet' })).toBeNull()
   },
 })

@@ -4,8 +4,15 @@ export {
   editorFrameList,
   type FrameRole,
   type FrameSize,
+  MAX_FRAMES,
+  missingViewports,
+  withFrame,
+  withFrameWidth,
+  withoutFrame,
 } from './editor-frames.js'
 export {
+  clampViewportWidth,
+  COMMON_VIEWPORT_WIDTHS,
   MAX_VIEWPORT_WIDTH,
   MIN_VIEWPORT_WIDTH,
   VIEWPORT_HEIGHTS,

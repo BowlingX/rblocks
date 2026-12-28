@@ -16,7 +16,7 @@ export type PlacedPointer = Pick<
 
 const NOTHING_PLACED: PlacedPointer[] = []
 
-/** Places `pointers` on the canvas, again whenever the layout in a frame changes; one this canvas has no place for is left out. */
+/** Places `pointers` on the canvas, again whenever the frames or the layout in one change; one this canvas has no place for is left out. */
 export function usePlacedPointers(pointers: RemotePointer[]) {
   const store = useEditorStoreApi()
   const frames = useEditorFrameList()
@@ -32,7 +32,7 @@ export function usePlacedPointers(pointers: RemotePointer[]) {
     setPlaced((previous) => reuseRemotePointers(previous, next))
   }, [store, pointers])
 
-  useLayoutEffect(place, [place])
+  useLayoutEffect(place, [place, frames])
   useIframeLayoutMeasure(frameIds, place, pointers.length > 0)
 
   return placed

@@ -15,6 +15,7 @@ import {
 } from '@rblocks/core/editor/virtual-room'
 import { Logo } from '@rblocks/core/ui/layout/logo'
 import { Topbar } from '@rblocks/core/ui/layout/topbar'
+import { DEFAULT_FRAMES } from '@rblocks/core/viewport'
 
 import { createDemoDocument } from '../demo/create-demo-document'
 import { demoParticipants, VISITOR_USER } from '../demo/participants'
@@ -105,6 +106,7 @@ function Scene({ layout }: { layout: SceneLayout }) {
         registry={demoComponents}
         doc={doc}
         sidebars={sidebars}
+        fixedFrames={DEFAULT_FRAMES}
         emptyPlaceholder={<SceneIntro />}
         onReady={markSceneReady}
         suspendKeyBindings

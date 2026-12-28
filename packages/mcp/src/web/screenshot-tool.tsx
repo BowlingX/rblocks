@@ -8,7 +8,7 @@ import * as z from 'zod'
 import { ViewportSchema } from '#tools/render/target.js'
 import { imageResult, ToolError } from '#tools/result.js'
 
-import { frameBody, nodeClip, viewportIframe } from './frame-capture.js'
+import { canvasFrame, frameBody, nodeClip } from './frame-capture.js'
 import { guarded, READ_ONLY } from './tool-call.js'
 
 const DESCRIPTION = [
@@ -27,9 +27,14 @@ const ScreenshotInput = z.strictObject({
     .string()
     .optional()
     .describe('Node to capture; takes precedence over the selection.'),
-  viewport: ViewportSchema.extract(['desktop', 'mobile'])
+  viewport: ViewportSchema.optional().describe(
+    'Canvas frame to capture, by the viewport its width stands for; the first frame by default. People choose which frames the canvas shows.',
+  ),
+  width: z
+    .number()
+    .int()
     .optional()
-    .describe('Canvas frame to capture; desktop by default.'),
+    .describe('Width of the frame, where two frames share a viewport.'),
 })
 
 type ScreenshotInput = z.infer<typeof ScreenshotInput>
@@ -60,10 +65,10 @@ export function ScreenshotTool() {
     execute: guarded('screenshot_open_document', async (input) => {
       const { selectedNodeId, iframes } = storeApi.getState()
       const nodeId = nodeToCapture(input, selectedNodeId)
-      const viewport = input.viewport ?? 'desktop'
+      const frame = canvasFrame(frames, input)
       const body = frameBody(
-        viewportIframe(frames, iframes, viewport),
-        viewport,
+        iframes.get(frame.id)?.iframeRef.current,
+        frame.viewport,
       )
       const clip = nodeId ? nodeClip(body, nodeId) : undefined
       const { captureNode } = await import('#app/capture/capture-dom.js')

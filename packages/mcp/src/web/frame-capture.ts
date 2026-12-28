@@ -1,4 +1,3 @@
-import type { RegisteredIframe } from '@rblocks/core/frame'
 import type { EditorFrame, ViewportPresetId } from '@rblocks/core/viewport'
 
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
@@ -6,14 +5,21 @@ import { attributeSelector } from '@rblocks/core/utils/attribute-selector'
 
 import { ToolError } from '#tools/result.js'
 
-/** The canvas iframe that renders the open document at `viewport`. */
-export function viewportIframe(
+/** The first canvas frame of the viewport and width asked for; a tool error lists the frames where there is none. */
+export function canvasFrame(
   frames: readonly EditorFrame[],
-  iframes: ReadonlyMap<string, RegisteredIframe>,
-  viewport: ViewportPresetId,
+  { viewport, width }: { viewport?: ViewportPresetId; width?: number },
 ) {
-  const frame = frames.find((candidate) => candidate.viewport === viewport)
-  return frame && iframes.get(frame.id)?.iframeRef.current
+  const frame = frames.find(
+    (candidate) =>
+      (viewport === undefined || candidate.viewport === viewport) &&
+      (width === undefined || candidate.width === width),
+  )
+  if (frame) return frame
+  const shown = frames.map((each) => `${each.viewport} (${each.width})`)
+  throw new ToolError(
+    `The canvas shows no such frame. It shows: ${shown.join(', ')}.`,
+  )
 }
 
 export function frameBody(

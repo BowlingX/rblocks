@@ -24,7 +24,7 @@ describe('isPreviewPath', () => {
 
 describe('buildPreviewPath', () => {
   it('appends the preview segment and keeps the variant param', () => {
-    expect(buildPreviewPath(BASE, '?v=abc', 'mobile')).toEqual({
+    expect(buildPreviewPath(BASE, '?v=abc', 375)).toEqual({
       pathname: `${BASE}/preview`,
       search: '?v=abc&viewport=mobile',
     })
@@ -38,9 +38,9 @@ describe('buildPreviewPath', () => {
   })
 
   it('does not double the segment on a preview path', () => {
-    expect(buildPreviewPath(`${BASE}/preview`, '', 'desktop')).toEqual({
+    expect(buildPreviewPath(`${BASE}/preview`, '', 1440)).toEqual({
       pathname: `${BASE}/preview`,
-      search: '?viewport=desktop',
+      search: '?viewport=1440',
     })
   })
 })
@@ -71,8 +71,11 @@ describe('buildExitPath', () => {
 })
 
 describe('param parsing', () => {
-  it('accepts only known viewport preset ids', () => {
-    expect(parseViewportParam('mobile')).toBe('mobile')
+  it('accepts viewport preset ids and widths', () => {
+    expect(parseViewportParam('mobile')).toBe(375)
+    expect(parseViewportParam('1440')).toBe(1440)
+    expect(parseViewportParam('99999')).toBe(3840)
+    expect(parseViewportParam('-1440')).toBeNull()
     expect(parseViewportParam('watch')).toBeNull()
     expect(parseViewportParam('toString')).toBeNull()
     expect(parseViewportParam(null)).toBeNull()

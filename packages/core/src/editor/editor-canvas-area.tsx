@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 
-import type { ViewportPresetId } from '#viewport'
+import type { ViewportFrame } from '#viewport'
 
 import { EditorCanvas, useEditorCanvasContext } from '#editor/canvas'
 import { resolveInsets } from '#ui/canvas'
@@ -44,8 +44,8 @@ export interface EditorCanvasAreaProps extends Pick<
   ComponentProps<typeof EditorCanvas>,
   'viewportPadding' | 'initialView' | 'suspendKeyBindings'
 > {
-  /** Opens the preview for the given canvas frame viewport. */
-  onPlay?: (presetId: ViewportPresetId) => void
+  /** Opens the preview at the size of the given canvas frame. */
+  onPlay?: (frame: ViewportFrame) => void
   emptyPlaceholder?: ReactNode
   onReady?: () => void
 }

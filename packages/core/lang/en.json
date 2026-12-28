@@ -494,6 +494,9 @@
   "5Pcmqm": {
     "defaultMessage": "The site could not open the preview."
   },
+  "5SkDqJ": {
+    "defaultMessage": "The breakpoints the canvas shows side by side in this browser."
+  },
   "5Tw3Ta": {
     "defaultMessage": "Yellow"
   },
@@ -1836,9 +1839,6 @@
   "SiJcGL": {
     "defaultMessage": "Claim value"
   },
-  "Sjo1P4": {
-    "defaultMessage": "Custom"
-  },
   "SmNT4O": {
     "defaultMessage": "Password set"
   },
@@ -1862,6 +1862,9 @@
   },
   "T0bwmY": {
     "defaultMessage": "Use a backup code"
+  },
+  "T0e6Lh": {
+    "defaultMessage": "Remove {name}"
   },
   "T4VxQN": {
     "defaultMessage": "Loading…"
@@ -1923,6 +1926,9 @@
   "Tn2+Pu": {
     "defaultMessage": "Read publishing status and history"
   },
+  "TpW+4O": {
+    "defaultMessage": "Remove breakpoint"
+  },
   "TqSTI0": {
     "defaultMessage": "Enable"
   },
@@ -1938,6 +1944,9 @@
   "U6t0OS": {
     "defaultMessage": "Document navigation"
   },
+  "U7/M41": {
+    "defaultMessage": "Add breakpoint"
+  },
   "U7pvDb": {
     "defaultMessage": "Could not publish the changes. Please try again."
   },
@@ -1949,6 +1958,9 @@
   },
   "ULsJTk": {
     "defaultMessage": "Published by"
+  },
+  "UPIXEb": {
+    "defaultMessage": "Add {name}"
   },
   "UaGiHn": {
     "defaultMessage": "Resize column"
@@ -2712,6 +2724,9 @@
   "gEixIH": {
     "defaultMessage": "The current secret stops working immediately; you get the new one once."
   },
+  "gF7Rul": {
+    "defaultMessage": "Width of {name}"
+  },
   "gFsbd3": {
     "defaultMessage": "Caption of the asset"
   },
@@ -3318,6 +3333,9 @@
   "qW1+7M": {
     "defaultMessage": "Rotate secret"
   },
+  "qWNrjY": {
+    "defaultMessage": "{width} pixels"
+  },
   "qYDMxV": {
     "defaultMessage": "Profile picture removed"
   },
@@ -3350,6 +3368,9 @@
   },
   "rB0uxL": {
     "defaultMessage": "Defaults to the part of the email before the @."
+  },
+  "rDpZc6": {
+    "defaultMessage": "Change width of {name}"
   },
   "rELDbB": {
     "defaultMessage": "Refresh"
@@ -3440,6 +3461,9 @@
   },
   "sq1btl": {
     "defaultMessage": "Caption"
+  },
+  "ss6kle": {
+    "defaultMessage": "Reset to default"
   },
   "ssAV/7": {
     "defaultMessage": "Add component after"
@@ -3557,6 +3581,9 @@
   },
   "uhCZsS": {
     "defaultMessage": "Drag from the Components panel or the Tree"
+  },
+  "ui026m": {
+    "defaultMessage": "px"
   },
   "ukQpDs": {
     "defaultMessage": "Folder"

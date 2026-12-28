@@ -1,6 +1,11 @@
 import { PREVIEW_SEGMENT } from '#app/routes/editor/workspace-splat.js'
 import { safeParseISO } from '#utils/format-datetime.js'
-import { VIEWPORT_WIDTHS, type ViewportPresetId } from '#viewport'
+import {
+  clampViewportWidth,
+  VIEWPORT_WIDTHS,
+  viewportForWidth,
+  type ViewportPresetId,
+} from '#viewport'
 
 const PREVIEW_ONLY_PARAMS = ['sv', 'at', 'viewport', 'source']
 
@@ -30,12 +35,14 @@ export function isPreviewPath(pathname: string) {
 export function buildPreviewPath(
   pathname: string,
   search: string,
-  viewport?: ViewportPresetId,
+  width?: number,
 ): PreviewLocation {
   const base = trimTrailingSlash(pathname)
   const path = isPreviewPath(base) ? base : `${base}/${PREVIEW_SEGMENT}`
   const params = new URLSearchParams(search)
-  if (viewport) params.set('viewport', viewport)
+  if (width) {
+    params.set('viewport', presetOfWidth(width) ?? String(width))
+  }
   return toLocation(path, params)
 }
 
@@ -52,12 +59,19 @@ export function buildExitPath(
   return toLocation(path || '/', params)
 }
 
-export function parseViewportParam(
-  raw: string | null,
-): ViewportPresetId | null {
-  return raw != null && Object.hasOwn(VIEWPORT_WIDTHS, raw)
-    ? (raw as ViewportPresetId)
-    : null
+/** The preset of exactly this width. */
+export function presetOfWidth(width: number): ViewportPresetId | null {
+  const viewport = viewportForWidth(width)
+  return VIEWPORT_WIDTHS[viewport] === width ? viewport : null
+}
+
+/** The width a `viewport` param asks for: a preset's, or the number it is. */
+export function parseViewportParam(raw: string | null): number | null {
+  if (raw == null) return null
+  if (Object.hasOwn(VIEWPORT_WIDTHS, raw)) {
+    return VIEWPORT_WIDTHS[raw as ViewportPresetId]
+  }
+  return /^\d{1,5}$/u.test(raw) ? clampViewportWidth(Number(raw)) : null
 }
 
 export function parseAtParam(raw: string | null): string | null {
