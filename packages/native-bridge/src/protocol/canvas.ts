@@ -38,15 +38,14 @@ export const MAX_FRAME_WIDTH = 3840
 
 const MAX_FRAMES = 3
 
+const frameWidthSchema = described(
+  z.number().int().min(MIN_FRAME_WIDTH).max(MAX_FRAME_WIDTH),
+  'The width the page renders at in the frame, in CSS pixels.',
+)
+
 const frameSizeSchema = named(
   'FrameSize',
-  z.strictObject({
-    frameId: idSchema,
-    width: described(
-      z.number().int().min(MIN_FRAME_WIDTH).max(MAX_FRAME_WIDTH),
-      'The width the page renders at in the frame, in CSS pixels.',
-    ),
-  }),
+  z.strictObject({ frameId: idSchema, width: frameWidthSchema }),
   'A canvas frame and its width.',
 )
 
@@ -110,6 +109,15 @@ const framesMoveSchema = z.strictObject({
   ),
 })
 
+const framesResizeSchema = z.strictObject({
+  frameId: idSchema,
+  width: frameWidthSchema,
+  generation: described(
+    generationSchema.optional(),
+    'Lifts the frame as in frames.move, its marker naming the newest width its document is laid out in.',
+  ),
+})
+
 export const canvasNativeMessages = defineMessages({
   'camera.show': event(
     'Shows the canvas with camera, for a native that announced camera: the page transforms the world to it and marks its layers with generation.',
@@ -147,6 +155,10 @@ export const canvasNativeMessages = defineMessages({
     'Moves a frame to an origin in world coordinates, e.g. while native drags it.',
     framesMoveSchema,
   ),
+  'frames.resize': event(
+    'Lays a frame out at another width while native drags its edge; the frames right of it keep their distance to it, and its viewport stays until Configure gives it the width. A cancelled drag ends with the old width, since an equal Configure changes nothing.',
+    framesResizeSchema,
+  ),
   'pointer.hover': event(
     'Pauses pointer hover, e.g. while native drags a frame, or resumes it, and tells whether the pointer is over the canvas.',
     z.strictObject({
@@ -162,3 +174,4 @@ export const canvasNativeMessages = defineMessages({
 export type ViewportPreset = z.infer<typeof viewportPresetSchema>
 export type FrameLayout = z.infer<typeof frameLayoutSchema>
 export type FramesMove = z.infer<typeof framesMoveSchema>
+export type FramesResize = z.infer<typeof framesResizeSchema>

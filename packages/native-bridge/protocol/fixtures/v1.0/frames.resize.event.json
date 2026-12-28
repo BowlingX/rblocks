@@ -1,0 +1,9 @@
+{
+  "kind": "event",
+  "type": "frames.resize",
+  "payload": {
+    "frameId": "page-1",
+    "width": 1180,
+    "generation": 13
+  }
+}

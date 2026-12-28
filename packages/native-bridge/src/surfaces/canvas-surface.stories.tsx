@@ -240,6 +240,48 @@ export const LiftedFrame = meta.story({
   },
 })
 
+/** Lays a frame out at each width native drags it to and moves the ones right of it along; the frame keeps its document and its viewport. */
+export const ResizedFrame = meta.story({
+  beforeEach: fresh({ capabilities: SCROLLING }),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await showFrames(peer)
+    const canvas = within(canvasElement)
+    const iframe = canvasFrames(canvasElement)[0]!
+    const page = iframe.contentDocument
+    const layout = () =>
+      peer
+        .last('frames.layout')
+        ?.frames.map(({ viewport, rect: { x, width } }) => [viewport, x, width])
+    const resize = (width: number, generation?: number) =>
+      peer.client.emit('frames.resize', {
+        frameId: 'page-1',
+        width,
+        generation,
+      })
+    await resize(700, 1)
+    await waitFor(() =>
+      expect(layout()).toEqual([
+        ['desktop', 0, 700],
+        ['mobile', 820, 375],
+      ]),
+    )
+    expect(canvas.getByTestId('native-canvas-lift').style.transform).toBe(
+      'translateX(1px)',
+    )
+    await resize(1024)
+    await waitFor(() =>
+      expect(layout()).toEqual([
+        ['desktop', 0, 1024],
+        ['mobile', 1144, 375],
+      ]),
+    )
+    expect(canvas.queryByTestId('native-canvas-lift')).toBeNull()
+    expect(iframe.contentDocument).toBe(page)
+  },
+})
+
 /** Keeps the content of every frame in the accessibility tree, for VoiceOver and UI tests, while pointer events stay with native. */
 export const ReadableFrames = meta.story({
   beforeEach: fresh(),

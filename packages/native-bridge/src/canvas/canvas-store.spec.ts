@@ -2,7 +2,12 @@ import { expect, it } from 'vitest'
 
 import { BridgeError } from '#transport'
 
-import { arrangeFrames, createCanvasStore, moveFrame } from './canvas-store.js'
+import {
+  arrangeFrames,
+  createCanvasStore,
+  moveFrame,
+  resizeFrame,
+} from './canvas-store.js'
 import { WORLD } from './world.js'
 
 const frames = [{ id: 'page-1', width: 1024 }]
@@ -42,6 +47,41 @@ it('lifts frames, each until a move without a generation', () => {
   expect(store.getState().origins['page-1']).toEqual(move.origin)
 })
 
+it('resizes a frame and keeps the distance of those right of it', () => {
+  const store = createCanvasStore(both)
+  resizeFrame(store, { frameId: 'page-1', width: 1200, generation: 3 })
+  expect(store.getState()).toEqual({
+    frames: [{ id: 'page-1', width: 1200 }, both[1]],
+    origins: { 'page-1': { x: 0, y: 0 }, 'page-2': { x: 1320, y: 0 } },
+    lifted: { 'page-1': 3 },
+    followers: { 'page-1': ['page-2'] },
+  })
+  const configured = [{ id: 'page-1', width: 1200 }, both[1]!]
+  arrangeFrames(store, configured)
+  expect(store.getState().origins['page-2']).toEqual({ x: 1320, y: 0 })
+  resizeFrame(store, { frameId: 'page-1', width: 1024 })
+  expect(store.getState()).toMatchObject({
+    origins: { 'page-2': { x: 1144, y: 0 } },
+    lifted: {},
+  })
+  expect(() => resizeFrame(store, { frameId: 'page-9', width: 500 })).toThrow(
+    BridgeError,
+  )
+})
+
+it('puts the frames back as a resized one gets its width back', () => {
+  const store = createCanvasStore(both)
+  const below = { x: 600, y: 2000 }
+  moveFrame(store, { frameId: 'page-2', origin: below })
+  for (const width of [800, 500, 700, 1024]) {
+    resizeFrame(store, { frameId: 'page-1', width, generation: 1 })
+    expect(store.getState().origins['page-2']).toEqual(below)
+  }
+  resizeFrame(store, { frameId: 'page-1', width: 500 })
+  resizeFrame(store, { frameId: 'page-1', width: 700, generation: 2 })
+  expect(store.getState().origins['page-2']).toEqual({ x: 800, y: 2000 })
+})
+
 it('places the frames that replace others, and puts down one that went', () => {
   const store = createCanvasStore(both)
   const lift = { origin: { x: 0, y: 0 }, generation: 1 }
@@ -52,6 +92,7 @@ it('places the frames that replace others, and puts down one that went', () => {
     frames,
     origins: { 'page-1': { x: 0, y: 0 } },
     lifted: { 'page-1': 1 },
+    followers: {},
   })
   const placed = store.getState()
   arrangeFrames(store, frames)
