@@ -83,6 +83,12 @@ function frameWidths(canvasElement: HTMLElement) {
   )
 }
 
+async function pickDevice(name: string) {
+  const body = within(document.body)
+  await userEvent.click(await body.findByRole('combobox', { name: 'Devices' }))
+  await userEvent.click(await body.findByRole('option', { name }))
+}
+
 /** The width of a frame opens its controls; the + adds the viewport that is missing. */
 export const ChangingBreakpoints = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
@@ -97,12 +103,11 @@ export const ChangingBreakpoints = meta.story({
         { timeout: 10_000 },
       ),
     )
-    await userEvent.click(
-      await body.findByRole('button', { name: '430 pixels' }),
-    )
-    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 430]))
+    const width = await body.findByRole('textbox', { name: 'Width of Mobile' })
+    await waitFor(() => expect(width).toHaveFocus())
+    await pickDevice('iPhone Pro Max 440')
+    await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 440]))
 
-    const width = body.getByRole('textbox', { name: 'Width of Mobile' })
     await userEvent.clear(width)
     await userEvent.type(width, '100{Enter}')
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([1024, 240]))
@@ -135,7 +140,7 @@ export const ChangingBreakpoints = meta.story({
   },
 })
 
-/** A drag on a frame's right edge resizes it live, takes a common width nearby and stores the width it ends at. */
+/** A drag on a frame's right edge resizes it live, takes a device's width nearby and stores the width it ends at. */
 export const DraggingAnEdge = meta.story({
   render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
   play: async ({ canvasElement }) => {
@@ -206,9 +211,7 @@ export const SelectionFollowsItsFrame = meta.story({
     const before = state().selectedRect!.left
 
     await userEvent.click(width)
-    await userEvent.click(
-      await within(document.body).findByRole('button', { name: '1440 pixels' }),
-    )
+    await pickDevice('Laptop L 1440')
     await waitFor(() => {
       expect(state().selectedRect!.left).toBeGreaterThan(before + 1)
       expect(state().selectedRect).toEqual(nodeInMobile()!.rect)

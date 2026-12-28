@@ -17,6 +17,12 @@
       "value": "Feldpfad"
     }
   ],
+  "+20FW7": [
+    {
+      "type": 0,
+      "value": "Geräte"
+    }
+  ],
   "+2H/H5": [
     {
       "type": 0,
@@ -2902,6 +2908,16 @@
     {
       "type": 0,
       "value": "Bitte wähle einen Ausgangspunkt."
+    }
+  ],
+  "Iv3svC": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": ", Querformat"
     }
   ],
   "IvjoDS": [
@@ -6249,6 +6265,16 @@
       "value": "Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und versuche es erneut."
     }
   ],
+  "eqGcS7": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": ", Hochformat"
+    }
+  ],
   "etLhMS": [
     {
       "type": 0,
@@ -8038,16 +8064,6 @@
     {
       "type": 0,
       "value": "Secret rotieren"
-    }
-  ],
-  "qWNrjY": [
-    {
-      "type": 1,
-      "value": "width"
-    },
-    {
-      "type": 0,
-      "value": " Pixel"
     }
   ],
   "qYDMxV": [

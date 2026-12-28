@@ -37,7 +37,7 @@ function FrameItem({ id, width, isLast }: FrameSize & { isLast: boolean }) {
     <li className={list['item']}>
       <Icon size={16} aria-hidden="true" />
       <span className={list['itemLabel']}>{name}</span>
-      <FrameWidthField id={id} width={width} />
+      <FrameWidthField id={id} width={width} className={styles['width']} />
       {!isLast && <RemoveFrameButton id={id} name={name} />}
     </li>
   )

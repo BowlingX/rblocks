@@ -30,6 +30,8 @@ import styles from './styles.module.css'
 
 type BaseProps = PropsWithChildren<{
   title?: ReactNode
+  /** Controls at the end of the title's row, such as an icon button */
+  titleAction?: ReactNode
   description?: ReactNode
   /** Pass-through props for `BasePopover.Trigger` */
   triggerProps?: Omit<
@@ -121,6 +123,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
   const {
     children,
     title,
+    titleAction,
     description,
     triggerProps,
     positionerProps,
@@ -168,7 +171,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
             })}
           >
             <PopoverArrow />
-            <PopoverTitle>{title}</PopoverTitle>
+            <PopoverTitle action={titleAction}>{title}</PopoverTitle>
             <PopoverDescription>{description}</PopoverDescription>
             <PopupScope element={popupElement} goBackRef={goBackRef}>
               <div className={styles['content']}>{children}</div>

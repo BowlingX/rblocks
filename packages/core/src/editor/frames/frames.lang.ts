@@ -5,6 +5,7 @@ export const messages = {
     widthUnit: { defaultMessage: 'px' },
     add: { defaultMessage: 'Add breakpoint' },
     remove: { defaultMessage: 'Remove breakpoint' },
+    devices: { defaultMessage: 'Devices' },
   }),
   addViewport: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: 'Add {name}',
@@ -15,7 +16,10 @@ export const messages = {
   widthOf: defineMessage<{ readonly name: MessageValue }>({
     defaultMessage: 'Width of {name}',
   }),
-  pixels: defineMessage<{ readonly width: MessageValue }>({
-    defaultMessage: '{width} pixels',
+  portrait: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: '{name}, portrait',
+  }),
+  landscape: defineMessage<{ readonly name: MessageValue }>({
+    defaultMessage: '{name}, landscape',
   }),
 }

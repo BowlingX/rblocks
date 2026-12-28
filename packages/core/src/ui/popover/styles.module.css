@@ -25,6 +25,13 @@
     color: var(--blocks-popover-foreground);
   }
 
+  .titleRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--blocks-spacing-sm);
+  }
+
   .description {
     margin: 0;
     font-size: var(--blocks-font-size-sm);

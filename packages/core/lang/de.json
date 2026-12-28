@@ -3867,9 +3867,6 @@
   "gF7Rul": {
     "defaultMessage": "Breite von {name}"
   },
-  "qWNrjY": {
-    "defaultMessage": "{width} Pixel"
-  },
   "rDpZc6": {
     "defaultMessage": "Breite von {name} ändern"
   },
@@ -3878,5 +3875,14 @@
   },
   "ui026m": {
     "defaultMessage": "px"
+  },
+  "+20FW7": {
+    "defaultMessage": "Geräte"
+  },
+  "Iv3svC": {
+    "defaultMessage": "{name}, Querformat"
+  },
+  "eqGcS7": {
+    "defaultMessage": "{name}, Hochformat"
   }
 }
