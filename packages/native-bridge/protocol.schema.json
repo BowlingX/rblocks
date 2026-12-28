@@ -608,6 +608,15 @@
         "insets": {
           "$ref": "#/$defs/Insets"
         },
+        "frames": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FrameSize"
+          },
+          "description": "The canvas frames in the order they stand side by side; the first is the primary one. A frame keeps its page and its place while its frameId stays. A new one goes right of the frame before it, and the frames right of a change move along."
+        },
         "readOnly": {
           "type": "boolean",
           "description": "Turns editing off, e.g. after a major version mismatch."
@@ -626,6 +635,7 @@
         "capabilities",
         "input",
         "insets",
+        "frames",
         "readOnly",
         "locale",
         "timeZone"
@@ -1378,7 +1388,8 @@
         },
         "viewport": {
           "type": "string",
-          "enum": ["desktop", "tablet", "mobile"]
+          "enum": ["desktop", "tablet", "mobile"],
+          "description": "The widest of hello's presets that fits in the frame's width, else the narrowest."
         },
         "rect": {
           "description": "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",
@@ -1407,6 +1418,24 @@
     "FrameRole": {
       "type": "string",
       "enum": ["primary", "secondary"]
+    },
+    "FrameSize": {
+      "type": "object",
+      "properties": {
+        "frameId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 3840,
+          "description": "The width the page renders at in the frame, in CSS pixels."
+        }
+      },
+      "required": ["frameId", "width"],
+      "additionalProperties": false,
+      "description": "A canvas frame and its width."
     },
     "FramesLayoutPayload": {
       "type": "object",

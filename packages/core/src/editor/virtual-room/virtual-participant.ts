@@ -8,6 +8,8 @@ import { createEditingPresence, EDITING_ROOT_DOC } from '#sync/awareness'
 
 import type { VirtualAwareness } from './virtual-awareness.js'
 
+import { getActiveEditorStore } from '../editor-store-context.js'
+import { anchorCanvasPoint } from '../presence/pointer-anchor.js'
 import { publishPointer } from '../presence/pointer-presence.js'
 
 export interface VirtualParticipantConfig {
@@ -15,6 +17,7 @@ export interface VirtualParticipantConfig {
   user: AwarenessUser
 }
 
+/** A point in the canvas's content pixels. */
 export interface VirtualPoint {
   x: number
   y: number
@@ -60,7 +63,9 @@ export function createVirtualParticipant(options: {
     pointer: {
       publish(point) {
         lastPoint = point
-        publishPointer(view, point ? { ...point, doc: EDITING_ROOT_DOC } : null)
+        const anchor =
+          point && anchorCanvasPoint(getActiveEditorStore().getState(), point)
+        publishPointer(view, anchor && { ...anchor, doc: EDITING_ROOT_DOC })
       },
       last: () => lastPoint,
     },

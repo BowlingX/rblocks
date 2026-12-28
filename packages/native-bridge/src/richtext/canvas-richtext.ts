@@ -160,7 +160,8 @@ function endWhenFieldGone(doc: Doc, store: RichtextStore) {
  * Inline richtext editing on the canvas: once native announced `richtext`, a
  * double click or a long press edits the field under it with the word there
  * selected, native's `richtext.*` messages edit and format fields, and editing
- * ends when editing turns off or the field goes away or is replaced.
+ * ends when editing turns off, the field goes away or is replaced, or its
+ * frame goes away.
  */
 export function useCanvasRichtext(doc: Doc) {
   const store = useRichtext()
@@ -171,6 +172,11 @@ export function useCanvasRichtext(doc: Doc) {
     if (readOnly) deactivate(store)
   }, [readOnly, store])
   useEffect(() => endWhenFieldGone(doc, store), [doc, store])
+  useEffect(() => {
+    const { target } = store.getState()
+    if (target && !canvas.frames.some(({ id }) => id === target.frameId))
+      deactivate(store)
+  }, [canvas.frames, store])
   useEffect(() => {
     const root = canvas.rootRef.current
     if (!root || readOnly || !inPlace) return

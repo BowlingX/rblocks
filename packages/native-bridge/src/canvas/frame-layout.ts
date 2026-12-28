@@ -1,21 +1,83 @@
-import type { EditorFrame } from '@rblocks/core/viewport'
+import type { EditorFrame, FrameSize } from '@rblocks/core/viewport'
 
 import type { FrameLayout, Point, Rect } from '#protocol'
 
 /** The space between frames side by side, in world pixels. */
 export const FRAME_GAP = 120
 
-/** Where each frame starts: side by side in render order with their tops aligned. */
-export function initialOrigins(
-  frames: readonly Pick<EditorFrame, 'id' | 'width'>[],
+type Origins = Readonly<Record<string, Point>>
+
+type PlacedFrame = FrameSize & Point
+
+/** `placed` with every frame that starts at `from` or right of it moved by `by`. */
+function shifted(placed: readonly PlacedFrame[], from: number, by: number) {
+  return placed.map(({ id, width, x, y }) => ({
+    id,
+    width,
+    x: x >= from ? x + by : x,
+    y,
+  }))
+}
+
+function withoutFrame(placed: readonly PlacedFrame[], frame: PlacedFrame) {
+  return shifted(
+    placed.filter(({ id }) => id !== frame.id),
+    frame.x + frame.width,
+    -(frame.width + FRAME_GAP),
+  )
+}
+
+function withWidth(
+  placed: readonly PlacedFrame[],
+  frame: PlacedFrame,
+  width: number,
 ) {
-  const origins: Record<string, Point> = {}
-  let x = 0
-  for (const frame of frames) {
-    origins[frame.id] = { x, y: 0 }
-    x += frame.width + FRAME_GAP
+  const others = placed.filter(({ id }) => id !== frame.id)
+  const by = width - frame.width
+  return [...shifted(others, frame.x + frame.width, by), { ...frame, width }]
+}
+
+/** Where a new frame goes and from where the others make room: right of the frame before it, else where the frame after it was. */
+function placeFor(previous?: PlacedFrame, next?: PlacedFrame) {
+  if (!previous) return { x: next?.x ?? 0, y: next?.y ?? 0, from: next?.x ?? 0 }
+  const edge = previous.x + previous.width
+  return { x: edge + FRAME_GAP, y: previous.y, from: edge }
+}
+
+/**
+ * Where the frames start once `before` became `after`. A frame keeps its
+ * place; a new one goes right of the frame before it, and the frames right of
+ * one that came, went or changed its width keep their distance to it.
+ */
+export function arrangedOrigins(
+  origins: Origins,
+  before: readonly FrameSize[],
+  after: readonly FrameSize[],
+): Origins {
+  let placed: readonly PlacedFrame[] = before.map(({ id, width }) => {
+    const { x, y } = origins[id]!
+    return { id, width, x, y }
+  })
+  const placedFrame = (id: string | undefined) =>
+    placed.find((frame) => frame.id === id)
+  for (const { id } of before) {
+    const gone = !after.some((frame) => frame.id === id) && placedFrame(id)
+    if (gone) placed = withoutFrame(placed, gone)
   }
-  return origins
+  for (const { id, width } of after) {
+    const kept = placedFrame(id)
+    if (kept) placed = withWidth(placed, kept, width)
+  }
+  for (const [index, { id, width }] of after.entries()) {
+    if (placedFrame(id)) continue
+    const next = after.slice(index + 1).find((frame) => placedFrame(frame.id))
+    const { x, y, from } = placeFor(
+      placedFrame(after[index - 1]?.id),
+      placedFrame(next?.id),
+    )
+    placed = [...shifted(placed, from, width + FRAME_GAP), { id, width, x, y }]
+  }
+  return Object.fromEntries(placed.map(({ id, x, y }) => [id, { x, y }]))
 }
 
 /** The smallest rect around every rect; null without rects. */

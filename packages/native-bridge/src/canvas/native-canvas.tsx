@@ -5,24 +5,21 @@ import {
   memo,
   type ReactNode,
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react'
 
 import { CanvasFrame, type RegisteredIframe } from '@rblocks/core/frame'
-import {
-  DEFAULT_FRAMES,
-  type EditorFrame,
-  editorFrameList,
-} from '@rblocks/core/viewport'
+import { type EditorFrame, editorFrameList } from '@rblocks/core/viewport'
 import { useStore } from 'zustand'
 
-import { useNativeCapability } from '#bridge'
+import { useBridge, useNativeCapability } from '#bridge'
 
 import { markerStyle } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
-import { createCanvasStore } from './canvas-store.js'
+import { arrangeFrames, createCanvasStore } from './canvas-store.js'
 import { useCanvasViewport } from './canvas-viewport.js'
 import styles from './canvas.module.css'
 import {
@@ -32,8 +29,6 @@ import {
   useFramesLayout,
 } from './use-canvas-bridge.js'
 import { WORLD } from './world.js'
-
-const FRAMES = editorFrameList(DEFAULT_FRAMES)
 
 interface ViewportStyle {
   name: 'camera' | 'scroll'
@@ -169,15 +164,29 @@ function CanvasBridge({ camera }: { camera: CameraElements | null }) {
   return camera ? <CameraViewport {...camera} /> : <ScrollViewport />
 }
 
+/** The frames native configured, with their viewport and size. */
+function useConfiguredFrames() {
+  const { frames } = useBridge().configure
+  return useMemo(
+    () =>
+      editorFrameList(
+        frames.map(({ frameId, width }) => ({ id: frameId, width })),
+      ),
+    [frames],
+  )
+}
+
 function useNativeCanvas() {
-  const [store] = useState(() => createCanvasStore(FRAMES))
+  const frames = useConfiguredFrames()
+  const [store] = useState(() => createCanvasStore(frames))
+  useLayoutEffect(() => arrangeFrames(store, frames), [store, frames])
   const [placements, place] = useRegistry<HTMLElement>()
   const { iframes, register } = useFrameRegistry()
   const rootRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const value = useMemo<CanvasValue>(
     () => ({
-      frames: FRAMES,
+      frames,
       store,
       surface: { transformedElementRef: contentRef, iframes },
       register,
@@ -185,7 +194,7 @@ function useNativeCanvas() {
       place,
       rootRef,
     }),
-    [store, iframes, register, placements, place],
+    [frames, store, iframes, register, placements, place],
   )
   return { value, rootRef, contentRef }
 }
@@ -211,6 +220,11 @@ export function NativeCanvas({
   const cameraRef = useRef<HTMLDivElement>(null)
   const markerRef = useRef<HTMLDivElement>(null)
   const followsCamera = useNativeCapability('camera')
+  // A frame moved in the document loads anew, so the order in it never changes.
+  const mounted = useMemo(
+    () => value.frames.toSorted((a, b) => a.id.localeCompare(b.id)),
+    [value.frames],
+  )
   const viewport = VIEWPORTS[followsCamera ? 'camera' : 'scroll']
   const camera = useMemo<CameraElements>(() => ({ cameraRef, markerRef }), [])
   return (
@@ -237,7 +251,7 @@ export function NativeCanvas({
           data-layered={followsCamera || undefined}
         >
           <div ref={contentRef} className={styles['world']}>
-            {FRAMES.map((frame) => (
+            {mounted.map((frame) => (
               <PlacedFrame
                 key={frame.id}
                 frame={frame}

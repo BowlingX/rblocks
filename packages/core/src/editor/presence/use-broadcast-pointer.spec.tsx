@@ -6,7 +6,18 @@ import type { PresenceAwareness } from './pointer-presence.js'
 
 import { getActiveEditorStore } from '../editor-store-context.js'
 import { getActiveRichTextEditingStore } from '../richtext/richtext-store-context.js'
+import { clearCanvas, showFrame } from './__tests__/frames.js'
 import { useBroadcastPointer } from './use-broadcast-pointer.js'
+
+const ROOT = { key: 'root', id: undefined }
+
+const at = (x: number, y: number) => ({
+  frame: 1024,
+  node: null,
+  x,
+  y,
+  doc: 'root',
+})
 
 function makeAwareness() {
   const calls: [string, unknown][] = []
@@ -46,31 +57,30 @@ describe('useBroadcastPointer', () => {
     getActiveEditorStore()
       .getState()
       .setTransformedElementRef({ current: content })
+    showFrame('page-1', { left: 0, top: 0, width: 1024, height: 0 })
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    getActiveEditorStore().getState().iframes.clear()
-    getActiveEditorStore().getState().reset()
+    clearCanvas()
     getActiveRichTextEditingStore().getState().stopEditing()
     Reflect.deleteProperty(document, 'elementFromPoint')
-    document.body.innerHTML = ''
   })
 
-  it('publishes content-space coordinates for pointer moves over the canvas', () => {
+  it('publishes where a pointer over the canvas is in the nearest frame', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(canvasChild, 100, 50)
     })
 
-    expect(calls).toEqual([['pointer', { x: 100, y: 50, doc: 'root' }]])
+    expect(calls).toEqual([['pointer', at(100, 50)]])
   })
 
   it('publishes null when the pointer moves outside the canvas', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(canvasChild, 100, 50)
@@ -82,7 +92,7 @@ describe('useBroadcastPointer', () => {
 
   it('does not publish null without a prior publish', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(document.body, 500, 500)
@@ -100,18 +110,18 @@ describe('useBroadcastPointer', () => {
     document.body.append(overlay)
 
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(overlayChild, 30, 40)
     })
 
-    expect(calls).toEqual([['pointer', { x: 30, y: 40, doc: 'root' }]])
+    expect(calls).toEqual([['pointer', at(30, 40)]])
   })
 
   it('cancels a scheduled trailing publish when clearing', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(canvasChild, 100, 50)
@@ -126,7 +136,7 @@ describe('useBroadcastPointer', () => {
 
   it('publishes null on unmount', () => {
     const { awareness, calls } = makeAwareness()
-    const { unmount } = renderHook(() => useBroadcastPointer(awareness, 'root'))
+    const { unmount } = renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(canvasChild, 100, 50)
@@ -138,7 +148,7 @@ describe('useBroadcastPointer', () => {
 
   it('republishes from the last pointer position when a canvas transform ends', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       movePointer(canvasChild, 10, 20)
@@ -154,12 +164,12 @@ describe('useBroadcastPointer', () => {
       vi.advanceTimersByTime(50)
     })
 
-    expect(calls.at(-1)).toEqual(['pointer', { x: 60, y: 70, doc: 'root' }])
+    expect(calls.at(-1)).toEqual(['pointer', at(60, 70)])
   })
 
   it('does not resurrect a cleared pointer on transform end', () => {
     const { awareness, calls } = makeAwareness()
-    renderHook(() => useBroadcastPointer(awareness, 'root'))
+    renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     getActiveEditorStore().getState().setLastPointerPosition({ x: 100, y: 50 })
     Object.assign(document, {
@@ -181,16 +191,10 @@ describe('useBroadcastPointer', () => {
   })
 
   it('publishes translated coordinates from an interactive iframe', () => {
-    const iframe = document.createElement('iframe')
-    canvas.append(iframe)
-    getActiveEditorStore()
-      .getState()
-      .registerIframe({ id: 'page-1', iframeRef: { current: iframe } })
-
+    const iframe = getActiveEditorStore().getState().iframes.get('page-1')!
+      .iframeRef.current!
     const { awareness, calls } = makeAwareness()
-    const { rerender } = renderHook(() =>
-      useBroadcastPointer(awareness, 'root'),
-    )
+    const { rerender } = renderHook(() => useBroadcastPointer(awareness, ROOT))
 
     act(() => {
       getActiveRichTextEditingStore()
@@ -215,6 +219,6 @@ describe('useBroadcastPointer', () => {
       )
     })
 
-    expect(calls.at(-1)).toEqual(['pointer', { x: 20, y: 30, doc: 'root' }])
+    expect(calls.at(-1)).toEqual(['pointer', at(20, 30)])
   })
 })

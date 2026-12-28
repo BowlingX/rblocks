@@ -9,6 +9,10 @@ import {
   reuseRemotePointers,
 } from './pointer-presence.js'
 
+const anchor = <T>(x: T, y: T) => ({ frame: 1024, node: null, x, y })
+
+const at = <T>(x: T, y: T, doc = 'root') => ({ ...anchor(x, y), doc })
+
 const user = (name = 'Remote User', color = '#123456') => ({ name, color })
 
 describe('computeRemotePointers', () => {
@@ -18,27 +22,27 @@ describe('computeRemotePointers', () => {
         3,
         {
           user: user('Grace', '#222222'),
-          pointer: { x: 5, y: 6, doc: 'root' },
+          pointer: at(5, 6, 'root'),
         },
       ],
       [
         2,
         {
           user: user('Ada', '#111111'),
-          pointer: { x: 1, y: 2.5, doc: 'root' },
+          pointer: at(1, 2.5, 'root'),
         },
       ],
     ])
 
     expect(computeRemotePointers(awareness, 'root')).toEqual([
-      { clientId: 2, name: 'Ada', color: '#111111', x: 1, y: 2.5 },
-      { clientId: 3, name: 'Grace', color: '#222222', x: 5, y: 6 },
+      { clientId: 2, name: 'Ada', color: '#111111', ...anchor(1, 2.5) },
+      { clientId: 3, name: 'Grace', color: '#222222', ...anchor(5, 6) },
     ])
   })
 
   it('skips the local client', () => {
     const awareness = awarenessOf([
-      [1, { user: user(), pointer: { x: 1, y: 2, doc: 'root' } }],
+      [1, { user: user(), pointer: at(1, 2, 'root') }],
     ])
 
     expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
@@ -46,12 +50,12 @@ describe('computeRemotePointers', () => {
 
   it('skips states without a valid user or pointer', () => {
     const awareness = awarenessOf([
-      [2, { pointer: { x: 1, y: 2, doc: 'root' } }],
+      [2, { pointer: at(1, 2, 'root') }],
       [
         3,
         {
           user: { name: 42, color: '#ffffff' },
-          pointer: { x: 1, y: 2, doc: 'root' },
+          pointer: at(1, 2, 'root'),
         },
       ],
       [4, { user: user() }],
@@ -61,7 +65,7 @@ describe('computeRemotePointers', () => {
         7,
         {
           user: { name: 'Mallory', color: '#000; position: fixed' },
-          pointer: { x: 1, y: 2, doc: 'root' },
+          pointer: at(1, 2, 'root'),
         },
       ],
     ])
@@ -71,7 +75,7 @@ describe('computeRemotePointers', () => {
 
   it('skips pointers for a different doc key', () => {
     const awareness = awarenessOf([
-      [2, { user: user(), pointer: { x: 1, y: 2, doc: 'symbol-a' } }],
+      [2, { user: user(), pointer: at(1, 2, 'symbol-a') }],
     ])
 
     expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
@@ -79,16 +83,16 @@ describe('computeRemotePointers', () => {
 
   it('rejects non-finite and out-of-range coordinates', () => {
     const awareness = awarenessOf([
-      [2, { user: user(), pointer: { x: Number.NaN, y: 2, doc: 'root' } }],
+      [2, { user: user(), pointer: at(Number.NaN, 2, 'root') }],
       [
         3,
         {
           user: user(),
-          pointer: { x: 1, y: Number.POSITIVE_INFINITY, doc: 'root' },
+          pointer: at(1, Number.POSITIVE_INFINITY, 'root'),
         },
       ],
-      [4, { user: user(), pointer: { x: 1e308, y: 2, doc: 'root' } }],
-      [5, { user: user(), pointer: { x: '10', y: 2, doc: 'root' } }],
+      [4, { user: user(), pointer: at(1e308, 2, 'root') }],
+      [5, { user: user(), pointer: at<unknown>('10', 2, 'root') }],
     ])
 
     expect(computeRemotePointers(awareness, 'root')).toBe(NO_POINTERS)
@@ -100,8 +104,7 @@ describe('reuseRemotePointers', () => {
     clientId: 2,
     name: 'Ada',
     color: '#111111',
-    x: 1,
-    y: 2,
+    ...anchor(1, 2),
     ...overrides,
   })
 
@@ -139,13 +142,12 @@ describe('publishPointer', () => {
       setLocalStateField,
     }
 
-    publishPointer(awareness, { x: 1, y: 2, doc: 'root' })
+    publishPointer(awareness, at(1, 2))
 
-    expect(setLocalStateField).toHaveBeenCalledExactlyOnceWith('pointer', {
-      x: 1,
-      y: 2,
-      doc: 'root',
-    })
+    expect(setLocalStateField).toHaveBeenCalledExactlyOnceWith(
+      'pointer',
+      at(1, 2),
+    )
   })
 
   it('falls back to setLocalState when local state is null', () => {
@@ -158,10 +160,10 @@ describe('publishPointer', () => {
       setLocalStateField,
     }
 
-    publishPointer(awareness, { x: 1, y: 2, doc: 'root' })
+    publishPointer(awareness, at(1, 2))
 
     expect(setLocalState).toHaveBeenCalledExactlyOnceWith({
-      pointer: { x: 1, y: 2, doc: 'root' },
+      pointer: at(1, 2, 'root'),
     })
     expect(setLocalStateField).not.toHaveBeenCalled()
   })

@@ -9,6 +9,16 @@ import {
 } from '@rblocks/core/internal/frame/iframe-observer.js'
 
 import { useCanvas } from './canvas-context.js'
+import { whenChanged } from './when-changed.js'
+
+/** Runs `onMove` whenever a frame's origin changes; keep it stable. */
+export function useFrameMoves(onMove: () => void) {
+  const { store } = useCanvas()
+  useEffect(
+    () => whenChanged(store, (state) => state.origins, onMove),
+    [store, onMove],
+  )
+}
 
 /** Runs `onLayout` with a frame whose layout inside changed, in the animation frame the frame's observer measures in, also after attribute changes with `attributes`, which `attributesOnly` tells of; keep it stable. */
 export function useFrameLayoutChanges(

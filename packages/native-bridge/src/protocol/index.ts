@@ -1,4 +1,6 @@
 export {
+  MAX_FRAME_WIDTH,
+  MIN_FRAME_WIDTH,
   VIEWPORT_PRESET_IDS,
   type FrameLayout,
   type FramesMove,

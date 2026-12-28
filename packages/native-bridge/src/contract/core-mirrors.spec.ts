@@ -24,6 +24,8 @@ import { toolbarCommandSchema as coreToolbarCommandSchema } from '@rblocks/core/
 import {
   DEFAULT_FRAMES,
   editorFrameList,
+  MAX_VIEWPORT_WIDTH,
+  MIN_VIEWPORT_WIDTH,
   VIEWPORT_PRESET_IDS as CORE_VIEWPORT_PRESET_IDS,
   viewportFrame,
 } from '@rblocks/core/viewport'
@@ -39,6 +41,8 @@ import {
   type JsonValue,
   LOOKUP_LIMIT_MAX,
   type LookupOption,
+  MAX_FRAME_WIDTH,
+  MIN_FRAME_WIDTH,
   type NodeTarget,
   type OutlineRow,
   type RelativePosition,
@@ -177,4 +181,8 @@ it('lays out the frames core renders', () => {
   for (const { role } of editorFrameList(DEFAULT_FRAMES)) {
     expect(frameRoleSchema.parse(role)).toBe(role)
   }
+  expect([MIN_FRAME_WIDTH, MAX_FRAME_WIDTH]).toEqual([
+    MIN_VIEWPORT_WIDTH,
+    MAX_VIEWPORT_WIDTH,
+  ])
 })

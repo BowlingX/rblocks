@@ -2,18 +2,11 @@ import { expect, it } from 'vitest'
 
 import { BridgeError } from '#transport'
 
-import { createCanvasStore, moveFrame } from './canvas-store.js'
+import { arrangeFrames, createCanvasStore, moveFrame } from './canvas-store.js'
 import { WORLD } from './world.js'
 
-const frames = [
-  {
-    id: 'page-1',
-    role: 'primary',
-    viewport: 'desktop',
-    width: 1024,
-    height: 768,
-  },
-] as const
+const frames = [{ id: 'page-1', width: 1024 }]
+const both = [...frames, { id: 'page-2', width: 375 }]
 
 it('moves known frames and refuses unknown ones', () => {
   const store = createCanvasStore(frames)
@@ -37,10 +30,7 @@ it('keeps frame origins inside the world', () => {
 })
 
 it('lifts frames, each until a move without a generation', () => {
-  const store = createCanvasStore([
-    ...frames,
-    { ...frames[0], id: 'page-2', role: 'secondary' },
-  ])
+  const store = createCanvasStore(both)
   const move = { frameId: 'page-1', origin: { x: 50, y: 60 } }
   expect(store.getState().lifted).toEqual({})
   moveFrame(store, { ...move, generation: 3 })
@@ -50,4 +40,20 @@ it('lifts frames, each until a move without a generation', () => {
   moveFrame(store, move)
   expect(store.getState().lifted).toEqual({ 'page-2': 4 })
   expect(store.getState().origins['page-1']).toEqual(move.origin)
+})
+
+it('places the frames that replace others, and puts down one that went', () => {
+  const store = createCanvasStore(both)
+  const lift = { origin: { x: 0, y: 0 }, generation: 1 }
+  moveFrame(store, { ...lift, frameId: 'page-1' })
+  moveFrame(store, { ...lift, frameId: 'page-2' })
+  arrangeFrames(store, frames)
+  expect(store.getState()).toEqual({
+    frames,
+    origins: { 'page-1': { x: 0, y: 0 } },
+    lifted: { 'page-1': 1 },
+  })
+  const placed = store.getState()
+  arrangeFrames(store, frames)
+  expect(store.getState()).toBe(placed)
 })

@@ -2,6 +2,8 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
+import { isEqual, mapValues } from 'es-toolkit'
+
 import type { Configure } from '#protocol'
 
 import { routeSurface } from '#navigation/route-params.js'
@@ -26,6 +28,14 @@ export interface BridgeSessionProps {
   navigable?: boolean
   /** Rendered right away; what needs native's configuration renders inside `Configured`. */
   children: ReactNode
+}
+
+/** `next` with the values of `previous` that did not change, so effects on one value run only when it does. */
+function keepingEqual(previous: Configure | null, next: Configure) {
+  if (!previous) return next
+  return mapValues(next, (value, key) =>
+    isEqual(previous[key], value) ? previous[key] : value,
+  ) as Configure
 }
 
 function reportBridgeError(error: unknown) {
@@ -77,7 +87,9 @@ export function BridgeSession({
   useEffect(() => {
     const stopRoutes =
       navigable && handleRouteRequests(runtime, routes, surface)
-    const stop = runtime.open(setConfigure)
+    const stop = runtime.open((next) =>
+      setConfigure((previous) => keepingEqual(previous, next)),
+    )
     return () => {
       if (stopRoutes) stopRoutes()
       stop()

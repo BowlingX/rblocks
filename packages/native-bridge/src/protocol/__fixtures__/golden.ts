@@ -33,6 +33,11 @@ const configure: Configure = {
   ...peer,
   input: 'touch',
   insets,
+  frames: [
+    { frameId: 'page-1', width: 1024 },
+    { frameId: 'page-3', width: 768 },
+    { frameId: 'page-2', width: 375 },
+  ],
   readOnly: false,
   locale: 'de',
   timeZone: 'Europe/Berlin',

@@ -9,7 +9,7 @@ import { isCanvasFocus } from '#ui/canvas/hooks'
 import { scheduleAfterDomUpdate } from '#utils/schedule-after-dom-update.js'
 
 import { useEditorCanvasContext } from '../canvas/editor-canvas-context.js'
-import { useEditorFrames } from '../editor-frames-context.js'
+import { usePrimaryFrameId } from '../editor-frames-context.js'
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { useRichTextEditingStoreApi } from '../richtext/richtext-store-context.js'
 import { selectionFor } from '../selection.js'
@@ -27,7 +27,7 @@ export type NodeKeyScope = 'canvas' | 'outline'
 export function useSelectNode() {
   const editor = useEditorStoreApi()
   const { store: canvas } = useEditorCanvasContext()
-  const primaryFrame = useEditorFrames().primary
+  const primaryFrame = usePrimaryFrameId()
 
   return useCallback(
     (nodeId: string | null) => {

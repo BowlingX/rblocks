@@ -12,7 +12,7 @@ For a local setup, see [native app development](/docs/architecture/native-app-de
 ### Opening a session
 
 1. The page sends `hello` with its protocol version, capabilities, surface, frame presets and languages.
-2. The app replies with its version, capabilities, input mode, safe area insets, read-only state, locale and time zone.
+2. The app replies with its version, capabilities, input mode, safe area insets, canvas frames, read-only state, locale and time zone.
 3. The app can send `configure` again to replace that configuration.
 
 Requests that arrive before the surface has mounted wait for its handlers. After `route.open`, so do requests the app sends once it has taken `route.opened`; earlier ones belong to the previous document. If the document fails to load, its room is refused or another route opens, waiting requests without handlers receive `unsupported`.
@@ -68,6 +68,7 @@ By default, the web view scrolls and zooms the document. With the `camera` capab
 - `camera.fit` and `camera.reveal` calculate a camera for the supplied viewport.
 - `camera.show` applies the transform. Its generation is an integer from 0 to 1,000,000. A 7 × 3 pixel marker encodes it as `translateX(<generation>px)` so the app can identify the displayed layers.
 - While moving, the page can reuse frame layers drawn at 100%. Set `sharp` at rest to redraw frames at the camera's scale.
+- `frames` in `configure` lists one to three frames with their widths, side by side in that order. A frame keeps its page while its `frameId` stays, and the frames right of one that comes, goes or changes its width move along.
 - `frames.move` changes a frame's origin in world coordinates.
 
 ## Navigation
@@ -163,7 +164,7 @@ In a native draft preview, `NativePreviewControls` replaces the browser toolbar.
 
 ## Presence
 
-Native and web editors share a collaboration room. Selecting a node leaves it editable by others. `presence.users` lists collaborators, `overlay.remote` identifies remote edits and `presence.pointers` reports pointer positions. The frame under the pointer provides the mapping between different canvas layouts.
+Native and web editors share a collaboration room. Selecting a node leaves it editable by others. `presence.users` lists collaborators, `overlay.remote` identifies remote edits and `presence.pointers` reports pointer positions. A pointer names the node under it, its place in that node's box and the width of its frame. Each canvas shows it at the same node in the frame closest to that width, so every user can have frames of their own.
 
 ## Session renewal
 

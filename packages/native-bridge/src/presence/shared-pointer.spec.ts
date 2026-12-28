@@ -14,16 +14,22 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const inFrame = (point: Point) => ({ frame: 1024, node: null, ...point })
+
 function share(place: (client: Point) => Point | null = (client) => client) {
   const awareness = createVirtualAwareness(1)
   const pointer = () => awareness.getLocalState()?.['pointer']
-  return { pointer, shared: sharedPointer(awareness, place) }
+  const shared = sharedPointer(awareness, (client) => {
+    const point = place(client)
+    return point && inFrame(point)
+  })
+  return { pointer, shared }
 }
 
-it('shares where the pointer is placed, rounded, in the root document', () => {
-  const { pointer, shared } = share(({ x, y }) => ({ x: x + 0.04, y: y * 2 }))
-  shared.move({ x: 10, y: 20.26 })
-  expect(pointer()).toEqual({ x: 10, y: 40.5, doc: 'root' })
+it('shares where the pointer is anchored, in the root document', () => {
+  const { pointer, shared } = share(({ x, y }) => ({ x: x + 1, y: y * 2 }))
+  shared.move({ x: 10, y: 20 })
+  expect(pointer()).toEqual({ ...inFrame({ x: 11, y: 40 }), doc: 'root' })
 })
 
 it('shares the last of the moves within an interval once it ends', () => {
