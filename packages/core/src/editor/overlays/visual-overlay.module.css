@@ -2,7 +2,7 @@
   .richTextHover {
     position: fixed;
     background: rgba(59, 130, 246, 0.08);
-    border-radius: 2px;
+    border-radius: var(--blocks-radius-xs);
     pointer-events: none;
     box-sizing: border-box;
     z-index: 1;
