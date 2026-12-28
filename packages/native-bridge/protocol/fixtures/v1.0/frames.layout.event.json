@@ -12,7 +12,8 @@
           "y": 0,
           "width": 1024,
           "height": 2140
-        }
+        },
+        "ready": true
       },
       {
         "frameId": "page-2",
@@ -23,7 +24,8 @@
           "y": 0,
           "width": 375,
           "height": 3310
-        }
+        },
+        "ready": false
       }
     ],
     "world": {

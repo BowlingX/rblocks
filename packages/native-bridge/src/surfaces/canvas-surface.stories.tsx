@@ -42,7 +42,7 @@ const BORDER = 1
 
 const SCROLLING = CAPABILITIES.filter((capability) => capability !== 'camera')
 
-/** Lays out the desktop and mobile frames side by side and reports where they are and the size of their viewports, also after native moves one. */
+/** Lays out the desktop and mobile frames side by side and reports where they are, the size of their viewports and when they show the document, also after native moves one. */
 export const FrameLayout = meta.story({
   beforeEach: fresh(),
   render,
@@ -50,10 +50,24 @@ export const FrameLayout = meta.story({
     const { peer } = current()
     await waitFor(() =>
       expect(peer.last('frames.layout')?.frames).toMatchObject([
-        { frameId: 'page-1', role: 'primary', viewport: 'desktop' },
-        { frameId: 'page-2', role: 'secondary', viewport: 'mobile' },
+        {
+          frameId: 'page-1',
+          role: 'primary',
+          viewport: 'desktop',
+          ready: true,
+        },
+        {
+          frameId: 'page-2',
+          role: 'secondary',
+          viewport: 'mobile',
+          ready: true,
+        },
       ]),
     )
+    const readiness = peer
+      .all('frames.layout')
+      .map(({ frames }) => frames.map(({ ready }) => ready))
+    expect(readiness[0]).toEqual([false, false])
     const [desktop, mobile] = peer.last('frames.layout')!.frames
     expect(desktop?.rect).toMatchObject({ x: 0, y: 0, width: 1024 })
     expect(mobile?.rect).toMatchObject({ x: 1024 + 120, y: 0, width: 375 })
@@ -90,7 +104,12 @@ export const FrameLayout = meta.story({
   },
 })
 
-/** Renders the frames native configures: one that comes goes to its place, one that changes its width takes the ones right of it along, and every other frame keeps its page. */
+function revealDuration(iframe: HTMLIFrameElement) {
+  const revealed = iframe.closest('[data-ready]')!
+  return getComputedStyle(revealed).transitionDuration
+}
+
+/** Renders the frames native configures: one that comes fades in at its place, one that changes its width takes the ones right of it along, and every other frame keeps its page. */
 export const ConfiguredFrames = meta.story({
   beforeEach: fresh(),
   render,
@@ -137,6 +156,10 @@ export const ConfiguredFrames = meta.story({
       ).toBeTruthy(),
     )
     keptPages()
+    await waitFor(() =>
+      expect(peer.last('frames.layout')?.frames[1]?.ready).toBe(true),
+    )
+    expect([tablet, desktop!].map(revealDuration)).toEqual(['0.2s', '0s'])
 
     await configure([
       ['page-1', 1440],

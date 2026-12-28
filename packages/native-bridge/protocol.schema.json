@@ -1394,9 +1394,13 @@
         "rect": {
           "description": "At the frame's origin, which frames.move sets, and as large as the viewport its document renders in, the frame's border left out.",
           "$ref": "#/$defs/Rect"
+        },
+        "ready": {
+          "type": "boolean",
+          "description": "Whether the document loaded in the frame and its layout settled; the frame is hidden until then."
         }
       },
-      "required": ["frameId", "role", "viewport", "rect"],
+      "required": ["frameId", "role", "viewport", "rect", "ready"],
       "additionalProperties": false,
       "description": "A canvas frame and its rect in world coordinates."
     },
@@ -4707,7 +4711,7 @@
               },
               "required": ["kind", "type", "payload"],
               "additionalProperties": false,
-              "description": "The canvas frames, whenever one moves or resizes."
+              "description": "The canvas frames, whenever one moves, resizes or gets ready."
             },
             {
               "type": "object",

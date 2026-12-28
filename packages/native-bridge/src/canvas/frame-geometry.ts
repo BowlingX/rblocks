@@ -26,6 +26,7 @@ export function frameLayouts(canvas: CanvasValue): FrameLayout[] {
           width: iframe.clientWidth,
           height: iframe.clientHeight,
         },
+        ready: iframe.closest('[data-ready]') !== null,
       },
     ]
   })
