@@ -1,6 +1,6 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core'
 
-import { noop } from 'es-toolkit'
+import { clamp, noop } from 'es-toolkit'
 import { print } from 'graphql'
 import { createClient, type Client, type ClientOptions } from 'graphql-ws'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -8,6 +8,7 @@ import { WebSocket as NodeWebSocket } from 'ws'
 
 import { UNAUTHENTICATED_CODE } from '#auth-actions'
 import { logger } from '#logger'
+import { backoffMs } from '#utils/backoff-ms.js'
 
 import type { OAuthTokenClient } from './token-client.js'
 
@@ -33,7 +34,7 @@ export function deriveWsEndpoint(graphqlUrl: string) {
 }
 
 export interface Subscriber extends AsyncDisposable {
-  /** Subscribes until the returned function is called, resubscribing after an error. */
+  /** Subscribes until the returned function is called, resubscribing after an error or an event with errors. */
   subscribe<TData, TVars>(
     document: TypedDocumentNode<TData, TVars>,
     variables: TVars,
@@ -48,9 +49,10 @@ export interface Subscriber extends AsyncDisposable {
 
 const PING_MS = 10_000
 const PONG_WAIT_MS = 5_000
-
-const backoffMs = (retries: number) =>
-  Math.min(30_000, 1000 * 2 ** Math.min(retries, 5))
+/** How far a replay reaches back at least: the backend's default `PG_STATEMENT_TIMEOUT`, which an event may take to fail. */
+const MIN_REPLAY_MS = 60_000
+/** How far it reaches back at most, on a stream that was quiet for long. */
+const MAX_REPLAY_MS = 60 * 60_000
 
 function isUnauthenticated(error: unknown) {
   return (
@@ -201,22 +203,45 @@ export function createSubscriber(options: SubscriberOptions): Subscriber {
       let retry: ReturnType<typeof setTimeout> | undefined
       let unsubscribe: () => void = noop
       const start = () => {
+        let failed = false
+        let heardAt = Date.now()
+        const fail = (error: unknown, refused = false) => {
+          if (failed) return
+          failed = true
+          sink.error(error)
+          if (stopped) return
+          const now = Date.now()
+          const missedSince = new Date(
+            clamp(heardAt, now - MAX_REPLAY_MS, now - MIN_REPLAY_MS),
+          )
+          retry = setTimeout(() => {
+            const closeFailed = unsubscribe
+            // The new stream first: the client closes its socket with the last subscription.
+            start()
+            closeFailed()
+            if (!refused) options.onReconnect?.(missedSince)
+          }, backoffMs(failures++))
+        }
         unsubscribe = client.subscribe(payload, {
           next: (result) => {
-            failures = 0
             if (result.data) sink.next(result.data as never)
+            if (result.errors?.length) {
+              fail(
+                result.errors,
+                !result.data && isUnauthenticated(result.errors),
+              )
+              return
+            }
+            failures = 0
+            heardAt = Date.now()
           },
           error: (error) => {
-            sink.error(error)
-            if (stopped) return
-            if (isUnauthenticated(error)) connection.renewToken()
-            const failedAt = new Date()
-            retry = setTimeout(() => {
-              start()
-              options.onReconnect?.(failedAt)
-            }, backoffMs(failures++))
+            fail(error)
+            if (!stopped && isUnauthenticated(error)) connection.renewToken()
           },
-          complete: sink.complete ?? noop,
+          complete: () => {
+            if (!failed) sink.complete?.()
+          },
         })
       }
       start()
