@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.47.1] - 2026-12-29
+
+### 🐛 Bug Fixes
+
+- Subscriptions keep delivering events after a minute, and recover from a failed one (#434)
 ## [0.47.0] - 2026-12-28
 
 ### 🚀 Features
