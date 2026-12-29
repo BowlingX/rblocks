@@ -53,6 +53,7 @@ import { ListPageArgsPlugin } from '#pg/plugins/list-page-args.js'
 import { NoIntrospectionPlugin } from '#pg/plugins/no-introspection.js'
 import { PublishOperationExtensionPlugin } from '#pg/plugins/publish-operation-extension.js'
 import { ResolveDocumentPlugin } from '#pg/plugins/resolve-document/index.js'
+import { SubscriptionTimeoutPlugin } from '#pg/plugins/subscription-timeout.js'
 import { SubscriptionsPlugin } from '#pg/plugins/subscriptions.js'
 import { TsvectorCodecPlugin } from '#pg/plugins/tsvector-codec.js'
 import {
@@ -179,6 +180,7 @@ const plugins = [
   AuditPublishDetailPlugin,
   AuditEventInterfacePlugin,
   SubscriptionsPlugin,
+  SubscriptionTimeoutPlugin,
   PublishOperationExtensionPlugin,
   AssetsPlugin,
   UserAssetsPlugin,

@@ -1,5 +1,7 @@
-import type { Client, ClientOptions } from 'graphql-ws'
+import type { ExecutionResult } from 'graphql'
+import type { Client, ClientOptions, Sink } from 'graphql-ws'
 
+import { GraphQLError } from 'graphql'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { OAuthTokenClient } from '../token-client.js'
@@ -349,38 +351,65 @@ describe('createSubscriber operation errors', () => {
     vi.restoreAllMocks()
   })
 
-  test('renews the token once and subscribes again after an operation error', async () => {
-    const sinks: Array<{ error: (error: unknown) => void }> = []
+  const MINUTE_MS = 60_000
+  const failed = {
+    data: { publishChanged: null },
+    errors: [new GraphQLError('Execution timeout exceeded')],
+  }
+  const refused = [
+    new GraphQLError('nope', { extensions: { code: 'UNAUTHENTICATED' } }),
+  ]
+
+  function subscribed() {
+    const streams: { sink: Sink<ExecutionResult>; stop: () => void }[] = []
     const terminate = vi.fn()
-    const stubClient = {
-      subscribe: vi.fn((_payload, sink) => {
-        sinks.push(sink)
-        return () => {}
-      }),
-      terminate,
-      dispose: async () => {},
-      on: () => () => {},
-    } as unknown as Client
+    const subscribe = vi.fn((_payload, sink: Sink<ExecutionResult>) => {
+      const stop = vi.fn(() => sink.complete())
+      streams.push({ sink, stop })
+      return stop
+    })
     const { client, invalidate } = spyingTokenClient()
     const onReconnect = vi.fn()
+    const sink = { next: vi.fn(), error: vi.fn(), complete: vi.fn() }
     const subscriber = createSubscriber({
       wsEndpoint: WS_ENDPOINT,
       tokenClient: client,
-      createWsClient: () => stubClient,
+      createWsClient: () => ({ subscribe, terminate }) as unknown as Client,
       onReconnect,
     })
-    const failedAt = new Date()
-    const sink = { next: vi.fn(), error: vi.fn(), complete: vi.fn() }
-    const unsubscribe = subscriber.subscribe(
-      { kind: 'Document', definitions: [] } as never,
-      {},
+    const open = () =>
+      subscriber.subscribe(
+        { kind: 'Document', definitions: [] } as never,
+        {},
+        sink,
+      )
+    return {
+      streams,
+      subscribe,
+      terminate,
+      invalidate,
+      onReconnect,
       sink,
-    )
-    const refused = [
-      { message: 'nope', extensions: { code: 'UNAUTHENTICATED' } },
-    ]
-    sinks[0]!.error(refused)
-    sinks[0]!.error(refused)
+      open,
+      unsubscribe: open(),
+    }
+  }
+
+  test('renews the token once and subscribes again after an operation error', async () => {
+    const {
+      streams,
+      subscribe,
+      terminate,
+      invalidate,
+      onReconnect,
+      sink,
+      open,
+      unsubscribe,
+    } = subscribed()
+    open()
+    const failedAt = Date.now()
+    streams[0]!.sink.error(refused)
+    streams[1]!.sink.error(refused)
 
     expect(sink.error).toHaveBeenCalledWith(refused)
     expect(invalidate).toHaveBeenCalledOnce()
@@ -388,12 +417,95 @@ describe('createSubscriber operation errors', () => {
 
     expect(onReconnect).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(2000)
-    expect(stubClient.subscribe).toHaveBeenCalledTimes(3)
-    expect(onReconnect).toHaveBeenCalledWith(failedAt)
+    expect(subscribe).toHaveBeenCalledTimes(4)
+    expect(onReconnect).toHaveBeenCalledWith(new Date(failedAt - MINUTE_MS))
 
     unsubscribe()
-    sinks[1]!.error(new Error('lost'))
+    streams[2]!.sink.error(new Error('lost'))
     await vi.advanceTimersByTimeAsync(60_000)
-    expect(stubClient.subscribe).toHaveBeenCalledTimes(3)
+    expect(subscribe).toHaveBeenCalledTimes(4)
+  })
+
+  test('replaces the stream of an event with errors, which stays open until then', async () => {
+    const { streams, subscribe, onReconnect, sink } = subscribed()
+    const failedAt = Date.now()
+    const later = { data: { publishChanged: { event: 'update' } } }
+    streams[0]!.sink.next(failed)
+    await vi.advanceTimersByTimeAsync(500)
+    streams[0]!.sink.next(later)
+    streams[0]!.sink.next(failed)
+
+    expect(streams[0]!.stop).not.toHaveBeenCalled()
+    expect(sink.next.mock.calls).toEqual([
+      [failed.data],
+      [later.data],
+      [failed.data],
+    ])
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(failed.errors)
+    expect(onReconnect).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(subscribe).toHaveBeenCalledTimes(2)
+    expect(streams[0]!.stop).toHaveBeenCalledOnce()
+    expect(subscribe.mock.invocationCallOrder[1]).toBeLessThan(
+      vi.mocked(streams[0]!.stop).mock.invocationCallOrder[0]!,
+    )
+    expect(onReconnect).toHaveBeenCalledExactlyOnceWith(
+      new Date(failedAt - MINUTE_MS),
+    )
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(subscribe).toHaveBeenCalledTimes(2)
+    expect(sink.complete).not.toHaveBeenCalled()
+  })
+
+  test('waits longer with each stream that fails, until an event arrives', async () => {
+    const { streams, subscribe, sink, unsubscribe } = subscribed()
+    streams[0]!.sink.next(failed)
+    await vi.advanceTimersByTimeAsync(1000)
+    streams[1]!.sink.next(failed)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(subscribe).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(subscribe).toHaveBeenCalledTimes(3)
+
+    streams[2]!.sink.next({ data: { publishChanged: null } })
+    streams[2]!.sink.next(failed)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(subscribe).toHaveBeenCalledTimes(4)
+
+    unsubscribe()
+    expect(streams[3]!.stop).toHaveBeenCalledOnce()
+    expect(sink.complete).toHaveBeenCalledOnce()
+  })
+
+  test.each([
+    ['the last event that arrived', 5 * MINUTE_MS, 5 * MINUTE_MS],
+    ['an hour at most', 120 * MINUTE_MS, 60 * MINUTE_MS],
+  ])('replays from %s', async (_case, quiet, expected) => {
+    const { streams, onReconnect } = subscribed()
+    await vi.advanceTimersByTimeAsync(MINUTE_MS)
+    streams[0]!.sink.next({ data: { publishChanged: null } })
+    await vi.advanceTimersByTimeAsync(quiet)
+    const failedAt = Date.now()
+    streams[0]!.sink.next(failed)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(onReconnect).toHaveBeenCalledExactlyOnceWith(
+      new Date(failedAt - expected),
+    )
+  })
+
+  test('a refused subscription tries again without a replay or touching the shared connection', async () => {
+    const { streams, subscribe, terminate, invalidate, onReconnect, sink } =
+      subscribed()
+    streams[0]!.sink.next({ errors: refused })
+    streams[0]!.sink.complete()
+
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(subscribe).toHaveBeenCalledTimes(2)
+    expect(sink.error).toHaveBeenCalledExactlyOnceWith(refused)
+    expect(sink.complete).not.toHaveBeenCalled()
+    expect(onReconnect).not.toHaveBeenCalled()
+    expect(invalidate).not.toHaveBeenCalled()
+    expect(terminate).not.toHaveBeenCalled()
   })
 })
