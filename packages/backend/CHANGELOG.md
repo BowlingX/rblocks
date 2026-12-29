@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.37.6] - 2026-12-29
+
+### 🐛 Bug Fixes
+
+- Subscriptions keep delivering events after a minute, and recover from a failed one (#434)
 ## [0.37.5] - 2026-12-28
 
 Released because its dependency `@rblocks/core` was updated.

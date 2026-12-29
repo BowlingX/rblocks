@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.29.8] - 2026-12-29
+
+Released because its dependency `@rblocks/core` was updated.
 ## [0.29.7] - 2026-12-28
 
 Released because its dependency `@rblocks/native-bridge` was updated.
