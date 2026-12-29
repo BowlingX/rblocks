@@ -33,7 +33,7 @@ const appConfig = parseEnv(process.env, {
   GRAPHQL_INTROSPECTION: z.boolean().optional(),
   /** Milliseconds one GraphQL operation may take to plan; 0 turns the limit off. */
   GRAPHQL_PLANNING_TIMEOUT: z.coerce.number().int().nonnegative().default(500),
-  /** Milliseconds a GraphQL operation may run before its remaining steps are skipped; 0 turns the limit off. */
+  /** Milliseconds a query or mutation may run before its remaining steps are skipped; 0 turns the limit off. */
   GRAPHQL_EXECUTION_TIMEOUT: z.coerce
     .number()
     .int()
