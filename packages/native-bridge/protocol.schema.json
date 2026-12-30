@@ -7498,7 +7498,7 @@
               "type": "null"
             }
           ],
-          "description": "Null, and a block that is gone, add after the block of the selection, an asset also inside its list item, quote or cell."
+          "description": "Null, and a block that is gone, add after the block of the selection inside its cell, a table after its table, an asset also inside its list item or quote."
         },
         "block": {
           "$ref": "#/$defs/NewBlock"
