@@ -7,7 +7,6 @@ import { caretCoords } from './caret-coords.js'
 
 const nothing = { left: 0, right: 0, top: 0, bottom: 0 }
 
-/** An editor on `<p>أين تقيم</p>` in the page, where each character is 10 wide and the last one spans 40 to 50. */
 function open(dir: 'ltr' | 'rtl', measured: typeof nothing) {
   const editor = new DisposableEditor({
     extensions: buildExtensions({}),
