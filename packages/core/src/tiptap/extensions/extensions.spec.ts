@@ -1,4 +1,4 @@
-import { getSchema } from '@tiptap/core'
+import { type Editor, getSchema } from '@tiptap/core'
 import { describe, expect, it } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
@@ -19,6 +19,12 @@ const ALL_KEYS = [
   'heading',
   'textAlign',
 ] as const
+
+/** Whether the editor's own key handlers take Return, as ProseMirror asks them on iOS and Android after the browser split the block. */
+function pressEnter({ view }: Editor) {
+  const event = new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13 })
+  return view.someProp('handleKeyDown', (handle) => handle(view, event))
+}
 
 describe('resolveEnabledFeatures', () => {
   it('enables every feature for "auto"', () => {
@@ -85,6 +91,36 @@ describe('buildExtensions', () => {
       }),
     )
     expect(schema.nodes['heading']).toBeDefined()
+  })
+
+  it.each([
+    { tag: 'paragraph' },
+    { tag: 'heading' },
+    { tag: 'inline' },
+  ] as const)(
+    'handles Return in a single $tag and keeps its text',
+    (singleBlock) => {
+      using editor = new DisposableEditor({
+        extensions: buildExtensions({ singleBlock }),
+      })
+      editor.commands.insertContent('Hello world')
+      editor.commands.setTextSelection(6)
+
+      expect(pressEnter(editor)).toBe(true)
+      expect(editor.getText()).toBe('Hello world')
+      expect(editor.state.selection.from).toBe(6)
+    },
+  )
+
+  it('splits a paragraph at Return where the field takes several blocks', () => {
+    using editor = new DisposableEditor({
+      extensions: buildExtensions(),
+      content: '<p>Hello world</p>',
+    })
+    editor.commands.setTextSelection(6)
+
+    expect(pressEnter(editor)).toBe(true)
+    expect(editor.state.doc.childCount).toBe(2)
   })
 
   it('wraps a selected asset in a list item', () => {
