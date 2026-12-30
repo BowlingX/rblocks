@@ -63,9 +63,17 @@ type WithRenderTrigger = BaseProps & {
   trigger?: never
 }
 
+/** Keeps the arrow off the popup's rounded corners. */
+const ARROW_PADDING = 16
+
+export type PopoverAnchor = Exclude<
+  BasePopover.Positioner.Props['anchor'],
+  undefined
+>
+
 type WithAnchor = BaseProps & {
   /** What the popover stands beside; whoever owns it opens the popover */
-  anchor: HTMLElement | null
+  anchor: PopoverAnchor
   trigger?: never
   renderTrigger?: never
 }
@@ -174,6 +182,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
       <BasePopover.Portal container={portalContainer} {...portalProps}>
         <BasePopover.Positioner
           sideOffset={10}
+          arrowPadding={ARROW_PADDING}
           {...('anchor' in props && { anchor: props.anchor })}
           {...positionerProps}
           className={cx(styles['positioner'], positionerProps?.className)}
