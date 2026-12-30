@@ -52,7 +52,9 @@ const meta = preview.meta({
   parameters: {
     layout: 'centered',
     a11y: TABLE_A11Y,
-    msw: { handlers: galleryStoryHandlers },
+  },
+  beforeEach: ({ msw }) => {
+    msw.use(...galleryStoryHandlers)
   },
 })
 
