@@ -176,6 +176,7 @@ function RichTextFieldMenus({
         singleBlock={singleBlock}
         features={features}
         assets={assets}
+        tables={tables}
         appendTo={appendTo}
         pluginKey={menuKeys.bubble}
       />

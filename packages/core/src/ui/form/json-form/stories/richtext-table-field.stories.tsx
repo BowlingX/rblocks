@@ -47,13 +47,19 @@ export const Narrow = meta.story({
   },
 })
 
+/** Selects a row by its handle and closes the handle's menu. */
+async function selectMonday(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  await hoverContent(await canvas.findByText('Monday'))
+  await clickControl('Options for row 2')
+  await userEvent.keyboard('{Escape}')
+  return canvas
+}
+
 /** The outline and handles of selected lines go with the focus. */
 export const HidesOnBlur = meta.story({
   play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await hoverContent(await canvas.findByText('Monday'))
-    await clickControl('Options for row 2')
-    await userEvent.keyboard('{Escape}')
+    const canvas = await selectMonday(canvasElement)
     await waitFor(() =>
       expect(canvas.getByRole('textbox', { name: 'Content' })).toHaveFocus(),
     )
@@ -65,5 +71,22 @@ export const HidesOnBlur = meta.story({
         canvas.queryByRole('button', { name: 'Options for row 2' }),
       ).not.toBeInTheDocument(),
     )
+  },
+})
+
+/** The bar over the selected cells has the menu of the whole table. */
+export const DeletedFromTheBar = meta.story({
+  play: async ({ canvasElement }) => {
+    const canvas = await selectMonday(canvasElement)
+    await clickControl('Table options')
+    await userEvent.click(
+      await within(document.body).findByRole('menuitem', {
+        name: 'Delete table',
+      }),
+    )
+    await waitFor(() =>
+      expect(canvasElement.querySelector('table')).not.toBeInTheDocument(),
+    )
+    expect(canvas.getByRole('textbox', { name: 'Content' })).toHaveFocus()
   },
 })

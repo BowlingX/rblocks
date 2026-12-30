@@ -262,6 +262,36 @@ async function scrollToStart(editable: HTMLElement) {
   return table
 }
 
+/** The bar over a selection in a table ends with everything the table offers. */
+export const DeletedFromTheBar = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-bar' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    const editor = mountedEditor(editable.parentElement!)
+    const isInBar = () =>
+      inParent().queryByRole('button', { name: 'Table options' }) !== null
+    editor.chain().focus().setTextSelection({ from: 1, to: 6 }).run()
+    const bar = await inParent().findByRole('toolbar')
+    expect(isInBar()).toBe(false)
+
+    const cell = editor.view.posAtDOM(within(editable).getByText('Monday'), 0)
+    editor.commands.setTextSelection({ from: cell, to: cell + 6 })
+    await waitFor(() => expect(isInBar()).toBe(true))
+    const takesNoFocus = !fireEvent.mouseDown(bar)
+    expect(takesNoFocus).toBe(true)
+    await userEvent.click(
+      within(bar).getByRole('button', { name: 'Table options' }),
+    )
+    await userEvent.click(
+      await inParent().findByRole('menuitem', { name: 'Delete table' }),
+    )
+    await waitFor(() => expect(editable.querySelector('table')).toBeNull())
+    await waitFor(() =>
+      expect(editable.ownerDocument.activeElement).toBe(editable),
+    )
+  },
+})
+
 /** A sideways gesture over the edited table scrolls it, every other one moves the canvas. */
 export const WideTable = meta.story({
   args: { content: YEAR, iframeId: 'tables-wide' },

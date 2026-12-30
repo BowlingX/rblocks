@@ -16,9 +16,11 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
+import { TableMenuButton } from '#tiptap/content-controls'
 import { RichtextToolbar } from '#tiptap/toolbar'
 import { mergeRefs } from '#utils/merge-refs.js'
 
@@ -43,6 +45,7 @@ interface RichtextBubbleMenuProps extends Pick<
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta | null
+  tables?: RichTextTablesMeta | null
   /**
    * Where the menu is appended. Pass `usePortalContainer()` for theme scope;
    * `null` means no override, so that value passes through cleanly.
@@ -62,6 +65,7 @@ export function RichtextBubbleMenu({
   singleBlock,
   features,
   assets,
+  tables,
   appendTo,
   projectRect,
   shouldShow,
@@ -103,6 +107,7 @@ export function RichtextBubbleMenu({
           singleBlock={singleBlock}
           features={features}
           assets={assets}
+          after={<TableMenuButton editor={editor} tables={tables} />}
         />
       </BubbleMenuElementProvider>
     </BubbleMenu>
