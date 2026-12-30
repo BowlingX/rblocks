@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/core'
 
 import { TextSelection } from '@tiptap/pm/state'
-import { CellSelection, fixTables } from '@tiptap/pm/tables'
+import { CellSelection, fixTables, TableMap } from '@tiptap/pm/tables'
 import { describe, expect, it, vi } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
@@ -505,6 +505,24 @@ describe('insertBlock', () => {
       'table',
       'paragraph',
     ])
+  })
+
+  it.each([
+    { cells: 'one selected cell', head: 0, blocks: ['table'] },
+    { cells: 'several', head: 1, blocks: ['table', 'heading'] },
+  ])('puts a block into $cells, or after the table', ({ head, blocks }) => {
+    using editor = open(table(['a', 'b']))
+    const { doc, tr } = editor.state
+    const { node, pos } = tablesIn(doc)[0]!
+    const { map } = TableMap.get(node)
+    const cellAt = (index: number) => pos + 1 + map[index]!
+    editor.view.dispatch(
+      tr.setSelection(CellSelection.create(doc, cellAt(0), cellAt(head))),
+    )
+    expect(insertBlock(editor, field, { kind: 'heading2' })).toBe(true)
+    expect(editor.state.doc.children.map(({ type }) => type.name)).toEqual(
+      blocks,
+    )
   })
 
   it('offers what the field takes', () => {
