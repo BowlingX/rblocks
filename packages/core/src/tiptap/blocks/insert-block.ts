@@ -110,15 +110,12 @@ interface Place {
   readonly index: number
 }
 
-const isCell = ({ type }: PMNode) =>
-  String(type.spec['tableRole']).endsWith('cell')
-
 /** The depth of the innermost node around `$at` that takes a `type`: an asset goes into any, other blocks into cells. */
 function depthTaking($at: ResolvedPos, type: NodeType) {
   for (let depth = $at.depth; depth > 0; depth--) {
     const node = $at.node(depth)
     const index = $at.indexAfter(depth)
-    const isHolder = type.name === ASSET_NODE_NAME || isCell(node)
+    const isHolder = type.name === ASSET_NODE_NAME || node.type.spec.isolating
     if (isHolder && node.canReplaceWith(index, index, type)) return depth
   }
   return 0
