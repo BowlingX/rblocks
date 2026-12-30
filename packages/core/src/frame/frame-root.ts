@@ -22,12 +22,13 @@ export function keepFrameScrollable(frameDocument: Document) {
 }
 
 /**
- * Names `surface` on the `<html>` of `frameDocument` and keeps the class names
- * and `lang` of this document's `<html>`, and the class names of its `<body>`,
- * on the frame's, so fonts and variables that hang off root classes (such as
- * those of `next/font`) reach the frame. `restore` runs after every copy to
- * the `<html>`, for the classes the frame owns, such as its color scheme.
- * Returns a function that stops mirroring.
+ * Names `surface` on the `<html>` of `frameDocument`, keeps its text at the
+ * size its styles set, which an iPhone enlarges in frames wider than its
+ * screen, and keeps the class names and `lang` of this document's `<html>`,
+ * and the class names of its `<body>`, on the frame's, so fonts and variables
+ * that hang off root classes (such as those of `next/font`) reach the frame.
+ * `restore` runs after every copy to the `<html>`, for the classes the frame
+ * owns, such as its color scheme. Returns a function that stops mirroring.
  */
 export function syncFrameRoot(
   frameDocument: Document,
@@ -36,6 +37,7 @@ export function syncFrameRoot(
 ) {
   const frameRoot = frameDocument.documentElement
   frameRoot.dataset['rblocksSurface'] = surface
+  frameRoot.style.setProperty('-webkit-text-size-adjust', '100%')
   const copyRoot = () => {
     const root = document.documentElement
     frameRoot.className = root.className
