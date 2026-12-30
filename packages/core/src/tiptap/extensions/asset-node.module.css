@@ -22,7 +22,7 @@
   }
 
   .link {
-    color: var(--blocks-primary);
+    color: var(--blocks-editing-accent, var(--blocks-primary));
     text-decoration: underline dotted;
     text-underline-offset: 2px;
     cursor: pointer;
@@ -47,7 +47,7 @@
   }
 
   .selectedNode {
-    outline: 2px solid var(--blocks-primary);
+    outline: 2px solid var(--blocks-editing-accent, var(--blocks-primary));
     outline-offset: 2px;
   }
 }

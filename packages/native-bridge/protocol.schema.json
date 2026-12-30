@@ -17,6 +17,20 @@
     "minor": 0
   },
   "$defs": {
+    "AccentColor": {
+      "type": "object",
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/Color"
+        },
+        "dark": {
+          "$ref": "#/$defs/Color"
+        }
+      },
+      "required": ["light", "dark"],
+      "additionalProperties": false,
+      "description": "The color of what native has selected, in light and in dark appearance, for what the page draws around edited content."
+    },
     "AssetImageOptions": {
       "type": "object",
       "properties": {
@@ -720,6 +734,9 @@
         "locale": {
           "description": "The language the page renders in, one of hello's locales; it takes precedence over the account's language and is never saved.",
           "$ref": "#/$defs/LanguageTag"
+        },
+        "accent": {
+          "$ref": "#/$defs/AccentColor"
         },
         "timeZone": {
           "description": "The time zone the page formats dates in; it takes precedence over the account's and is never saved.",
@@ -4427,8 +4444,8 @@
         },
         "direction": {
           "type": "string",
-          "enum": ["vertical", "horizontal"],
-          "description": "How the target and its siblings line up, which says where before and after are."
+          "enum": ["vertical", "horizontal", "horizontalReverse"],
+          "description": "How the target and its siblings line up, which says where before and after are; horizontalReverse runs from right to left."
         }
       },
       "required": ["target", "frameId", "rect", "direction"],

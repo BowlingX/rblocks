@@ -41,6 +41,7 @@ const configure: Configure = {
   ],
   readOnly: false,
   locale: 'de',
+  accent: { light: '#007aff', dark: '#0a84ff' },
   timeZone: 'Europe/Berlin',
 }
 const heroNode = {
