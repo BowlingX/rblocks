@@ -2,11 +2,10 @@
 @layer blocks.components {
   .content p {
     margin: 0;
-  }
 
-  /* fallow-ignore-next-line css-selector-complexity -- spacing between consecutive paragraphs only */
-  .content p + p {
-    margin-top: 0.5em;
+    & + p {
+      margin-top: 0.5em;
+    }
   }
 
   .content h1 {
@@ -53,14 +52,14 @@
   .content li {
     --list-margin: 0;
     --number: lower-alpha;
-  }
 
-  .content li li {
-    --number: lower-roman;
-  }
+    & li {
+      --number: lower-roman;
+    }
 
-  .content li::marker {
-    color: var(--blocks-muted-foreground);
+    &::marker {
+      color: var(--blocks-muted-foreground);
+    }
   }
 
   .content blockquote {
@@ -91,20 +90,19 @@
     border-radius: var(--blocks-radius-sm);
     font-family: var(--blocks-font-mono);
     overflow-x: auto;
+
+    & code {
+      background: none;
+      padding: 0;
+    }
   }
 
   .content code {
     font-family: var(--blocks-font-mono);
-    font-size: 0.9em;
+    font-size: 0.875em;
     background: color-mix(in oklab, currentColor 10%, transparent);
     padding: 0.1em 0.3em;
     border-radius: var(--blocks-radius-xs);
-  }
-
-  /* fallow-ignore-next-line css-selector-complexity -- code inside a code block, not inline code */
-  .content pre code {
-    background: none;
-    padding: 0;
   }
 
   .content :global(.node-asset) {

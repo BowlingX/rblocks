@@ -59,10 +59,10 @@ export function FieldSession({
   }, [attach, editor, options])
   useEffect(() => {
     if (editor.isDestroyed) return
-    const { nativeSelection = '' } = styles
+    const className = styles['nativeSelection'] ?? ''
     const { classList } = editor.view.dom
-    classList.add(nativeSelection)
-    return () => classList.remove(nativeSelection)
+    classList.add(className)
+    return () => classList.remove(className)
   }, [editor])
   const state = useMemo(() => toolState(editor, layout), [editor, layout])
   useEffect(() => {
