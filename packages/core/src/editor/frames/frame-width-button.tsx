@@ -12,6 +12,7 @@ import { TooltipIconButton } from '#ui/icon-button'
 import { Popover } from '#ui/popover'
 import { nameForWidth } from '#ui/viewport-presets'
 
+import { useEditorStore } from '../editor-store-context.js'
 import { FrameWidthField } from './frame-width-field.js'
 import { messages } from './frames.lang.js'
 import styles from './frames.module.css'
@@ -46,6 +47,7 @@ export function FrameWidthButton({ id, width }: FrameSize) {
   )
   const triggerProps = useMemo(() => ({ 'aria-label': label }), [label])
   const popupProps = useMemo(() => ({ initialFocus: inputRef }), [])
+  const isCanvasTransforming = useEditorStore((s) => s.isCanvasTransforming)
   return (
     <Popover
       title={name}
@@ -54,6 +56,7 @@ export function FrameWidthButton({ id, width }: FrameSize) {
       triggerContent={width}
       triggerProps={triggerProps}
       popupProps={popupProps}
+      isHidden={isCanvasTransforming}
       tooltip={label}
     >
       <FrameWidthField id={id} width={width} inputRef={inputRef} />

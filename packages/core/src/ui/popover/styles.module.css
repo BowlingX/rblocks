@@ -15,6 +15,8 @@
   .positioner {
     outline: none;
     z-index: var(--blocks-z-popup);
+    /* Covers the frame in which a popover that was hidden finds its new place. */
+    transition: opacity var(--blocks-transition-fast);
   }
 
   .title {
@@ -66,5 +68,12 @@
      layer the winner would depend on stylesheet order. */
   .popup {
     border-radius: var(--blocks-radius-md);
+  }
+
+  /* An element with visibility: hidden would lose the focus. */
+  .isHidden {
+    opacity: 0;
+    pointer-events: none;
+    transition: none;
   }
 }

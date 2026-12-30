@@ -40,6 +40,8 @@ type BaseProps = PropsWithChildren<{
   >
   /** Pass-through props for `BasePopover.Positioner` */
   positionerProps?: React.ComponentProps<typeof BasePopover.Positioner>
+  /** Hides the open popover, e.g. while what it stands beside moves; the focus stays in it */
+  isHidden?: boolean | undefined
   /** Pass-through props for `BasePopover.Portal` */
   portalProps?: React.ComponentProps<typeof BasePopover.Portal>
   /** Pass-through props for `BasePopover.Popup` (`initialFocus`, `finalFocus`, `aria-label`, …) */
@@ -166,6 +168,7 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
     positionerProps,
     portalProps,
     popupProps,
+    isHidden = false,
     open,
     onOpenChange,
     ...rest
@@ -185,7 +188,11 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
           arrowPadding={ARROW_PADDING}
           {...('anchor' in props && { anchor: props.anchor })}
           {...positionerProps}
-          className={cx(styles['positioner'], positionerProps?.className)}
+          className={cx(
+            styles['positioner'],
+            isHidden && styles['isHidden'],
+            positionerProps?.className,
+          )}
         >
           <BasePopover.Popup
             {...popupProps}
