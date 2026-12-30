@@ -81,7 +81,7 @@ export const DESCRIBE_DESCRIPTION = [
   'slots seeded with shared example children, listed by type only.',
   'Each `richText` entry carries an `example` to copy (node names differ from',
   'tag names; a shared one is a `$ref` into `examples`), `singleBlock` when it holds one block, `headingLevels`,',
-  '`assetKinds` where `asset` block nodes are allowed and `linkKinds` where',
+  '`assetKinds` where `asset` block nodes are allowed, `tables` where `table` blocks are and `linkKinds` where',
   '`link` marks are; the example shows one run per kind with the attrs it',
   'takes: `href`, a page row id in `document`, an asset id in `asset`. Write',
   'asset ids only; `kind` comes from the library, while `alt`, `caption`, `priority` and `image` may be set per',

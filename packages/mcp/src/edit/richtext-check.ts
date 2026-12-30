@@ -9,6 +9,7 @@ import {
   isTextAlignment,
   LINK_MARK_NAME,
   linkMarkAttrsSchema,
+  TABLE_NODE_NAME,
 } from '@rblocks/core/tiptap/schema'
 import { Node as PmNode, type Schema } from '@tiptap/pm/model'
 import * as z from 'zod'
@@ -68,6 +69,16 @@ function assetProblem(
   return metadataProblem(attrs['metadata'], constraint.overridable)
 }
 
+/** The schema of every field of several blocks has the nodes, so only this gates them. */
+function tableProblem(
+  _attrs: Record<string, unknown>,
+  { tables, singleBlock }: RichTextSchemaConstraint,
+) {
+  return tables || singleBlock
+    ? null
+    : 'this field does not enable tables; a field that takes them reports `tables` in its `richText` entry'
+}
+
 /** The mark is in every field's schema (y-tiptap drops items with unknown marks), so only this gates it. */
 function linkProblem(
   attrs: Record<string, unknown>,
@@ -93,6 +104,7 @@ const NODE_CHECKS: Record<
 > = {
   [ASSET_NODE_NAME]: assetProblem,
   [LINK_MARK_NAME]: linkProblem,
+  [TABLE_NODE_NAME]: tableProblem,
   codeBlock: codeLanguageProblem,
   heading: headingProblem,
   image: () =>

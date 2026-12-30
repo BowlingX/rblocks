@@ -58,6 +58,19 @@ it('collectRichTextConstraints: omits assetKinds entirely when the field declare
   expect(collectRichTextConstraints(props)[0]).not.toHaveProperty('assetKinds')
 })
 
+it('collectRichTextConstraints: reports tables where the field takes them', () => {
+  const [body, plain, label] = collectRichTextConstraints(
+    z.object({
+      body: richtext({ tables: {} }),
+      plain: richtext({}),
+      label: richtext({ tables: {}, singleBlock: { tag: 'paragraph' } }),
+    }),
+  )
+  expect(body?.tables).toBe(true)
+  expect(plain).not.toHaveProperty('tables')
+  expect(label).not.toHaveProperty('tables')
+})
+
 it('collectRichTextConstraints: offers the asset link kind only where the field enables assets', () => {
   const withAssets = z.object({ body: richtext({ assets: {} }) })
   const without = z.object({ body: richtext({}) })
@@ -268,6 +281,7 @@ it.each([
   ['image edit disabled', { assets: { imageEdit: false } }],
   ['assets enabled', { assets: {} }],
   ['assets restricted to images', { assets: { accept: ['image'] } }],
+  ['tables enabled', { tables: {} }],
   [
     'single paragraph with assets',
     {

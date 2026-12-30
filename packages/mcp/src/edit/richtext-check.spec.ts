@@ -144,6 +144,22 @@ it('allows an asset node once the field enables assets', () => {
   expect(richTextProblems(value, constraint)).toEqual([])
 })
 
+it('takes a table only where the field enables tables', () => {
+  const value = doc({
+    type: 'table',
+    content: [
+      {
+        type: 'tableRow',
+        content: [{ type: 'tableCell', content: [paragraph('a')] }],
+      },
+    ],
+  })
+  expect(richTextProblems(value, { ...AUTO, tables: true })).toEqual([])
+  expect(richTextProblems(value, AUTO).join(' ')).toContain(
+    'does not enable tables',
+  )
+})
+
 it('reports per-placement attributes the renderer would silently drop', () => {
   const assets: RichTextSchemaConstraint = {
     path: 'body',
