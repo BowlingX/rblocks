@@ -96,7 +96,7 @@ it('renders a table with its spans, widths, colors and classes', () => {
 
   expect(html).toContain('<div class="tableWrapper"><table')
   expect(html).toMatch(/<th[^>]* colspan="2"/iu)
-  expect(html).toContain('<table style="width:270px">')
+  expect(html).toContain('<table style="table-layout:fixed;width:270px">')
   expect(html).toContain('<col style="width:180px"/>')
   expect(html).toContain('background-color:var(--brand)')
   expect(html).toMatch(/<td[^>]* class="cell"/u)
