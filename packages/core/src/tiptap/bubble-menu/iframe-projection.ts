@@ -1,5 +1,7 @@
 import type { Editor } from '@tiptap/core'
 
+import { caretCoords } from '#tiptap/caret-coords.js'
+
 export interface VirtualElement {
   getBoundingClientRect: () => DOMRect
   getClientRects?: () => DOMRectList
@@ -33,8 +35,8 @@ export function buildIframeVirtualElement({
   const getRect = () => {
     const view = editor.view
     const { from, to } = editor.state.selection
-    const start = view.coordsAtPos(from)
-    const end = from === to ? start : view.coordsAtPos(to)
+    const start = caretCoords(view, from)
+    const end = from === to ? start : caretCoords(view, to)
 
     const localLeft = Math.min(start.left, end.left)
     const localRight = Math.max(start.right, end.right)

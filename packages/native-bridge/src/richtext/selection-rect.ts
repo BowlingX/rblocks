@@ -1,3 +1,5 @@
+import { caretCoords } from '@rblocks/core/internal/tiptap/caret-coords.js'
+
 import type { Rect } from '#protocol'
 
 import type { FieldEditor } from './richtext-store.js'
@@ -15,7 +17,7 @@ export function rangeRect(editor: FieldEditor, from: number, to: number) {
 }
 
 function caretRect(editor: FieldEditor, pos: number): Rect {
-  const { left, top, right, bottom } = editor.view.coordsAtPos(pos)
+  const { left, top, right, bottom } = caretCoords(editor.view, pos)
   return {
     x: left,
     y: top,
