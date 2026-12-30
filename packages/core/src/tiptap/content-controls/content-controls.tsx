@@ -61,6 +61,8 @@ export interface ContentControlsProps extends BlockField {
   isClipped?: boolean
   /** Places the controls anew when it changes, e.g. with the zoom of a canvas */
   revision?: unknown
+  /** Hides the open block picker while the editor moves, e.g. with a canvas */
+  isMoving?: boolean
 }
 
 interface OpenMenu {
@@ -291,6 +293,7 @@ export function ContentControls({
   showsInsert = false,
   isClipped = false,
   revision,
+  isMoving = false,
   singleBlock,
   features,
   assets,
@@ -353,6 +356,11 @@ export function ContentControls({
     setIsMenuOpen(false)
   }, [])
 
+  // Another anchor once the editor rests places the picker anew.
+  const pickerAnchor = useMemo(
+    () => (isMoving && insertAnchor ? { ...insertAnchor } : insertAnchor),
+    [insertAnchor, isMoving],
+  )
   const style = useMemo(
     () => ({ '--content-scale': layout?.scale ?? 1 }) as CSSProperties,
     [layout?.scale],
@@ -397,15 +405,16 @@ export function ContentControls({
           )}
         </>
       )}
-      {insertAnchor && (
+      {pickerAnchor && (
         <AddBlockPopover
           editor={editor}
           singleBlock={singleBlock}
           features={features}
           assets={assets}
           tables={tables}
-          anchor={insertAnchor}
+          anchor={pickerAnchor}
           open={isInserting}
+          isHidden={isMoving}
           onOpenChange={setIsInserting}
           indexOf={afterSelection}
         />

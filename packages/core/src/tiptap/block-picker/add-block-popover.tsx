@@ -73,6 +73,7 @@ type AddBlockPopoverProps = BlockField & {
   editor: Editor
   open: boolean
   onOpenChange: (open: boolean) => void
+  isHidden?: boolean
   /** Where the block goes in the document; without one after the selection's block */
   indexOf?: (editor: Editor) => number
 } & Opener
@@ -82,6 +83,7 @@ export function AddBlockPopover({
   editor,
   open,
   onOpenChange,
+  isHidden,
   indexOf,
   anchor,
   trigger,
@@ -139,6 +141,7 @@ export function AddBlockPopover({
       <Popover
         open={open}
         onOpenChange={onOpenChange}
+        isHidden={isHidden}
         positionerProps={POSITIONER_PROPS}
         popupProps={popupProps}
         {...opener}

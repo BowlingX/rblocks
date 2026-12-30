@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react'
 
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import * as Y from 'yjs'
 
 import preview from '#.storybook/preview'
@@ -214,6 +214,31 @@ export const AddsBlock = meta.story({
       expect(editable.ownerDocument.activeElement).toBe(editable),
     )
     expect(editable.isContentEditable).toBe(true)
+  },
+})
+
+/** The open picker hides while the canvas moves and stands beside the + again after. */
+export const PickerFollowsCanvas = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-picker-follows' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('Bring a jacket.'))
+    await clickControl('Add a block')
+    const picker = await inParent().findByRole('dialog', {
+      name: 'Add a block',
+    })
+    const search = within(picker).getByRole('combobox')
+    await waitFor(() => expect(search).toHaveFocus())
+    const { x } = picker.getBoundingClientRect()
+
+    const canvas = within(canvasElement).getByTestId('infinite-canvas-root')
+    fireEvent.wheel(canvas, { deltaX: -80, deltaY: 0 })
+    await waitFor(() => expect(picker).not.toBeVisible())
+    await waitFor(() => expect(picker).toBeVisible())
+    await waitFor(() =>
+      expect(picker.getBoundingClientRect().x).toBeGreaterThan(x + 60),
+    )
+    await expect(search).toHaveFocus()
   },
 })
 
