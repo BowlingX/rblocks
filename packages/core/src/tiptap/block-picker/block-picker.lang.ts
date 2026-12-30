@@ -11,7 +11,6 @@ export const messages = defineMessages<{
   }
   readonly table: NoMessageValues
   readonly headerRow: NoMessageValues
-  readonly back: NoMessageValues
 }>({
   addBlock: {
     defaultMessage: 'Add a block',
@@ -20,15 +19,12 @@ export const messages = defineMessages<{
     defaultMessage: 'No blocks match',
   },
   tableSize: {
-    defaultMessage: 'Table size: {rows} × {columns}',
+    defaultMessage: 'Table size: {columns} × {rows}',
   },
   table: {
     defaultMessage: 'Table',
   },
   headerRow: {
     defaultMessage: 'Header row',
-  },
-  back: {
-    defaultMessage: 'Back',
   },
 })

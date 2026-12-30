@@ -14,17 +14,19 @@ import type { Editor } from '@tiptap/core'
 import { useIntl } from 'react-intl'
 
 import type { AssetFieldValue } from '#fields/asset/types.js'
+import type { TableSize } from '#tiptap/table'
 
 import { type BlockItem, useBlockItemGroups } from '#tiptap/block-catalog'
 import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
 import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Popover, type PopoverAnchor } from '#ui/popover'
+import { PopoverStack, PopoverStackLayer } from '#ui/popover-stack'
 
 import { type AssetRequest, BlockAssetDialog } from './block-asset-dialog.js'
 import { BlockPicker } from './block-picker.js'
 import { messages } from './block-picker.lang.js'
 import styles from './block-picker.module.css'
-import { type TableSize, TableSizePicker } from './table-size-picker.js'
+import { TableSizePicker } from './table-size-picker.js'
 
 const POSITIONER_PROPS = { side: 'bottom', align: 'start' } as const
 
@@ -41,6 +43,7 @@ function AddBlockContent({
   onAsset,
   inputRef,
 }: AddBlockContentProps) {
+  const intl = useIntl()
   const groups = useBlockItemGroups(field)
   const [picksSize, setPicksSize] = useState(false)
   const handlePick = useCallback(
@@ -57,10 +60,17 @@ function AddBlockContent({
     [onAdd],
   )
   const showBlocks = useCallback(() => setPicksSize(false), [])
-  return picksSize ? (
-    <TableSizePicker onBack={showBlocks} onPick={handleSize} />
-  ) : (
-    <BlockPicker groups={groups} onPick={handlePick} inputRef={inputRef} />
+  return (
+    <PopoverStack label={intl.formatMessage(messages.addBlock)}>
+      <BlockPicker groups={groups} onPick={handlePick} inputRef={inputRef} />
+      <PopoverStackLayer
+        open={picksSize}
+        label={intl.formatMessage(messages.table)}
+        onBack={showBlocks}
+      >
+        <TableSizePicker onPick={handleSize} />
+      </PopoverStackLayer>
+    </PopoverStack>
   )
 }
 

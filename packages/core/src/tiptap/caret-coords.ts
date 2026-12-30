@@ -1,5 +1,7 @@
 import type { EditorView } from '@tiptap/pm/view'
 
+import { isRightToLeft } from '#utils/is-right-to-left.js'
+
 /** `coordsAtPos`, or the edge of the character before `pos` where WebKit measures nothing, at the end of right-to-left text. */
 export function caretCoords(view: EditorView, pos: number) {
   const coords = view.coordsAtPos(pos)
@@ -12,7 +14,6 @@ export function caretCoords(view: EditorView, pos: number) {
   range.setStart(node, offset - 1)
   range.setEnd(node, offset)
   const { left, right, top, bottom } = range.getBoundingClientRect()
-  const { direction } = getComputedStyle(node.parentElement)
-  const x = direction === 'rtl' ? left : right
+  const x = isRightToLeft(node.parentElement) ? left : right
   return { left: x, right: x, top, bottom }
 }

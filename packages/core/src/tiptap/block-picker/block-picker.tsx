@@ -6,7 +6,6 @@ import {
   type Ref,
   useCallback,
   useId,
-  useMemo,
   useState,
 } from 'react'
 
@@ -17,8 +16,8 @@ import {
   type BlockItem,
   type BlockItemGroup,
   BlockListbox,
-  blockSections,
-  useHighlight,
+  blockOptionId,
+  useBlockOptions,
 } from '#tiptap/block-catalog'
 import { Input } from '#ui/form/input'
 import { comboboxProps } from '#ui/shared/combobox-props.js'
@@ -38,18 +37,8 @@ export function BlockPicker({ groups, onPick, inputRef }: BlockPickerProps) {
   const intl = useIntl()
   const listboxId = useId()
   const [query, setQuery] = useState('')
-  const sections = useMemo(
-    () => blockSections(groups, query.trim()),
-    [groups, query],
-  )
-  const items = useMemo(
-    () => sections.flatMap((section) => section.items),
-    [sections],
-  )
-  const { activeIndex, highlightAt, highlightBy } = useHighlight(
-    items.length,
-    query,
-  )
+  const { sections, count, activeIndex, highlightAt, handleKey } =
+    useBlockOptions(groups, query.trim(), query)
 
   const handleChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value),
@@ -57,14 +46,9 @@ export function BlockPicker({ groups, onPick, inputRef }: BlockPickerProps) {
   )
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
-      const item = items[activeIndex]
-      if (event.key === 'ArrowDown') highlightBy(1)
-      else if (event.key === 'ArrowUp') highlightBy(-1)
-      else if (event.key === 'Enter' && item) onPick(item)
-      else return
-      event.preventDefault()
+      if (handleKey(event.key, onPick)) event.preventDefault()
     },
-    [items, activeIndex, highlightBy, onPick],
+    [handleKey, onPick],
   )
 
   const label = intl.formatMessage(messages.addBlock)
@@ -75,7 +59,7 @@ export function BlockPicker({ groups, onPick, inputRef }: BlockPickerProps) {
         aria-label={label}
         {...comboboxProps(
           listboxId,
-          items.length > 0 ? `${listboxId}-${activeIndex}` : undefined,
+          count > 0 ? blockOptionId(listboxId, activeIndex) : undefined,
         )}
         placeholder={label}
         value={query}

@@ -2,6 +2,7 @@ import { type ReactNode, Suspense, use, useState } from 'react'
 
 import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-document.js'
 import { onRightToLeftSite } from '@rblocks/core/internal/frame/__fixtures__/right-to-left-site.js'
+import { dispatchDragEvent } from '@rblocks/core/internal/ui/__fixtures__/drag-events.js'
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -268,14 +269,10 @@ export const NativeAccent = meta.story({
     const { dom } = mountedEditor(canvasElement).view
     dom.style.colorScheme = 'light'
     const { left, bottom } = dom.firstElementChild!.getBoundingClientRect()
-    dom.dispatchEvent(
-      new DragEvent('dragover', {
-        bubbles: true,
-        clientX: left + 20,
-        clientY: bottom - 1,
-        dataTransfer: new DataTransfer(),
-      }),
-    )
+    dispatchDragEvent(dom, 'dragOver', new DataTransfer(), {
+      x: left + 20,
+      y: bottom - 1,
+    })
     const cursor = await waitFor(() => {
       const element = document.querySelector('[class*="dropCursor"]')
       expect(element).toBeVisible()

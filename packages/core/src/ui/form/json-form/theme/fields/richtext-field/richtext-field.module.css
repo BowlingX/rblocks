@@ -5,13 +5,6 @@
     gap: var(--blocks-spacing-xs);
   }
 
-  .labelRow {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--blocks-spacing-sm);
-  }
-
   .container {
     position: relative;
     max-height: 12rem;

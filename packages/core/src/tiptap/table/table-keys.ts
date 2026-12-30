@@ -5,7 +5,7 @@ import { keydownHandler } from '@tiptap/pm/keymap'
 import { type Command, Selection, TextSelection } from '@tiptap/pm/state'
 import { cellAround, CellSelection, nextCell } from '@tiptap/pm/tables'
 
-import { isRightToLeft } from './table-resize.js'
+import { isTableRightToLeft } from './table-resize.js'
 import { selectedTable } from './table-target.js'
 
 type Side = 'left' | 'right'
@@ -62,7 +62,7 @@ function leavesText(selection: Selection, view: EditorView, side: Side) {
 function arrow(side: Side, extend: boolean): Command {
   return (state, dispatch, view) => {
     const table = selectedTable(state)
-    if (!view || !table || !isRightToLeft(view, table)) return false
+    if (!view || !table || !isTableRightToLeft(view, table)) return false
     const { selection } = state
     if (!leavesText(selection, view, side)) return false
     const next = selectionBeside(selection, side === 'left' ? 1 : -1, extend)

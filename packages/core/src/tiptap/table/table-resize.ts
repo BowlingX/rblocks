@@ -2,6 +2,8 @@ import type { EditorView } from '@tiptap/pm/view'
 
 import { updateColumnsOnResize } from '@tiptap/pm/tables'
 
+import { isRightToLeft } from '#utils/is-right-to-left.js'
+
 import { COLUMN_AUTO_WIDTH } from './table-columns.js'
 import { cellsIn, type TableTarget } from './table-target.js'
 
@@ -19,9 +21,9 @@ export function tableElements(
   return wrapper && table ? { wrapper, table } : null
 }
 
-export function isRightToLeft(view: EditorView, target: TableTarget) {
+export function isTableRightToLeft(view: EditorView, target: TableTarget) {
   const table = tableElements(view, target)?.table
-  return !!table && getComputedStyle(table).direction === 'rtl'
+  return !!table && isRightToLeft(table)
 }
 
 /**
@@ -30,7 +32,7 @@ export function isRightToLeft(view: EditorView, target: TableTarget) {
  */
 export function columnEdges(view: EditorView, table: TableTarget) {
   const { width } = table.map
-  const [start, end] = isRightToLeft(view, table)
+  const [start, end] = isTableRightToLeft(view, table)
     ? (['right', 'left'] as const)
     : (['left', 'right'] as const)
   const edges = Array.from<number | undefined>({ length: width + 1 })
@@ -72,7 +74,7 @@ export function shownColumnWidths(view: EditorView, target: TableTarget) {
 export function showLastColumn(view: EditorView, target: TableTarget) {
   const wrapper = tableElements(view, target)?.wrapper
   if (!wrapper) return
-  const end = isRightToLeft(view, target) ? -1 : 1
+  const end = isTableRightToLeft(view, target) ? -1 : 1
   wrapper.scrollLeft = end * wrapper.scrollWidth
 }
 

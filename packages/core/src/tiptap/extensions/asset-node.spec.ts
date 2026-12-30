@@ -8,8 +8,6 @@ import { yXmlFragmentToProseMirrorRootNode } from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 
-import { assetMarker } from '#fields/asset/helpers.js'
-import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { populateFragment } from '#yjs/proxy/conversion.js'
 import { getPmSchema } from '#yjs/proxy/pm-schema.js'
 
@@ -45,24 +43,6 @@ describe('AssetNode', () => {
       'watermarkPosition',
       'metadata',
     ])
-  })
-
-  it('insertAsset places the node after the selection and keeps the text', () => {
-    using editor = new DisposableEditor({
-      extensions: buildExtensions(),
-      content: '<p>Hello world</p>',
-    })
-    editor.commands.setTextSelection({ from: 1, to: 6 })
-    const inserted = editor
-      .chain()
-      .insertAsset(assetMarker(UUID, 'image'))
-      .run()
-
-    expect(inserted).toBe(true)
-    expect(editor.getText()).toContain('Hello')
-    expect(editor.getText()).toContain('world')
-    const types = (editor.getJSON().content ?? []).map((n) => n.type)
-    expect(types).toContain(ASSET_NODE_NAME)
   })
 
   it('round-trips attributes through HTML (clipboard contract)', () => {

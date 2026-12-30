@@ -8,7 +8,12 @@ export function useHighlight(count: number, session: string) {
   const index = highlight.session === session ? highlight.index : 0
   const activeIndex = Math.min(index, Math.max(count - 1, 0))
   const highlightAt = useCallback(
-    (next: number) => setHighlight({ session, index: next }),
+    (next: number) =>
+      setHighlight((prev) =>
+        prev.session === session && prev.index === next
+          ? prev
+          : { session, index: next },
+      ),
     [session],
   )
   /** Goes around at both ends. */

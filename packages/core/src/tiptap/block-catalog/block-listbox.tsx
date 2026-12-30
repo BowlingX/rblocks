@@ -4,10 +4,12 @@ import { type KeyboardEvent, memo, useCallback, useEffect, useRef } from 'react'
 
 import { popupList } from '#ui/form/popup-surface.js'
 import { menuItemSurface } from '#ui/menu'
+import { keepFocus } from '#utils/keep-focus.js'
 
 import type { BlockItem, BlockSection } from './block-items.js'
 
 import styles from './block-listbox.module.css'
+import { blockOptionId } from './use-block-options.js'
 
 interface BlockOptionProps {
   item: BlockItem
@@ -66,7 +68,6 @@ const BlockOption = memo(function BlockOption({
 })
 
 interface BlockListboxProps {
-  /** The option at `index` has the id `${listboxId}-${index}`. */
   listboxId: string
   label: string
   emptyLabel: string
@@ -118,6 +119,7 @@ export function BlockListbox({
       tabIndex={-1}
       aria-label={label}
       className={popupList()}
+      onMouseDown={keepFocus}
     >
       {withStarts(sections).map((section) => (
         // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role
@@ -134,7 +136,7 @@ export function BlockListbox({
                 key={item.kind}
                 item={item}
                 index={index}
-                optionId={`${listboxId}-${index}`}
+                optionId={blockOptionId(listboxId, index)}
                 highlighted={index === activeIndex}
                 onHighlight={onHighlight}
                 onSelect={onSelect}

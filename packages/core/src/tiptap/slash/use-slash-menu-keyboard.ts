@@ -2,7 +2,7 @@
 
 import { type RefObject, useCallback, useEffect } from 'react'
 
-import { type BlockItem, useHighlight } from '#tiptap/block-catalog'
+import type { BlockItem } from '#tiptap/block-catalog'
 
 import type { SlashKeyHandler, SlashRange } from './slash-trigger.js'
 
@@ -12,9 +12,11 @@ interface UseSlashMenuKeyboardParams {
   /** Written by this hook; the trigger plugin reads it via its handler getter. */
   handlerRef: RefObject<SlashKeyHandler | null>
   active: boolean
-  items: readonly BlockItem[]
-  sessionFrom: number | null
+  /** How many blocks `query` finds. */
+  count: number
   query: string | null
+  /** Takes the keys of the list. */
+  handleKey: (key: string, onPick: (item: BlockItem) => void) => boolean
   onExecute: (item: BlockItem, range: SlashRange) => void
   onDismiss: () => void
 }
@@ -22,41 +24,21 @@ interface UseSlashMenuKeyboardParams {
 export function useSlashMenuKeyboard({
   handlerRef,
   active,
-  items,
-  sessionFrom,
+  count,
   query,
+  handleKey,
   onExecute,
   onDismiss,
 }: UseSlashMenuKeyboardParams) {
-  const { activeIndex, highlightAt, highlightBy } = useHighlight(
-    items.length,
-    `${sessionFrom}:${query}`,
-  )
-
   const handleKeyDown = useCallback<SlashKeyHandler>(
     (event, range) => {
-      switch (event.key) {
-        case 'ArrowDown':
-        case 'ArrowUp': {
-          if (items.length === 0) return false
-          highlightBy(event.key === 'ArrowDown' ? 1 : -1)
-          return true
-        }
-        case 'Enter': {
-          const item = items[activeIndex]
-          if (!item) return false
-          onExecute(item, range)
-          return true
-        }
-        case 'Escape': {
-          onDismiss()
-          return true
-        }
-        default:
-          return false
+      if (event.key !== 'Escape') {
+        return handleKey(event.key, (item) => onExecute(item, range))
       }
+      onDismiss()
+      return true
     },
-    [items, activeIndex, highlightBy, onExecute, onDismiss],
+    [handleKey, onExecute, onDismiss],
   )
 
   useEffect(() => {
@@ -65,10 +47,6 @@ export function useSlashMenuKeyboard({
 
   useEffect(() => {
     if (!active || query === null) return
-    if (query.length >= AUTO_DISMISS_QUERY_LENGTH && items.length === 0) {
-      onDismiss()
-    }
-  }, [active, query, items.length, onDismiss])
-
-  return { activeIndex, highlightAt }
+    if (query.length >= AUTO_DISMISS_QUERY_LENGTH && count === 0) onDismiss()
+  }, [active, query, count, onDismiss])
 }

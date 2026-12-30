@@ -130,17 +130,9 @@ export function blockItemGroups(
   return groups.filter((group) => group.items.length > 0)
 }
 
-export function useBlockItemGroups({
-  singleBlock,
-  features,
-  assets,
-  tables,
-}: BlockField) {
+export function useBlockItemGroups(field: BlockField) {
   const intl = useIntl()
-  return useMemo(
-    () => blockItemGroups({ singleBlock, features, assets, tables }, intl),
-    [singleBlock, features, assets, tables, intl],
-  )
+  return useMemo(() => blockItemGroups(field, intl), [field, intl])
 }
 
 function rankOf({ label, keywords }: BlockItem, needle: string) {

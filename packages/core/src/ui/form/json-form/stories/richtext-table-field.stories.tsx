@@ -1,13 +1,8 @@
 'use client'
 
-import { type CSSProperties, useState } from 'react'
-
-import type { RJSFSchema, UiSchema } from '@rjsf/utils'
-
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import '#ui/form/json-form/theme/fields/richtext-field/richtext-field.jsx'
 import {
   clickControl,
   findControl,
@@ -16,40 +11,18 @@ import {
 } from '#tiptap/__fixtures__/content-controls-play.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
-import { JsonForm } from '../json-form.js'
-
-const schema: RJSFSchema = {
-  type: 'object',
-  properties: {
-    content: { type: 'object', additionalProperties: true, title: 'Content' },
-    note: { type: 'string', title: 'Note' },
-  },
-}
-
-const uiSchema: UiSchema = {
-  content: { 'ui:field': 'RichTextField', 'ui:options': { tables: {} } },
-}
+import { RichTextForm } from './__fixtures__/richtext-form.js'
 
 const TRIPS = pm.doc(
   pm.p('Three days out of the old harbour.'),
   pm.table(['Day', 'Distance'], ['Monday', '12 km'], ['Tuesday', '9 km']),
 )
 
-const columnStyle: CSSProperties = { width: 320 }
-
-function TableForm({ content = TRIPS }: { content?: typeof TRIPS }) {
-  const [formData] = useState(() => ({ content }))
-  return (
-    <div style={columnStyle}>
-      <JsonForm schema={schema} uiSchema={uiSchema} formData={formData} />
-    </div>
-  )
-}
-
 /** Tables in a rich text field as narrow as the inspector's. */
 const meta = preview.meta({
   title: 'UI/Form/JSONForm/RichTextField Tables',
-  component: TableForm,
+  component: RichTextForm,
+  args: { content: TRIPS, options: { tables: {} } },
   parameters: { layout: 'centered' },
 })
 

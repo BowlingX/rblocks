@@ -19,6 +19,7 @@ import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { FieldLabel } from '#ui/form/field'
 import { fieldSurface } from '#ui/form/field-surface.js'
+import { inlineRow } from '#ui/shared/inline-row.js'
 
 import styles from './richtext-field.module.css'
 import { useRichTextFieldSetup } from './use-field-setup.js'
@@ -97,7 +98,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
 
   return (
     <div className={styles['fieldWrapper']} data-field-type="richtext">
-      <div className={styles['labelRow']}>
+      <div className={inlineRow({ spread: true })}>
         <RichTextFieldLabel
           labelId={labelId}
           editor={editor}

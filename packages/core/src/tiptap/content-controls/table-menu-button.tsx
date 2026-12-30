@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { type ReactElement, useCallback, useMemo, useState } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -12,10 +12,9 @@ import type { RichTextTablesMeta } from '#schema'
 
 import { cellColors, runTableCommand, type TableCommand } from '#tiptap/table'
 import { useFocusText } from '#tiptap/use-focus-text.js'
-import { IconButton } from '#ui/icon-button'
+import { TooltipIconButton } from '#ui/icon-button'
 import { Menu } from '#ui/menu'
 import { Toolbar } from '#ui/toolbar'
-import { WithTooltip } from '#ui/tooltip'
 
 import { messages } from './content-controls.lang.js'
 import { measureScreen, selectedTable } from './content-screen.js'
@@ -50,6 +49,10 @@ function CaretTableMenu({ editor, tables }: TableMenuButtonProps) {
   return items && <TableMenu items={items} onCommand={run} />
 }
 
+const asMenuTrigger = (button: ReactElement) => (
+  <Toolbar.Button render={<Menu.Trigger render={button} />} />
+)
+
 /** A toolbar button with everything there is to do with the caret's table; none outside of tables. */
 export function TableMenuButton({ editor, tables }: TableMenuButtonProps) {
   const label = useIntl().formatMessage(messages.tableOptions)
@@ -62,21 +65,11 @@ export function TableMenuButton({ editor, tables }: TableMenuButtonProps) {
   if (!isInTable) return null
   return (
     <Menu.Root open={open} onOpenChange={setOpen}>
-      <WithTooltip
+      <TooltipIconButton
+        size="md"
         label={label}
-        render={
-          <Toolbar.Button
-            render={
-              <Menu.Trigger
-                render={
-                  <IconButton size="md" aria-label={label}>
-                    <Table />
-                  </IconButton>
-                }
-              />
-            }
-          />
-        }
+        icon={<Table />}
+        wrapTrigger={asMenuTrigger}
       />
       <Menu.Portal>
         <Menu.Positioner align="end">
