@@ -1,5 +1,7 @@
 @layer blocks.components {
+  /* Long words break as they do in the editor. */
   .richtext {
     display: contents;
+    overflow-wrap: break-word;
   }
 }
