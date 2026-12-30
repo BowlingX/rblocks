@@ -11,6 +11,7 @@ import {
   RenderSurfaceContext,
 } from '#cms/renderer/render-surface.js'
 import { useOptionalTheme, useResolvedColorScheme } from '#ui/theme'
+import { reportPresses } from '#utils/frame-press.js'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import styles from './iframe.module.css'
@@ -141,6 +142,10 @@ export function IFrame({
   useThemedFrameRoot(mountNode, surface)
   useFrameDirection(mountNode, props.dir)
   useFrameSizing(mountNode, { viewportHeight, scrollable })
+  useEffect(
+    () => (mountNode ? reportPresses(mountNode.ownerDocument) : undefined),
+    [mountNode],
+  )
 
   return (
     <div className={cx(styles['root'], rootClassName)}>

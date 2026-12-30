@@ -6,6 +6,7 @@ import {
   memo,
   useCallback,
   useDeferredValue,
+  useEffect,
   useRef,
   useState,
 } from 'react'
@@ -19,6 +20,7 @@ import type { GoBack } from '#ui/popover-stack'
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 import { TooltipPopup } from '#ui/tooltip'
+import { onFramePress } from '#utils/frame-press.js'
 
 import {
   PopoverArrow,
@@ -47,7 +49,7 @@ type BaseProps = PropsWithChildren<{
   /** Pass-through props for `BasePopover.Popup` (`initialFocus`, `finalFocus`, `aria-label`, …) */
   popupProps?: Omit<React.ComponentProps<typeof BasePopover.Popup>, 'ref'>
 }> &
-  BasePopover.Root.Props
+  Omit<BasePopover.Root.Props, 'actionsRef'>
 
 type WithTrigger = BaseProps & {
   /** Content to render inside the default button trigger */
@@ -136,6 +138,15 @@ function useEscapeGoesBack(
   )
 }
 
+/** A press in a frame of the page is one outside the open popover. */
+function useCloseOnFramePress(popup: HTMLElement | null) {
+  const actionsRef = useRef<BasePopover.Root.Actions>(null)
+  useEffect(() => {
+    if (popup) return onFramePress(() => actionsRef.current?.close())
+  }, [popup])
+  return actionsRef
+}
+
 function Trigger(props: WithTrigger | WithRenderTrigger) {
   const { triggerProps, portalProps } = props
   if ('renderTrigger' in props && props.renderTrigger) {
@@ -178,9 +189,15 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
   const entering = useEnteringOpen(open)
   const goBackRef = useRef<GoBack | null>(null)
   const handleOpenChange = useEscapeGoesBack(goBackRef, onOpenChange)
+  const actionsRef = useCloseOnFramePress(popupElement)
 
   return (
-    <BasePopover.Root {...rest} open={entering} onOpenChange={handleOpenChange}>
+    <BasePopover.Root
+      {...rest}
+      actionsRef={actionsRef}
+      open={entering}
+      onOpenChange={handleOpenChange}
+    >
       {!('anchor' in props) && <Trigger {...props} />}
       <BasePopover.Portal container={portalContainer} {...portalProps}>
         <BasePopover.Positioner

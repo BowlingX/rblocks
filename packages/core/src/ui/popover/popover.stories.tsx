@@ -1,9 +1,10 @@
 import { useState } from 'react'
 
 import { Ellipsis } from 'lucide-react'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { IFrame } from '#frame'
 import { Button } from '#ui/button'
 import { IconButton } from '#ui/icon-button'
 import { Panel } from '#ui/panel'
@@ -48,6 +49,37 @@ export const TriggerTooltip = meta.story({
     await expect(await body.findByRole('dialog')).toHaveTextContent(
       'Popover content goes here.',
     )
+  },
+})
+
+const FRAME_STYLE = { position: 'static', height: 160 } as const
+
+/** A press in a frame of the page closes the popover, as one anywhere else outside it does. */
+export const PressInFrame = meta.story({
+  args: {
+    renderTrigger: <Button>Open Popover</Button>,
+    children: <p>Popover content goes here.</p>,
+  },
+  render: (args) => (
+    <>
+      <Popover {...args} />
+      <IFrame surface="preview" interactive style={FRAME_STYLE}>
+        <input aria-label="Name" />
+      </IFrame>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const frame = canvas.getByTitle<HTMLIFrameElement>('document preview')
+    const input = await waitFor(() =>
+      within(frame.contentDocument!.body).getByLabelText('Name'),
+    )
+    await userEvent.click(canvas.getByRole('button', { name: 'Open Popover' }))
+    const popup = await within(canvasElement.ownerDocument.body).findByRole(
+      'dialog',
+    )
+    fireEvent.pointerDown(input)
+    await waitFor(() => expect(popup).not.toBeInTheDocument())
   },
 })
 
