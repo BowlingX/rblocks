@@ -4,63 +4,39 @@ import {
   type CSSProperties,
   memo,
   type MouseEvent,
-  type Ref,
-  useCallback,
   useMemo,
-  useRef,
   useState,
 } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
-import { Selection } from '@tiptap/pm/state'
 import { useEditorState } from '@tiptap/react'
 import { cva } from 'cva'
 import { isEqual } from 'es-toolkit'
-import { useIntl } from 'react-intl'
 
-import { AddBlockPopover } from '#tiptap/block-picker'
-import { type BlockField, blockIndex } from '#tiptap/blocks'
-import {
-  cellColors,
-  runTableCommand,
-  type TableCommand,
-  type TableSize,
-} from '#tiptap/table'
-import { useFocusText } from '#tiptap/use-focus-text.js'
+import type { BlockField } from '#tiptap/blocks'
+
 import { useDialogSubject } from '#ui/dialog'
-import { Menu } from '#ui/menu'
 import { SharedTooltip } from '#ui/tooltip'
 
 import type { ContentControl, ContentTarget } from './place-controls.js'
 
-import { type Box, rightOf } from './box.js'
+import { rightOf } from './box.js'
 import styles from './content-controls.module.css'
 import { movedBy } from './content-drag.js'
-import { boxStyle, contentMarks } from './content-marks.js'
-import {
-  countOf,
-  type ScreenTable,
-  selectedLines,
-  sizeOf,
-  tableAt,
-  tableOfSize,
-} from './content-screen.js'
+import { contentMarks } from './content-marks.js'
+import { selectedLines, tableAt } from './content-screen.js'
 import { ControlButton } from './control-button.js'
+import { ControlMenu, type OpenMenu } from './control-menu.js'
+import { type Insertion, InsertionPopover } from './insertion-popover.js'
 import { keyOf, placeControls } from './place-controls.js'
-import {
-  cellsMenu,
-  linesMenu,
-  type TableMenuItem,
-  type TableMenuSource,
-} from './table-menu-items.js'
-import { TableMenu } from './table-menu.js'
 import { type ContentPress, useContentPress } from './use-content-press.js'
 import {
   type ContentLayout,
   frameBetween,
   useContentScreen,
 } from './use-content-screen.js'
+import { useControlClick } from './use-control-click.js'
 import { useWheelThrough } from './use-wheel-through.js'
 
 export interface ContentControlsProps extends BlockField {
@@ -75,143 +51,13 @@ export interface ContentControlsProps extends BlockField {
   isMoving?: boolean
 }
 
-interface OpenMenu {
-  readonly table: number
-  /** The table's, which the lines in `items` belong to. */
-  readonly size: TableSize
-  readonly items: readonly TableMenuItem[]
-  /** The control's as it was clicked. */
-  readonly rect: Box
-}
-
-interface Insertion {
-  readonly block: number
-  /** The + as it was clicked. */
-  readonly rect: Box
-}
-
 const stopPropagation = (event: MouseEvent) => event.stopPropagation()
-
-const insertRow = (table: ScreenTable): TableCommand => ({
-  type: 'insertLine',
-  axis: 'row',
-  at: countOf(table, 'row'),
-})
-
-const insertColumn = (table: ScreenTable): TableCommand => ({
-  type: 'insertLine',
-  axis: 'column',
-  at: countOf(table, 'column'),
-})
-
-const GROWTH_COMMANDS = {
-  rows: [insertRow],
-  columns: [insertColumn],
-  both: [insertRow, insertColumn],
-}
-
-/** What a click does besides opening a menu. */
-function clickCommands(
-  target: ContentTarget,
-  { screen }: ContentLayout,
-): TableCommand[] {
-  switch (target.type) {
-    case 'lines':
-      return [{ type: 'selectLines', ...target.range }]
-    case 'border': {
-      const { column } = target
-      return [{ type: 'selectLines', axis: 'column', from: column, to: column }]
-    }
-    case 'grow': {
-      const table = tableAt(screen, target.table)
-      if (!table) return []
-      return GROWTH_COMMANDS[target.growth].map((command) => command(table))
-    }
-    default:
-      return []
-  }
-}
-
-/** Leaves a caret inside the block where it is. */
-function selectBlock(editor: Editor, block: number) {
-  const { doc, selection, tr } = editor.state
-  const index = blockIndex(editor, block)
-  if (index === undefined || selection.$from.index(0) === index) return
-  const end = doc.resolve(0).posAtIndex(index + 1, 0)
-  editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(end), -1)))
-}
-
-/** Undefined for a block someone else removed. */
-function indexAfter(editor: Editor, block: number) {
-  const index = blockIndex(editor, block)
-  return index === undefined ? undefined : index + 1
-}
 
 function isTinted(target: ContentTarget, { screen }: ContentLayout) {
   if (target.type === 'cells' || target.type === 'knob') return true
   if (target.type !== 'lines') return false
   const table = tableAt(screen, target.table)
   return !!table && isEqual(selectedLines(table), target.range)
-}
-
-function menuItems(target: ContentTarget, source: TableMenuSource) {
-  if (target.type === 'lines') return linesMenu(source, target.range)
-  return target.type === 'cells' ? cellsMenu(source) : null
-}
-
-/** Marks where a clicked control was, for its popup to stay at as the controls move on. */
-function Spot({ rect, ref }: { rect: Box; ref: Ref<HTMLDivElement> }) {
-  const style = useMemo(() => boxStyle(rect), [rect])
-  return <div ref={ref} aria-hidden className={styles['mark']} style={style} />
-}
-
-interface ControlMenuProps {
-  editor: Editor
-  menu: OpenMenu
-  isOpen: boolean
-  onOpenChange: (open: boolean) => void
-  onClosed: () => void
-}
-
-function ControlMenu({
-  editor,
-  menu: { table, items, rect },
-  isOpen,
-  onOpenChange,
-  onClosed,
-}: ControlMenuProps) {
-  const spotRef = useRef<HTMLDivElement>(null)
-  const focusText = useFocusText(editor)
-  const run = useCallback(
-    (command: TableCommand) => {
-      runTableCommand(editor, command, table)
-    },
-    [editor, table],
-  )
-  const handleOpenChangeComplete = useCallback(
-    (open: boolean) => {
-      if (!open) onClosed()
-    },
-    [onClosed],
-  )
-  return (
-    <>
-      <Spot ref={spotRef} rect={rect} />
-      <Menu.Root
-        open={isOpen}
-        onOpenChange={onOpenChange}
-        onOpenChangeComplete={handleOpenChangeComplete}
-      >
-        <Menu.Portal>
-          <Menu.Positioner anchor={spotRef} align="start">
-            <Menu.Popup finalFocus={focusText}>
-              <TableMenu items={items} onCommand={run} />
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
-    </>
-  )
 }
 
 /** A column dragged out of view keeps its boundary, which hears the rest of the press. */
@@ -224,6 +70,15 @@ function pressedControl(
   const x = rect.x + movedBy(drag).x
   const end = bounds ? rightOf(bounds) - rect.width : Infinity
   return { ...control, rect: { ...rect, x: Math.min(x, end) } }
+}
+
+/** A frame's editor keeps its selection while the page around has the focus. */
+function useIsActive(editor: Editor, layer: HTMLElement | null) {
+  const hasFocus = useEditorState({
+    editor,
+    selector: ({ editor: ed }) => ed.isFocused,
+  })
+  return hasFocus || frameBetween(editor, layer) !== null
 }
 
 function useControls(
@@ -281,6 +136,38 @@ const Marks = memo(function Marks({
   )
 })
 
+interface ControlButtonsProps {
+  controls: readonly ContentControl[]
+  layout: ContentLayout
+  press: ContentPress | null
+  isQuiet: boolean
+  handlers: ReturnType<typeof useContentPress>
+}
+
+function ControlButtons({
+  controls,
+  layout,
+  press,
+  isQuiet,
+  handlers,
+}: ControlButtonsProps) {
+  const pressed = press && keyOf(press.control.target)
+  return (
+    <SharedTooltip disabled={isQuiet}>
+      {controls.toReversed().map((control) => (
+        <ControlButton
+          key={keyOf(control.target)}
+          control={control}
+          isTinted={isTinted(control.target, layout)}
+          isPressed={pressed === keyOf(control.target)}
+          isTouch={layout.metrics.isTouch}
+          handlers={handlers}
+        />
+      ))}
+    </SharedTooltip>
+  )
+}
+
 /**
  * The handles, bars and menus on the tables of an editor. Rendered into what
  * scrolls or moves the editor along, at the top left of its padding box.
@@ -291,82 +178,33 @@ export function ContentControls({
   isClipped = false,
   revision,
   isMoving = false,
-  singleBlock,
-  features,
-  assets,
-  tables = null,
+  ...field
 }: ContentControlsProps) {
-  const intl = useIntl()
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const menu = useDialogSubject<OpenMenu>()
-  const [insertion, setInsertion] = useState<Insertion | null>(null)
-  const insertSpotRef = useRef<HTMLDivElement>(null)
-  const [isInserting, setIsInserting] = useState(false)
+  const insertion = useDialogSubject<Insertion>()
   const [press, setPress] = useState<ContentPress | null>(null)
-  const hasFocus = useEditorState({
-    editor,
-    selector: ({ editor: ed }) => ed.isFocused,
-  })
-  // A frame's editor keeps its selection while the page around has the focus.
-  const isActive =
-    hasFocus ||
-    menu.subject !== null ||
-    isInserting ||
-    frameBetween(editor, layer) !== null
-  const isOpen = menu.open || isInserting
-  const hasInsert = showsInsert && !singleBlock
+  const isOpen = menu.open || insertion.open
+  const hasInsert = showsInsert && !field.singleBlock
   const layout = useContentScreen(editor, layer, {
     showsInsert: hasInsert,
     isClipped,
-    isActive,
+    isActive: useIsActive(editor, layer) || menu.subject !== null || isOpen,
     isHeld: isOpen || press !== null,
     revision,
   })
-
   useWheelThrough(editor, layer, layout)
 
-  const { show: showMenu } = menu
-  const handleClick = useCallback(
-    ({ target, rect }: ContentControl) => {
-      if (!layout) return
-      if (target.type === 'insert') {
-        selectBlock(editor, target.block)
-        setInsertion({ block: target.block, rect })
-        setIsInserting(true)
-        return
-      }
-      for (const command of clickCommands(target, layout)) {
-        runTableCommand(editor, command, target.table)
-      }
-      if (!editor.isDestroyed) editor.view.focus()
-      const table = tableAt(layout.screen, target.table)
-      const items =
-        table && menuItems(target, { table, colors: cellColors(tables), intl })
-      if (!table || !items) return
-      showMenu({ table: table.id, size: sizeOf(table), items, rect })
-    },
-    [editor, layout, tables, intl, showMenu],
-  )
-  const handlers = useContentPress({
-    press,
-    setPress,
+  const onClick = useControlClick({
     editor,
-    layer,
     layout,
-    onClick: handleClick,
+    tables: field.tables,
+    showMenu: menu.show,
+    showInsertion: insertion.show,
   })
+  const pressOptions = { press, setPress, editor, layer, layout, onClick }
+  const handlers = useContentPress(pressOptions)
   const controls = useControls(layout, press, hasInsert)
-  const insertedAt = useCallback(
-    (ed: Editor) => insertion && indexAfter(ed, insertion.block),
-    [insertion],
-  )
-  // It also closes with its table and as someone else adds or removes lines, which the menu does not report.
-  const { close, onOpenChangeComplete } = menu
-  const handleMenuClosed = useCallback(() => {
-    close()
-    onOpenChangeComplete(false)
-  }, [close, onOpenChangeComplete])
-
   const style = useMemo(
     () => ({ '--content-scale': layout?.scale ?? 1 }) as CSSProperties,
     [layout?.scale],
@@ -383,55 +221,31 @@ export function ContentControls({
       {layout && (
         <>
           <Marks layout={layout} press={press} />
-          <SharedTooltip disabled={press !== null || isOpen}>
-            {controls.toReversed().map((control) => (
-              <ControlButton
-                key={keyOf(control.target)}
-                control={control}
-                isTinted={isTinted(control.target, layout)}
-                isPressed={
-                  press !== null &&
-                  keyOf(press.control.target) === keyOf(control.target)
-                }
-                isTouch={layout.metrics.isTouch}
-                handlers={handlers}
-              />
-            ))}
-          </SharedTooltip>
+          <ControlButtons
+            controls={controls}
+            layout={layout}
+            press={press}
+            isQuiet={press !== null || isOpen}
+            handlers={handlers}
+          />
           {menu.subject && (
             <ControlMenu
               editor={editor}
-              menu={menu.subject}
-              isOpen={
-                menu.open &&
-                !!tableOfSize(
-                  layout.screen,
-                  menu.subject.table,
-                  menu.subject.size,
-                )
-              }
-              onOpenChange={menu.onOpenChange}
-              onClosed={handleMenuClosed}
+              screen={layout.screen}
+              subject={menu.subject}
+              menu={menu}
             />
           )}
         </>
       )}
-      {insertion && (
-        <>
-          <Spot ref={insertSpotRef} rect={insertion.rect} />
-          <AddBlockPopover
-            editor={editor}
-            singleBlock={singleBlock}
-            features={features}
-            assets={assets}
-            tables={tables}
-            anchor={insertSpotRef}
-            open={isInserting}
-            isHidden={isMoving}
-            onOpenChange={setIsInserting}
-            indexOf={insertedAt}
-          />
-        </>
+      {insertion.subject && (
+        <InsertionPopover
+          editor={editor}
+          subject={insertion.subject}
+          insertion={insertion}
+          isHidden={isMoving}
+          {...field}
+        />
       )}
     </div>
   )
