@@ -144,20 +144,64 @@ it('allows an asset node once the field enables assets', () => {
   expect(richTextProblems(value, constraint)).toEqual([])
 })
 
-it('takes a table only where the field enables tables', () => {
-  const value = doc({
+const TABLES: RichTextSchemaConstraint = { ...AUTO, tables: { colors: [] } }
+
+/** One row per entry, one cell per attributes in it. */
+function table(...rows: Record<string, unknown>[][]) {
+  return {
     type: 'table',
-    content: [
-      {
-        type: 'tableRow',
-        content: [{ type: 'tableCell', content: [paragraph('a')] }],
-      },
-    ],
-  })
-  expect(richTextProblems(value, { ...AUTO, tables: true })).toEqual([])
+    content: rows.map((cells) => ({
+      type: 'tableRow',
+      content: cells.map((attrs) => ({
+        type: 'tableCell',
+        attrs,
+        content: [paragraph('a')],
+      })),
+    })),
+  }
+}
+
+it('takes a table only where the field enables tables', () => {
+  const value = doc(table([{}]))
+  expect(richTextProblems(value, TABLES)).toEqual([])
   expect(richTextProblems(value, AUTO).join(' ')).toContain(
     'does not enable tables',
   )
+})
+
+it.each([
+  ['merged columns', [[{ colspan: 2 }], [{}, {}]]],
+  ['merged rows', [[{ rowspan: 2 }, {}], [{}]]],
+  [
+    'widths on the first row alone',
+    [
+      [{ colwidth: [120] }, {}],
+      [{}, {}],
+    ],
+  ],
+  ['a color', [[{ background: 'var(--brand)' }]]],
+])('takes a table with %s', (_label, rows) => {
+  expect(richTextProblems(doc(table(...rows)), TABLES)).toEqual([])
+})
+
+it.each([
+  ['a short row', [[{}, {}], [{}]], 'row 1 is 1 column(s) short'],
+  [
+    'cells in the way of each other',
+    [
+      [{}, { rowspan: 2 }],
+      [{ colspan: 2 }, {}],
+    ],
+    'row 1 has a cell where one from a row above reaches in',
+  ],
+  ['a cell past the end', [[{ rowspan: 3 }]], 'reaches 2 row(s) past'],
+  ['no cells', [[]], 'no cells'],
+  ['an unknown attribute', [[{ backgroundColor: 'red' }]], 'backgroundColor'],
+  ['a color that is none', [[{ background: 'red; top: 0' }]], 'CSS color'],
+  ['an endless cell', [[{ colspan: 1e9 }]], 'colspan'],
+])('refuses a table with %s', (_label, rows, message) => {
+  const value = doc(paragraph('Before'), table(...rows))
+  expect(richTextProblems(value, TABLES).join(' ')).toContain(message)
 })
 
 it('reports per-placement attributes the renderer would silently drop', () => {

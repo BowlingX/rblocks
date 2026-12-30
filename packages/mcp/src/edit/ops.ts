@@ -67,7 +67,7 @@ const MAX_RICHTEXT_BLOCKS = 200
 const RichTextBlock = z
   .record(z.string(), z.unknown())
   .describe(
-    "One top-level block node (paragraph, heading, bulletList, asset, …), never a `doc` wrapper or bare text; copy the field's `example`.",
+    "One top-level block node (paragraph, heading, bulletList, asset, a whole table, …), never a `doc` wrapper or bare text; copy the field's `example`.",
   )
 
 const RichTextEdit = z.strictObject({

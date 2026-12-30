@@ -24,6 +24,8 @@ export {
 } from '../extensions/link-mark-schema.js'
 export { ASSET_NODE_NAME } from '../extensions/asset-attrs.js'
 export { hasProseMirrorContent } from '../json.js'
+export { tableCellAttrsSchema } from '../table/cell-attrs-schema.js'
+export { cellColors } from '../table/cell-color.js'
 export { TABLE_NODE_NAME } from '../table/table-name.js'
 export { isCodeLanguage } from '../renderers/code-language.js'
 export {
