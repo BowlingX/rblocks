@@ -89,6 +89,8 @@ interface HarnessProps {
   dir?: 'ltr' | 'rtl'
 }
 
+const ROOM_BESIDE: CSSProperties = { paddingLeft: 320 }
+
 const frameStyle: CSSProperties = {
   position: 'relative',
   width: 560,
@@ -149,6 +151,46 @@ export const Tooltip = meta.story({
     await waitFor(() =>
       expect(document.body).toHaveTextContent('Drag to add or remove rows'),
     )
+  },
+})
+
+/** The tooltip of the bar that adds columns, off the table with its arrow on the edge beside the bar. */
+async function expectTooltipBeside(canvasElement: HTMLElement) {
+  const bar = (await findControl('Add column')).getBoundingClientRect()
+  await hoverControl('Add column')
+  const table = canvasElement.querySelector('table')!.getBoundingClientRect()
+  const isAfter = bar.left > table.left
+  await waitFor(() => {
+    const popup = within(document.body)
+      .getByText(/to add or remove columns/u)
+      .closest('[data-side][data-open]')!
+    const box = popup.getBoundingClientRect()
+    const arrow = popup.querySelector('svg')!.getBoundingClientRect()
+    const edge = isAfter ? box.left : box.right
+    expect(isAfter ? edge > bar.right : edge < bar.left).toBe(true)
+    expect(Math.abs((arrow.left + arrow.right) / 2 - edge)).toBeLessThan(6)
+  })
+}
+
+export const ColumnTooltip = meta.story({
+  play: async ({ canvasElement }) => {
+    await hoverCell(canvasElement, '4 km')
+    await expectTooltipBeside(canvasElement)
+  },
+})
+
+export const ColumnTooltipRightToLeft = meta.story({
+  args: { html: HEBREW_TRIPS, dir: 'rtl' },
+  decorators: [
+    (Story) => (
+      <div style={ROOM_BESIDE}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    await hoverCell(canvasElement, '12 ק״מ')
+    await expectTooltipBeside(canvasElement)
   },
 })
 
