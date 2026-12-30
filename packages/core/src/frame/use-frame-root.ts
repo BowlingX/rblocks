@@ -8,7 +8,11 @@ import { withViewTransition } from '#utils/view-transition.js'
 
 import { applyColorScheme } from './color-scheme.js'
 import { sizeFrameToContent } from './content-height.js'
-import { keepFrameScrollable, syncFrameRoot } from './frame-root.js'
+import {
+  keepFrameScrollable,
+  setFrameDirection,
+  syncFrameRoot,
+} from './frame-root.js'
 
 interface FrameRootOptions {
   surface: RenderSurface
@@ -52,6 +56,16 @@ export function useFrameRoot(
     if (transition) withViewTransition(frameDocument, apply)
     else apply()
   }, [mountNode, dark, colorScheme, transition])
+}
+
+/** A frame does not inherit the `dir` of its iframe; without one it keeps its own. */
+export function useFrameDirection(
+  mountNode: HTMLElement | null,
+  dir: string | undefined,
+) {
+  useLayoutEffect(() => {
+    if (mountNode && dir) setFrameDirection(mountNode.ownerDocument, dir)
+  }, [mountNode, dir])
 }
 
 interface FrameSizing {

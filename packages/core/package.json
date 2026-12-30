@@ -216,6 +216,7 @@
     "@tiptap/extension-highlight": "catalog:",
     "@tiptap/extension-link": "catalog:",
     "@tiptap/extension-list": "catalog:",
+    "@tiptap/extension-table": "catalog:",
     "@tiptap/extension-text-align": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/react": "catalog:",

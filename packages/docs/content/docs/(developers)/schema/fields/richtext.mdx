@@ -84,6 +84,33 @@ field.richtext({
 
 Use `resolveDocumentHref` to customize page URLs on the canvas and in the static renderer. The [link field](/docs/schema/fields/link) explains what happens when the target moves.
 
+## Tables
+
+`tables: {}` lets a field take tables. A `singleBlock` field takes none.
+
+```ts twoslash
+import { field } from '@rblocks/core/schema'
+
+field.richtext({
+  label: 'Body',
+  tables: {
+    colors: [
+      { label: 'Brand', value: 'var(--brand)' },
+      { label: 'Sand', value: '#f5efe0' },
+    ],
+  },
+})
+```
+
+`colors` are the backgrounds a cell can have. Any CSS color works, custom properties included, and is stored as written, so a theme changes the cells with the page. Leave it out for a set of tints, or pass an empty list for none.
+
+Tables fill the field and scroll sideways when their columns need more room. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
+
+<Callout>
+  The native app adds and edits tables. The web editor edits the text in their
+  cells and takes pasted tables, but has no table controls yet.
+</Callout>
+
 ## Placeholder
 
 `placeholder` shows while the field is empty:

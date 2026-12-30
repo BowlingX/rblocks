@@ -4,6 +4,7 @@ import type { Schema } from '@tiptap/pm/model'
 
 import { Node as PMNode } from '@tiptap/pm/model'
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
+import { cx } from 'cva'
 
 import type {
   RichTextFieldMeta,
@@ -12,6 +13,7 @@ import type {
 } from '#schema'
 
 import { resolveEnabledFeatures } from '#tiptap/schema'
+import tableStyles from '#tiptap/table/tables.module.css'
 
 import {
   type RichTextMarkMapping,
@@ -36,6 +38,8 @@ const renderChildren = ({ children }: { children?: ReactNode }) =>
   children ?? null
 
 const TEXT_LINKS: RichTextMarkMapping = { link: renderChildren }
+
+const richTextClass = cx(styles['richtext'], tableStyles['tables'])
 
 /** Stored JSON the schema cannot load (a stray attribute, a misplaced mark) renders as nothing. */
 function renderOrNothing(render: () => ReactNode) {
@@ -78,13 +82,13 @@ export function renderRichTextJsonToReact(
 
   if (fieldPath) {
     return (
-      <span data-richtext-field={fieldPath} className={styles['richtext']}>
+      <span data-richtext-field={fieldPath} className={richTextClass}>
         {content}
       </span>
     )
   }
 
-  return <span className={styles['richtext']}>{content}</span>
+  return <span className={richTextClass}>{content}</span>
 }
 
 interface FieldRenderMeta {

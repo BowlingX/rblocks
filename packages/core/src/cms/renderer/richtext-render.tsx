@@ -23,7 +23,7 @@ export function renderYjsRichText(
   if (!isRichText(value)) return
 
   const { fragment } = value
-  const { nodeClasses, singleBlock, features, assets } =
+  const { nodeClasses, singleBlock, features, assets, tables } =
     getRichTextMetaFromSchema(fieldSchema)
 
   if (fragment.length === 0) {
@@ -45,6 +45,7 @@ export function renderYjsRichText(
       singleBlock={singleBlock}
       features={features}
       assets={assets}
+      tables={tables}
       label={fieldSchema && getFieldTitle(fieldSchema)}
     />
   )

@@ -63,6 +63,7 @@ function RichTextFieldEditor({
     singleBlock,
     features,
     assets,
+    tables,
     label,
   } = field
   const { doc } = useRendererContext()
@@ -79,6 +80,7 @@ function RichTextFieldEditor({
     fragment,
     features,
     assets,
+    tables,
     slashHint: state.slashHint,
   })
   const editor = useActivatedEditor(
@@ -106,6 +108,7 @@ function RichTextFieldEditor({
           singleBlock={singleBlock}
           features={features}
           assets={assets}
+          tables={tables}
         />
       )}
     </>
@@ -126,6 +129,7 @@ export const RichTextFieldView = memo(function RichTextFieldView(
       fieldPath={field.fieldPath}
       singleBlock={field.singleBlock}
       assets={field.assets}
+      tables={field.tables}
     >
       {(state) => (
         <RichTextFieldEditor

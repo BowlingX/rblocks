@@ -5,6 +5,7 @@ import type { Editor } from '@tiptap/react'
 import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
@@ -16,6 +17,7 @@ export interface RichTextFieldRef {
   fieldPath: string
   singleBlock?: SingleBlockConfig | null
   assets?: RichTextAssetsMeta | null
+  tables?: RichTextTablesMeta | null
 }
 
 /** Where the caret goes when a field activates: its end, a document position, the position nearest a point in the frame's client coordinates, or a range of document positions to select. */

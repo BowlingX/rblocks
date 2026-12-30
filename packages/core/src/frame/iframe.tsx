@@ -16,7 +16,11 @@ import { mergeRefs } from '#utils/merge-refs.js'
 import styles from './iframe.module.css'
 import { whenSrcdocCommitted } from './srcdoc.js'
 import { useSyncWindowHeadNodes } from './sync.js'
-import { useFrameRoot, useFrameSizing } from './use-frame-root.js'
+import {
+  useFrameDirection,
+  useFrameRoot,
+  useFrameSizing,
+} from './use-frame-root.js'
 
 interface IFrameProps extends React.PropsWithChildren<
   React.HTMLAttributes<HTMLIFrameElement>
@@ -135,6 +139,7 @@ export function IFrame({
   )
   const mountNode = useIframeMountNode(frameRef, onLoad)
   useThemedFrameRoot(mountNode, surface)
+  useFrameDirection(mountNode, props.dir)
   useFrameSizing(mountNode, { viewportHeight, scrollable })
 
   return (

@@ -59,3 +59,46 @@ it('renders no plain image node, so content cannot hotlink an external src', () 
     '<img',
   )
 })
+
+it('renders a table with its spans, widths, colors and classes', () => {
+  const cell = (
+    type: string,
+    value: string,
+    attrs: Record<string, unknown> = {},
+  ) => ({
+    type,
+    attrs,
+    content: [{ type: 'paragraph', content: [text(value)] }],
+  })
+  const json = doc({
+    type: 'table',
+    content: [
+      {
+        type: 'tableRow',
+        content: [
+          cell('tableHeader', 'Houses', { colspan: 2, colwidth: [180, 90] }),
+        ],
+      },
+      {
+        type: 'tableRow',
+        content: [
+          cell('tableCell', 'Loft', {
+            background: 'var(--brand)',
+          }),
+          cell('tableCell', '4', { background: 'red; position: fixed' }),
+        ],
+      },
+    ],
+  })
+  const html = renderToStaticMarkup(
+    renderRichTextJsonToReact(json, undefined, { tableCell: 'cell' }),
+  )
+
+  expect(html).toContain('<div class="tableWrapper"><table')
+  expect(html).toMatch(/<th[^>]* colspan="2"/iu)
+  expect(html).toContain('<table style="width:270px">')
+  expect(html).toContain('<col style="width:180px"/>')
+  expect(html).toContain('background-color:var(--brand)')
+  expect(html).toMatch(/<td[^>]* class="cell"/u)
+  expect(html).not.toContain('position')
+})

@@ -1,0 +1,14 @@
+@layer blocks.components {
+  /* A table fills its field and scrolls sideways once its columns need more room. */
+  .tables :global(.tableWrapper) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .tables table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+}
