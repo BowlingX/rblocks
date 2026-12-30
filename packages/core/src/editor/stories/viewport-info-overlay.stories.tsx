@@ -34,6 +34,11 @@ const meta = preview.meta({
 
 const doc = createBannerDoc()
 
+const waitForRestingCanvas = () =>
+  waitFor(() =>
+    expect(getActiveEditorStore().getState().isCanvasTransforming).toBe(false),
+  )
+
 export const BarsAboveFrames = meta.story({
   render: () => (
     <Editor registry={storyComponentRegistry} doc={doc} onPlay={playSpy} />
@@ -140,10 +145,44 @@ export const ChangingBreakpoints = meta.story({
     await userEvent.click(
       canvas.getByRole('button', { name: 'Change width of Desktop' }),
     )
-    await userEvent.click(
-      await body.findByRole('button', { name: 'Remove breakpoint' }),
-    )
+    const remove = await body.findByRole('button', {
+      name: 'Remove breakpoint',
+    })
+    await waitForRestingCanvas()
+    await userEvent.click(remove)
     await waitFor(() => expect(frameWidths(canvasElement)).toEqual([820, 375]))
+  },
+})
+
+/** A popover hides while the canvas moves, keeps the focus and stands beside its button again after. */
+export const PopoverHidesWhileMoving = meta.story({
+  render: () => <Editor registry={storyComponentRegistry} doc={doc} />,
+  play: async ({ canvasElement }) => {
+    const button = await within(canvasElement).findByRole(
+      'button',
+      { name: 'Change width of Desktop' },
+      { timeout: 10_000 },
+    )
+    await waitForRestingCanvas()
+    await userEvent.click(button)
+    const popup = await within(document.body).findByRole('dialog')
+    const width = within(popup).getByRole('textbox')
+    await waitFor(() => expect(width).toHaveFocus())
+    const below = () =>
+      popup.getBoundingClientRect().top - button.getBoundingClientRect().top
+    const [opened, { x }] = [below(), popup.getBoundingClientRect()]
+
+    const canvas = within(canvasElement).getByTestId('infinite-canvas-root')
+    fireEvent.wheel(canvas, { deltaX: -60, deltaY: -40 })
+    await waitFor(() => expect(popup).not.toBeVisible())
+    await expect(width).toHaveFocus()
+
+    await waitForRestingCanvas()
+    await waitFor(() => expect(popup).toBeVisible())
+    await waitFor(() =>
+      expect(Math.abs(below() - opened)).toBeLessThanOrEqual(1),
+    )
+    expect(popup.getBoundingClientRect().x).toBeGreaterThan(x + 50)
   },
 })
 
