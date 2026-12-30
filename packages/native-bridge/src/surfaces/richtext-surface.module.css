@@ -146,14 +146,14 @@
     border: 1px solid var(--rule);
     text-align: start;
     vertical-align: top;
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
   }
 
   .root th {
     background: var(--faint);
     font-weight: 600;
-  }
-
-  .root :is(td, th) > :last-child {
-    margin-block-end: 0;
   }
 }
