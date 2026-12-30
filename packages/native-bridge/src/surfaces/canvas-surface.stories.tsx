@@ -1,6 +1,7 @@
 import { FRAME_LABEL_SPACE } from '@rblocks/core/internal/editor/overlays/frame-label.js'
 import { MIN_VISIBLE_MS } from '@rblocks/core/internal/editor/presence/remote-editing/use-held-editing-targets.js'
 import { getElementRect } from '@rblocks/core/internal/editor/utils.js'
+import { onRightToLeftSite } from '@rblocks/core/internal/frame/__fixtures__/right-to-left-site.js'
 import { nextFrame } from '@rblocks/core/internal/ui/__fixtures__/pointer-events.js'
 import { expect, waitFor, within } from 'storybook/test'
 
@@ -24,7 +25,6 @@ import {
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
 import { doubleClick, pointerAt } from '#__fixtures__/richtext-story.js'
-import { onRightToLeftSite } from '#__fixtures__/right-to-left-site.js'
 import { WORLD } from '#canvas'
 import { CAPABILITIES } from '#protocol'
 

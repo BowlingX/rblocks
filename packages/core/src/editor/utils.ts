@@ -310,19 +310,23 @@ function findCMSNodeSibling(element: Element, direction: 'previous' | 'next') {
   return null
 }
 
-function getContainerFlowDirection(element: Element): LayoutDirection | null {
-  const view = element.ownerDocument.defaultView
-  if (!view) return null
+function getContainerStyle({
+  parentElement,
+}: Element): CSSStyleDeclaration | null {
+  if (!parentElement) return null
+  const style =
+    parentElement.ownerDocument.defaultView?.getComputedStyle(parentElement)
+  return style?.display === 'contents'
+    ? getContainerStyle(parentElement)
+    : (style ?? null)
+}
 
-  let ancestor = element.parentElement
-  while (ancestor && view.getComputedStyle(ancestor).display === 'contents') {
-    ancestor = ancestor.parentElement
-  }
-  if (!ancestor) return null
+type RowDirection = Exclude<LayoutDirection, 'vertical'>
 
-  const style = view.getComputedStyle(ancestor)
-  if (!style.display.includes('flex')) return null
-  return style.flexDirection.startsWith('row') ? 'horizontal' : 'vertical'
+function getRowDirection(container: CSSStyleDeclaration | null): RowDirection {
+  const isFlipped = container?.flexDirection === 'row-reverse'
+  const isRightToLeft = container?.direction === 'rtl'
+  return isFlipped === isRightToLeft ? 'horizontal' : 'horizontalReverse'
 }
 
 function overlapLength(
@@ -334,18 +338,21 @@ function overlapLength(
   return Math.max(0, Math.min(endA, endB) - Math.max(startA, startB))
 }
 
-function directionBetween(first: DOMRect, second: DOMRect) {
+const TOUCHING = 5
+
+function directionBetween(first: DOMRect, second: DOMRect, row: RowDirection) {
   const verticalOverlap = overlapLength(
     first.top,
     first.bottom,
     second.top,
     second.bottom,
   )
+  const [left, right] = row === 'horizontal' ? [first, second] : [second, first]
   if (
     verticalOverlap > Math.min(first.height, second.height) * 0.5 &&
-    first.right <= second.left + 5
+    left.right <= right.left + TOUCHING
   ) {
-    return 'horizontal'
+    return row
   }
   const horizontalOverlap = overlapLength(
     first.left,
@@ -355,25 +362,33 @@ function directionBetween(first: DOMRect, second: DOMRect) {
   )
   if (
     horizontalOverlap > Math.min(first.width, second.width) * 0.5 &&
-    first.bottom <= second.top + 5
+    first.bottom <= second.top + TOUCHING
   ) {
     return 'vertical'
   }
   return null
 }
 
+/** How `element` and its siblings line up, by where they show, else by their container. */
 export function getSiblingDirection(element: Element): LayoutDirection {
   const rect = getElementRect(element)
+  const container = getContainerStyle(element)
+  const row = getRowDirection(container)
 
   const prevSibling = findCMSNodeSibling(element, 'previous')
   const fromPrevious =
-    prevSibling && directionBetween(getElementRect(prevSibling), rect)
+    prevSibling && directionBetween(getElementRect(prevSibling), rect, row)
   if (fromPrevious) return fromPrevious
 
   const nextSibling = findCMSNodeSibling(element, 'next')
   const fromNext =
-    nextSibling && directionBetween(rect, getElementRect(nextSibling))
-  return fromNext ?? getContainerFlowDirection(element) ?? 'vertical'
+    nextSibling && directionBetween(rect, getElementRect(nextSibling), row)
+  if (fromNext) return fromNext
+
+  const isRow =
+    container?.display.includes('flex') &&
+    container.flexDirection.startsWith('row')
+  return isRow ? row : 'vertical'
 }
 
 export const DROP_EDGE_RATIO = 0.3
@@ -389,6 +404,20 @@ function dropPositionAlong(
   return 'inside'
 }
 
+/** How far along the flow of the siblings a point lies in `rect`, and how far that goes. */
+function alongFlow(
+  { x, y }: { x: number; y: number },
+  { left, top, width, height }: OverlayRect,
+  direction: LayoutDirection,
+) {
+  if (direction === 'vertical') return [y - top, height] as const
+  const fromLeft = x - left
+  return [
+    direction === 'horizontal' ? fromLeft : width - fromLeft,
+    width,
+  ] as const
+}
+
 export function getDropInfo(
   clientX: number,
   clientY: number,
@@ -397,11 +426,11 @@ export function getDropInfo(
   acceptsChildren: boolean,
 ): { position: DropPosition; direction: LayoutDirection } {
   const direction = getSiblingDirection(element)
-  const position =
-    direction === 'horizontal'
-      ? dropPositionAlong(clientX - rect.left, rect.width, acceptsChildren)
-      : dropPositionAlong(clientY - rect.top, rect.height, acceptsChildren)
-  return { position, direction }
+  const [offset, size] = alongFlow({ x: clientX, y: clientY }, rect, direction)
+  return {
+    position: dropPositionAlong(offset, size, acceptsChildren),
+    direction,
+  }
 }
 
 /**

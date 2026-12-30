@@ -16,6 +16,7 @@ import { createPortal } from 'react-dom'
 import { RenderSurfaceContext } from '#cms/renderer/render-surface.js'
 import {
   useFrameRoot,
+  useFrameDirection,
   useFrameSizing,
   useSyncWindowHeadNodes,
   whenSrcdocCommitted,
@@ -76,6 +77,7 @@ function usePreviewMountNode(
     colorScheme: preset,
     transition: true,
   })
+  useFrameDirection(mountNode)
   useFrameSizing(mountNode, { viewportHeight })
 
   return stylesReady ? mountNode : null

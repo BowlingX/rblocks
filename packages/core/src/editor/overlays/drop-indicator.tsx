@@ -29,15 +29,7 @@ export const DropIndicator = memo(function DropIndicator({
       height = rect.height
       background = 'rgba(59, 130, 246, 0.1)'
       border = '2px dashed #3b82f6'
-    } else if (direction === 'horizontal') {
-      top = rect.top
-      left =
-        position === 'before'
-          ? rect.left - lineThickness / 2
-          : rect.left + rect.width - lineThickness / 2
-      width = lineThickness
-      height = rect.height
-    } else {
+    } else if (direction === 'vertical') {
       top =
         position === 'before'
           ? rect.top - lineThickness / 2
@@ -45,6 +37,12 @@ export const DropIndicator = memo(function DropIndicator({
       left = rect.left
       width = rect.width
       height = lineThickness
+    } else {
+      const isLeft = (position === 'before') === (direction === 'horizontal')
+      top = rect.top
+      left = (isLeft ? rect.left : rect.left + rect.width) - lineThickness / 2
+      width = lineThickness
+      height = rect.height
     }
 
     return { top, left, width, height, background, border }
