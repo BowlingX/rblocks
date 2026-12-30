@@ -9,6 +9,7 @@ import { EditorContent, type Editor } from '@tiptap/react'
 import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
@@ -74,6 +75,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     singleBlock,
     featuresConfig,
     assets,
+    tables,
     bubbleMenuAppendTo,
     portalContainer,
     menuKeys,
@@ -108,6 +110,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           singleBlock={singleBlock}
           featuresConfig={featuresConfig}
           assets={assets}
+          tables={tables}
           appendTo={bubbleMenuAppendTo}
           menuKeys={menuKeys}
           bubbleMenuRef={bubbleMenuRef}
@@ -123,6 +126,7 @@ interface RichTextFieldMenusProps {
   singleBlock: SingleBlockConfig | null
   featuresConfig: RichTextFieldMeta['features']
   assets: RichTextAssetsMeta | null
+  tables: RichTextTablesMeta | null
   appendTo: ComponentProps<typeof RichtextBubbleMenu>['appendTo']
   menuKeys: ReturnType<typeof richtextMenuKeys>
   bubbleMenuRef: RefObject<HTMLDivElement | null>
@@ -134,6 +138,7 @@ function RichTextFieldMenus({
   singleBlock,
   featuresConfig,
   assets,
+  tables,
   appendTo,
   menuKeys,
   bubbleMenuRef,
@@ -154,7 +159,9 @@ function RichTextFieldMenus({
         ref={slashMenuRef}
         editor={editor}
         singleBlock={singleBlock}
+        features={featuresConfig}
         assets={assets}
+        tables={tables}
         appendTo={appendTo}
         pluginKey={menuKeys.slash}
       />

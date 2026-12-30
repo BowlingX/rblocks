@@ -1,0 +1,15 @@
+/* Drawn in the text itself, so it takes the text's color and size. */
+@layer blocks.components {
+  .query {
+    padding: 0.1em 0.3em;
+    margin-inline: -0.3em;
+    border-radius: 0.3em;
+    background-color: color-mix(in oklab, currentColor 9%, transparent);
+
+    &[data-hint]::after {
+      content: attr(data-hint);
+      opacity: 0.45;
+      pointer-events: none;
+    }
+  }
+}

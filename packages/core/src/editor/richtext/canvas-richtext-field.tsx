@@ -15,7 +15,6 @@ export function CanvasRichTextField({
   nodeId,
   fieldPath,
   singleBlock,
-  assets,
   children,
 }: RichTextActivationFieldProps) {
   const iframeId = useIframeId()
@@ -26,7 +25,7 @@ export function CanvasRichTextField({
       s.nodeId === nodeId &&
       s.fieldPath === fieldPath,
   )
-  const slashHint = useSlashPlaceholder({ singleBlock, assets })
+  const slashHint = useSlashPlaceholder(singleBlock)
   const onExit = useRichTextEditingStoreApi().getState().stopEditing
   return children({ active, slashHint, onExit })
 }

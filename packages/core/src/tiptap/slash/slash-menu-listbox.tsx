@@ -1,26 +1,25 @@
 'use client'
 
-import { memo, useCallback, useEffect, useRef } from 'react'
+import { type KeyboardEvent, memo, useCallback, useEffect, useRef } from 'react'
 
-import { popupSurface } from '#ui/form/popup-surface.js'
+import type { BlockItem } from '#tiptap/block-catalog'
+
+import { popupList } from '#ui/form/popup-surface.js'
 import { menuItemSurface } from '#ui/menu'
-import { keepFocus } from '#utils/keep-focus.js'
-
-import type { SlashCommand } from './slash-commands.js'
 
 import styles from './richtext-slash-menu.module.css'
 
 interface SlashMenuOptionProps {
-  command: SlashCommand
+  item: BlockItem
   index: number
   optionId: string
   highlighted: boolean
   onHighlight: (index: number) => void
-  onSelect: (command: SlashCommand) => void
+  onSelect: (item: BlockItem) => void
 }
 
 const SlashMenuOption = memo(function SlashMenuOption({
-  command,
+  item,
   index,
   optionId,
   highlighted,
@@ -31,46 +30,74 @@ const SlashMenuOption = memo(function SlashMenuOption({
     () => onHighlight(index),
     [onHighlight, index],
   )
-  const handleClick = useCallback(() => onSelect(command), [onSelect, command])
+  const handleClick = useCallback(() => onSelect(item), [onSelect, item])
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === 'Enter') onSelect(item)
+    },
+    [onSelect, item],
+  )
 
   return (
-    // oxlint-disable-next-line jsx_a11y/click-events-have-key-events
     <div
       id={optionId}
       // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role
       role="option"
-      tabIndex={-1}
+      tabIndex={highlighted ? 0 : -1}
       aria-selected={highlighted}
       data-slash-index={index}
       data-highlighted={highlighted ? '' : undefined}
       className={menuItemSurface()}
       onPointerMove={handlePointerMove}
       onClick={handleClick}
+      onKeyDown={handleKeyDown}
     >
       <span className={styles['itemContent']}>
-        {command.icon}
-        {command.label}
+        {item.icon}
+        {item.label}
       </span>
+      {item.markdown && (
+        <span aria-hidden className={styles['markdown']}>
+          {item.markdown}
+        </span>
+      )}
     </div>
   )
 })
+
+/** Options under a heading; without a label they stand on their own. */
+export interface SlashMenuSection {
+  id: string
+  label?: string
+  items: readonly BlockItem[]
+}
 
 interface SlashMenuListboxProps {
   listboxId: string
   label: string
   emptyLabel: string
-  commands: readonly SlashCommand[]
+  sections: readonly SlashMenuSection[]
+  /** Counted through all sections. */
   activeIndex: number
   active: boolean
   onHighlight: (index: number) => void
-  onSelect: (command: SlashCommand) => void
+  onSelect: (item: BlockItem) => void
+}
+
+function withStarts(sections: readonly SlashMenuSection[]) {
+  let next = 0
+  return sections.map((section) => {
+    const start = next
+    next += section.items.length
+    return { ...section, start }
+  })
 }
 
 export function SlashMenuListbox({
   listboxId,
   label,
   emptyLabel,
-  commands,
+  sections,
   activeIndex,
   active,
   onHighlight,
@@ -80,7 +107,9 @@ export function SlashMenuListbox({
 
   useEffect(() => {
     if (!active) return
-    listRef.current
+    const list = listRef.current
+    if (activeIndex === 0) list?.scrollTo({ top: 0 })
+    list
       ?.querySelector(`[data-slash-index="${activeIndex}"]`)
       ?.scrollIntoView({ block: 'nearest' })
   }, [active, activeIndex])
@@ -93,21 +122,33 @@ export function SlashMenuListbox({
       role="listbox"
       tabIndex={-1}
       aria-label={label}
-      className={popupSurface({ class: styles['popup'] })}
-      onMouseDown={keepFocus}
+      className={popupList()}
     >
-      {commands.map((command, index) => (
-        <SlashMenuOption
-          key={command.id}
-          command={command}
-          index={index}
-          optionId={`${listboxId}-${index}`}
-          highlighted={index === activeIndex}
-          onHighlight={onHighlight}
-          onSelect={onSelect}
-        />
+      {withStarts(sections).map((section) => (
+        // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role
+        <div key={section.id} role="group" aria-label={section.label}>
+          {section.label && (
+            <div aria-hidden className={styles['groupLabel']}>
+              {section.label}
+            </div>
+          )}
+          {section.items.map((item, offset) => {
+            const index = section.start + offset
+            return (
+              <SlashMenuOption
+                key={item.kind}
+                item={item}
+                index={index}
+                optionId={`${listboxId}-${index}`}
+                highlighted={index === activeIndex}
+                onHighlight={onHighlight}
+                onSelect={onSelect}
+              />
+            )
+          })}
+        </div>
       ))}
-      {commands.length === 0 && (
+      {sections.length === 0 && (
         <div className={styles['empty']}>{emptyLabel}</div>
       )}
     </div>

@@ -20,6 +20,7 @@ interface UseSlashTriggerParams {
   menuKey: string
   enabled: boolean
   getHandler: () => SlashKeyHandler | null
+  hint?: string
 }
 
 /**
@@ -40,10 +41,11 @@ export function useSlashTrigger({
   menuKey,
   enabled,
   getHandler,
+  hint,
 }: UseSlashTriggerParams) {
   const trigger = useMemo(
-    () => createSlashTrigger({ menuKey, getHandler }),
-    [menuKey, getHandler],
+    () => createSlashTrigger({ menuKey, getHandler, hint }),
+    [menuKey, getHandler, hint],
   )
 
   useEffect(() => {

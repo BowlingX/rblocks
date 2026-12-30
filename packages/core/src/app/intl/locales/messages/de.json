@@ -389,6 +389,12 @@
       "value": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
     }
   ],
+  "0a/Q5s": [
+    {
+      "type": 0,
+      "value": "Grundlegende Blöcke"
+    }
+  ],
   "0buwFJ": [
     {
       "type": 0,
@@ -1929,6 +1935,12 @@
       "value": "."
     }
   ],
+  "BnlWCE": [
+    {
+      "type": 0,
+      "value": "Zum Suchen tippen"
+    }
+  ],
   "BoITRK": [
     {
       "type": 0,
@@ -2852,6 +2864,12 @@
     {
       "type": 0,
       "value": "Die Änderung konnte nicht übernommen werden"
+    }
+  ],
+  "IeBejt": [
+    {
+      "type": 0,
+      "value": "Tabelle"
     }
   ],
   "IfyZ6W": [
@@ -5587,6 +5605,12 @@
       "value": "Unbenannter Ordner"
     }
   ],
+  "atzUcB": [
+    {
+      "type": 0,
+      "value": "Zitat"
+    }
+  ],
   "ax205x": [
     {
       "type": 0,
@@ -6069,6 +6093,12 @@
     {
       "type": 0,
       "value": "Verifizierungs-E-Mail gesendet"
+    }
+  ],
+  "dg8ZEb": [
+    {
+      "type": 0,
+      "value": "Menü schließen"
     }
   ],
   "dgPRmw": [
@@ -6730,6 +6760,12 @@
       "value": "Original"
     }
   ],
+  "hmZ3Bz": [
+    {
+      "type": 0,
+      "value": "Medien"
+    }
+  ],
   "hrJRMj": [
     {
       "type": 0,
@@ -7237,6 +7273,12 @@
       "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
     }
   ],
+  "k1MVLc": [
+    {
+      "type": 0,
+      "value": "Aufzählung"
+    }
+  ],
   "k2tJ9k": [
     {
       "type": 0,
@@ -7455,6 +7497,12 @@
     {
       "type": 0,
       "value": "Diese Autorisierung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+    }
+  ],
+  "lbsCQS": [
+    {
+      "type": 0,
+      "value": "Nummerierte Liste"
     }
   ],
   "lecEn1": [

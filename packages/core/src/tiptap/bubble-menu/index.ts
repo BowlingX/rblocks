@@ -1,7 +1,9 @@
 export {
-  buildIframeVirtualElement,
-  type VirtualElement,
-} from './iframe-projection.js'
+  frameProjection,
+  menuReference,
+  type ProjectRect,
+  rangeRect,
+} from './menu-reference.js'
 export {
   type RichtextMenuKeys,
   dispatchMenuMeta,

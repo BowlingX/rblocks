@@ -14,12 +14,37 @@
   .itemContent {
     display: inline-flex;
     align-items: center;
-    gap: var(--blocks-spacing-sm);
+    gap: var(--blocks-spacing-md);
 
     & svg {
-      width: var(--blocks-font-size-sm);
-      height: var(--blocks-font-size-sm);
+      width: 1rem;
+      height: 1rem;
       flex-shrink: 0;
+    }
+  }
+
+  .markdown {
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-xs);
+    opacity: 0.55;
+  }
+
+  .groupLabel {
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    font-size: var(--blocks-font-size-xs);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-muted-foreground);
+  }
+
+  .close {
+    border: 0;
+    border-top: 1px solid var(--blocks-border);
+    background: none;
+    font-family: inherit;
+    color: var(--blocks-muted-foreground);
+
+    &:hover {
+      color: var(--blocks-popover-foreground);
     }
   }
 
@@ -33,10 +58,7 @@
 @layer blocks.modifiers {
   .popup {
     box-sizing: border-box;
-    min-width: 12rem;
-    max-height: 18rem;
-    overflow-y: auto;
-    padding-block: var(--blocks-spacing-xs);
+    width: 17rem;
     z-index: var(--blocks-z-popup);
   }
 }

@@ -2,7 +2,8 @@
 
 import { type RefObject, useCallback, useEffect, useState } from 'react'
 
-import type { SlashCommand } from './slash-commands.js'
+import type { BlockItem } from '#tiptap/block-catalog'
+
 import type { SlashKeyHandler, SlashRange } from './slash-trigger.js'
 
 const AUTO_DISMISS_QUERY_LENGTH = 3
@@ -11,17 +12,17 @@ interface UseSlashMenuKeyboardParams {
   /** Written by this hook; the trigger plugin reads it via its handler getter. */
   handlerRef: RefObject<SlashKeyHandler | null>
   active: boolean
-  filtered: readonly SlashCommand[]
+  items: readonly BlockItem[]
   sessionFrom: number | null
   query: string | null
-  onExecute: (command: SlashCommand, range: SlashRange) => void
+  onExecute: (item: BlockItem, range: SlashRange) => void
   onDismiss: () => void
 }
 
 export function useSlashMenuKeyboard({
   handlerRef,
   active,
-  filtered,
+  items,
   sessionFrom,
   query,
   onExecute,
@@ -33,24 +34,22 @@ export function useSlashMenuKeyboard({
     setSession({ sessionFrom, query })
     setHighlightIndex(0)
   }
-  const activeIndex = Math.min(highlightIndex, Math.max(filtered.length - 1, 0))
+  const activeIndex = Math.min(highlightIndex, Math.max(items.length - 1, 0))
 
   const handleKeyDown = useCallback<SlashKeyHandler>(
     (event, range) => {
       switch (event.key) {
         case 'ArrowDown':
         case 'ArrowUp': {
-          if (filtered.length === 0) return false
+          if (items.length === 0) return false
           const delta = event.key === 'ArrowDown' ? 1 : -1
-          setHighlightIndex(
-            (activeIndex + delta + filtered.length) % filtered.length,
-          )
+          setHighlightIndex((activeIndex + delta + items.length) % items.length)
           return true
         }
         case 'Enter': {
-          const command = filtered[activeIndex]
-          if (!command) return false
-          onExecute(command, range)
+          const item = items[activeIndex]
+          if (!item) return false
+          onExecute(item, range)
           return true
         }
         case 'Escape': {
@@ -61,7 +60,7 @@ export function useSlashMenuKeyboard({
           return false
       }
     },
-    [filtered, activeIndex, onExecute, onDismiss],
+    [items, activeIndex, onExecute, onDismiss],
   )
 
   useEffect(() => {
@@ -70,10 +69,10 @@ export function useSlashMenuKeyboard({
 
   useEffect(() => {
     if (!active || query === null) return
-    if (query.length >= AUTO_DISMISS_QUERY_LENGTH && filtered.length === 0) {
+    if (query.length >= AUTO_DISMISS_QUERY_LENGTH && items.length === 0) {
       onDismiss()
     }
-  }, [active, query, filtered.length, onDismiss])
+  }, [active, query, items.length, onDismiss])
 
   return { activeIndex, setHighlightIndex }
 }
