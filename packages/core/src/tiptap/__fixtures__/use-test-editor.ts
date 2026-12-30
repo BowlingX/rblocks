@@ -1,20 +1,26 @@
 'use client'
 
 import { useEditor } from '@tiptap/react'
+import { cx } from 'cva'
 
 import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
+import contentStyles from '#tiptap/editor-content.module.css'
+import resetStyles from '#tiptap/editor-reset.module.css'
 import { useTiptapExtensions } from '#tiptap/extensions'
+import tableStyles from '#tiptap/table/tables.module.css'
 
 interface UseTestEditorParams {
   initialHtml?: string
   singleBlock?: SingleBlockConfig | null
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta | null
+  tables?: RichTextTablesMeta | null
   slashHint?: string | null
 
   placeholder?: string | null
@@ -30,6 +36,7 @@ export function useTestEditor({
   singleBlock = null,
   features,
   assets = null,
+  tables = null,
   slashHint = null,
   placeholder = null,
 }: UseTestEditorParams = {}) {
@@ -37,6 +44,7 @@ export function useTestEditor({
     singleBlock,
     features,
     assets,
+    tables,
     slashHint,
     placeholder,
   })
@@ -49,7 +57,13 @@ export function useTestEditor({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': 'Editor',
-        style: 'min-width: 320px; min-height: 80px; outline: none;',
+        class: cx(
+          resetStyles['editor'],
+          contentStyles['content'],
+          tableStyles['tables'],
+        ),
+        style:
+          'min-width: 320px; min-height: 80px; outline: none; color: var(--blocks-foreground);',
       },
     },
   })

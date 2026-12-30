@@ -1,9 +1,16 @@
 'use client'
 
-import { type ComponentProps, type Ref, useMemo, useRef } from 'react'
+import {
+  type ComponentProps,
+  type Ref,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react'
 
 import type { Editor } from '@tiptap/core'
 
+import { CellSelection } from '@tiptap/pm/tables'
 import { BubbleMenu } from '@tiptap/react/menus'
 
 import type {
@@ -16,17 +23,18 @@ import { RichtextToolbar } from '#tiptap/toolbar'
 import { mergeRefs } from '#utils/merge-refs.js'
 
 import { BubbleMenuElementProvider } from './bubble-menu-element-context.js'
+import {
+  menuReference,
+  type ProjectRect,
+  selectionRect,
+} from './menu-reference.js'
 import { usePointerHideExemption } from './use-pointer-hide-exemption.js'
 
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
 interface RichtextBubbleMenuProps extends Pick<
   ReactBubbleMenuProps,
-  | 'getReferencedVirtualElement'
-  | 'shouldShow'
-  | 'pluginKey'
-  | 'options'
-  | 'className'
+  'shouldShow' | 'pluginKey' | 'options' | 'className'
 > {
   editor: Editor | null
   singleBlock?: SingleBlockConfig | null
@@ -37,13 +45,14 @@ interface RichtextBubbleMenuProps extends Pick<
    * `null` means no override, so that value passes through cleanly.
    */
   appendTo?: ReactBubbleMenuProps['appendTo'] | null
+  /** For an editor in another document than the menu. */
+  projectRect?: ProjectRect
   ref?: Ref<HTMLDivElement>
 }
 
 /**
  * Selection-following formatting menu for a TipTap editor. `appendTo` and
- * `getReferencedVirtualElement` let the in-canvas editor render it in the
- * parent document with translated coordinates.
+ * `projectRect` let the in-canvas editor render it in the parent document.
  */
 export function RichtextBubbleMenu({
   editor,
@@ -51,7 +60,7 @@ export function RichtextBubbleMenu({
   features,
   assets,
   appendTo,
-  getReferencedVirtualElement,
+  projectRect,
   shouldShow,
   pluginKey,
   options,
@@ -63,6 +72,15 @@ export function RichtextBubbleMenu({
   // state update would be an error.
   const setElement = useMemo(() => mergeRefs(elementRef, ref), [ref])
   usePointerHideExemption(editor, elementRef)
+
+  const getReferencedVirtualElement = useCallback(() => {
+    if (!editor || editor.isDestroyed) return null
+    const measures =
+      projectRect || editor.state.selection instanceof CellSelection
+    return measures
+      ? menuReference(() => selectionRect(editor), projectRect)
+      : null
+  }, [editor, projectRect])
 
   if (!editor) return null
 

@@ -397,6 +397,12 @@
       "value": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
     }
   ],
+  "0a/Q5s": [
+    {
+      "type": 0,
+      "value": "Basic blocks"
+    }
+  ],
   "0buwFJ": [
     {
       "type": 0,
@@ -1933,6 +1939,12 @@
       "value": "."
     }
   ],
+  "BnlWCE": [
+    {
+      "type": 0,
+      "value": "Type to search"
+    }
+  ],
   "BoITRK": [
     {
       "type": 0,
@@ -2844,6 +2856,12 @@
     {
       "type": 0,
       "value": "The change could not be applied"
+    }
+  ],
+  "IeBejt": [
+    {
+      "type": 0,
+      "value": "Table"
     }
   ],
   "IfyZ6W": [
@@ -5595,6 +5613,12 @@
       "value": "Untitled folder"
     }
   ],
+  "atzUcB": [
+    {
+      "type": 0,
+      "value": "Quote"
+    }
+  ],
   "ax205x": [
     {
       "type": 0,
@@ -6081,6 +6105,12 @@
     {
       "type": 0,
       "value": "Verification email sent"
+    }
+  ],
+  "dg8ZEb": [
+    {
+      "type": 0,
+      "value": "Close menu"
     }
   ],
   "dgPRmw": [
@@ -6754,6 +6784,12 @@
       "value": "Original"
     }
   ],
+  "hmZ3Bz": [
+    {
+      "type": 0,
+      "value": "Media"
+    }
+  ],
   "hrJRMj": [
     {
       "type": 0,
@@ -7261,6 +7297,12 @@
       "value": "Empty outline — drop a component to add it"
     }
   ],
+  "k1MVLc": [
+    {
+      "type": 0,
+      "value": "Bulleted list"
+    }
+  ],
   "k2tJ9k": [
     {
       "type": 0,
@@ -7483,6 +7525,12 @@
     {
       "type": 0,
       "value": "We could not complete this authorization. Please try again."
+    }
+  ],
+  "lbsCQS": [
+    {
+      "type": 0,
+      "value": "Numbered list"
     }
   ],
   "lecEn1": [

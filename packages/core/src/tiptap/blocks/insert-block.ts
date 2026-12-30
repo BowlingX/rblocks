@@ -35,7 +35,7 @@ const TEXT_KINDS = [
 
 const BLOCK_KINDS = ['image', 'video', 'table', ...TEXT_KINDS] as const
 
-type TextKind = (typeof TEXT_KINDS)[number]
+export type TextKind = (typeof TEXT_KINDS)[number]
 
 export type BlockKind = (typeof BLOCK_KINDS)[number]
 
@@ -44,7 +44,8 @@ export type NewBlock =
   | { kind: 'table'; rows: number; columns: number; header: boolean }
   | { kind: TextKind }
 
-interface BlockField {
+/** What a field takes, as its schema has it. */
+export interface BlockField {
   singleBlock?: SingleBlockConfig | null | undefined
   features?: RichTextFieldMeta['features'] | undefined
   assets?: RichTextAssetsMeta | null | undefined

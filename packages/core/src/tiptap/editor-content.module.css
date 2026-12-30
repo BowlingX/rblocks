@@ -1,0 +1,90 @@
+/* How rich text looks where no site styles it: in forms and in the editor of its own. */
+@layer blocks.components {
+  .content p {
+    margin: 0;
+  }
+
+  /* fallow-ignore-next-line css-selector-complexity -- spacing between consecutive paragraphs only */
+  .content p + p {
+    margin-top: 0.5em;
+  }
+
+  .content h1 {
+    font-size: 1.5em;
+    font-weight: 700;
+    margin: 0.67em 0;
+  }
+
+  .content h2 {
+    font-size: 1.25em;
+    font-weight: 600;
+    margin: 0.5em 0;
+  }
+
+  .content h3 {
+    font-size: 1.1em;
+    font-weight: 600;
+    margin: 0.4em 0;
+  }
+
+  .content h4,
+  .content h5,
+  .content h6 {
+    font-size: 1em;
+    font-weight: 600;
+    margin: 0.3em 0;
+  }
+
+  .content ul,
+  .content ol {
+    padding-inline-start: 1.5em;
+    margin: 0.5em 0;
+  }
+
+  .content blockquote {
+    border-inline-start: 3px solid var(--blocks-border);
+    padding-inline-start: 1em;
+    margin: 0.5em 0;
+    color: var(--blocks-muted-foreground);
+  }
+
+  .content pre {
+    background: var(--blocks-muted);
+    padding: var(--blocks-spacing-sm);
+    border-radius: var(--blocks-radius-sm);
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-sm);
+    overflow-x: auto;
+  }
+
+  .content code {
+    font-family: var(--blocks-font-mono);
+    font-size: 0.9em;
+    background: var(--blocks-accent);
+    padding: 0.1em 0.3em;
+    border-radius: var(--blocks-radius-xs);
+  }
+
+  /* fallow-ignore-next-line css-selector-complexity -- code inside a code block, not inline code */
+  .content pre code {
+    background: none;
+    padding: 0;
+  }
+
+  .content :global(.tableWrapper) {
+    margin: 0.75em 0;
+  }
+
+  .content td,
+  .content th {
+    padding: 0.375em 0.625em;
+    border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  .content th {
+    background: color-mix(in oklab, currentColor 6%, transparent);
+    font-weight: 600;
+  }
+}

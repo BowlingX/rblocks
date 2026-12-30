@@ -224,7 +224,7 @@ export const DialogCloseRestoresFocus = meta.story({
   play: async ({ canvasElement }) => {
     const user = userEvent.setup()
     const { iframeEl, editable, innerUser } = await openSlashMenu(canvasElement)
-    await innerUser.keyboard('{Enter}')
+    await innerUser.keyboard('image{Enter}')
 
     const dialog = await inParent().findByRole('dialog', undefined, {
       timeout: 10_000,

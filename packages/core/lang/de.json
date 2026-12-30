@@ -155,6 +155,9 @@
   "0ZpgIo": {
     "defaultMessage": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
   },
+  "0a/Q5s": {
+    "defaultMessage": "Grundlegende Blöcke"
+  },
   "0buwFJ": {
     "defaultMessage": "Das ausstehende Löschen wird rückgängig gemacht."
   },
@@ -785,6 +788,9 @@
   "BlnZHa": {
     "defaultMessage": "Wird quadratisch zugeschnitten, bis zu {max}."
   },
+  "BnlWCE": {
+    "defaultMessage": "Zum Suchen tippen"
+  },
   "BoITRK": {
     "defaultMessage": "Wie möchtest du dich bestätigen?"
   },
@@ -1163,6 +1169,9 @@
   },
   "IcxZZm": {
     "defaultMessage": "Die Änderung konnte nicht übernommen werden"
+  },
+  "IeBejt": {
+    "defaultMessage": "Tabelle"
   },
   "IfyZ6W": {
     "defaultMessage": "Dieses Passwort ist zu kurz."
@@ -2244,6 +2253,9 @@
   "ap1iCP": {
     "defaultMessage": "Unbenannter Ordner"
   },
+  "atzUcB": {
+    "defaultMessage": "Zitat"
+  },
   "ax205x": {
     "defaultMessage": "Variante wählen"
   },
@@ -2450,6 +2462,9 @@
   },
   "dcgyVs": {
     "defaultMessage": "Verifizierungs-E-Mail gesendet"
+  },
+  "dg8ZEb": {
+    "defaultMessage": "Menü schließen"
   },
   "dgPRmw": {
     "defaultMessage": "Die benutzerdefinierten Metadaten dieses Assets sind zu groß."
@@ -2691,6 +2706,9 @@
   "he9IcT": {
     "defaultMessage": "Original"
   },
+  "hmZ3Bz": {
+    "defaultMessage": "Medien"
+  },
   "hrJRMj": {
     "defaultMessage": "Leer"
   },
@@ -2847,6 +2865,9 @@
   "k0I9qa": {
     "defaultMessage": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
   },
+  "k1MVLc": {
+    "defaultMessage": "Aufzählung"
+  },
   "k2tJ9k": {
     "defaultMessage": "Blau"
   },
@@ -2930,6 +2951,9 @@
   },
   "lZ6BPr": {
     "defaultMessage": "Diese Autorisierung konnte nicht abgeschlossen werden. Bitte versuchen Sie es erneut."
+  },
+  "lbsCQS": {
+    "defaultMessage": "Nummerierte Liste"
   },
   "lecEn1": {
     "defaultMessage": "Warten auf {name}…"

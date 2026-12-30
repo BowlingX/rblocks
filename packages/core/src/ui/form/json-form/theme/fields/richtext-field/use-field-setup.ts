@@ -16,6 +16,7 @@ import type {
 } from '#schema'
 
 import { richtextMenuKeys } from '#tiptap/bubble-menu'
+import contentStyles from '#tiptap/editor-content.module.css'
 import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useAssetDragLabel, useTiptapExtensions } from '#tiptap/extensions'
 import { editorContentFrom } from '#tiptap/json.js'
@@ -77,6 +78,7 @@ function editorConfigFor(params: {
         class: cx(
           styles['editor'],
           editorResetStyles['editor'],
+          contentStyles['content'],
           tableStyles['tables'],
         ),
         role: 'textbox',
@@ -113,7 +115,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     editorRef,
   })
 
-  const slashHint = useSlashPlaceholder({ singleBlock, assets })
+  const slashHint = useSlashPlaceholder(singleBlock)
   const extensions = useTiptapExtensions({
     singleBlock,
     features: featuresConfig,
@@ -155,6 +157,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     singleBlock,
     featuresConfig,
     assets,
+    tables,
     bubbleMenuAppendTo,
     portalContainer,
     menuKeys,

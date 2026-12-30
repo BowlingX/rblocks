@@ -17,9 +17,17 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
-import type { RichTextAssetsMeta, SingleBlockConfig } from '#schema'
-
+import {
+  type BlockItem,
+  type BlockItemGroup,
+  findBlockItems,
+  useBlockItemGroups,
+} from '#tiptap/block-catalog'
+import { type BlockField, insertBlock, startBlock } from '#tiptap/blocks'
+import { menuReference, type ProjectRect, rangeRect } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
+
+import type { SlashMenuSection } from './slash-menu-listbox.js'
 
 import { messages } from './richtext-slash-menu.lang.js'
 import styles from './richtext-slash-menu.module.css'
@@ -27,13 +35,7 @@ import {
   type SlashAssetRequest,
   SlashAssetDialog,
 } from './slash-asset-dialog.js'
-import {
-  type SlashCommand,
-  buildSlashCommands,
-  filterSlashCommands,
-  hasSlashCommands,
-} from './slash-commands.js'
-import { SlashMenuListbox } from './slash-menu-listbox.js'
+import { SlashMenuPopup } from './slash-menu-popup.js'
 import {
   type SlashKeyHandler,
   type SlashRange,
@@ -42,23 +44,39 @@ import {
   isSlashActive,
 } from './slash-trigger.js'
 import { useSlashMenuKeyboard } from './use-slash-menu-keyboard.js'
+import { useSlashMenuPlacement } from './use-slash-menu-placement.js'
 import { useSlashTrigger } from './use-slash-trigger.js'
 
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
-const BASE_OFFSET = 8
+/** The table a slash adds at once; its controls take it from there. */
+const SLASH_TABLE = {
+  kind: 'table',
+  rows: 3,
+  columns: 3,
+  header: true,
+} as const
 
 interface UseSlashMenuSessionParams {
   editor: Editor | null
   pluginKey: string
   enabled: boolean
-  commands: readonly SlashCommand[]
-  onExecute: (command: SlashCommand, range: SlashRange) => void
+  groups: readonly BlockItemGroup[]
+  onExecute: (item: BlockItem, range: SlashRange) => void
 }
 
 function sessionOf(state: SlashTriggerState | null) {
   const range = state?.range ?? null
   return { range, query: range?.query ?? null }
+}
+
+function sectionsFor(
+  groups: readonly BlockItemGroup[],
+  query: string | null,
+): readonly SlashMenuSection[] {
+  if (!query) return groups
+  const items = findBlockItems(groups, query)
+  return items.length > 0 ? [{ id: 'found', items }] : []
 }
 
 function useSlashMenuTrigger(
@@ -71,6 +89,7 @@ function useSlashMenuTrigger(
     [editor, pluginKey],
   )
 
+  const hint = useIntl().formatMessage(messages.typeToSearch)
   const keyHandlerRef = useRef<SlashKeyHandler | null>(null)
   const getHandler = useCallback(() => keyHandlerRef.current, [])
 
@@ -79,6 +98,7 @@ function useSlashMenuTrigger(
     menuKey: pluginKey,
     enabled,
     getHandler,
+    hint,
   })
 
   const shouldShow = useCallback<
@@ -91,33 +111,40 @@ function useSlashMenuTrigger(
     [trigger],
   )
 
-  return { keyHandlerRef, state, dismiss, shouldShow }
+  const slashRect = useCallback(() => {
+    const range = editor && trigger.key.getState(editor.state)?.range
+    return range ? rangeRect(editor.view, range.from) : new DOMRect()
+  }, [editor, trigger])
+
+  return { keyHandlerRef, state, dismiss, shouldShow, slashRect }
 }
 
 function useSlashMenuSession({
   editor,
   pluginKey,
   enabled,
-  commands,
+  groups,
   onExecute,
 }: UseSlashMenuSessionParams) {
-  const { keyHandlerRef, state, dismiss, shouldShow } = useSlashMenuTrigger(
+  const { keyHandlerRef, state, ...menu } = useSlashMenuTrigger(
     editor,
     pluginKey,
     enabled,
   )
+  const { dismiss } = menu
   const active = isSlashActive(state)
   const { range, query } = sessionOf(state)
 
-  const filtered = useMemo(
-    () => filterSlashCommands(commands, query ?? ''),
-    [commands, query],
+  const sections = useMemo(() => sectionsFor(groups, query), [groups, query])
+  const items = useMemo(
+    () => sections.flatMap((section) => section.items),
+    [sections],
   )
 
   const { activeIndex, setHighlightIndex } = useSlashMenuKeyboard({
     handlerRef: keyHandlerRef,
     active,
-    filtered,
+    items,
     sessionFrom: range && range.from,
     query,
     onExecute,
@@ -128,19 +155,19 @@ function useSlashMenuSession({
   // measures the popup synchronously on show, before this render flushed.
   useEffect(() => {
     if (active) dispatchSlashMenuMeta(editor, pluginKey, 'updatePosition')
-  }, [active, filtered.length, editor, pluginKey])
+  }, [active, items.length, editor, pluginKey])
 
   const onSelect = useCallback(
-    (command: SlashCommand) => {
-      if (range) onExecute(command, range)
+    (item: BlockItem) => {
+      if (range) onExecute(item, range)
     },
     [range, onExecute],
   )
 
   return {
-    shouldShow,
+    ...menu,
     listbox: {
-      commands: filtered,
+      sections,
       activeIndex,
       active,
       onHighlight: setHighlightIndex,
@@ -149,41 +176,30 @@ function useSlashMenuSession({
   }
 }
 
-function useMenuPlacement(getReferenceScale: (() => number) | undefined) {
-  const [positioned, setPositioned] = useState(false)
-  const options = useMemo<ReactBubbleMenuProps['options']>(
-    () => ({
-      placement: 'bottom-start',
-      offset: getReferenceScale
-        ? () => BASE_OFFSET * getReferenceScale()
-        : BASE_OFFSET,
-      onUpdate: () => setPositioned(true),
-      onHide: () => setPositioned(false),
-    }),
-    [getReferenceScale],
-  )
-  return { positioned, options }
-}
-
-function useSlashCommandRunner(editor: Editor | null) {
+function useBlockRunner(editor: Editor | null, field: BlockField) {
   const [dialogRequest, setDialogRequest] = useState<SlashAssetRequest | null>(
     null,
   )
 
-  const executeCommand = useCallback(
-    (command: SlashCommand, range: SlashRange) => {
+  const { singleBlock, features, assets, tables } = field
+  const run = useCallback(
+    ({ kind }: BlockItem, range: SlashRange) => {
       if (!editor) return
+      const taken = { singleBlock, features, assets, tables }
       editor
         .chain()
         .focus()
         .deleteRange({ from: range.from, to: range.to })
         .run()
-      setDialogRequest({ accept: command.accept })
+      if (kind === 'image' || kind === 'video') {
+        setDialogRequest({ accept: [kind] })
+      } else if (kind === 'table') insertBlock(editor, taken, SLASH_TABLE)
+      else startBlock(editor, taken, kind)
     },
-    [editor],
+    [editor, singleBlock, features, assets, tables],
   )
 
-  return { dialogRequest, executeCommand }
+  return { dialogRequest, run }
 }
 
 function menuClassName(
@@ -199,17 +215,15 @@ function menuClassName(
   )
 }
 
-interface RichtextSlashMenuProps extends Pick<
-  ReactBubbleMenuProps,
-  'getReferencedVirtualElement' | 'className'
-> {
+interface RichtextSlashMenuProps extends BlockField {
   editor: Editor | null
-  assets?: RichTextAssetsMeta | null
-  singleBlock?: SingleBlockConfig | null
   /** Unique per mount and distinct from the bubble menu's plugin key. */
   pluginKey: string
   /** Portal target; pass `usePortalContainer()` so the menu inherits the theme scope. */
   appendTo?: ReactBubbleMenuProps['appendTo'] | null
+  className?: string
+  /** For an editor in another document than the menu. */
+  projectRect?: ProjectRect
   /** Hides the menu while the canvas transforms. */
   hidden?: boolean
   /** Current canvas zoom; scales the gap between the menu and the caret. */
@@ -219,52 +233,56 @@ interface RichtextSlashMenuProps extends Pick<
 
 export function RichtextSlashMenu({
   editor,
-  assets,
   singleBlock,
+  features,
+  assets,
+  tables,
   pluginKey,
   appendTo,
   className,
   hidden,
+  projectRect,
   getReferenceScale,
-  ...bubbleProps
+  ref,
 }: RichtextSlashMenuProps) {
-  const intl = useIntl()
   const listboxId = useId()
-  const enabled = hasSlashCommands({ singleBlock, assets })
-  const commands = useMemo(
-    () => buildSlashCommands(assets, intl),
-    [assets, intl],
-  )
+  const field = { singleBlock, features, assets, tables }
+  const groups = useBlockItemGroups(field)
+  const enabled = groups.length > 0
 
-  const { dialogRequest, executeCommand } = useSlashCommandRunner(editor)
-  const { shouldShow, listbox } = useSlashMenuSession({
+  const { dialogRequest, run } = useBlockRunner(editor, field)
+  const { shouldShow, dismiss, slashRect, listbox } = useSlashMenuSession({
     editor,
     pluginKey,
     enabled,
-    commands,
-    onExecute: executeCommand,
+    groups,
+    onExecute: run,
   })
-  const { positioned, options } = useMenuPlacement(getReferenceScale)
+  const { positioned, options } = useSlashMenuPlacement(
+    editor,
+    listbox.active,
+    getReferenceScale,
+  )
+  const getReferencedVirtualElement = useCallback(
+    () => menuReference(slashRect, projectRect),
+    [slashRect, projectRect],
+  )
 
   if (!editor || !enabled) return null
 
   return (
     <>
       <BubbleMenu
-        {...bubbleProps}
+        ref={ref}
         editor={editor}
+        getReferencedVirtualElement={getReferencedVirtualElement}
         appendTo={appendTo ?? undefined}
         shouldShow={shouldShow}
         pluginKey={pluginKey}
         options={options}
         className={menuClassName(positioned, className, hidden)}
       >
-        <SlashMenuListbox
-          listboxId={listboxId}
-          label={intl.formatMessage(messages.insertBlock)}
-          emptyLabel={intl.formatMessage(messages.noResults)}
-          {...listbox}
-        />
+        <SlashMenuPopup listboxId={listboxId} onClose={dismiss} {...listbox} />
       </BubbleMenu>
       {dialogRequest && (
         <SlashAssetDialog editor={editor} request={dialogRequest} />

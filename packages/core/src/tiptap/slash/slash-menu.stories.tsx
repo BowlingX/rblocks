@@ -5,7 +5,12 @@ import type { RequestHandler } from 'msw'
 import { EditorContent } from '@tiptap/react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
-import type { RichTextAssetsMeta, SingleBlockConfig } from '#schema'
+import type {
+  RichTextAssetsMeta,
+  RichTextFieldMeta,
+  RichTextTablesMeta,
+  SingleBlockConfig,
+} from '#schema'
 
 import preview from '#.storybook/preview'
 import {
@@ -21,7 +26,9 @@ import { RichtextSlashMenu } from './richtext-slash-menu.js'
 interface HarnessProps {
   initialHtml?: string
   singleBlock?: SingleBlockConfig | null
+  features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta | null
+  tables?: RichTextTablesMeta | null
   slashHint?: string | null
   placeholder?: string | null
 }
@@ -31,14 +38,18 @@ const DEFAULT_HTML = '<p>Lorem ipsum dolor sit amet</p><p></p>'
 function Harness({
   initialHtml = DEFAULT_HTML,
   singleBlock = null,
+  features,
   assets = null,
+  tables = null,
   slashHint = null,
   placeholder = null,
 }: HarnessProps) {
   const editor = useTestEditor({
     initialHtml,
     singleBlock,
+    features,
     assets,
+    tables,
     slashHint,
     placeholder,
   })
@@ -49,7 +60,9 @@ function Harness({
       <RichtextSlashMenu
         editor={editor}
         singleBlock={singleBlock}
+        features={features}
         assets={assets}
+        tables={tables}
         appendTo={portalContainer}
         pluginKey="story-slash"
       />
@@ -117,59 +130,148 @@ const galleryStory = {
   decorators: [withGalleryProviders],
 }
 
+const expectHighlighted = (name: string) =>
+  waitFor(() => {
+    expect(inMenu().getByRole('option', { name, selected: true })).toBeVisible()
+  })
+
+const optionNames = () =>
+  inMenu()
+    .getAllByRole('option')
+    .map((option) => option.querySelector('span')?.textContent)
+
 /**
- * Typing "/" on an empty line opens the command list while the editor keeps
- * focus.
+ * Everything the field takes, text under "Basic blocks" and assets under
+ * "Media", with what to type at the start of a line on the right. The slash
+ * stands on a pill that asks to type on; the text keeps the focus.
  */
 export const OpensOnSlash = meta.story({
-  args: { assets: MEDIA_ASSETS },
+  args: { assets: MEDIA_ASSETS, tables: {} },
   play: async ({ canvasElement }) => {
     const { editor } = await openSlashMenu(canvasElement)
 
     await expect(await findListbox()).toBeVisible()
-    await expect(
-      await inMenu().findByRole('option', { name: 'Image' }),
-    ).toBeVisible()
-    await expect(
-      await inMenu().findByRole('option', { name: 'Video' }),
-    ).toBeVisible()
+    expect(optionNames()).toEqual([
+      'Text',
+      'Heading 1',
+      'Heading 2',
+      'Heading 3',
+      'Bulleted list',
+      'Numbered list',
+      'Quote',
+      'Code block',
+      'Table',
+      'Image',
+      'Video',
+    ])
+    expect(inMenu().getByText('###')).toBeVisible()
+    expect(editor.querySelector('[data-hint="Type to search"]')).toBeVisible()
     expect(editor.ownerDocument.activeElement).toBe(editor)
   },
 })
 
-/** The query after "/" filters the list. */
-export const FiltersWhileTyping = meta.story({
-  args: { assets: MEDIA_ASSETS },
+/** A field without assets, tables and headings offers what it has. */
+export const FewBlocks = meta.story({
+  args: { features: ['bold', 'bulletList', 'orderedList'] },
   play: async ({ canvasElement }) => {
-    const { user } = await openSlashMenu(canvasElement)
-    await user.keyboard('vid')
-
-    await expect(
-      await inMenu().findByRole('option', { name: 'Video' }),
-    ).toBeVisible()
-    expect(inMenu().queryByRole('option', { name: 'Image' })).toBeNull()
+    await openSlashMenu(canvasElement)
+    await findListbox()
+    expect(optionNames()).toEqual(['Text', 'Bulleted list', 'Numbered list'])
   },
 })
 
-/** ArrowDown moves the highlight and wraps around at the end of the list. */
+/** What is typed after "/" finds blocks by name or by another word for them, best match first; the hint goes. */
+export const FiltersWhileTyping = meta.story({
+  args: { assets: MEDIA_ASSETS, tables: {} },
+  play: async ({ canvasElement }) => {
+    const { user, editor } = await openSlashMenu(canvasElement)
+    await user.keyboard('vid')
+    await waitFor(() => expect(optionNames()).toEqual(['Video']))
+    expect(editor.querySelector('[data-hint]')).toBeNull()
+
+    await user.keyboard('{Backspace}{Backspace}{Backspace}h2')
+    await waitFor(() => expect(optionNames()).toEqual(['Heading 2']))
+  },
+})
+
+/** The arrow keys go through all groups and wrap around at the ends. */
 export const KeyboardNavigationWraps = meta.story({
   args: { assets: MEDIA_ASSETS },
   play: async ({ canvasElement }) => {
     const { user } = await openSlashMenu(canvasElement)
     await findListbox()
 
-    const expectHighlighted = (name: string) =>
-      waitFor(() => {
-        expect(
-          inMenu().getByRole('option', { name, selected: true }),
-        ).toBeVisible()
-      })
-
-    await expectHighlighted('Image')
-    await user.keyboard('{ArrowDown}')
+    await expectHighlighted('Text')
+    await user.keyboard('{ArrowUp}')
     await expectHighlighted('Video')
-    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowUp}')
     await expectHighlighted('Image')
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    await expectHighlighted('Text')
+  },
+})
+
+/** A text block takes the place of the empty line, and typing goes on in it. */
+export const TurnsLineIntoHeading = meta.story({
+  play: async ({ canvasElement }) => {
+    const { user, editor } = await openSlashMenu(canvasElement)
+    await user.keyboard('h2')
+    await expectHighlighted('Heading 2')
+    await user.keyboard('{Enter}')
+    await user.keyboard('Chapter')
+
+    await waitFor(() =>
+      expect(editor.querySelector('h2')).toHaveTextContent('Chapter'),
+    )
+    expect(editor.querySelectorAll('p')).toHaveLength(1)
+  },
+})
+
+/** After text on the same line, the block goes below it. */
+export const AddsBelowText = meta.story({
+  args: { initialHtml: '<p></p>' },
+  play: async ({ canvasElement }) => {
+    const user = userEvent.setup()
+    const editor = await clickEmptyEditorLine(canvasElement)
+    await user.keyboard('Shopping /bul')
+    await user.click(
+      await inMenu().findByRole('option', { name: 'Bulleted list' }),
+    )
+    await user.keyboard('Milk')
+
+    await waitFor(() =>
+      expect(editor.querySelector('li')).toHaveTextContent('Milk'),
+    )
+    expect(editor.querySelector('p')?.textContent.trim()).toBe('Shopping')
+  },
+})
+
+/** A table comes with three rows, three columns and a header, the caret in its first cell. */
+export const AddsTable = meta.story({
+  args: { tables: {} },
+  play: async ({ canvasElement }) => {
+    const { user, editor } = await openSlashMenu(canvasElement)
+    await user.click(await inMenu().findByRole('option', { name: 'Table' }))
+    await user.keyboard('Pier{Tab}Depth{Tab}Length')
+
+    await waitFor(() =>
+      expect(
+        [...editor.querySelectorAll('th')].map((cell) => cell.textContent),
+      ).toEqual(['Pier', 'Depth', 'Length']),
+    )
+    expect(editor.querySelectorAll('tr')).toHaveLength(3)
+  },
+})
+
+/** The row at the bottom closes the menu like Escape and keeps the slash. */
+export const CloseRow = meta.story({
+  play: async ({ canvasElement }) => {
+    const { user, editor } = await openSlashMenu(canvasElement)
+    await user.click(await inMenu().findByText('Close menu'))
+    await waitFor(() => expect(queryListbox()).toBeNull())
+    expect(editor.querySelector('[data-hint]')).toBeNull()
+    expect(editor.textContent).toContain('/')
+    expect(editor.ownerDocument.activeElement).toBe(editor)
   },
 })
 
@@ -240,14 +342,21 @@ export const NoResultsAutoDismiss = meta.story({
   },
 })
 
-/** Without insertable asset kinds "/" types a literal slash — no menu. */
-export const NoMenuWithoutAssets = meta.story({
-  args: {},
+/** A field of one block takes no others, so "/" is a slash. */
+export const NoMenuInSingleBlock = meta.story({
+  args: { singleBlock: { tag: 'heading' }, initialHtml: '<h2></h2>' },
   play: async ({ canvasElement }) => {
-    const { editor } = await openSlashMenu(canvasElement)
+    const user = userEvent.setup()
+    const heading = await waitFor(() => {
+      const element = canvasElement.querySelector<HTMLElement>('h2')
+      expect(element).not.toBeNull()
+      return element!
+    })
+    await user.click(heading)
+    await user.keyboard('/')
 
     expect(queryListbox()).toBeNull()
-    expect(editor.textContent).toContain('/')
+    expect(heading.textContent).toContain('/')
   },
 })
 

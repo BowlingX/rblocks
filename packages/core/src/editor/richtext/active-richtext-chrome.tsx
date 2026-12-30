@@ -12,7 +12,7 @@ import { RichtextSlashMenu } from '#tiptap/slash'
 import { usePortalContainer } from '#ui/theme'
 
 import { useEditorStore } from '../editor-store-context.js'
-import { useIframeVirtualReference } from './use-iframe-virtual-reference.js'
+import { useFrameProjection } from './use-frame-projection.js'
 import { useMenuPositionSync } from './use-menu-position-sync.js'
 import { useRichTextOverlayPosition } from './use-richtext-overlay-position.js'
 
@@ -25,6 +25,7 @@ export function ActiveRichtextChrome({
   singleBlock,
   features,
   assets,
+  tables,
 }: RichTextActivationChromeProps) {
   const iframeId = useIframeId()
   useAssetDragLabel(editor)
@@ -35,8 +36,7 @@ export function ActiveRichtextChrome({
   )
   useMenuPositionSync({ editor, isCanvasTransforming, keys: menuKeys })
   useRichTextOverlayPosition({ editor, iframeId, doc, nodeId })
-  const { getReferencedVirtualElement, getReferenceScale } =
-    useIframeVirtualReference(editor)
+  const { projectRect, getReferenceScale } = useFrameProjection(editor)
   const portalContainer = usePortalContainer()
   return (
     <>
@@ -46,16 +46,18 @@ export function ActiveRichtextChrome({
         features={features}
         assets={assets}
         appendTo={portalContainer}
-        getReferencedVirtualElement={getReferencedVirtualElement}
+        projectRect={projectRect}
         pluginKey={menuKeys.bubble}
         className={isCanvasTransforming ? bubbleStyles['hidden'] : undefined}
       />
       <RichtextSlashMenu
         editor={editor}
         singleBlock={singleBlock}
+        features={features}
         assets={assets}
+        tables={tables}
         appendTo={portalContainer}
-        getReferencedVirtualElement={getReferencedVirtualElement}
+        projectRect={projectRect}
         pluginKey={menuKeys.slash}
         hidden={isCanvasTransforming}
         getReferenceScale={getReferenceScale}

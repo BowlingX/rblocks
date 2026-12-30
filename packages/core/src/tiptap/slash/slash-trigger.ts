@@ -3,6 +3,9 @@ import type { EditorState } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { Plugin, PluginKey } from '@tiptap/pm/state'
+import { Decoration, DecorationSet } from '@tiptap/pm/view'
+
+import styles from './slash-query.module.css'
 
 export interface SlashRange {
   from: number
@@ -77,10 +80,27 @@ export function dispatchSlashMenuMeta(
   editor.view.dispatch(editor.state.tr.setMeta(menuKey, action))
 }
 
+function queryDecoration(
+  { doc }: EditorState,
+  state: SlashTriggerState | undefined,
+  hint: string | undefined,
+) {
+  if (!state?.range || !isSlashActive(state)) return null
+  const { from, to, query } = state.range
+  return DecorationSet.create(doc, [
+    Decoration.inline(from, to, {
+      class: styles['query']!,
+      ...(hint && !query ? { 'data-hint': hint } : {}),
+    }),
+  ])
+}
+
 interface CreateSlashTriggerOptions {
   /** The mount's menu plugin key; a `'hide'` meta on it dismisses the trigger. */
   menuKey: string
   getHandler: () => SlashKeyHandler | null
+  /** Shown behind the slash until something is typed. */
+  hint?: string | undefined
 }
 
 export interface SlashTrigger {
@@ -91,6 +111,7 @@ export interface SlashTrigger {
 export function createSlashTrigger({
   menuKey,
   getHandler,
+  hint,
 }: CreateSlashTriggerOptions) {
   const key = new PluginKey<SlashTriggerState>(`slash-trigger-${menuKey}`)
   const plugin = new Plugin<SlashTriggerState>({
@@ -116,6 +137,7 @@ export function createSlashTrigger({
       },
     },
     props: {
+      decorations: (state) => queryDecoration(state, key.getState(state), hint),
       handleKeyDown: (view, event) => {
         const state = key.getState(view.state)
         if (!shouldForwardKey(view, event, state)) return false

@@ -161,6 +161,9 @@
   "0ZpgIo": {
     "defaultMessage": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
   },
+  "0a/Q5s": {
+    "defaultMessage": "Basic blocks"
+  },
   "0buwFJ": {
     "defaultMessage": "The pending delete is undone."
   },
@@ -821,6 +824,9 @@
   "BlnZHa": {
     "defaultMessage": "Cropped to a square, up to {max}."
   },
+  "BnlWCE": {
+    "defaultMessage": "Type to search"
+  },
   "BoITRK": {
     "defaultMessage": "How do you want to confirm?"
   },
@@ -1214,6 +1220,9 @@
   },
   "IcxZZm": {
     "defaultMessage": "The change could not be applied"
+  },
+  "IeBejt": {
+    "defaultMessage": "Table"
   },
   "IfyZ6W": {
     "defaultMessage": "This password is too short."
@@ -2355,6 +2364,9 @@
   "ap1iCP": {
     "defaultMessage": "Untitled folder"
   },
+  "atzUcB": {
+    "defaultMessage": "Quote"
+  },
   "ax205x": {
     "defaultMessage": "Choose a variant"
   },
@@ -2564,6 +2576,9 @@
   },
   "dcgyVs": {
     "defaultMessage": "Verification email sent"
+  },
+  "dg8ZEb": {
+    "defaultMessage": "Close menu"
   },
   "dgPRmw": {
     "defaultMessage": "The custom metadata for this asset is too large."
@@ -2817,6 +2832,9 @@
   "he9IcT": {
     "defaultMessage": "Original"
   },
+  "hmZ3Bz": {
+    "defaultMessage": "Media"
+  },
   "hrJRMj": {
     "defaultMessage": "Blank"
   },
@@ -2985,6 +3003,9 @@
   "k0I9qa": {
     "defaultMessage": "Empty outline — drop a component to add it"
   },
+  "k1MVLc": {
+    "defaultMessage": "Bulleted list"
+  },
   "k2tJ9k": {
     "defaultMessage": "Blue"
   },
@@ -3071,6 +3092,9 @@
   },
   "lZ6BPr": {
     "defaultMessage": "We could not complete this authorization. Please try again."
+  },
+  "lbsCQS": {
+    "defaultMessage": "Numbered list"
   },
   "lecEn1": {
     "defaultMessage": "Waiting for {name}…"
