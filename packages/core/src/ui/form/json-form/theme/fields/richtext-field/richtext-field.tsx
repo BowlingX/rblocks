@@ -7,7 +7,11 @@ import type { Editor } from '@tiptap/react'
 
 import type { BlockField } from '#tiptap/blocks'
 
-import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import {
+  richtextMenuKeys,
+  RichtextBubbleMenu,
+  useMenusFollowScroll,
+} from '#tiptap/bubble-menu'
 import { ContentControls } from '#tiptap/content-controls'
 import {
   EditorDialog,
@@ -163,6 +167,7 @@ function RichTextFieldMenus({
   assets,
   tables,
 }: RichTextFieldMenusProps) {
+  useMenusFollowScroll(editor, menuKeys)
   return (
     <>
       <RichtextBubbleMenu

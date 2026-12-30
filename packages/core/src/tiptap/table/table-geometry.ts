@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/core'
+import type { EditorView } from '@tiptap/pm/view'
 
 import { mergeCells, splitCell, CellSelection } from '@tiptap/pm/tables'
 
@@ -96,6 +97,27 @@ function geometryOf(editor: Editor, table: TableTarget): TableGeometry[] {
       selection: selectionIn(editor, table),
     },
   ]
+}
+
+/** What scrolls the table with an `id` sideways. */
+export function tableScroller(editor: Editor, id: number) {
+  const ids = blockIds(editor)
+  const table = tablesIn(editor.state.doc).find(
+    ({ index }) => ids[index] === id,
+  )
+  return (table && tableElements(editor.view, table)?.wrapper) ?? null
+}
+
+/** Cuts a rect of text in a table to what shows of the table. */
+export function cutToTable(view: EditorView, pos: number, rect: DOMRect) {
+  const { node } = view.domAtPos(pos)
+  const element = node.nodeType === 1 ? (node as Element) : node.parentElement
+  const wrapper = element?.closest('.tableWrapper')
+  if (!wrapper) return rect
+  const shown = wrapper.getBoundingClientRect()
+  const keep = (x: number) => Math.min(Math.max(x, shown.left), shown.right)
+  const left = keep(rect.left)
+  return new DOMRect(left, rect.top, keep(rect.right) - left, rect.height)
 }
 
 /** In client coordinates; null while no cells are selected. */

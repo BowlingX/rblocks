@@ -5,7 +5,11 @@ import { useMemo } from 'react'
 import type { RichTextActivationChromeProps } from '#cms'
 
 import { useIframeId } from '#frame'
-import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import {
+  richtextMenuKeys,
+  RichtextBubbleMenu,
+  useMenusFollowScroll,
+} from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 import { useAssetDragLabel } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
@@ -35,6 +39,7 @@ export function ActiveRichtextChrome({
     () => richtextMenuKeys(`${nodeId}-${fieldPath}`),
     [nodeId, fieldPath],
   )
+  useMenusFollowScroll(editor, menuKeys)
   useMenuPositionSync({ editor, isCanvasTransforming, keys: menuKeys })
   useRichTextOverlayPosition({ editor, iframeId, doc, nodeId })
   const { projectRect, getReferenceScale } = useFrameProjection(editor)

@@ -252,16 +252,50 @@ export const ZoomedOut = meta.story({
   },
 })
 
+const leftOf = (element: Element) => element.getBoundingClientRect().left
+
+/** The caret starts in the last cell, which the table scrolls to. */
+async function scrollToStart(editable: HTMLElement) {
+  const table = editable.querySelector('.tableWrapper')!
+  await waitFor(() => expect(table.scrollLeft).toBeGreaterThan(0))
+  table.scrollLeft = 0
+  return table
+}
+
 /** A sideways gesture over the edited table scrolls it, every other one moves the canvas. */
 export const WideTable = meta.story({
   args: { content: YEAR, iframeId: 'tables-wide' },
   play: async ({ canvasElement }) => {
     const { editable } = await startEditing(canvasElement)
+    const table = await scrollToStart(editable)
     const isLeftToTable = fireEvent.wheel(
       within(editable).getByText('Villa Pool'),
       { deltaX: 40, deltaY: 0 },
     )
     expect(isLeftToTable).toBe(true)
+
+    await hoverContent(within(editable).getByText('Villa Pool'))
+    const border = await findControl('Width of column 1')
+    fireEvent.wheel(border, { deltaX: 40, deltaY: 0 })
+    await waitFor(() => expect(table.scrollLeft).toBe(40))
+  },
+})
+
+/** The menu of a cell stays at its text as the table scrolls. */
+export const MenuInAWideTable = meta.story({
+  args: { content: YEAR, iframeId: 'tables-wide-menu' },
+  play: async ({ canvasElement }) => {
+    const { iframe, editable } = await startEditing(canvasElement)
+    const table = await scrollToStart(editable)
+    const editor = mountedEditor(editable.parentElement!)
+    const text = within(editable).getByText('January')
+    editor.chain().focus(editor.view.posAtDOM(text, 0)).insertContent('/').run()
+    const menu = await inParent().findByRole('listbox')
+    const distance = () =>
+      leftOf(menu) - leftOf(iframe) - leftOf(text) * getRenderedScale(iframe)
+    await waitFor(() => expect(Math.abs(distance())).toBeLessThan(4))
+    table.scrollLeft = 40
+    await waitFor(() => expect(Math.abs(distance())).toBeLessThan(4))
   },
 })
 
