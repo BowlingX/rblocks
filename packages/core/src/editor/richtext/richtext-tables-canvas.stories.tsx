@@ -18,6 +18,7 @@ import {
   clickControl,
   dragControl,
   findControl,
+  holdControl,
   hoverContent,
   waitForTable,
 } from '#tiptap/__fixtures__/content-controls-play.js'
@@ -162,6 +163,25 @@ export const EscapeClosesMenu = meta.story({
     await waitFor(() =>
       expect(inParent().queryByRole('menu')).not.toBeInTheDocument(),
     )
+    expect(editable.isContentEditable).toBe(true)
+  },
+})
+
+/** Escape ends a drag and keeps the text in editing. */
+export const EscapeEndsDrag = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-escape-drag' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    const column = within(editable).getByRole('columnheader', { name: 'Route' })
+    const width = column.offsetWidth
+    await hoverContent(within(editable).getByText('Along the cliffs'))
+    const boundary = await findControl('Width of column 2')
+    const release = await holdControl(boundary, { x: 60 })
+    await waitFor(() => expect(column.offsetWidth).toBeGreaterThan(width))
+    fireEvent.keyDown(editable, { key: 'Escape' })
+    await waitFor(() => expect(column.offsetWidth).toBe(width))
+    await release()
+    expect(column.offsetWidth).toBe(width)
     expect(editable.isContentEditable).toBe(true)
   },
 })

@@ -141,7 +141,7 @@ function hintContent(target: ContentTarget, label: string): ReactNode {
 
 interface ControlHandlers {
   onPointerDown: (
-    target: ContentTarget,
+    control: ContentControl,
     event: PointerEvent<HTMLElement>,
   ) => void
   onPointerMove: (event: PointerEvent<HTMLElement>) => void
@@ -171,8 +171,8 @@ export const ControlButton = memo(function ControlButton({
   const label = labelOf(target, intl)
   const { onPointerDown, onClick } = handlers
   const handlePointerDown = useCallback(
-    (event: PointerEvent<HTMLElement>) => onPointerDown(target, event),
-    [target, onPointerDown],
+    (event: PointerEvent<HTMLElement>) => onPointerDown(control, event),
+    [control, onPointerDown],
   )
   const handleClick = useCallback(
     (event: MouseEvent<HTMLElement>) => onClick(control, event),

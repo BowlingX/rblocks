@@ -26,9 +26,14 @@ function outline(node: JSONContent): string {
   return node.text ?? (inside ? `${name}(${inside})` : name)
 }
 
+const item = (...content: Parameters<typeof pm.doc>) => ({
+  type: 'listItem',
+  content,
+})
+
 const list = (...texts: string[]) => ({
   type: 'bulletList',
-  content: texts.map((text) => ({ type: 'listItem', content: [pm.p(text)] })),
+  content: texts.map((text) => item(pm.p(text))),
 })
 
 describe('startBlock', () => {
@@ -60,6 +65,25 @@ describe('startBlock', () => {
     expect(same.getJSON().content).toHaveLength(1)
 
     using left = editorWith(content, 10)
+    startBlock(left, FIELD, 'paragraph')
+    expect(outline(left.getJSON())).toBe(
+      'doc(bulletList(listItem(paragraph(One))) paragraph)',
+    )
+  })
+
+  it('goes by the innermost list', () => {
+    const numbered = { type: 'orderedList', content: [item(pm.p(''))] }
+    const nested = {
+      type: 'bulletList',
+      content: [item(pm.p('One'), numbered)],
+    }
+    using turned = editorWith(pm.doc(nested), 10)
+    startBlock(turned, FIELD, 'bulletList')
+    expect(outline(turned.getJSON())).toBe(
+      'doc(bulletList(listItem(paragraph(One) bulletList(listItem(paragraph)))))',
+    )
+
+    using left = editorWith(pm.doc(nested), 10)
     startBlock(left, FIELD, 'paragraph')
     expect(outline(left.getJSON())).toBe(
       'doc(bulletList(listItem(paragraph(One))) paragraph)',

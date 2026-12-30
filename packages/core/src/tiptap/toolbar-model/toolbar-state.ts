@@ -1,5 +1,4 @@
-import type { Editor } from '@tiptap/core'
-
+import { type Editor, findParentNodeClosestToPos } from '@tiptap/core'
 import { pick } from 'es-toolkit'
 
 import type { RichTextAlignItem, RichTextListItem } from '#schema'
@@ -119,10 +118,21 @@ function atomOf(probe: Probe | null, item: AtomTool): ToolState | LinkState {
   return isToggleNode(item) ? nodeOf(probe, item) : markOf(probe, item)
 }
 
-export function activeList(editor: Editor): RichTextListItem | null {
-  if (editor.isActive('bulletList')) return 'bulletList'
-  return editor.isActive('orderedList') ? 'orderedList' : null
+/** The innermost of the `names` nodes around the selection. */
+export function innermostNode<T extends string>(
+  editor: Editor,
+  names: readonly T[],
+): T | null {
+  const active = names.filter((name) => editor.isActive(name))
+  const closest = findParentNodeClosestToPos(
+    editor.state.selection.$from,
+    ({ type }) => active.includes(type.name as T),
+  )
+  return (closest?.node.type.name as T | undefined) ?? active[0] ?? null
 }
+
+export const activeList = (editor: Editor): RichTextListItem | null =>
+  innermostNode(editor, LIST_ITEMS)
 
 function listsOf(probe: Probe | null): Record<RichTextListItem, ToolState> {
   if (!probe) return IDLE_LISTS

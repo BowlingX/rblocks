@@ -1,7 +1,9 @@
 'use client'
 
+import { type ComponentProps, useCallback, useState } from 'react'
+
 import { isMacOS } from '@tiptap/core'
-import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
 import {
@@ -68,6 +70,16 @@ async function openDialog(canvasElement: HTMLElement) {
 
 const waitForClosed = () =>
   waitFor(() => expect(onPage().queryByRole('dialog')).not.toBeInTheDocument())
+
+async function openSlashMenu(canvasElement: HTMLElement) {
+  const { dialog } = await openDialog(canvasElement)
+  await userEvent.keyboard('/')
+  await dialog.findByRole('listbox')
+  return dialog
+}
+
+const waitForNoSlashMenu = (dialog: ReturnType<typeof within>) =>
+  waitFor(() => expect(dialog.queryByRole('listbox')).not.toBeInTheDocument())
 
 /** The button beside the label opens the window. */
 export const Default = meta.story({
@@ -158,16 +170,60 @@ export const TableControls = meta.story({
 export const SlashMenu = meta.story({
   args: { content: pm.doc(pm.p('')) },
   play: async ({ canvasElement }) => {
-    const { dialog } = await openDialog(canvasElement)
-    await userEvent.keyboard('/')
-    await dialog.findByRole('listbox')
+    const dialog = await openSlashMenu(canvasElement)
     await userEvent.keyboard('{Escape}')
-    await waitFor(() =>
-      expect(dialog.queryByRole('listbox')).not.toBeInTheDocument(),
-    )
+    await waitForNoSlashMenu(dialog)
     await onPage().findByRole('dialog')
     await userEvent.keyboard('{Escape}')
     await waitForClosed()
+  },
+})
+
+/** The slash menu goes as the focus moves on. */
+export const SlashMenuLosesFocus = meta.story({
+  tags: ['!autodocs'],
+  args: { content: pm.doc(pm.p('')) },
+  play: async ({ canvasElement }) => {
+    const dialog = await openSlashMenu(canvasElement)
+    dialog.getByRole('button', { name: 'Done' }).focus()
+    await waitForNoSlashMenu(dialog)
+  },
+})
+
+function LockedForm(props: ComponentProps<typeof RichTextForm>) {
+  const [isLocked, setIsLocked] = useState(false)
+  const toggle = useCallback(() => setIsLocked((locked) => !locked), [])
+  return (
+    <>
+      <button type="button" onClick={toggle}>
+        Lock
+      </button>
+      <RichTextForm {...props} readonly={isLocked} />
+    </>
+  )
+}
+
+/** A field locked meanwhile has its text back, and the window stays closed after. */
+export const LockedWhileOpen = meta.story({
+  tags: ['!autodocs'],
+  render: (args) => <LockedForm {...args} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const lock = canvas.getByRole('button', { name: 'Lock' })
+    const { dialog } = await openDialog(canvasElement)
+    await clickAt(dialog.getByText('Bring a jacket.'))
+    await userEvent.keyboard(' And boots. ')
+    fireEvent.click(lock)
+    await waitForClosed()
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('textbox', { name: 'Content' }),
+      ).toHaveTextContent('And boots.'),
+    )
+
+    fireEvent.click(lock)
+    await canvas.findByRole('button', { name: 'Open in large editor' })
+    expect(onPage().queryByRole('dialog')).not.toBeInTheDocument()
   },
 })
 

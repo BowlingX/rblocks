@@ -79,7 +79,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     portalContainer,
     menuKeys,
     bubbleMenuRef,
-    slashMenuRef,
   } = useRichTextFieldSetup<T, S>({
     fieldPathId,
     formData,
@@ -89,10 +88,14 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     uiSchema,
   })
 
-  const { isExpanded, picture, setExpanded } = useExpandedEditor(editor)
+  const isEditable = !disabled && !readonly
+  const { isExpanded, picture, setExpanded, onCollapsed } = useExpandedEditor(
+    editor,
+    isEditable,
+  )
   const expand = useCallback(() => setExpanded(true), [setExpanded])
   const title: string | undefined = schema.title ?? uiSchema?.['ui:title']
-  const canEdit = !!editor && !disabled && !readonly
+  const canEdit = !!editor && isEditable
   const isHere = !isExpanded
   const field = { singleBlock, features: featuresConfig, assets, tables }
 
@@ -123,7 +126,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
             appendTo={bubbleMenuAppendTo}
             menuKeys={menuKeys}
             bubbleMenuRef={bubbleMenuRef}
-            slashMenuRef={slashMenuRef}
             {...field}
           />
         )}
@@ -134,6 +136,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           title={title}
           isOpen={isExpanded}
           onOpenChange={setExpanded}
+          onClosed={onCollapsed}
           picture={picture}
           pluginKey={`${menuKeys.slash}-dialog`}
           {...field}
@@ -148,7 +151,6 @@ interface RichTextFieldMenusProps extends BlockField {
   appendTo: ComponentProps<typeof RichtextBubbleMenu>['appendTo']
   menuKeys: ReturnType<typeof richtextMenuKeys>
   bubbleMenuRef: RefObject<HTMLDivElement | null>
-  slashMenuRef: RefObject<HTMLDivElement | null>
 }
 
 function RichTextFieldMenus({
@@ -156,7 +158,6 @@ function RichTextFieldMenus({
   appendTo,
   menuKeys,
   bubbleMenuRef,
-  slashMenuRef,
   singleBlock,
   features,
   assets,
@@ -174,7 +175,6 @@ function RichTextFieldMenus({
         pluginKey={menuKeys.bubble}
       />
       <RichtextSlashMenu
-        ref={slashMenuRef}
         editor={editor}
         singleBlock={singleBlock}
         features={features}

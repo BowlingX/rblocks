@@ -21,22 +21,30 @@ import { useIntl } from 'react-intl'
 
 import { AddBlockPopover } from '#tiptap/block-picker'
 import { type BlockField, blockIndex } from '#tiptap/blocks'
-import { cellColors, runTableCommand, type TableCommand } from '#tiptap/table'
+import {
+  cellColors,
+  runTableCommand,
+  type TableCommand,
+  type TableSize,
+} from '#tiptap/table'
 import { useFocusText } from '#tiptap/use-focus-text.js'
 import { useDialogSubject } from '#ui/dialog'
 import { Menu } from '#ui/menu'
 import { SharedTooltip } from '#ui/tooltip'
 
-import type { Box } from './box.js'
 import type { ContentControl, ContentTarget } from './place-controls.js'
 
+import { type Box, rightOf } from './box.js'
 import styles from './content-controls.module.css'
+import { movedBy } from './content-drag.js'
 import { boxStyle, contentMarks } from './content-marks.js'
 import {
   countOf,
   type ScreenTable,
   selectedLines,
+  sizeOf,
   tableAt,
+  tableOfSize,
 } from './content-screen.js'
 import { ControlButton } from './control-button.js'
 import { keyOf, placeControls } from './place-controls.js'
@@ -68,8 +76,16 @@ export interface ContentControlsProps extends BlockField {
 
 interface OpenMenu {
   readonly table: number
+  /** The table's, which the lines in `items` belong to. */
+  readonly size: TableSize
   readonly items: readonly TableMenuItem[]
   /** The control's as it was clicked. */
+  readonly rect: Box
+}
+
+interface Insertion {
+  readonly block: number
+  /** The + as it was clicked. */
   readonly rect: Box
 }
 
@@ -119,12 +135,16 @@ function clickCommands(
 function selectBlock(editor: Editor, block: number) {
   const { doc, selection, tr } = editor.state
   const index = blockIndex(editor, block)
-  if (index === undefined || selection.$to.index(0) === index) return
+  if (index === undefined || selection.$from.index(0) === index) return
   const end = doc.resolve(0).posAtIndex(index + 1, 0)
   editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(end), -1)))
 }
 
-const afterSelection = ({ state }: Editor) => state.selection.$from.index(0) + 1
+/** Undefined for a block someone else removed. */
+function indexAfter(editor: Editor, block: number) {
+  const index = blockIndex(editor, block)
+  return index === undefined ? undefined : index + 1
+}
 
 function isTinted(target: ContentTarget, { screen }: ContentLayout) {
   if (target.type === 'cells' || target.type === 'knob') return true
@@ -193,6 +213,18 @@ function ControlMenu({
   )
 }
 
+/** A column dragged out of view keeps its boundary, which hears the rest of the press. */
+function pressedControl(
+  { control, drag }: ContentPress,
+  { bounds }: ContentLayout,
+): ContentControl {
+  if (drag?.type !== 'resize') return control
+  const { rect } = control
+  const x = rect.x + movedBy(drag).x
+  const end = bounds ? rightOf(bounds) - rect.width : Infinity
+  return { ...control, rect: { ...rect, x: Math.min(x, end) } }
+}
+
 function useControls(
   layout: ContentLayout | null,
   press: ContentPress | null,
@@ -203,11 +235,11 @@ function useControls(
       layout ? placeControls(layout.screen, { ...layout, showsInsert }) : [],
     [layout, showsInsert],
   )
-  if (!press) return placed
-  const pressed = keyOf(press.target)
-  return press.hasMoved
-    ? placed.filter(({ target }) => keyOf(target) === pressed)
-    : placed
+  if (!press || !layout) return placed
+  const pressed = keyOf(press.control.target)
+  const shown = placed.find(({ target }) => keyOf(target) === pressed)
+  if (press.hasMoved) return [shown ?? pressedControl(press, layout)]
+  return shown ? placed : [...placed, press.control]
 }
 
 const mark = cva({
@@ -266,7 +298,7 @@ export function ContentControls({
   const intl = useIntl()
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const menu = useDialogSubject<OpenMenu>()
-  const [insertRect, setInsertRect] = useState<Box | null>(null)
+  const [insertion, setInsertion] = useState<Insertion | null>(null)
   const insertSpotRef = useRef<HTMLDivElement>(null)
   const [isInserting, setIsInserting] = useState(false)
   const [press, setPress] = useState<ContentPress | null>(null)
@@ -296,7 +328,7 @@ export function ContentControls({
       if (!layout) return
       if (target.type === 'insert') {
         selectBlock(editor, target.block)
-        setInsertRect(rect)
+        setInsertion({ block: target.block, rect })
         setIsInserting(true)
         return
       }
@@ -307,7 +339,8 @@ export function ContentControls({
       const table = tableAt(layout.screen, target.table)
       const items =
         table && menuItems(target, { table, colors: cellColors(tables), intl })
-      if (items) showMenu({ table: target.table, items, rect })
+      if (!table || !items) return
+      showMenu({ table: table.id, size: sizeOf(table), items, rect })
     },
     [editor, layout, tables, intl, showMenu],
   )
@@ -320,7 +353,11 @@ export function ContentControls({
     onClick: handleClick,
   })
   const controls = useControls(layout, press, hasInsert)
-  // It also closes with its table, which the menu does not report before it is gone.
+  const insertedAt = useCallback(
+    (ed: Editor) => insertion && indexAfter(ed, insertion.block),
+    [insertion],
+  )
+  // It also closes with its table and as someone else adds or removes lines, which the menu does not report.
   const { close, onOpenChangeComplete } = menu
   const handleMenuClosed = useCallback(() => {
     close()
@@ -351,7 +388,7 @@ export function ContentControls({
                 isTinted={isTinted(control.target, layout)}
                 isPressed={
                   press !== null &&
-                  keyOf(press.target) === keyOf(control.target)
+                  keyOf(press.control.target) === keyOf(control.target)
                 }
                 isTouch={layout.metrics.isTouch}
                 handlers={handlers}
@@ -362,16 +399,23 @@ export function ContentControls({
             <ControlMenu
               editor={editor}
               menu={menu.subject}
-              isOpen={menu.open && !!tableAt(layout.screen, menu.subject.table)}
+              isOpen={
+                menu.open &&
+                !!tableOfSize(
+                  layout.screen,
+                  menu.subject.table,
+                  menu.subject.size,
+                )
+              }
               onOpenChange={menu.onOpenChange}
               onClosed={handleMenuClosed}
             />
           )}
         </>
       )}
-      {insertRect && (
+      {insertion && (
         <>
-          <Spot ref={insertSpotRef} rect={insertRect} />
+          <Spot ref={insertSpotRef} rect={insertion.rect} />
           <AddBlockPopover
             editor={editor}
             singleBlock={singleBlock}
@@ -382,7 +426,7 @@ export function ContentControls({
             open={isInserting}
             isHidden={isMoving}
             onOpenChange={setIsInserting}
-            indexOf={afterSelection}
+            indexOf={insertedAt}
           />
         </>
       )}

@@ -84,8 +84,8 @@ type AddBlockPopoverProps = BlockField & {
   open: boolean
   onOpenChange: (open: boolean) => void
   isHidden?: boolean
-  /** Where the block goes in the document; without one after the selection's block */
-  indexOf?: (editor: Editor) => number
+  /** Where the block goes in the document; else after the selection's block */
+  indexOf?: (editor: Editor) => number | null | undefined
 } & Opener
 
 /** Adds a block of a chosen kind, a table in a chosen size. */
@@ -114,7 +114,7 @@ export function AddBlockPopover({
   const add = useCallback(
     (block: NewBlock) => {
       onOpenChange(false)
-      insertBlock(editor, field, block, indexOf?.(editor))
+      insertBlock(editor, field, block, indexOf?.(editor) ?? undefined)
       if (!editor.isDestroyed) editor.view.focus()
     },
     [editor, field, indexOf, onOpenChange],

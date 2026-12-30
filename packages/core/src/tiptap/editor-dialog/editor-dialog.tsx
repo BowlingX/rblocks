@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
@@ -26,6 +26,8 @@ interface EditorDialogProps extends BlockField {
   title?: string | undefined
   isOpen: boolean
   onOpenChange: (open: boolean) => void
+  /** Once the window is gone */
+  onClosed: () => void
   /** What shows once the editor has moved back */
   picture: Node | null
   /** Unique per field */
@@ -40,6 +42,7 @@ export function EditorDialog({
   title,
   isOpen,
   onOpenChange,
+  onClosed,
   picture,
   pluginKey,
   ...field
@@ -47,8 +50,18 @@ export function EditorDialog({
   const intl = useIntl()
   const [popup, setPopup] = useState<HTMLElement | null>(null)
   const focusText = useFocusText(editor)
+  const handleOpenChangeComplete = useCallback(
+    (open: boolean) => {
+      if (!open) onClosed()
+    },
+    [onClosed],
+  )
   return (
-    <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog.Root
+      open={isOpen}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={handleOpenChangeComplete}
+    >
       <Dialog.Window
         ref={setPopup}
         size="wide"

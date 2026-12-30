@@ -1,7 +1,8 @@
 'use client'
 
-import { type CSSProperties, useState } from 'react'
+import { type CSSProperties, useCallback, useMemo, useState } from 'react'
 
+import type { IChangeEvent } from '@rjsf/core'
 import type { RJSFSchema, UiSchema } from '@rjsf/utils'
 import type { JSONContent } from '@tiptap/core'
 
@@ -24,7 +25,11 @@ export function RichTextForm({
   options,
   readonly = false,
 }: RichTextFormProps) {
-  const [formData] = useState(() => ({ content }))
+  const [formData, setFormData] = useState<unknown>(() => ({ content }))
+  const keep = useCallback(
+    (event: IChangeEvent) => setFormData(event.formData),
+    [],
+  )
   const [schema] = useState<RJSFSchema>({
     type: 'object',
     properties: {
@@ -32,16 +37,24 @@ export function RichTextForm({
       note: { type: 'string', title: 'Note' },
     },
   })
-  const [uiSchema] = useState<UiSchema>({
-    content: {
-      'ui:field': 'RichTextField',
-      'ui:options': options,
-      'ui:readonly': readonly,
-    },
-  })
+  const uiSchema = useMemo<UiSchema>(
+    () => ({
+      content: {
+        'ui:field': 'RichTextField',
+        'ui:options': options,
+        'ui:readonly': readonly,
+      },
+    }),
+    [options, readonly],
+  )
   return (
     <div style={columnStyle}>
-      <JsonForm schema={schema} uiSchema={uiSchema} formData={formData} />
+      <JsonForm
+        schema={schema}
+        uiSchema={uiSchema}
+        formData={formData}
+        onChange={keep}
+      />
     </div>
   )
 }

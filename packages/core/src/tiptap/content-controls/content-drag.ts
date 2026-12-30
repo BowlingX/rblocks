@@ -1,3 +1,5 @@
+import { isEqual } from 'es-toolkit'
+
 import {
   allowedCount,
   type CellPlace,
@@ -19,7 +21,9 @@ import {
   rectOfLines,
   type ScreenTable,
   selectionLines,
+  sizeOf,
   tableAt,
+  tableOfSize,
 } from './content-screen.js'
 
 type DragKind =
@@ -30,6 +34,8 @@ type DragKind =
 
 interface Moved {
   readonly table: number
+  /** The table's as the press began. */
+  readonly size: TableSize
   readonly start: Point
   readonly point: Point
 }
@@ -41,14 +47,6 @@ export type DragOf<T extends DragKind['type']> = Extract<
   ContentDrag,
   { type: T }
 >
-
-const sizeOf = (table: ScreenTable): TableSize => ({
-  rows: countOf(table, 'row'),
-  columns: countOf(table, 'column'),
-})
-
-const isSameSize = (a: TableSize, b: TableSize) =>
-  a.rows === b.rows && a.columns === b.columns
 
 function resizeOf(table: ScreenTable, column: number): DragKind {
   const [start, end] = [table.columns[column]!, table.columns[column + 1]!]
@@ -89,10 +87,18 @@ export function dragOf(
   if (target.type === 'insert') return null
   const table = tableAt(screen, target.table)
   const kind = table && kindOf(target, table)
-  return kind ? { table: table.id, start: point, point, ...kind } : null
+  return kind
+    ? { table: table.id, size: sizeOf(table), start: point, point, ...kind }
+    : null
 }
 
-const movedBy = ({ start, point }: Moved) => ({
+/** None once its lines are no longer those of the press. */
+export const draggedTable = (
+  { table, size }: ContentDrag,
+  screen: ContentScreen,
+) => tableOfSize(screen, table, size)
+
+export const movedBy = ({ start, point }: Pick<Moved, 'start' | 'point'>) => ({
   x: point.x - start.x,
   y: point.y - start.y,
 })
@@ -166,7 +172,7 @@ export function dragCommand(
   drag: ContentDrag,
   screen: ContentScreen,
 ): TableCommand | null {
-  const table = tableAt(screen, drag.table)
+  const table = draggedTable(drag, screen)
   if (!table) return null
   switch (drag.type) {
     case 'lines': {
@@ -177,9 +183,7 @@ export function dragCommand(
     }
     case 'grow': {
       const size = grownSize(drag, table)
-      return isSameSize(size, sizeOf(table))
-        ? null
-        : { type: 'setSize', ...size }
+      return isEqual(size, drag.size) ? null : { type: 'setSize', ...size }
     }
     case 'resize':
       return {

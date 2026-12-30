@@ -24,6 +24,8 @@ import {
 } from '#tiptap/__fixtures__/content-controls-play.js'
 import { TABLE_A11Y } from '#tiptap/__fixtures__/table-a11y.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
+import { blockIds } from '#tiptap/blocks'
+import { runTableCommand } from '#tiptap/table'
 import {
   centerOf,
   createPointerEvent,
@@ -64,6 +66,12 @@ const MERGED = `
     <tr><td>Monday</td><td colspan="2">To the lighthouse</td></tr>
     <tr><td>Tuesday</td><td rowspan="2">Along the cliffs</td><td>Swim</td></tr>
     <tr><td>Wednesday</td><td>Ferry</td></tr>
+  </table>`
+
+const FULL_WIDTH = `
+  <table>
+    <tr><th colwidth="270">Day</th><th colwidth="280">Distance</th></tr>
+    <tr><td>Monday</td><td>12 km</td></tr>
   </table>`
 
 const ALL_TABLES: RichTextTablesMeta = {}
@@ -228,6 +236,22 @@ export const MenuKeepsItsTable = meta.story({
   },
 })
 
+/** It closes as someone else adds a row, after which its own lines would be others. */
+export const MenuClosesWithNewRow = meta.story({
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    await hoverCell(canvasElement, 'Tuesday')
+    await clickControl('Options for row 3')
+    const menu = await inMenu().findByRole('menu')
+    const { editor } =
+      canvasElement.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+    const [, table] = blockIds(editor!)
+    runTableCommand(editor!, { type: 'insertLine', axis: 'row', at: 1 }, table!)
+    await waitFor(() => expect(menu).not.toBeInTheDocument())
+    expect(tableTexts(canvasElement)).toHaveLength(5)
+  },
+})
+
 /** A field's own colors, each with its swatch. */
 export const Colors = meta.story({
   args: { tables: OWN_COLORS },
@@ -317,6 +341,25 @@ export const ResizedColumn = meta.story({
 
     await hoverCell(canvasElement, 'Along the cliffs')
     await holdControl(await findControl('Width of column 2'), { x: 90 })
+  },
+})
+
+/** The last column goes on past the edge of the text, which then scrolls. */
+export const WidenedPastEdge = meta.story({
+  args: { html: FULL_WIDTH },
+  play: async ({ canvasElement }) => {
+    const table = canvasElement.querySelector('table')!
+    const wrapper = canvasElement.querySelector('.tableWrapper')!
+    expect(wrapper.scrollWidth).toBe(wrapper.clientWidth)
+    const cell = await hoverCell(canvasElement, '12 km')
+    const boundary = await findControl('Width of column 2')
+    const release = await holdControl(boundary, { x: 90 })
+    expect(boundary).toBeInTheDocument()
+    await release()
+    await waitFor(() => expect(table.offsetWidth).toBeCloseTo(550 + 90, -1))
+    expect(wrapper.scrollWidth).toBeGreaterThan(wrapper.clientWidth)
+    await hoverContent(cell)
+    await findControl('Options for row 2')
   },
 })
 

@@ -146,7 +146,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   )
   useAssetDragLabel(editor)
 
-  const { bubbleMenuRef, slashMenuRef } = useMenuBlurHide(editor, menuKeys)
+  const bubbleMenuRef = useMenuBlurHide(editor, menuKeys.bubble)
   useFocusRestore(editor, focusStateRef, editorRef)
 
   return {
@@ -162,6 +162,5 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     portalContainer,
     menuKeys,
     bubbleMenuRef,
-    slashMenuRef,
   }
 }
