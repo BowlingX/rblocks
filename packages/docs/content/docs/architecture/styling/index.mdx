@@ -123,6 +123,7 @@ All public tokens are `--blocks-`-prefixed, kebab-case custom properties defined
 - `--blocks-destructive`, `--blocks-success`, `--blocks-warning`
 - `--blocks-border`, `--blocks-input`, `--blocks-ring`
 - `--blocks-shadow-popup` and `--blocks-logo-mark`
+- `--blocks-editing-accent`, unset by default: the caret of dropped blocks, selected cells and the marks on the text being edited, which else take `--blocks-ring` and `--blocks-primary`. The native app sets it to its accent color
 
 The brand ramps are primitives: only `--blocks-primary` and `--blocks-logo-mark` (and, in scheme files, their per-scheme counterparts) are built on them. Component CSS never references the ramps directly.
 

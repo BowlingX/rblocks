@@ -106,10 +106,13 @@ field.richtext({
 
 Tables fill the field and scroll sideways when their columns need more room. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
 
-<Callout>
-  The native app adds and edits tables. The web editor edits the text in their
-  cells and takes pasted tables, but has no table controls yet.
-</Callout>
+Handles beside the rows and columns of the edited table open their menus and move them by a drag. The bars at its end add rows and columns, and a column's edge sets its width.
+
+## Adding blocks
+
+Type `/`, or press the + beside a block, for a list of the blocks the field takes: headings, lists, quotes, code, tables, images and videos, as `features`, `tables` and `assets` allow. The list filters as you type and shows the shorthand that writes a block directly, such as `##` for a heading. A `singleBlock` field has neither.
+
+In a form, a field with several blocks also opens in a large editor, whose toolbar always shows.
 
 ## Placeholder
 
