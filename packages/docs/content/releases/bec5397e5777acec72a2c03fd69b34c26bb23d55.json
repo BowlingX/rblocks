@@ -1,0 +1,49 @@
+{
+  "sha": "bec5397e5777acec72a2c03fd69b34c26bb23d55",
+  "releasedAt": "2026-12-30T19:30:05.000Z",
+  "headline": "Tables in rich text fields, and a + to add blocks beside others on the canvas",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.48.0",
+      "summary": "Rich text fields now take tables, with handles, bars and menus on the canvas and in forms, and a + beside a block adds one after it. Rich text opens in a large editor with a standing toolbar, and the slash menu offers every block a field takes. Includes table and right-to-left fixes.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.40.0",
+      "summary": "Agents see which rich text fields take tables, their table colors and a full table to copy. Tables in fields that don't take them, and uneven tables, are refused.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.26.0",
+      "summary": "The native app supports tables and block inserts in rich text, and outlines around edited content use the app's accent color. Text editor pages keep their size under a pinch, and right-to-left carets and canvases behave correctly.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.38.0",
+      "summary": "Maintenance release for compatibility with rich text tables and block inserts in core.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.30.0",
+      "summary": "Maintenance release for compatibility with rich text tables and block inserts in core.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.28.0",
+      "summary": "Maintenance release for compatibility with rich text tables and block inserts in core.",
+      "hasRelease": true
+    },
+    {
+      "name": "cli-kit",
+      "version": "0.23.0",
+      "summary": "Maintenance release for compatibility with rich text tables and block inserts in core.",
+      "hasRelease": true
+    }
+  ]
+}
