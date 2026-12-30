@@ -6,6 +6,7 @@ description: Control formatting, links and placeholders in the rich text editor.
 import { RichtextBodyExample } from '@/components/examples/fields/richtext-body'
 import { RichtextSingleLineExample } from '@/components/examples/fields/richtext-headline'
 import { RichtextPlaceholderExample } from '@/components/examples/fields/richtext-placeholder'
+import { RichtextTableExample } from '@/components/examples/fields/richtext-table'
 
 <Tabs items={['Preview', 'TypeScript']}>
     <Tab value="TypeScript">
@@ -88,6 +89,18 @@ Use `resolveDocumentHref` to customize page URLs on the canvas and in the static
 
 `tables: {}` lets a field take tables. A `singleBlock` field takes none.
 
+<Tabs items={['Preview', 'TypeScript']}>
+    <Tab value="TypeScript">
+        <include lang="ts" cwd meta="twoslash">src/components/examples/fields/richtext-table-snippet.ts</include>
+    </Tab>
+    <Tab value="Preview">
+        <RichtextTableExample />
+    </Tab>
+
+</Tabs>
+
+`tables.colors` lists the backgrounds a cell can have:
+
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
 
@@ -102,7 +115,7 @@ field.richtext({
 })
 ```
 
-`colors` are the backgrounds a cell can have. Any CSS color works, custom properties included, and is stored as written, so a theme changes the cells with the page. Leave it out for a set of tints, or pass an empty list for none.
+Any CSS color works, custom properties included, and is stored as written, so a theme changes the cells with the page. Leave `colors` out for a set of tints, or pass an empty list for none.
 
 Tables fill the field and scroll sideways when their columns need more room. On the canvas a sideways gesture scrolls the table while its text is edited, and moves the canvas otherwise. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
 
