@@ -9,21 +9,16 @@ import * as z from 'zod'
 
 import type { RichtextAssets } from '#protocol'
 
-import type { FieldAssets, FieldEditor } from './richtext-store.js'
+import type { FieldEditor } from './richtext-store.js'
+import type { ToolField } from './tool-model.js'
 
-import {
-  editAsset,
-  fieldAssets,
-  insertAsset,
-  selectedAsset,
-} from './asset-blocks.js'
+import { editAsset, fieldAssets, selectedAsset } from './asset-blocks.js'
 import { toolLayout, toolState } from './tool-model.js'
 
 const PHOTO = '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d'
 const CLIP = '6b7c8d9e-0f1a-4b2c-9d3e-4f5a6b7c8d9e'
 
 const OPTIONS: RichtextAssets = {
-  blocks: ['image', 'video'],
   accept: ['image', 'video', 'other'],
   imageEdit: true,
   caption: false,
@@ -55,19 +50,15 @@ function blocksOf(editor: DisposableEditor) {
 
 describe('fieldAssets', () => {
   it('announces nothing for a field without assets', () => {
-    expect(fieldAssets({}).announced).toBeNull()
+    expect(fieldAssets({})).toBeNull()
   })
 
-  it('places images and videos and links every kind by default', () => {
-    expect(fieldAssets({ assets: {} }).announced).toEqual(OPTIONS)
-  })
-
-  it('narrows to the kinds the field accepts and places no blocks in a single block field', () => {
-    expect(
-      fieldAssets({ assets: { accept: ['other', 'image'] } }).announced,
-    ).toEqual({ ...OPTIONS, blocks: ['image'], accept: ['other', 'image'] })
-    const heading = { singleBlock: { tag: 'heading' }, assets: {} } as const
-    expect(fieldAssets(heading).announced?.blocks).toEqual([])
+  it('links every kind by default, else those the field accepts', () => {
+    expect(fieldAssets({ assets: {} })).toEqual(OPTIONS)
+    expect(fieldAssets({ assets: { accept: ['other', 'image'] } })).toEqual({
+      ...OPTIONS,
+      accept: ['other', 'image'],
+    })
   })
 
   it('carries what the image edit dialog offers', () => {
@@ -78,12 +69,11 @@ describe('fieldAssets', () => {
     const assets = fieldAssets({
       assets: { imageEdit: false, figure: true, overrides },
     })
-    expect(assets.announced).toMatchObject({
+    expect(assets).toMatchObject({
       imageEdit: false,
       caption: true,
       overrideKeys: ['credit'],
     })
-    expect(assets.edit).toEqual({ imageEdit: false, caption: true, overrides })
   })
 })
 
@@ -116,47 +106,6 @@ describe('selectedAsset', () => {
   })
 })
 
-describe('insertAsset', () => {
-  const clip = { $asset: true, id: CLIP, kind: 'video' } as const
-
-  function placing(blocks: RichtextAssets['blocks']): FieldAssets {
-    return { announced: { ...OPTIONS, blocks }, edit: {} }
-  }
-
-  it('places a block of a kind the field places after the selection', () => {
-    using editor = createEditor()
-    editor.commands.setTextSelection(6)
-    expect(
-      insertAsset(fieldEditor(editor), placing(['image', 'video']), {
-        asset: clip,
-      }),
-    ).toBe(true)
-    expect(blocksOf(editor)).toEqual([
-      expect.objectContaining({ id: CLIP, kind: 'video' }),
-    ])
-  })
-
-  it('refuses kinds the field does not place as blocks', () => {
-    using editor = createEditor()
-    const file = { $asset: true, id: CLIP, kind: 'other' } as const
-    const all = placing(['image', 'video'])
-    expect(
-      insertAsset(fieldEditor(editor), placing(['image']), { asset: clip }),
-    ).toBe(false)
-    expect(insertAsset(fieldEditor(editor), all, { asset: file })).toBe(false)
-    expect(
-      insertAsset(
-        fieldEditor(editor),
-        { announced: null, edit: {} },
-        {
-          asset: clip,
-        },
-      ),
-    ).toBe(false)
-    expect(blocksOf(editor)).toEqual([])
-  })
-})
-
 describe('editAsset', () => {
   const live = { credit: 'Ada', license: 'CC BY' }
   const overrides = {
@@ -169,10 +118,7 @@ describe('editAsset', () => {
       })
       .partial(),
   }
-  const ALL: FieldAssets = {
-    announced: OPTIONS,
-    edit: { caption: true, overrides },
-  }
+  const ALL: ToolField = { assets: { figure: true, overrides } }
 
   function editSelected(...blocks: ProseMirrorJSON[]) {
     const editor = createEditor(...blocks)
@@ -312,22 +258,19 @@ describe('editAsset', () => {
 
   it('refuses what the field does not offer', () => {
     using editor = editSelected(pm.asset(PHOTO, 'image', { metadata: live }))
-    const none: FieldAssets = {
-      announced: OPTIONS,
-      edit: { imageEdit: false, caption: false },
-    }
+    const none: ToolField = { assets: { imageEdit: false } }
     const refused: (Omit<Parameters<typeof editAsset>[2], 'id'> & {
-      assets: FieldAssets
+      field: ToolField
     })[] = [
-      { assets: none, changes: { image: { flipH: true } } },
-      { assets: none, changes: { caption: 'Harbour' } },
-      { assets: none, changes: {}, metadata: { credit: null } },
-      { assets: ALL, changes: {}, metadata: { camera: 'Leica' } },
-      { assets: ALL, changes: {}, metadata: { year: 'last' } },
+      { field: none, changes: { image: { flipH: true } } },
+      { field: none, changes: { caption: 'Harbour' } },
+      { field: none, changes: {}, metadata: { credit: null } },
+      { field: ALL, changes: {}, metadata: { camera: 'Leica' } },
+      { field: ALL, changes: {}, metadata: { year: 'last' } },
     ]
-    for (const { assets, ...edit } of refused) {
+    for (const { field, ...edit } of refused) {
       expect(() =>
-        editAsset(fieldEditor(editor), assets, { id: PHOTO, ...edit }),
+        editAsset(fieldEditor(editor), field, { id: PHOTO, ...edit }),
       ).toThrow(expect.objectContaining({ code: 'rejected' }))
     }
     expect(blocksOf(editor)[0]).toMatchObject({ metadata: live })

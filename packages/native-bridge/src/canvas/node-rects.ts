@@ -83,7 +83,7 @@ function locateNode(nodeId: string) {
   }
 }
 
-function projectionWith(origin: Point): FrameProjection {
+export function projectionWith(origin: Point): FrameProjection {
   return (local) => ({
     x: rounded(origin.x + local.x),
     y: rounded(origin.y + local.y),

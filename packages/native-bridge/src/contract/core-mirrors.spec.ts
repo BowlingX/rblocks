@@ -10,6 +10,7 @@ import type {
 } from '@rblocks/core/cms/document.js'
 import type { ConnectionStatus, SyncStatus } from '@rblocks/core/editor'
 import type { AssetFieldValue } from '@rblocks/core/internal/fields/asset/types.js'
+import type { NewBlock as CoreNewBlock } from '@rblocks/core/internal/tiptap/blocks/insert-block.js'
 import type { LookupOption as CoreLookupOption } from '@rblocks/core/schema'
 import type { AwarenessUser } from '@rblocks/core/sync/awareness'
 import type {
@@ -19,6 +20,8 @@ import type {
 } from '@rblocks/core/tiptap/toolbar-model'
 
 import { LOOKUP_LIMIT_MAX as CORE_LOOKUP_LIMIT_MAX } from '@rblocks/core/cms/lookups'
+import { MAX_TABLE_LINES as CORE_MAX_TABLE_LINES } from '@rblocks/core/internal/tiptap/table/index.js'
+import { tableCommandSchema as coreTableCommandSchema } from '@rblocks/core/internal/tiptap/table/table-command.js'
 import { zodIssuesOf } from '@rblocks/core/schema'
 import { toolbarCommandSchema as coreToolbarCommandSchema } from '@rblocks/core/tiptap/toolbar-model'
 import {
@@ -42,12 +45,15 @@ import {
   LOOKUP_LIMIT_MAX,
   type LookupOption,
   MAX_FRAME_WIDTH,
+  MAX_TABLE_LINES,
   MIN_FRAME_WIDTH,
+  type NewBlock,
   type NodeTarget,
   type OutlineRow,
   type RelativePosition,
   type RemoteUser,
   type RouteOpen,
+  tableCommandSchema,
   toolbarCommandSchema,
   type ToolbarLayoutEntry,
   type ToolbarState,
@@ -91,6 +97,14 @@ it('runs the toolbar commands core runs', () => {
   expect(jsonSchemaOf(toolbarCommandSchema)).toEqual(
     jsonSchemaOf(coreToolbarCommandSchema),
   )
+})
+
+it('runs the table commands and adds the blocks core does', () => {
+  expect(jsonSchemaOf(tableCommandSchema)).toEqual(
+    jsonSchemaOf(coreTableCommandSchema),
+  )
+  expectTypeOf<Mirrors<NewBlock, CoreNewBlock>>().toEqualTypeOf<true>()
+  expect(MAX_TABLE_LINES).toBe(CORE_MAX_TABLE_LINES)
 })
 
 it('carries the toolbar layout and state', () => {

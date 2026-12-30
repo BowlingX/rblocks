@@ -20,6 +20,8 @@ export interface BridgeSessionValue {
   routes: RouteRequests | null
   /** Native's current configuration; null until native answered `hello`. */
   configure: Configure | null
+  /** Undefined for a site from left to right. */
+  direction: 'rtl' | undefined
 }
 
 export const BridgeContext = createContext<BridgeSessionValue | null>(null)
@@ -43,6 +45,11 @@ export function useRouteRequests() {
 /** Native's configuration; null until native answered `hello`. */
 export function useBridgeConfiguration() {
   return useSession().configure
+}
+
+/** Whatever native's language is; undefined for a site from left to right. */
+export function useSiteDirection() {
+  return useSession().direction
 }
 
 /** Whether native announced `capability` in its configuration, so the page streams what belongs to it; false until native answered `hello`. */

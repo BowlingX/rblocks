@@ -15,7 +15,8 @@
       "presence",
       "pointers",
       "navigation",
-      "camera"
+      "camera",
+      "pageScroll"
     ],
     "surface": "canvas",
     "presets": [

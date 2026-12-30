@@ -9,21 +9,16 @@ import type { MessageHandlers } from '#transport'
 import { useBridgeHandlers, useEditHandlers } from '#bridge'
 import { type NativeMessages, type PayloadOutput, type Rect } from '#protocol'
 
-import type { FieldAssets, FieldEditor } from './richtext-store.js'
+import type { ActiveEditor } from './richtext-store.js'
 
-import { editAsset, insertAsset } from './asset-blocks.js'
+import { editAsset } from './asset-blocks.js'
+import { addBlock, previewResize, runTable } from './block-inserts.js'
 import { selectionRect } from './selection-rect.js'
 import { runTool, selectLink } from './tool-model.js'
 
 type Handlers = MessageHandlers<NativeMessages>
 
 type ActivateRequest = PayloadOutput<NativeMessages, 'richtext.activate'>
-
-/** The editor of the field being edited and what it does with assets. */
-export interface ActiveEditor {
-  editor: FieldEditor
-  assets: FieldAssets
-}
 
 /** How a surface reaches the field it edits, starts and ends editing, and where the field sits in the world. */
 export interface RichtextHost {
@@ -60,13 +55,15 @@ export function useRichtextBridge(host: RichtextHost) {
       }),
       'richtext.command': ({ command }) =>
         onActive(host, ({ editor }) => runTool(editor, command)),
-      'richtext.insertAsset': (request) =>
-        onActive(host, ({ editor, assets }) =>
-          insertAsset(editor, assets, request),
-        ),
+      'richtext.table': (request) =>
+        onActive(host, ({ editor }) => runTable(editor, request)),
+      'richtext.previewColumn': (request) =>
+        onActive(host, ({ editor }) => previewResize(editor, request)),
+      'richtext.insertBlock': (request) =>
+        onActive(host, ({ editor, field }) => addBlock(editor, field, request)),
       'richtext.editAsset': (request) =>
-        onActive(host, ({ editor, assets }) =>
-          editAsset(editor, assets, request),
+        onActive(host, ({ editor, field }) =>
+          editAsset(editor, field, request),
         ),
       'richtext.assetCaption': ({ shown }) =>
         onActive(host, ({ editor }) => showSelectedAssetCaption(editor, shown)),

@@ -4,20 +4,10 @@ import { VIEWPORT_PRESET_IDS, viewportFrame } from '@rblocks/core/viewport'
 import type { Capability } from '#protocol'
 
 import packageJson from '#package.json' with { type: 'json' }
-import { PROTOCOL_VERSION } from '#protocol'
+import { CAPABILITIES, PROTOCOL_VERSION } from '#protocol'
 
 /** The version of `@rblocks/native-bridge` this build ships. */
 export const NATIVE_BRIDGE_VERSION = packageJson.version
-
-const PAGE_CAPABILITIES = [
-  'canvas',
-  'outline',
-  'richtext',
-  'inspector',
-  'presence',
-  'pointers',
-  'camera',
-] as const satisfies readonly Capability[]
 
 /** What a native page implements beyond the surfaces. */
 export interface PageOptions {
@@ -29,9 +19,9 @@ export interface PageOptions {
 export const NATIVE_PAGE: PageOptions = { navigable: true }
 
 function capabilitiesOf({ navigable }: PageOptions): Capability[] {
-  return navigable
-    ? [...PAGE_CAPABILITIES, 'navigation']
-    : [...PAGE_CAPABILITIES]
+  return CAPABILITIES.filter(
+    (capability) => navigable || capability !== 'navigation',
+  )
 }
 
 /** What a native page with `options` speaks and implements; it announces it in `hello`, and the site that of `NATIVE_PAGE` in its discovery document. */

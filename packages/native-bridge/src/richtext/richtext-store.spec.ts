@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type {
-  FieldAssets,
-  FieldEditor,
-  RichtextTarget,
-} from './richtext-store.js'
+import type { FieldEditor, RichtextTarget } from './richtext-store.js'
+import type { ToolField } from './tool-model.js'
 
 import {
   activate,
@@ -25,32 +22,32 @@ const BODY: RichtextTarget = {
 
 const EDITOR = {} as FieldEditor
 
-const ASSETS = {} as FieldAssets
+const FIELD: ToolField = { tables: {} }
 
 describe('richtext store', () => {
   it('hands over the editor of the target only', () => {
     const store = createRichtextStore()
-    attachEditor(store, BODY, EDITOR, ASSETS)
+    attachEditor(store, BODY, { editor: EDITOR, field: FIELD })
     expect(store.getState().editor).toBeNull()
     activate(store, BODY)
     expect(activeField(store)).toBeNull()
-    const release = attachEditor(store, BODY, EDITOR, ASSETS)
+    const release = attachEditor(store, BODY, { editor: EDITOR, field: FIELD })
     expect(activeField(store)).toEqual({
       target: BODY,
       editor: EDITOR,
-      assets: ASSETS,
+      field: FIELD,
     })
     release()
     expect(activeField(store)).toBeNull()
-    expect(store.getState().assets).toBeNull()
+    expect(store.getState().field).toBeNull()
   })
 
   it('keeps a newer editor on a stale release', () => {
     const store = createRichtextStore()
     activate(store, BODY)
-    const release = attachEditor(store, BODY, EDITOR, ASSETS)
+    const release = attachEditor(store, BODY, { editor: EDITOR, field: FIELD })
     const next = {} as FieldEditor
-    attachEditor(store, BODY, next, ASSETS)
+    attachEditor(store, BODY, { editor: next, field: FIELD })
     release()
     expect(store.getState().editor).toBe(next)
   })

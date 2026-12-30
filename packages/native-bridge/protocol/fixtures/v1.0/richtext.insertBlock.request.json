@@ -1,0 +1,17 @@
+{
+  "kind": "request",
+  "type": "richtext.insertBlock",
+  "id": "req-35",
+  "payload": {
+    "at": {
+      "beside": 4,
+      "isAfter": true
+    },
+    "block": {
+      "kind": "table",
+      "rows": 3,
+      "columns": 2,
+      "header": true
+    }
+  }
+}

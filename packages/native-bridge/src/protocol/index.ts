@@ -118,7 +118,12 @@ export {
 } from './primitives.js'
 export {
   type AssetPlacement,
+  MAX_TABLE_LINES,
+  type ContentLayout,
   type LinkValue,
+  type NewBlock,
+  type TableCommand,
+  tableCommandSchema,
   linkValueSchema,
   type RichtextAssets,
   type RichtextField,

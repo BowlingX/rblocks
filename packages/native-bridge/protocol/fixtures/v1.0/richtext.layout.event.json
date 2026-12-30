@@ -1,0 +1,68 @@
+{
+  "kind": "event",
+  "type": "richtext.layout",
+  "payload": {
+    "content": {
+      "blocks": [
+        {
+          "id": 7,
+          "rect": {
+            "x": 160,
+            "y": 100,
+            "width": 320,
+            "height": 40
+          },
+          "firstLine": 24,
+          "isEmpty": true,
+          "isRightToLeft": true
+        },
+        {
+          "id": 4,
+          "rect": {
+            "x": 160,
+            "y": 156,
+            "width": 320,
+            "height": 120
+          },
+          "firstLine": 120,
+          "isEmpty": false,
+          "isRightToLeft": false
+        }
+      ],
+      "tables": [
+        {
+          "id": 4,
+          "visible": {
+            "left": 160,
+            "right": 480,
+            "bottom": 276
+          },
+          "columns": [160, 320, 480],
+          "rows": [156, 196, 236, 276],
+          "joinedRows": [],
+          "joinedColumns": [1],
+          "headerRow": true,
+          "headerColumn": false,
+          "emptyRows": 1,
+          "emptyColumns": 0,
+          "selection": {
+            "row": 0,
+            "column": 0,
+            "rows": 1,
+            "columns": 2,
+            "isCells": true,
+            "canMerge": true,
+            "canSplit": false
+          }
+        }
+      ],
+      "caretBlock": 1,
+      "asset": {
+        "x": 160,
+        "y": 156,
+        "width": 320,
+        "height": 96
+      }
+    }
+  }
+}

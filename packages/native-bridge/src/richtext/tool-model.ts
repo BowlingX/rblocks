@@ -21,7 +21,7 @@ import { selectedAsset } from './asset-blocks.js'
 /** What a field's tools adapt to. */
 export type ToolField = Pick<
   RichTextActivationChromeProps,
-  'singleBlock' | 'features' | 'assets'
+  'singleBlock' | 'features' | 'assets' | 'tables'
 >
 
 /** The tools a field offers in render order, as core's toolbar resolves them from the field and the editor's schema. */

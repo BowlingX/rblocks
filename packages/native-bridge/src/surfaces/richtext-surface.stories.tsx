@@ -1,3 +1,5 @@
+import { type ReactNode, Suspense, use, useState } from 'react'
+
 import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-document.js'
 import { expect, waitFor, within } from 'storybook/test'
 
@@ -20,6 +22,8 @@ import {
   focusedAtEnd,
   readOnlyEnds,
 } from '#__fixtures__/richtext-story.js'
+import { onRightToLeftSite } from '#__fixtures__/right-to-left-site.js'
+import { Configured } from '#bridge'
 import { formValue } from '#inspector/target-form.js'
 
 import { RichtextSurface } from './richtext-surface.js'
@@ -37,6 +41,41 @@ function fullScreenStories(fieldPath: string) {
     />
   ))
 }
+
+function Loaded({ by, children }: { by: Promise<void>; children: ReactNode }) {
+  use(by)
+  return children
+}
+
+/** Shows `children` as a route does a document that opens at once: React reveals them 300 ms after the fallback, long after it rendered them. */
+function OpensAtOnce({ children }: { children: ReactNode }) {
+  const [opened] = useState(
+    () => new Promise<void>((resolve) => setTimeout(resolve, 20)),
+  )
+  return (
+    <Suspense fallback={null}>
+      <Loaded by={opened}>{children}</Loaded>
+    </Suspense>
+  )
+}
+
+const routed = surfaceStories(
+  createQuoteDocument,
+  'richtext',
+  ({ doc, ids }) => (
+    <Configured>
+      <OpensAtOnce>
+        <RichtextSurface
+          doc={doc}
+          field={{
+            target: { kind: 'node', nodeId: ids.quote },
+            fieldPath: 'body',
+          }}
+        />
+      </OpensAtOnce>
+    </Configured>
+  ),
+)
 
 const line = surfaceStories(createLinesDocument, 'richtext', ({ doc, ids }) => (
   <RichtextSurface
@@ -140,6 +179,21 @@ export const FullScreen = meta.story({
   },
 })
 
+/** Tiptap destroys and replaces an editor that mounts this long after its render. */
+export const MountedLate = meta.story({
+  beforeEach: routed.fresh(),
+  render: routed.render,
+  play: async ({ canvasElement }) => {
+    const { peer } = routed.current()
+    await focusedAtEnd(canvasElement)
+    await waitFor(() => {
+      expect(peer.last('richtext.activated')).toBeDefined()
+      expect(peer.last('richtext.layout')).toBeDefined()
+    })
+    expect(mountedEditor(canvasElement).view.dom).toBeVisible()
+  },
+})
+
 /** Publishes the native user's caret like the web editor does and shows other users' carets in the field. */
 export const Presence = meta.story({
   beforeEach: body.fresh({ input: 'touch' }),
@@ -188,6 +242,41 @@ export const EditingOff = meta.story({
       expect(peer.all('richtext.deactivated')).toHaveLength(2),
     )
     expect(canvasElement.querySelector('.ProseMirror')).toBeNull()
+  },
+})
+
+/** Latin text goes from right to left there too. */
+export const RightToLeftSite = meta.story({
+  beforeEach: onRightToLeftSite(body.fresh()),
+  render: body.render,
+  play: async ({ canvasElement }) => {
+    await focusedAtEnd(canvasElement)
+    const { dom } = mountedEditor(canvasElement).view
+    expect(getComputedStyle(dom).direction).toBe('rtl')
+  },
+})
+
+/** Tells native how far the page scrolled. */
+export const Scrolled = meta.story({
+  beforeEach: body.fresh(),
+  decorators: [
+    (Story) => (
+      <div style={{ minHeight: '300vh' }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: body.render,
+  play: async ({ canvasElement }) => {
+    const { peer } = body.current()
+    await focusedAtEnd(canvasElement)
+    const offset = (y: number) =>
+      waitFor(() =>
+        expect(peer.last('richtext.scrolled')).toEqual({ offset: { x: 0, y } }),
+      )
+    await offset(0)
+    window.scrollTo(0, 120)
+    await offset(120)
   },
 })
 

@@ -170,6 +170,67 @@
       "additionalProperties": false,
       "description": "An asset as fields and richtext store it: the asset and the keys an author set on this one placement. Priority, image, watermark and metadata apply to images only."
     },
+    "BlockKind": {
+      "type": "string",
+      "enum": [
+        "image",
+        "video",
+        "table",
+        "paragraph",
+        "heading1",
+        "heading2",
+        "heading3",
+        "bulletList",
+        "orderedList",
+        "blockquote",
+        "codeBlock"
+      ]
+    },
+    "BlockLayout": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Names the block in requests, also after others came or went around it."
+        },
+        "rect": {
+          "$ref": "#/$defs/Rect"
+        },
+        "firstLine": {
+          "type": "number",
+          "minimum": 0,
+          "description": "The height of its first line, which a control beside the block centres on."
+        },
+        "isEmpty": {
+          "type": "boolean"
+        },
+        "isRightToLeft": {
+          "type": "boolean",
+          "description": "Whether its lines start on the right, where a control stands beside them."
+        }
+      },
+      "required": ["id", "rect", "firstLine", "isEmpty", "isRightToLeft"],
+      "additionalProperties": false
+    },
+    "BlockPlace": {
+      "type": "object",
+      "properties": {
+        "beside": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The id of a block."
+        },
+        "isAfter": {
+          "type": "boolean"
+        }
+      },
+      "required": ["beside", "isAfter"],
+      "additionalProperties": false,
+      "description": "Right before or after a block."
+    },
     "BridgeError": {
       "type": "object",
       "properties": {
@@ -309,7 +370,42 @@
         "type": "string",
         "minLength": 1
       },
-      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, pointers, navigation, camera; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces camera pans and zooms the canvas with camera.show, which the page applies as a transform; without it, the web view scrolls and zooms the page's document."
+      "description": "The features a peer implements, out of canvas, outline, inspector, richtext, presence, pointers, navigation, camera, pageScroll; values a peer does not know are ignored. The page streams what belongs to a feature only to a native that announced it. A page that announces navigation opens routes in place with route.open. A native that announces camera pans and zooms the canvas with camera.show, which the page applies as a transform; without it, the web view scrolls and zooms the page's document. A native that announces pageScroll learns how far the full screen editor's page scrolled with richtext.scrolled."
+    },
+    "CellColor": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "description": "The CSS color cells store, as written."
+        },
+        "swatch": {
+          "description": "The color as rgb() or rgba() where the field is; null when it draws as none.",
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["label", "value", "swatch"],
+      "additionalProperties": false
+    },
+    "CellPlace": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": ["row", "column"],
+      "additionalProperties": false
     },
     "CollectionField": {
       "type": "object",
@@ -642,6 +738,51 @@
       ],
       "additionalProperties": false,
       "description": "The configuration of the native app."
+    },
+    "ContentLayout": {
+      "type": "object",
+      "properties": {
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockLayout"
+          },
+          "description": "The field's blocks in order; empty in the full screen editor, where nothing shows beside them."
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TableLayout"
+          }
+        },
+        "caretBlock": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The index of the block the selection ends in; null without blocks."
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Rect"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The picture or video of the asset block the selection is on, which native outlines."
+        }
+      },
+      "required": ["blocks", "tables", "caretBlock", "asset"],
+      "additionalProperties": false,
+      "description": "Where the blocks and tables of the edited field lie."
     },
     "CsvItem": {
       "type": "object",
@@ -1129,6 +1270,9 @@
           "description": "The selection, or the caret where it is empty.",
           "$ref": "#/$defs/Rect"
         },
+        "content": {
+          "$ref": "#/$defs/ContentLayout"
+        },
         "empty": {
           "type": "boolean",
           "description": "True while the selection is a caret, false while it covers content."
@@ -1144,6 +1288,7 @@
         "frameId",
         "field",
         "selection",
+        "content",
         "empty",
         "focused"
       ],
@@ -3386,15 +3531,61 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "richtext.insertAsset"
+                  "const": "richtext.table"
                 },
                 "payload": {
-                  "$ref": "#/$defs/RichtextInsertAssetPayload"
+                  "$ref": "#/$defs/RichtextTablePayload"
                 }
               },
               "required": ["kind", "id", "type", "payload"],
               "additionalProperties": false,
-              "description": "Places an asset as a block after the selection of the active field, as the slash menu does; ran is false when the field places no blocks of its kind."
+              "description": "Runs a command on a table of the active field; ran is false when the table refuses it, as a move that would cut a merged cell."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.previewColumn"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextPreviewColumnPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Shows a column of a table of the active field at a width without storing it, while a drag goes on; ran is false without such a column."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "request"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.insertBlock"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextInsertBlockPayload"
+                }
+              },
+              "required": ["kind", "id", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Adds a block to the active field in place of an empty paragraph right above it and puts the caret in it; ran is false when the field does not take the block."
             },
             {
               "type": "object",
@@ -3885,6 +4076,155 @@
         }
       ],
       "description": "Everything native dispatches to the page."
+    },
+    "NewBlock": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "image"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": ["kind", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "video"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          "required": ["kind", "id"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "table"
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "header": {
+              "type": "boolean"
+            }
+          },
+          "required": ["kind", "rows", "columns", "header"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "paragraph"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "heading1"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "heading2"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "heading3"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "bulletList"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "orderedList"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "blockquote"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "codeBlock"
+            }
+          },
+          "required": ["kind"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "A block to add: an asset by its id, a table by its size, any other empty."
     },
     "NodeAction": {
       "type": "object",
@@ -4950,6 +5290,44 @@
                 },
                 "type": {
                   "type": "string",
+                  "const": "richtext.layout"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextLayoutPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "Where the blocks and tables of the full screen editor's field lie on its page, whenever that changes; scrolling the page changes none of it."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.scrolled"
+                },
+                "payload": {
+                  "$ref": "#/$defs/RichtextScrolledPayload"
+                }
+              },
+              "required": ["kind", "type", "payload"],
+              "additionalProperties": false,
+              "description": "How far the full screen editor's page scrolled, for a native that announced pageScroll."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "event"
+                },
+                "type": {
+                  "type": "string",
                   "const": "richtext.deactivated"
                 },
                 "payload": {
@@ -5866,7 +6244,51 @@
                 },
                 "type": {
                   "type": "string",
-                  "const": "richtext.insertAsset"
+                  "const": "richtext.table"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.previewColumn"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "result": {
+                  "$ref": "#/$defs/Ran"
+                }
+              },
+              "required": ["kind", "type", "id", "result"],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "reply"
+                },
+                "type": {
+                  "type": "string",
+                  "const": "richtext.insertBlock"
                 },
                 "id": {
                   "type": "string",
@@ -6816,9 +7238,23 @@
         "assets": {
           "description": "Absent when the field neither places nor links assets.",
           "$ref": "#/$defs/RichtextAssets"
+        },
+        "inserts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlockKind"
+          },
+          "description": "The blocks the field takes, in the order to offer them; empty for a field of one block."
+        },
+        "cellColors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CellColor"
+          },
+          "description": "The colors the cells of a table take; empty for a field without any."
         }
       },
-      "required": ["field", "layout", "state"],
+      "required": ["field", "layout", "state", "inserts", "cellColors"],
       "additionalProperties": false
     },
     "RichtextActivatePayload": {
@@ -6861,14 +7297,6 @@
     "RichtextAssets": {
       "type": "object",
       "properties": {
-        "blocks": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "enum": ["image", "video"]
-          },
-          "description": "The kinds the field places as asset blocks, in the order to offer them; empty for a single block field."
-        },
         "accept": {
           "type": "array",
           "items": {
@@ -6894,9 +7322,9 @@
           "description": "The asset metadata keys a placement may override, as dot paths."
         }
       },
-      "required": ["blocks", "accept", "imageEdit", "caption", "overrideKeys"],
+      "required": ["accept", "imageEdit", "caption", "overrideKeys"],
       "additionalProperties": false,
-      "description": "What a richtext field does with assets: the blocks it places, what its links point at and what the image edit dialog offers for its images."
+      "description": "What a richtext field does with assets: what its links point at and what the image edit dialog offers for its images."
     },
     "RichtextCommandPayload": {
       "type": "object",
@@ -7040,31 +7468,35 @@
       ],
       "description": "The field an editor edits: a node's on canvas and full screen pages, a document property on full screen pages, a value's on the value page."
     },
-    "RichtextInsertAssetPayload": {
+    "RichtextInsertBlockPayload": {
       "type": "object",
       "properties": {
-        "asset": {
-          "type": "object",
-          "properties": {
-            "$asset": {
-              "type": "boolean",
-              "const": true
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BlockPlace"
             },
-            "id": {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-            },
-            "kind": {
-              "type": "string",
-              "enum": ["image", "video", "other"]
+            {
+              "type": "null"
             }
-          },
-          "required": ["$asset", "id", "kind"],
-          "additionalProperties": false
+          ],
+          "description": "Null, and a block that is gone, add after the block of the selection, an asset also inside its list item, quote or cell."
+        },
+        "block": {
+          "$ref": "#/$defs/NewBlock"
         }
       },
-      "required": ["asset"],
+      "required": ["at", "block"],
+      "additionalProperties": false
+    },
+    "RichtextLayoutPayload": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "$ref": "#/$defs/ContentLayout"
+        }
+      },
+      "required": ["content"],
       "additionalProperties": false
     },
     "RichtextLoadPayload": {
@@ -7118,6 +7550,53 @@
       "additionalProperties": false,
       "description": "Stands in a form value for a richtext field, which the inspector does not edit."
     },
+    "RichtextPreviewColumnPayload": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The id of the table's block."
+        },
+        "resize": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "column": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "required": ["column", "width"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null shows the widths stored."
+        }
+      },
+      "required": ["table", "resize"],
+      "additionalProperties": false
+    },
+    "RichtextScrolledPayload": {
+      "type": "object",
+      "properties": {
+        "offset": {
+          "$ref": "#/$defs/Point"
+        }
+      },
+      "required": ["offset"],
+      "additionalProperties": false
+    },
     "RichtextSelectLinkReply": {
       "type": "object",
       "properties": {
@@ -7144,6 +7623,29 @@
         }
       },
       "required": ["state"],
+      "additionalProperties": false
+    },
+    "RichtextTablePayload": {
+      "type": "object",
+      "properties": {
+        "table": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The id of the table's block; null takes the table the selection is in."
+        },
+        "command": {
+          "$ref": "#/$defs/TableCommand"
+        }
+      },
+      "required": ["table", "command"],
       "additionalProperties": false
     },
     "RichtextUnloadPayload": {
@@ -7658,6 +8160,452 @@
         }
       },
       "required": ["symbolIds"],
+      "additionalProperties": false
+    },
+    "TableAxis": {
+      "type": "string",
+      "enum": ["row", "column"]
+    },
+    "TableCommand": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "selectLines"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The last line, included."
+            }
+          },
+          "required": ["type", "axis", "from", "to"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "selectCells"
+            },
+            "from": {
+              "$ref": "#/$defs/CellPlace"
+            },
+            "to": {
+              "$ref": "#/$defs/CellPlace"
+            }
+          },
+          "required": ["type", "from", "to"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "insertLine"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            },
+            "at": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The line to add before; the count of lines adds one at the end."
+            }
+          },
+          "required": ["type", "axis", "at"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "deleteLines"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The last line, included."
+            }
+          },
+          "required": ["type", "axis", "from", "to"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "duplicateLines"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The last line, included."
+            }
+          },
+          "required": ["type", "axis", "from", "to"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "moveLines"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "to": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The last line, included."
+            },
+            "target": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "description": "The line to move before, counted before the move."
+            }
+          },
+          "required": ["type", "axis", "from", "to", "target"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "setSize"
+            },
+            "rows": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "columns": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["type", "rows", "columns"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "toggleHeader"
+            },
+            "axis": {
+              "$ref": "#/$defs/TableAxis"
+            }
+          },
+          "required": ["type", "axis"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "toggleHeaderCells"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "mergeCells"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "splitCell"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "clearCells"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "colorCells"
+            },
+            "color": {
+              "description": "A CSS color; null takes the color away.",
+              "type": ["string", "null"]
+            }
+          },
+          "required": ["type", "color"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "resizeColumn"
+            },
+            "column": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "width": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": ["type", "column", "width"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "distributeColumns"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "fitColumns"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "deleteTable"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
+        }
+      ],
+      "description": "An edit of one table. Merging, splitting, clearing, coloring and header cells work on the selected cells, those of the caret without a cell selection."
+    },
+    "TableLayout": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "The id of the table's block."
+        },
+        "visible": {
+          "type": "object",
+          "properties": {
+            "left": {
+              "type": "number"
+            },
+            "right": {
+              "type": "number"
+            },
+            "bottom": {
+              "type": "number"
+            }
+          },
+          "required": ["left", "right", "bottom"],
+          "additionalProperties": false,
+          "description": "What shows of a table that scrolls sideways, down to under its scroll bar."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The boundaries between the columns from the first one on, both edges of the table included; they descend in a table from right to left."
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "The boundaries between the rows, both edges of the table included."
+        },
+        "joinedRows": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "description": "The boundaries merged cells reach across, each by the row after it; rows neither move there nor are copied there."
+        },
+        "joinedColumns": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "headerRow": {
+          "type": "boolean"
+        },
+        "headerColumn": {
+          "type": "boolean"
+        },
+        "emptyRows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "How many rows at the end hold nothing, which fewer lines take away."
+        },
+        "emptyColumns": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "selection": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null while the selection is elsewhere."
+        }
+      },
+      "required": [
+        "id",
+        "visible",
+        "columns",
+        "rows",
+        "joinedRows",
+        "joinedColumns",
+        "headerRow",
+        "headerColumn",
+        "emptyRows",
+        "emptyColumns",
+        "selection"
+      ],
+      "additionalProperties": false,
+      "description": "One table as laid out."
+    },
+    "TableSelection": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "rows": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "columns": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "isCells": {
+          "type": "boolean",
+          "description": "Whether the cells themselves are selected, false for a caret or text in one."
+        },
+        "canMerge": {
+          "type": "boolean"
+        },
+        "canSplit": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row",
+        "column",
+        "rows",
+        "columns",
+        "isCells",
+        "canMerge",
+        "canSplit"
+      ],
       "additionalProperties": false
     },
     "TextFieldHint": {

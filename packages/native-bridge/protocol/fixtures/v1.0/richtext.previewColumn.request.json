@@ -1,0 +1,12 @@
+{
+  "kind": "request",
+  "type": "richtext.previewColumn",
+  "id": "req-36",
+  "payload": {
+    "table": 4,
+    "resize": {
+      "column": 0,
+      "width": 180
+    }
+  }
+}

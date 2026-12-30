@@ -47,6 +47,11 @@ function helloFor(surface: Hello['surface'], options: PageOptions): Hello {
   return { protocol: protocol.max, capabilities, surface, presets, locales }
 }
 
+function siteDirection() {
+  const { direction } = getComputedStyle(document.body)
+  return direction === 'rtl' ? ('rtl' as const) : undefined
+}
+
 function handleRouteRequests(
   runtime: BridgeRuntime,
   routes: RouteRequests,
@@ -82,6 +87,8 @@ export function BridgeSession({
     [transport, surface, navigable],
   )
   const [routes] = useState(createRouteRequests)
+  // The page's language sets its own direction on the document.
+  const [direction] = useState(siteDirection)
   const [configure, setConfigure] = useState<Configure | null>(null)
   useEffect(() => () => routes.close(), [routes])
   useEffect(() => {
@@ -100,8 +107,9 @@ export function BridgeSession({
       runtime,
       routes: navigable ? routes : null,
       configure,
+      direction,
     }),
-    [runtime, navigable, routes, configure],
+    [runtime, navigable, routes, configure, direction],
   )
   return (
     <BridgeContext value={value}>

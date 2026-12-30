@@ -1,7 +1,7 @@
 {
   "kind": "request",
   "type": "symbol.place",
-  "id": "req-55",
+  "id": "req-57",
   "payload": {
     "nodeId": "hero",
     "symbolId": "sym_hero",
