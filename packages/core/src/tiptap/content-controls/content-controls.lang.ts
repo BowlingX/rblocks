@@ -8,6 +8,7 @@ export const messages = {
     addColumn: { defaultMessage: 'Add column' },
     addBoth: { defaultMessage: 'Add row and column' },
     cellOptions: { defaultMessage: 'Cell options' },
+    tableOptions: { defaultMessage: 'Table options' },
     addBlock: { defaultMessage: 'Add a block' },
     moveStart: { defaultMessage: 'Move the start of the selection' },
     moveEnd: { defaultMessage: 'Move the end of the selection' },

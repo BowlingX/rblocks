@@ -491,6 +491,9 @@
   "4pJVaS": {
     "defaultMessage": "Select row"
   },
+  "4pKivN": {
+    "defaultMessage": "Text tools"
+  },
   "4yEE8e": {
     "defaultMessage": "Could not load the templates."
   },
@@ -2619,6 +2622,9 @@
   "d2sELM": {
     "defaultMessage": "Set a password"
   },
+  "d7tfJY": {
+    "defaultMessage": "Table options"
+  },
   "d8X+n5": {
     "defaultMessage": "Change asset"
   },
@@ -3251,6 +3257,9 @@
   },
   "mLvo/E": {
     "defaultMessage": "This document has no content yet."
+  },
+  "mTf2Hz": {
+    "defaultMessage": "Open in large editor"
   },
   "mXyd7u": {
     "defaultMessage": "This cannot be undone and includes the deleted items inside it. Content that still uses them loses them."

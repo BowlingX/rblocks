@@ -154,6 +154,7 @@
   }
 
   .badge {
+    z-index: 1;
     padding: calc(3 * var(--unit)) calc(8 * var(--unit));
     border-radius: calc(10 * var(--unit));
     background-color: var(--blocks-foreground);

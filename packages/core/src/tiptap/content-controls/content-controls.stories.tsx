@@ -19,6 +19,7 @@ import {
   tableTexts,
   waitForTable,
 } from '#tiptap/__fixtures__/content-controls-play.js'
+import { TABLE_A11Y } from '#tiptap/__fixtures__/table-a11y.js'
 import { useTestEditor } from '#tiptap/__fixtures__/use-test-editor.js'
 import {
   centerOf,
@@ -101,14 +102,7 @@ function Harness({
 const meta = preview.meta({
   title: 'TipTap/ContentControls',
   component: Harness,
-  parameters: {
-    // The caret scrolls a wide table by keyboard.
-    a11y: {
-      config: {
-        rules: [{ id: 'scrollable-region-focusable', enabled: false }],
-      },
-    },
-  },
+  parameters: { a11y: TABLE_A11Y },
 })
 
 const inMenu = () => within(document.body)

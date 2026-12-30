@@ -27,6 +27,7 @@ import {
   runTableCommand,
   type TableCommand,
 } from '#tiptap/table'
+import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Menu } from '#ui/menu'
 import { SharedTooltip } from '#ui/tooltip'
 
@@ -173,10 +174,7 @@ function ControlMenu({
     const source = { table, colors: cellColors(tables), intl }
     return range ? linesMenu(source, range) : cellsMenu(source)
   }, [table, tables, intl, range])
-  const returnFocus = useCallback(
-    () => (editor.isDestroyed ? null : editor.view.dom),
-    [editor],
-  )
+  const focusText = useFocusText(editor)
   const handleClosed = useCallback(
     (open: boolean) => {
       if (!open) onClosed()
@@ -192,7 +190,7 @@ function ControlMenu({
     >
       <Menu.Portal>
         <Menu.Positioner anchor={menu.anchor} align="start">
-          <Menu.Popup finalFocus={returnFocus}>
+          <Menu.Popup finalFocus={focusText}>
             <TableMenu items={items} onCommand={run} />
           </Menu.Popup>
         </Menu.Positioner>

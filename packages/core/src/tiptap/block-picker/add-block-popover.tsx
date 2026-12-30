@@ -17,6 +17,7 @@ import type { AssetFieldValue } from '#fields/asset/types.js'
 
 import { type BlockItem, useBlockItemGroups } from '#tiptap/block-catalog'
 import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
+import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Popover } from '#ui/popover'
 
 import { type AssetRequest, BlockAssetDialog } from './block-asset-dialog.js'
@@ -68,7 +69,7 @@ type Opener =
   | { anchor: HTMLElement | null; trigger?: never }
   | { trigger: ReactElement; anchor?: never }
 
-export type AddBlockPopoverProps = BlockField & {
+type AddBlockPopoverProps = BlockField & {
   editor: Editor
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -120,14 +121,15 @@ export function AddBlockPopover({
     [add],
   )
 
+  const focusText = useFocusText(editor)
   const popupProps = useMemo(
     () => ({
       className: styles['popup'],
       'aria-label': label,
       initialFocus: inputRef,
-      finalFocus: () => (editor.isDestroyed ? null : editor.view.dom),
+      finalFocus: focusText,
     }),
-    [label, editor],
+    [label, focusText],
   )
   const opener = trigger
     ? { renderTrigger: trigger, tooltip: label }

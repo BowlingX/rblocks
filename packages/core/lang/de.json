@@ -470,6 +470,9 @@
   "4pJVaS": {
     "defaultMessage": "Zeile auswählen"
   },
+  "4pKivN": {
+    "defaultMessage": "Textwerkzeuge"
+  },
   "4yEE8e": {
     "defaultMessage": "Die Vorlagen konnten nicht geladen werden."
   },
@@ -2502,6 +2505,9 @@
   "d2sELM": {
     "defaultMessage": "Passwort festlegen"
   },
+  "d7tfJY": {
+    "defaultMessage": "Tabellenoptionen"
+  },
   "d8X+n5": {
     "defaultMessage": "Asset ändern"
   },
@@ -3098,6 +3104,9 @@
   },
   "mLvo/E": {
     "defaultMessage": "Dieses Dokument hat noch keinen Inhalt."
+  },
+  "mTf2Hz": {
+    "defaultMessage": "Im großen Editor öffnen"
   },
   "mcUhhf": {
     "defaultMessage": "Verweis"
