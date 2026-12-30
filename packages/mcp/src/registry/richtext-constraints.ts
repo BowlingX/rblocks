@@ -17,6 +17,7 @@ import {
   linkKindsFor as linkKindsForAssets,
   LINK_MARK_NAME,
   resolveEnabledFeatures,
+  TABLE_NODE_NAME,
 } from '@rblocks/core/tiptap/schema'
 import * as z from 'zod'
 
@@ -35,6 +36,8 @@ export interface RichTextSchemaConstraint extends UnionScope {
   singleBlock?: RichTextFieldMeta['singleBlock']
   /** Asset kinds insertable as block nodes; absent when assets are disabled. */
   assetKinds?: readonly string[] | 'any'
+  /** Absent where the field takes no tables. */
+  tables?: true
   /** Only ever `false`: absent means per-placement image edits are allowed. */
   imageEdit?: false
   /** Set when an image placed here may override asset metadata through `metadata`. */
@@ -64,9 +67,27 @@ const EXAMPLE_LINKS: Record<LinkKind, Record<string, unknown>> = {
   asset: { kind: 'asset', asset: EXAMPLE_ASSET_ID },
 }
 
+const exampleRow = (cell: string, text: string) => ({
+  type: 'tableRow',
+  content: [
+    {
+      type: cell,
+      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
+    },
+  ],
+})
+
+const EXAMPLE_TABLE = {
+  type: TABLE_NODE_NAME,
+  content: [
+    exampleRow('tableHeader', 'Header cell'),
+    exampleRow('tableCell', 'Cell'),
+  ],
+}
+
 function exampleDoc(
   singleBlock: RichTextFieldMeta['singleBlock'],
-  acceptsAssets: boolean,
+  accepts: { assets: boolean; tables: boolean },
   linkKinds: readonly LinkKind[] | undefined,
 ): unknown {
   const content = linkKinds
@@ -86,17 +107,17 @@ function exampleDoc(
     }
   }
   const paragraph = { type: 'paragraph', content }
-  if (singleBlock || !acceptsAssets) {
-    return { type: 'doc', content: [paragraph] }
+  if (singleBlock) return { type: 'doc', content: [paragraph] }
+  const asset = {
+    type: ASSET_NODE_NAME,
+    attrs: { id: EXAMPLE_ASSET_ID, alt: 'Alt text' },
   }
   return {
     type: 'doc',
     content: [
       paragraph,
-      {
-        type: ASSET_NODE_NAME,
-        attrs: { id: EXAMPLE_ASSET_ID, alt: 'Alt text' },
-      },
+      ...(accepts.assets ? [asset] : []),
+      ...(accepts.tables ? [EXAMPLE_TABLE] : []),
     ],
   }
 }
@@ -155,15 +176,21 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
   const features = meta.features ?? 'auto'
   const levels = headingLevelsFor(features, meta.singleBlock)
   const links = linkKindsFor(features, kinds)
+  const tables = Boolean(meta.tables) && !meta.singleBlock
   return {
     path: visit.path.join('.'),
     features,
     ...(meta.singleBlock ? { singleBlock: meta.singleBlock } : {}),
     ...assetConstraints(meta),
+    ...(tables ? { tables } : {}),
     ...(levels ? { headingLevels: levels } : {}),
     ...(links ? { linkKinds: links } : {}),
     ...unionScopeOf(visit),
-    example: exampleDoc(meta.singleBlock, kinds !== undefined, links),
+    example: exampleDoc(
+      meta.singleBlock,
+      { assets: kinds !== undefined, tables },
+      links,
+    ),
   }
 }
 
