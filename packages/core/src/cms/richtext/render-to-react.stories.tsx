@@ -53,12 +53,20 @@ const meta = preview.meta({
   component: EditedAndPublished,
 })
 
-const linesOf = (root: Element) =>
-  [...root.querySelectorAll('p')].map((text) => {
-    const range = document.createRange()
-    range.selectNodeContents(text)
-    return new Set([...range.getClientRects()].map(({ top }) => top)).size
-  })
+/** The words too long for one line, each with whether it broke and stayed in its box. */
+const longWordsIn = (root: Element) =>
+  [...root.querySelectorAll('p')]
+    .filter(({ textContent }) => textContent === LONG_WORD)
+    .map((text) => {
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = new Set([...range.getClientRects()].map(({ top }) => top))
+      const { right } = text.getBoundingClientRect()
+      return {
+        isBroken: lines.size > 1,
+        isInside: range.getBoundingClientRect().right <= right + 1,
+      }
+    })
 
 /** A word too long for its line or cell breaks in both. */
 export const LongWords = meta.story({
@@ -69,8 +77,9 @@ export const LongWords = meta.story({
       expect(editor?.querySelector('table')).toBeTruthy()
       return editor!
     })
-    const lines = linesOf(screen.getByTestId('published'))
-    expect(lines[0]).toBeGreaterThan(1)
-    expect(lines).toEqual(linesOf(edited))
+    const broken = { isBroken: true, isInside: true }
+    for (const root of [edited, screen.getByTestId('published')]) {
+      expect(longWordsIn(root)).toEqual([broken, broken, broken])
+    }
   },
 })
