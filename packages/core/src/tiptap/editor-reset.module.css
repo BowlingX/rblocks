@@ -47,7 +47,9 @@
     caret-color: transparent;
   }
 
-  .editor [class~='ProseMirror-selectednode'] {
+  /* An asset's view outlines itself. */
+  .editor
+    [class~='ProseMirror-selectednode']:not(:where([class~='node-asset'])) {
     outline: 2px solid var(--blocks-editing-accent, var(--blocks-ring));
   }
 

@@ -13,12 +13,8 @@
 @layer blocks.modifiers {
   /* Native outlines the selected asset. */
   .nativeSelection {
-    & :global(.node-asset.ProseMirror-selectednode) {
+    & :global(.node-asset.ProseMirror-selectednode) > * {
       outline: none;
-
-      & > * {
-        outline: none;
-      }
     }
   }
 }
