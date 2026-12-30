@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.38.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(core)* Rich text fields take tables, and blocks can be added beside others
 ## [0.37.6] - 2026-12-29
 
 ### 🐛 Bug Fixes

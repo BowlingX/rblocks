@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.26.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(native-bridge)* What the page draws around edited content has native's accent color
+- *(native-bridge)* Tables and block inserts in rich text
+- *(core)* Rich text fields take tables, and blocks can be added beside others
+
+### 🐛 Bug Fixes
+
+- *(tiptap)* Table menus keep their table while others edit above it, and the block picker its place at every zoom
+- *(editor)* The canvas of a right-to-left site runs from right to left
+- *(tiptap)* A caret at the end of right-to-left text has a place in Safari and the native app
+- *(native-bridge)* The text editors' pages keep their size under a pinch
+
+### 🚜 Refactor
+
+- Code in rich text editors takes its size from one token
+- *(tiptap)* Rich text styles nest what they say about nested content
+- *(native-bridge)* Native always sends its accent color
+
+### 📚 Documentation
+
+- Shorter comments on the frames' text size and the editor page
 ## [0.25.1] - 2026-12-29
 
 Released because its dependency `@rblocks/core` was updated.

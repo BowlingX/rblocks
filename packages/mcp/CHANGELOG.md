@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.40.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(mcp)* Agents see a field's table colors and a full table to copy, and uneven tables are refused
+- *(mcp)* Agents see which rich text fields take tables, and tables in others are refused
+- *(core)* Rich text fields take tables, and blocks can be added beside others
 ## [0.39.1] - 2026-12-29
 
 Released because its dependency `@rblocks/core` was updated.
