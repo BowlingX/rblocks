@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.30.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(core)* Rich text fields take tables, and blocks can be added beside others
 ## [0.29.8] - 2026-12-29
 
 Released because its dependency `@rblocks/core` was updated.

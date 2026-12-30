@@ -1,5 +1,63 @@
 # Changelog
 
+## [0.48.0] - 2026-12-30
+
+### 🚀 Features
+
+- *(mcp)* Agents see a field's table colors and a full table to copy, and uneven tables are refused
+- *(tiptap)* The floating toolbar has the table's menu
+- *(canvas)* A sideways gesture over a wide table scrolls the table
+- *(ui)* Rich text fields open in a large editor with a standing toolbar
+- *(editor)* A + beside a block on the canvas adds one after it
+- *(tiptap)* Tables have handles, bars and menus on the canvas and in forms
+- *(tiptap)* The slash menu offers every block a field takes
+- *(native-bridge)* What the page draws around edited content has native's accent color
+- *(core)* Rich text fields take tables, and blocks can be added beside others
+
+### 🐛 Bug Fixes
+
+- *(cms)* The asset gallery names its preview column for screen readers
+- *(tiptap)* The tooltip for adding columns points at its bar, and opens off the table on right-to-left sites
+- *(tiptap)* The block picker stays on the side it opened on
+- *(tiptap)* The toolbar and menus over rich text stay at their text while tables and pages scroll, and open while others edit
+- *(tiptap)* Table controls wait until the editor is mounted
+- *(tiptap)* Others' carets show their name in the large editor, and stand in the text of a selected cell
+- *(tiptap)* A wide table scrolls by itself in the large editor
+- *(canvas)* A wide table's scroll ends with its gesture, and the menus and handles follow it
+- *(tiptap)* Safari makes no text in pictures selectable while editing
+- *(cms)* Long words break in published rich text as they do in the editor
+- *(tiptap)* A table's column widths hold under the site's own typography
+- *(ui)* A press in the page's frame closes an open popover
+- *(tiptap)* A click into the text on the canvas closes the block picker
+- *(tiptap)* Lists, quotes, code, highlights, dividers and captions are styled in forms and the large editor, in light and dark
+- *(tiptap)* Table drags and menus hold on as the table changes, and blocks land beside the one clicked
+- *(core)* Leaving a text with table cells selected puts the caret back into text
+- *(tiptap)* Images from the slash menu land like those from the +, and the table size is a page of the picker
+- *(tiptap)* Table menus keep their table while others edit above it, and the block picker its place at every zoom
+- *(editor)* The block picker hides while the canvas moves
+- *(editor)* A breakpoint's popover hides while the canvas moves
+- *(tiptap)* Table menus and the block picker stay where they opened while they close
+- *(ui)* A popover's arrow keeps clear of the rounded corners
+- *(editor)* The canvas of a right-to-left site runs from right to left
+- *(tiptap)* Return in a single block field keeps the text after the caret on iOS and Android
+- *(tiptap)* A caret at the end of right-to-left text has a place in Safari and the native app
+- *(core)* Text in a canvas frame keeps its size on an iPhone, which enlarged paragraphs until they were edited
+- *(core)* A canvas frame has no border of the browser's, which moved everything measured in it
+
+### 🚜 Refactor
+
+- Code in rich text editors takes its size from one token
+- *(tiptap)* Rich text styles nest what they say about nested content
+- *(tiptap)* Table controls, the large editor and the rich text field in smaller parts
+- *(tiptap)* The slash menu's placement names its type for the library build
+- Table margins of the example site in one place, and simpler list and gesture code
+- *(tiptap)* Table commands are a plain type in core
+
+### 📚 Documentation
+
+- *(tiptap)* Shorter comments on Return in a single block
+- *(tiptap)* Shorter comments on the caret's place
+- Shorter comments on the frames' text size and the editor page
 ## [0.47.1] - 2026-12-29
 
 ### 🐛 Bug Fixes
