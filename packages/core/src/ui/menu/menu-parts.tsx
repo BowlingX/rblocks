@@ -16,17 +16,14 @@ import { usePortalContainer } from '#ui/theme'
 import { menuItemSurface } from './item-surface.js'
 import styles from './styles.module.css'
 
-export interface PortalProps extends Omit<
-  ComponentProps<typeof BaseMenu.Portal>,
-  'container'
-> {
+export interface PortalProps extends ComponentProps<typeof BaseMenu.Portal> {
   children: ReactNode
 }
 
-export function Portal({ children, ...props }: PortalProps) {
-  const container = usePortalContainer()
+export function Portal({ children, container, ...props }: PortalProps) {
+  const themeContainer = usePortalContainer()
   return (
-    <BaseMenu.Portal container={container} {...props}>
+    <BaseMenu.Portal container={container ?? themeContainer} {...props}>
       {children}
     </BaseMenu.Portal>
   )
@@ -145,7 +142,10 @@ export function CheckboxItem({
   )
 }
 
-export interface SubmenuProps {
+export interface SubmenuProps
+  extends
+    Pick<PortalProps, 'container'>,
+    Pick<PositionerProps, 'positionMethod'> {
   /** Label of the row that opens the submenu */
   label: ReactNode
   /** Leading icon, sized like an item icon */
@@ -155,7 +155,14 @@ export interface SubmenuProps {
 }
 
 /** A row styled like `Item` that opens its children in a menu beside it. */
-export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
+export function Submenu({
+  label,
+  icon,
+  disabled,
+  container,
+  positionMethod,
+  children,
+}: SubmenuProps) {
   return (
     <BaseMenu.SubmenuRoot>
       <BaseMenu.SubmenuTrigger
@@ -165,8 +172,13 @@ export function Submenu({ label, icon, disabled, children }: SubmenuProps) {
         <ItemLabel icon={icon}>{label}</ItemLabel>
         <ChevronRight className={styles['submenuArrow']} aria-hidden />
       </BaseMenu.SubmenuTrigger>
-      <Portal>
-        <Positioner side="right" sideOffset={4} alignOffset={-4}>
+      <Portal container={container}>
+        <Positioner
+          side="right"
+          sideOffset={4}
+          alignOffset={-4}
+          positionMethod={positionMethod}
+        >
           <Popup>{children}</Popup>
         </Positioner>
       </Portal>

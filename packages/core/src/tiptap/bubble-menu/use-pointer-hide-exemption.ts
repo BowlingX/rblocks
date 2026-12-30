@@ -9,10 +9,12 @@ import { onEditorView } from '#tiptap/extensions/on-editor-view.js'
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]'
 
-/** The plugin makes the menu itself focusable, so a press beside its controls would take the caret. */
-function keepFocus(event: MouseEvent) {
-  const target = event.target as Element
-  if (target.closest(FOCUSABLE) === event.currentTarget) event.preventDefault()
+/** The plugin makes the menu itself focusable, so a press beside its controls would take the caret; it also skips the next blur after each press it sees. */
+function keepFocus(event: MouseEvent, menu: HTMLElement) {
+  const target = event.target
+  if (!(target instanceof Element) || target.closest(FOCUSABLE) !== menu) return
+  event.preventDefault()
+  event.stopPropagation()
 }
 
 function exemptPointer(dom: HTMLElement, element: HTMLElement) {
@@ -23,9 +25,11 @@ function exemptPointer(dom: HTMLElement, element: HTMLElement) {
     if (event.target === dom && !event.relatedTarget) event.stopPropagation()
   }
 
-  element.addEventListener('mousedown', keepFocus, {
-    signal: controller.signal,
-  })
+  element.ownerDocument.addEventListener(
+    'mousedown',
+    (event) => keepFocus(event, element),
+    { capture: true, signal: controller.signal },
+  )
   element.addEventListener(
     'pointerenter',
     () => {

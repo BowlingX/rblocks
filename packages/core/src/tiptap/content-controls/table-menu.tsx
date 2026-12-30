@@ -4,6 +4,10 @@ import { memo, useCallback } from 'react'
 
 import type { TableCommand } from '#tiptap/table'
 
+import {
+  useBubbleMenuPortalProps,
+  useBubbleMenuPositionerProps,
+} from '#tiptap/bubble-menu/bubble-menu-element-context.jsx'
 import { ColorSwatch } from '#ui/form/color-picker'
 import { Menu } from '#ui/menu'
 
@@ -50,6 +54,27 @@ function ToggleItem({ item, onCommand }: ToggleProps) {
   )
 }
 
+interface SubmenuProps {
+  item: Extract<TableMenuItem, { type: 'submenu' }>
+  onCommand: (command: TableCommand) => void
+}
+
+function SubmenuItem({ item, onCommand }: SubmenuProps) {
+  const { label, icon: Icon, items } = item
+  const portalProps = useBubbleMenuPortalProps()
+  const positionerProps = useBubbleMenuPositionerProps()
+  return (
+    <Menu.Submenu
+      label={label}
+      icon={<Icon />}
+      {...portalProps}
+      {...positionerProps}
+    >
+      <TableMenu items={items} onCommand={onCommand} />
+    </Menu.Submenu>
+  )
+}
+
 interface TableMenuProps {
   items: readonly TableMenuItem[]
   onCommand: (command: TableCommand) => void
@@ -70,13 +95,7 @@ export const TableMenu = memo(function TableMenu({
         return <ToggleItem key={item.label} item={item} onCommand={onCommand} />
       case 'submenu':
         return (
-          <Menu.Submenu
-            key={item.label}
-            label={item.label}
-            icon={<item.icon />}
-          >
-            <TableMenu items={item.items} onCommand={onCommand} />
-          </Menu.Submenu>
+          <SubmenuItem key={item.label} item={item} onCommand={onCommand} />
         )
       default:
         return <Menu.Separator key={item.key} />

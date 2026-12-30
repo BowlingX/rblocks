@@ -126,7 +126,7 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         {canEdit && tables && isHere && (
           <ContentControls editor={editor} tables={tables} isClipped />
         )}
-        {isHere && (
+        {isHere && bubbleMenuAppendTo && (
           <RichTextFieldMenus
             editor={editor}
             appendTo={bubbleMenuAppendTo}
@@ -144,7 +144,6 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           onOpenChange={setExpanded}
           onClosed={onCollapsed}
           picture={picture}
-          pluginKey={`${menuKeys.slash}-dialog`}
           {...field}
         />
       )}

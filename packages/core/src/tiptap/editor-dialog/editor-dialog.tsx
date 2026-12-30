@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
@@ -9,6 +9,7 @@ import { useIntl } from 'react-intl'
 
 import type { BlockField } from '#tiptap/blocks'
 
+import { richtextMenuKeys, useMenusFollowScroll } from '#tiptap/bubble-menu'
 import { ContentControls } from '#tiptap/content-controls'
 import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
@@ -31,8 +32,6 @@ interface EditorDialogProps extends BlockField {
   onClosed: () => void
   /** What shows once the editor has moved back */
   picture: Node | null
-  /** Unique per field */
-  pluginKey: string
 }
 
 const DONE_BUTTON = <Button size="sm" />
@@ -45,12 +44,14 @@ export function EditorDialog({
   onOpenChange,
   onClosed,
   picture,
-  pluginKey,
   ...field
 }: EditorDialogProps) {
   const intl = useIntl()
   const [popup, setPopup] = useState<HTMLElement | null>(null)
   const [page, setPage] = useState<HTMLElement | null>(null)
+  const id = useId()
+  const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
+  useMenusFollowScroll(isOpen && page ? editor : null, menuKeys, page)
   const focusText = useFocusText(editor)
   const handleOpenChangeComplete = useCallback(
     (open: boolean) => {
@@ -96,7 +97,7 @@ export function EditorDialog({
             <RichtextSlashMenu
               editor={editor}
               appendTo={popup}
-              pluginKey={pluginKey}
+              pluginKey={menuKeys.slash}
               {...field}
             />
           )}

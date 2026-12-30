@@ -3,6 +3,7 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
+import { mountedEditor } from '#cms/__tests__/rich-block-document.js'
 import {
   clickControl,
   findControl,
@@ -10,8 +11,10 @@ import {
   waitForTable,
 } from '#tiptap/__fixtures__/content-controls-play.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { TABLE_A11Y } from '#tiptap/__fixtures__/table-a11y.js'
 
 import { RichTextForm } from './__fixtures__/richtext-form.js'
+import { WIDE_TABLE } from './__fixtures__/wide-table.js'
 
 const TRIPS = pm.doc(
   pm.p('Three days out of the old harbour.'),
@@ -23,7 +26,7 @@ const meta = preview.meta({
   title: 'UI/Form/JSONForm/RichTextField Tables',
   component: RichTextForm,
   args: { content: TRIPS, options: { tables: {} } },
-  parameters: { layout: 'centered' },
+  parameters: { layout: 'centered', a11y: TABLE_A11Y },
 })
 
 /** The controls stay inside the field, over the table's edges where it has no room beside them. */
@@ -88,5 +91,85 @@ export const DeletedFromTheBar = meta.story({
       expect(canvasElement.querySelector('table')).not.toBeInTheDocument(),
     )
     expect(canvas.getByRole('textbox', { name: 'Content' })).toHaveFocus()
+  },
+})
+
+const findBar = () => within(document.body).findByRole('toolbar')
+
+const waitForNoBar = () =>
+  waitFor(() =>
+    expect(
+      within(document.body).queryByRole('toolbar'),
+    ).not.toBeInTheDocument(),
+  )
+
+async function openEditor(canvasElement: HTMLElement) {
+  const text = await within(canvasElement).findByRole('textbox', {
+    name: 'Content',
+  })
+  return { text, editor: mountedEditor(text.parentElement!) }
+}
+
+const centerX = (element: Element) => {
+  const { left, width } = element.getBoundingClientRect()
+  return left + width / 2
+}
+
+/** The bar stays at what shows of the text as a wide table scrolls. */
+export const BarInAWideTable = meta.story({
+  args: { content: WIDE_TABLE, options: { tables: {}, features: ['bold'] } },
+  play: async ({ canvasElement }) => {
+    const { text, editor } = await openEditor(canvasElement)
+    const last = editor.view.posAtDOM(within(text).getByText('Week 20'), 0)
+    const table = text.querySelector('.tableWrapper')!
+    const rightEdge = () => table.getBoundingClientRect().right
+    const select = (from: number) =>
+      editor
+        .chain()
+        .setTextSelection({ from, to: last + 4 })
+        .focus()
+        .run()
+
+    select(last)
+    await waitFor(() => expect(table.scrollLeft).toBeGreaterThan(0))
+    table.scrollLeft = 0
+    const bar = await findBar()
+    await waitFor(() =>
+      expect(Math.abs(centerX(bar) - rightEdge())).toBeLessThan(2),
+    )
+
+    select(1)
+    await waitFor(() => expect(centerX(bar)).toBeLessThan(rightEdge() - 50))
+  },
+})
+
+/** A submenu holds the bar while someone else edits the text. */
+export const SubmenuHoldsTheBar = meta.story({
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    await selectMonday(canvasElement)
+    await clickControl('Table options')
+    const inPage = within(document.body)
+    await userEvent.click(await inPage.findByRole('menuitem', { name: 'Row' }))
+    const item = await inPage.findByRole('menuitem', { name: 'Delete row' })
+    item.focus()
+    expect(await findBar()).toBeVisible()
+    expect((await findBar()).parentElement).toContainElement(item)
+  },
+})
+
+/** Without other tools the bar has the table's menu alone, and none shows outside of tables. */
+export const WithoutTextTools = meta.story({
+  args: { options: { tables: {}, features: [] } },
+  play: async ({ canvasElement }) => {
+    const { editor } = await openEditor(canvasElement)
+    await selectMonday(canvasElement)
+    const bar = within(await findBar())
+    expect(bar.getAllByRole('button')).toEqual([
+      bar.getByRole('button', { name: 'Table options' }),
+    ])
+
+    editor.chain().focus().setTextSelection({ from: 1, to: 6 }).run()
+    await waitForNoBar()
   },
 })

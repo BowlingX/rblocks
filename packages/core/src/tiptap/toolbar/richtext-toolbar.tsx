@@ -123,7 +123,7 @@ export const RichtextToolbar = memo(function RichtextToolbar({
     e.stopPropagation()
   }, [])
 
-  if (!editor || (layout.length === 0 && !before)) return null
+  if (!editor || (layout.length === 0 && !before && !after)) return null
 
   const ctx = { editor, assets }
   return (
