@@ -87,7 +87,7 @@ Use `resolveDocumentHref` to customize page URLs on the canvas and in the static
 
 ## Tables
 
-`tables: {}` lets a field take tables. A `singleBlock` field takes none.
+`tables: {}` lets a field take tables, unless it has a `singleBlock`.
 
 <Tabs items={['Preview', 'TypeScript']}>
     <Tab value="TypeScript">
@@ -99,7 +99,7 @@ Use `resolveDocumentHref` to customize page URLs on the canvas and in the static
 
 </Tabs>
 
-`tables.colors` lists the backgrounds a cell can have:
+Cells come with a set of background tints. `colors` replaces them with any CSS colors, or with none for an empty list:
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -115,11 +115,7 @@ field.richtext({
 })
 ```
 
-Any CSS color works, custom properties included, and is stored as written, so a theme changes the cells with the page. Leave `colors` out for a set of tints, or pass an empty list for none.
-
-Tables fill the field and scroll sideways when their columns need more room. On the canvas a sideways gesture scrolls the table while its text is edited, and moves the canvas otherwise. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
-
-A cell holds paragraphs and lists, whose margins your page's typography sets, and a header row is part of the `tbody`. Tailwind's `prose` styles header cells only in a `thead`, so give both kinds of cells their padding. Its margin around the table needs an `!` to be overridden:
+Style tables through `nodeClasses`. With Tailwind's `prose`, set the padding of both kinds of cells and override the table's margin with `!`:
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -136,14 +132,6 @@ field.richtext({
   },
 })
 ```
-
-Handles beside the rows and columns of the edited table open their menus and move them by a drag. The bars at its end add rows and columns, and a column's edge sets its width. With text or cells of a table selected, the toolbar ends with a menu of everything the table offers, such as deleting it.
-
-## Adding blocks
-
-Type `/`, or press the + beside a block, for a list of the blocks the field takes: headings, lists, quotes, code, tables, images and videos, as `features`, `tables` and `assets` allow. The list filters as you type and shows the shorthand that writes a block directly, such as `##` for a heading. A `singleBlock` field has neither.
-
-In a form, a field with several blocks also opens in a large editor, whose toolbar always shows.
 
 ## Placeholder
 
