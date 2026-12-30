@@ -21,6 +21,10 @@ export function keepFrameScrollable(frameDocument: Document) {
   forceRootStyles(frameDocument, { 'overflow-y': 'visible' })
 }
 
+export function setFrameDirection(frameDocument: Document, dir: string) {
+  frameDocument.documentElement.dir = dir
+}
+
 /**
  * Names `surface` on the `<html>` of `frameDocument` and keeps the class names
  * and `lang` of this document's `<html>`, and the class names of its `<body>`,

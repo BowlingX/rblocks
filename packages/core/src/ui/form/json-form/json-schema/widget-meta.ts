@@ -145,6 +145,7 @@ const richTextOptionKeys = [
   'singleBlock',
   'features',
   'assets',
+  'tables',
 ] as const
 
 function applyRichTextField(meta: CMSFieldMeta, uiSchema: UiSchema) {

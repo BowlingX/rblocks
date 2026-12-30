@@ -167,6 +167,7 @@ export type {
   RichTextListItem,
   RichTextMarkItem,
   RichTextNodeClasses,
+  RichTextTablesMeta,
   RichTextSeparator,
   RichTextStructuralItem,
   RichTextToolbarAtomFor,

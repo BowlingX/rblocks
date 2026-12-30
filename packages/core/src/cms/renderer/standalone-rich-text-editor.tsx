@@ -29,7 +29,7 @@ type RichTextSource =
 
 interface StandaloneRichTextEditorProps extends Pick<
   RichTextFieldRef,
-  'singleBlock' | 'assets'
+  'singleBlock' | 'assets' | 'tables'
 > {
   source: RichTextSource
   features?: RichTextFieldMeta['features']
@@ -63,6 +63,7 @@ export function StandaloneRichTextEditor({
   singleBlock,
   features,
   assets,
+  tables,
   placeholder,
   label,
   editable,
@@ -74,6 +75,7 @@ export function StandaloneRichTextEditor({
     singleBlock,
     features,
     assets,
+    tables,
     placeholder,
   })
   const editorProps = {

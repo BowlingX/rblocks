@@ -158,6 +158,10 @@ export interface RichTextNodeClasses {
   assetFigure?: string
   assetCaption?: string
   link?: string
+  table?: string
+  tableRow?: string
+  tableHeader?: string
+  tableCell?: string
 }
 
 export type SingleBlockConfig =
@@ -304,6 +308,14 @@ export interface AssetPlacement<TMeta = unknown> extends Omit<
   readonly [placementBrand]: TMeta
 }
 
+export interface RichTextTablesMeta {
+  /**
+   * Any CSS color, also `var(--brand)`, stored as written. A set of tints when
+   * omitted, none when empty.
+   */
+  colors?: readonly ColorPreset<string>[]
+}
+
 export interface RichTextFieldMeta<
   S extends SingleBlockConfig | undefined = SingleBlockConfig | undefined,
 >
@@ -328,6 +340,8 @@ export interface RichTextFieldMeta<
    * imgproxy `transform` options).
    */
   assets?: RichTextAssetsMeta
+  /** Enables tables, which a field without it only shows. Pass `{}` for the defaults. */
+  tables?: RichTextTablesMeta
 }
 
 export type ObjectDescriptionVariant = 'info' | 'warning'

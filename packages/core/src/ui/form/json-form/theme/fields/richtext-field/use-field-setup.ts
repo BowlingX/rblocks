@@ -11,6 +11,7 @@ import { cx } from 'cva'
 import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
@@ -19,6 +20,7 @@ import editorResetStyles from '#tiptap/editor-reset.module.css'
 import { useAssetDragLabel, useTiptapExtensions } from '#tiptap/extensions'
 import { editorContentFrom } from '#tiptap/json.js'
 import { useSlashPlaceholder } from '#tiptap/slash'
+import tableStyles from '#tiptap/table/tables.module.css'
 
 import styles from './richtext-field.module.css'
 import { useBubbleMenuAppendTo } from './use-bubble-menu-append-to.js'
@@ -34,6 +36,7 @@ interface RichTextFieldOptions {
   singleBlock?: SingleBlockConfig
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta
+  tables?: RichTextTablesMeta
 }
 
 interface RichTextUiSchema {
@@ -47,6 +50,7 @@ function fieldOptions(uiSchema: RichTextUiSchema | undefined) {
     singleBlock: options.singleBlock ?? null,
     featuresConfig: options.features,
     assets: options.assets ?? null,
+    tables: options.tables ?? null,
     placeholder: uiSchema?.['ui:placeholder'] ?? null,
   }
 }
@@ -70,7 +74,11 @@ function editorConfigFor(params: {
     editable: !disabled && !readonly,
     editorProps: {
       attributes: {
-        class: cx(styles['editor'], editorResetStyles['editor']),
+        class: cx(
+          styles['editor'],
+          editorResetStyles['editor'],
+          tableStyles['tables'],
+        ),
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-labelledby': labelId,
@@ -93,7 +101,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
 
-  const { singleBlock, featuresConfig, assets, placeholder } =
+  const { singleBlock, featuresConfig, assets, tables, placeholder } =
     fieldOptions(uiSchema)
   const { bubbleMenuAppendTo, portalContainer } = useBubbleMenuAppendTo()
   const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
@@ -110,6 +118,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     singleBlock,
     features: featuresConfig,
     assets,
+    tables,
     fragment: mode === 'collaborative' ? fragment : null,
     slashHint,
     placeholder,

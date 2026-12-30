@@ -5,6 +5,7 @@ import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextNodeClasses,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
@@ -20,6 +21,7 @@ interface RichTextMeta {
   singleBlock?: SingleBlockConfig
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta
+  tables?: RichTextTablesMeta
 }
 
 export function getRichTextMetaFromFieldMeta(
@@ -31,6 +33,7 @@ export function getRichTextMetaFromFieldMeta(
     singleBlock: meta.singleBlock,
     features: meta.features,
     assets: meta.assets,
+    tables: meta.tables,
   }
 }
 

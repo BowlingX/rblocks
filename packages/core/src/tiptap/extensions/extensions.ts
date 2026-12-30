@@ -18,8 +18,11 @@ import type {
 
 import { isCodeLanguage } from '../renderers/code-language.js'
 import { TEXT_ALIGNMENTS } from '../renderers/text-align.js'
+import { TABLE_NODE_NAME } from '../table/table-name.js'
+import { tableExtensions } from '../table/table-nodes.js'
 import { ASSET_NODE_NAME } from './asset-attrs.js'
 import { AssetNode } from './asset-node.js'
+import { classOrEmpty } from './class-or-empty.js'
 import { LinkMark } from './link-mark.js'
 
 const AssetListItem = ListItem.extend({
@@ -66,6 +69,13 @@ function createInlineSpanNode(className?: string) {
 export function singleBlockNodeName(tag: SingleBlockConfig['tag']) {
   return tag === 'inline' ? 'inlineSpan' : tag
 }
+
+/** Tables go only in the document itself. */
+const BlocksDocument = TiptapNode.create({
+  name: 'doc',
+  topNode: true,
+  content: `(block | ${TABLE_NODE_NAME})+`,
+})
 
 /** Restricts editor content to a single block type, e.g. a "title" field limited to one heading. */
 function createSingleBlockDocument(config: SingleBlockConfig) {
@@ -131,9 +141,6 @@ const ALIGN_ITEMS = new Set<RichTextToolbarItem>([
   'alignJustify',
 ])
 
-const classOrEmpty = (cls: string | undefined) =>
-  cls ? { HTMLAttributes: { class: cls } } : {}
-
 function applyFeatureItem(out: EnabledFeatures, item: RichTextToolbarItem) {
   if (item === 'separator') return
   if (item === 'tags') {
@@ -170,6 +177,8 @@ export interface BuildExtensionsOptions {
   nodeClasses?: RichTextNodeClasses | null
   singleBlock?: SingleBlockConfig | null
   features?: EnabledFeatures
+  /** Whether pasted tables stay tables; stored ones always do. */
+  tables?: boolean
   /** Replacement asset-node extension, e.g. the client variant with a React node view. */
   assetNode?: AnyExtension
   /** Replacement link mark, e.g. the client variant with the asset proxy base. */
@@ -194,13 +203,12 @@ function whenEnabled<T>(enabled: boolean, value: T): T | false {
 function buildStarterKitOptions(
   features: EnabledFeatures,
   nc: RichTextNodeClasses,
-  singleBlock: SingleBlockConfig | null | undefined,
   undoRedo: false | Record<string, never>,
   dropCursorClass: string | undefined,
 ) {
   return {
     undoRedo,
-    document: singleBlock ? (false as const) : undefined,
+    document: false as const,
     paragraph: {
       HTMLAttributes: { class: nc.paragraph },
     },
@@ -255,6 +263,7 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     nodeClasses,
     singleBlock,
     features: listed = ALL_ENABLED,
+    tables = false,
     assetNode,
     linkMark,
     undoRedo = false,
@@ -264,19 +273,11 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     singleBlock?.tag === 'heading' ? { ...listed, heading: true } : listed
 
   const nc = nodeClasses ?? {}
-  const exts: Extensions = [
+  return [
     StarterKit.configure(
-      buildStarterKitOptions(
-        features,
-        nc,
-        singleBlock,
-        undoRedo,
-        dropCursorClass,
-      ),
+      buildStarterKitOptions(features, nc, undoRedo, dropCursorClass),
     ),
-  ]
-  if (singleBlock) exts.push(createSingleBlockDocument(singleBlock))
-  exts.push(
+    singleBlock ? createSingleBlockDocument(singleBlock) : BlocksDocument,
     createInlineSpanNode(nc.inlineSpan),
     assetNode ?? AssetNode.configure(classOrEmpty(nc.asset)),
     // Unconditional, like the asset node: y-tiptap answers a mark missing from
@@ -284,7 +285,7 @@ export function buildExtensions(options: BuildExtensionsOptions = {}) {
     (linkMark ?? LinkMark.configure(classOrEmpty(nc.link))).configure({
       enabled: features.link,
     }),
+    ...tableExtensions(nc, tables && !singleBlock),
     ...buildOptionalExtensions(features, nc),
-  )
-  return exts
+  ]
 }

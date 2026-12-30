@@ -11,6 +11,7 @@ import type {
   RichTextAssetsMeta,
   RichTextFieldMeta,
   RichTextNodeClasses,
+  RichTextTablesMeta,
   SingleBlockConfig,
 } from '#schema'
 
@@ -105,6 +106,7 @@ interface UseTiptapExtensionsParams {
   fragment?: Y.XmlFragment | null
   features?: RichTextFieldMeta['features']
   assets?: RichTextAssetsMeta | null
+  tables?: RichTextTablesMeta | null
   undoRedo?: BuildExtensionsOptions['undoRedo']
   slashHint?: string | null
   placeholder?: string | null
@@ -116,6 +118,7 @@ export function useTiptapExtensions({
   fragment,
   features,
   assets,
+  tables,
   undoRedo,
   slashHint,
   placeholder,
@@ -124,11 +127,14 @@ export function useTiptapExtensions({
   const proxyBase = useAssetProxyBase()
   const resolveDocumentHref = useOptionalWorkspaceConfig()?.resolveDocumentHref
 
+  const takesTables = !!tables
+
   return useMemo(() => {
     const exts = buildExtensions({
       nodeClasses,
       singleBlock,
       features: resolveEnabledFeatures(features),
+      tables: takesTables,
       assetNode: configureAssetNode(assets, nodeClasses, fragment),
       linkMark: configureLinkMark(proxyBase, resolveDocumentHref, nodeClasses),
       undoRedo: undoRedo ?? (fragment ? false : {}),
@@ -160,6 +166,7 @@ export function useTiptapExtensions({
     fragment,
     features,
     assets,
+    takesTables,
     undoRedo,
     slashHint,
     placeholder,
