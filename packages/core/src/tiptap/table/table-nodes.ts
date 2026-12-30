@@ -74,11 +74,15 @@ const ColoredHeader = TableHeader.extend<TableHeaderOptions & Enabled>({
   },
 })
 
+/** Inline, as a page's own typography may size tables by their content. */
+const TABLE_LAYOUT = 'fixed'
+
 const pixels = (width: number | null) => (width === null ? '' : `${width}px`)
 
 class ColumnsView extends TableView {
   constructor(node: PMNode, attributes: Record<string, unknown>) {
     super(node, COLUMN_AUTO_WIDTH)
+    this.table.style.tableLayout = TABLE_LAYOUT
     for (const [name, value] of Object.entries(attributes)) {
       if (value != null) this.table.setAttribute(name, String(value))
     }
@@ -91,10 +95,11 @@ function renderTable(
   attributes: Record<string, unknown>,
 ): DOMOutputSpec {
   const { columns, width, minWidth } = columnLayout(node)
-  const style =
+  const size =
     width === null
       ? `min-width: ${pixels(minWidth)}`
       : `width: ${pixels(width)}`
+  const style = `table-layout: ${TABLE_LAYOUT}; ${size}`
   return [
     'div',
     { class: 'tableWrapper' },
