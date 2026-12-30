@@ -12,14 +12,10 @@ import type { ContentLayout, Rect } from '#protocol'
 
 import type { FieldEditor } from './richtext-store.js'
 
-import { blockIds } from './block-ids.js'
-
 type Project = (rect: Rect) => Rect
 
 /** In its document's client coordinates. */
 interface MeasuredContent {
-  /** Those of the document's blocks, which `tables` name by their index. */
-  ids: readonly number[]
   blocks: BlockGeometry[]
   tables: TableGeometry[]
   caretBlock: number | null
@@ -29,7 +25,6 @@ interface MeasuredContent {
 /** Without the blocks, beside which only the canvas shows a control. */
 export function measureTools(editor: FieldEditor): MeasuredContent {
   return {
-    ids: blockIds(editor),
     blocks: [],
     tables: measureTables(editor),
     caretBlock: null,
@@ -51,7 +46,7 @@ const NOWHERE = { x: 0, y: 0, width: 0, height: 0 }
 
 /** `project` moves and never scales. */
 export function placeContent(
-  { ids, blocks, tables, caretBlock, asset }: MeasuredContent,
+  { blocks, tables, caretBlock, asset }: MeasuredContent,
   project: Project,
 ): ContentLayout {
   const toX = (x: number) => project({ ...NOWHERE, x }).x
@@ -59,14 +54,12 @@ export function placeContent(
   return {
     caretBlock,
     asset: asset && project(asset),
-    blocks: blocks.map(({ rect, ...block }, index) => ({
+    blocks: blocks.map(({ rect, ...block }) => ({
       ...block,
-      id: ids[index]!,
       rect: project(rect),
     })),
-    tables: tables.map(({ index, visible, columns, rows, ...table }) => ({
+    tables: tables.map(({ visible, columns, rows, ...table }) => ({
       ...table,
-      id: ids[index]!,
       joinedRows: [...table.joinedRows],
       joinedColumns: [...table.joinedColumns],
       visible: {

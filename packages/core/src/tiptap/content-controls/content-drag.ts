@@ -1,8 +1,10 @@
 import {
+  allowedCount,
+  type CellPlace,
   COLUMN_MIN_WIDTH,
   type LineRange,
-  MAX_TABLE_LINES,
   type TableCommand,
+  type TableSize,
 } from '#tiptap/table'
 
 import type { ContentTarget, Growth } from './place-controls.js'
@@ -10,7 +12,6 @@ import type { ContentTarget, Growth } from './place-controls.js'
 import { type Box, middleOf, overlap, type Point } from './box.js'
 import {
   canMoveLines,
-  type CellPlace,
   cellAt,
   type ContentScreen,
   countOf,
@@ -27,20 +28,21 @@ type DragKind =
   | { type: 'resize'; column: number; from: number }
   | { type: 'extend'; from: CellPlace }
 
-/** A press on a control as it moves, and what it does as it lifts. */
-export interface ContentDrag {
+interface Moved {
   readonly table: number
-  readonly kind: DragKind
   readonly start: Point
   readonly point: Point
 }
 
-export interface TableSize {
-  readonly rows: number
-  readonly columns: number
-}
+/** A press on a control as it moves, and what it does as it lifts. */
+export type ContentDrag = Moved & DragKind
 
-export const sizeOf = (table: ScreenTable): TableSize => ({
+export type DragOf<T extends DragKind['type']> = Extract<
+  ContentDrag,
+  { type: T }
+>
+
+const sizeOf = (table: ScreenTable): TableSize => ({
   rows: countOf(table, 'row'),
   columns: countOf(table, 'column'),
 })
@@ -87,20 +89,17 @@ export function dragOf(
   if (target.type === 'insert') return null
   const table = tableAt(screen, target.table)
   const kind = table && kindOf(target, table)
-  return kind ? { table: table.index, kind, start: point, point } : null
+  return kind ? { table: table.id, start: point, point, ...kind } : null
 }
 
-const movedBy = ({ start, point }: ContentDrag) => ({
+const movedBy = ({ start, point }: Moved) => ({
   x: point.x - start.x,
   y: point.y - start.y,
 })
 
-/** Shrinking takes only empty lines at the end, and a dragged line counts from its half on. */
-function countAfter(current: number, empty: number, dragged: number) {
-  const least = Math.max(current - empty, 1)
-  const most = Math.max(MAX_TABLE_LINES, current)
-  return Math.min(Math.max(current + Math.round(dragged), least), most)
-}
+/** A dragged line counts from its half on. */
+const countAfter = (current: number, empty: number, dragged: number) =>
+  allowedCount(current, empty, current + Math.round(dragged))
 
 export const rowStep = (table: ScreenTable) =>
   Math.max(Math.min(table.rect.height / countOf(table, 'row'), 44), 14)
@@ -108,22 +107,17 @@ export const rowStep = (table: ScreenTable) =>
 export const columnStep = (table: ScreenTable) =>
   Math.max(Math.min(table.rect.width / countOf(table, 'column'), 96), 28)
 
-/** The size the table grows or shrinks to; null for another drag. */
-export function grownSize(
-  drag: ContentDrag,
-  table: ScreenTable,
-): TableSize | null {
-  if (drag.kind.type !== 'grow') return null
-  const { growth } = drag.kind
+/** The size the table grows or shrinks to. */
+export function grownSize(drag: DragOf<'grow'>, table: ScreenTable): TableSize {
   const { rows, columns } = sizeOf(table)
   const moved = movedBy(drag)
   return {
     rows:
-      growth === 'columns'
+      drag.growth === 'columns'
         ? rows
         : countAfter(rows, table.emptyRows, moved.y / rowStep(table)),
     columns:
-      growth === 'rows'
+      drag.growth === 'rows'
         ? columns
         : countAfter(
             columns,
@@ -133,17 +127,14 @@ export function grownSize(
   }
 }
 
-/** The dragged column's width; null for another drag. */
-export function resizedWidth(drag: ContentDrag, table: ScreenTable) {
-  if (drag.kind.type !== 'resize') return null
-  const width = drag.kind.from + movedBy(drag).x * table.forward
+export function resizedWidth(drag: DragOf<'resize'>, table: ScreenTable) {
+  const width = drag.from + movedBy(drag).x * table.forward
   return Math.max(Math.round(width), COLUMN_MIN_WIDTH)
 }
 
 /** The boundary the lifted lines land at, by the line after it; null where they stay or a merged cell is cut. */
-export function landingEdge(drag: ContentDrag, table: ScreenTable) {
-  if (drag.kind.type !== 'lines') return null
-  const { range } = drag.kind
+export function landingEdge(drag: DragOf<'lines'>, table: ScreenTable) {
+  const { range } = drag
   const lines = rectOfLines(table, range)
   if (!lines) return null
   // The middle of the lifted lines decides, wherever they were taken.
@@ -156,9 +147,11 @@ export function landingEdge(drag: ContentDrag, table: ScreenTable) {
   return canMoveLines(table, range, nearest) ? nearest : null
 }
 
-export function liftedRect(drag: ContentDrag, table: ScreenTable): Box | null {
-  if (drag.kind.type !== 'lines') return null
-  const { range } = drag.kind
+export function liftedRect(
+  drag: DragOf<'lines'>,
+  table: ScreenTable,
+): Box | null {
+  const { range } = drag
   const whole = rectOfLines(table, range)
   const lines = whole && overlap(whole, table.shown)
   if (!lines) return null
@@ -175,28 +168,29 @@ export function dragCommand(
 ): TableCommand | null {
   const table = tableAt(screen, drag.table)
   if (!table) return null
-  const { kind } = drag
-  switch (kind.type) {
+  switch (drag.type) {
     case 'lines': {
       const target = landingEdge(drag, table)
       return target === null
         ? null
-        : { type: 'moveLines', ...kind.range, target }
+        : { type: 'moveLines', ...drag.range, target }
     }
     case 'grow': {
       const size = grownSize(drag, table)
-      return !size || isSameSize(size, sizeOf(table))
+      return isSameSize(size, sizeOf(table))
         ? null
         : { type: 'setSize', ...size }
     }
-    case 'resize': {
-      const width = resizedWidth(drag, table)!
-      return { type: 'resizeColumn', column: kind.column, width }
-    }
+    case 'resize':
+      return {
+        type: 'resizeColumn',
+        column: drag.column,
+        width: resizedWidth(drag, table),
+      }
     case 'extend':
       return {
         type: 'selectCells',
-        from: kind.from,
+        from: drag.from,
         to: cellAt(table, drag.point),
       }
   }

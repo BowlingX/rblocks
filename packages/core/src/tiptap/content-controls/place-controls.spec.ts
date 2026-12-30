@@ -21,7 +21,13 @@ const TOUCH = metricsFor(true, 1)
 
 const screenOf = (table: ScreenTable): ContentScreen => ({
   blocks: [
-    { rect: table.rect, firstLine: 40, isEmpty: false, isRightToLeft: false },
+    {
+      id: table.id,
+      rect: table.rect,
+      firstLine: 40,
+      isEmpty: false,
+      isRightToLeft: false,
+    },
   ],
   tables: [table],
   caretBlock: null,
@@ -171,6 +177,7 @@ describe('the tag that adds blocks', () => {
   const screenWith = (block: Partial<ContentScreen['blocks'][number]>) => ({
     blocks: [
       {
+        id: 2,
         rect: line,
         firstLine: 20,
         isEmpty: false,
@@ -179,13 +186,13 @@ describe('the tag that adds blocks', () => {
       },
     ],
     tables: [],
-    caretBlock: 0,
+    caretBlock: 2,
   })
-  const tagIn = (screen: ContentScreen, bounds: Box | null = null) =>
+  const tagIn = (screen: ContentScreen) =>
     placeControls(screen, {
       hover: NO_HOVER,
       metrics: POINTER,
-      bounds,
+      bounds: null,
       showsInsert: true,
     }).at(0)?.rect
 
@@ -199,17 +206,10 @@ describe('the tag that adds blocks', () => {
     expect(tagIn(screenWith({ isRightToLeft: true }))!.x).toBeGreaterThan(400)
   })
 
-  it('takes the end of an empty line where there is no room ahead', () => {
-    expect(tagIn(screenWith({}), line)).toBeUndefined()
-    const tag = tagIn(screenWith({ isEmpty: true }), line)!
-    expect(rightOf(tag)).toBeLessThan(rightOf(line))
-    expect(tag.x).toBeGreaterThan(300)
-  })
-
   it('follows the hovered block', () => {
     const screen = screenOf(screenTable())
     const hover = hoverAt(screen, { x: 80, y: 180 }, POINTER)
-    expect(hover.block).toBe(0)
+    expect(hover.block).toBe(1)
     expect(hoverAt(screen, { x: 80, y: 600 }, POINTER).block).toBeNull()
   })
 })

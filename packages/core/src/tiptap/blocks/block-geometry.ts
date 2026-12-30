@@ -2,8 +2,11 @@ import { type Editor, isNodeEmpty } from '@tiptap/core'
 
 import { selectedAssetNode } from '#tiptap/extensions/selected-asset-node.js'
 
+import { blockIds } from './block-ids.js'
+
 /** In the document's client coordinates. */
 export interface BlockGeometry {
+  readonly id: number
   readonly rect: { x: number; y: number; width: number; height: number }
   /** The first line's height. */
   readonly firstLine: number
@@ -22,15 +25,17 @@ function firstLineHeight(
   return Number.isNaN(measured) ? height : Math.min(measured, height)
 }
 
-/** One to one with the blocks of `editor.state.doc`. */
-export function measureBlocks({ state, view }: Editor): BlockGeometry[] {
+export function measureBlocks(editor: Editor): BlockGeometry[] {
+  const { state, view } = editor
+  const ids = blockIds(editor)
   const blocks: BlockGeometry[] = []
-  state.doc.forEach((node, pos) => {
+  state.doc.forEach((node, pos, index) => {
     const element = view.nodeDOM(pos) as HTMLElement | null
     if (!element) return
     const { left, top, width, height } = element.getBoundingClientRect()
     const style = getComputedStyle(element)
     blocks.push({
+      id: ids[index]!,
       rect: { x: left, y: top, width, height },
       firstLine: node.isTextblock ? firstLineHeight(style, height) : height,
       isEmpty: node.isTextblock && isNodeEmpty(node),

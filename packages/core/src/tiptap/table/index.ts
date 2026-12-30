@@ -1,5 +1,6 @@
 export { cellColors } from './cell-color.js'
 export {
+  type CellPlace,
   previewColumn,
   runTableCommand,
   type TableCommand,
@@ -10,5 +11,10 @@ export {
   type TableGeometry,
 } from './table-geometry.js'
 export { COLUMN_MIN_WIDTH } from './table-columns.js'
-export { MAX_TABLE_LINES } from './table-edits.js'
-export type { LineRange, TableAxis } from './table-target.js'
+export {
+  allowedCount,
+  canCopy,
+  canMove,
+  MAX_TABLE_LINES,
+} from './table-rules.js'
+export type { LineRange, TableAxis, TableSize } from './table-target.js'

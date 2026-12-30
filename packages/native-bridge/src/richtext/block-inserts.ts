@@ -1,4 +1,7 @@
-import { insertBlock } from '@rblocks/core/internal/tiptap/blocks/index.js'
+import {
+  blockIndex,
+  insertBlock,
+} from '@rblocks/core/internal/tiptap/blocks/index.js'
 import {
   cellColors,
   previewColumn,
@@ -11,8 +14,6 @@ import { resolveColors } from '#inspector/colors.js'
 
 import type { FieldEditor } from './richtext-store.js'
 import type { ToolField } from './tool-model.js'
-
-import { blockIndex } from './block-ids.js'
 
 type InsertRequest = PayloadOutput<NativeMessages, 'richtext.insertBlock'>
 type TableRequest = PayloadOutput<NativeMessages, 'richtext.table'>
@@ -57,9 +58,7 @@ export function runTable(
   editor: FieldEditor,
   { table, command }: TableRequest,
 ) {
-  const index = table === null ? undefined : blockIndex(editor, table)
-  if (table !== null && index === undefined) return false
-  return focused(editor, runTableCommand(editor, command, index))
+  return focused(editor, runTableCommand(editor, command, table ?? undefined))
 }
 
 /** Leaves the focus alone. */
@@ -67,6 +66,5 @@ export function previewResize(
   editor: FieldEditor,
   { table, resize }: PreviewRequest,
 ) {
-  const index = blockIndex(editor, table)
-  return index !== undefined && previewColumn(editor, index, resize)
+  return previewColumn(editor, table, resize)
 }

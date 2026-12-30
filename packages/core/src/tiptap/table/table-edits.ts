@@ -14,6 +14,7 @@ import {
 } from '@tiptap/pm/tables'
 import { Transform } from '@tiptap/pm/transform'
 
+import { allowedCount, canCopy, canMove } from './table-rules.js'
 import {
   cellsIn,
   emptyLinesAtEnd,
@@ -28,10 +29,9 @@ import {
   rectOfLines,
   type TableAxis,
   tableAt,
+  type TableSize,
   type TableTarget,
 } from './table-target.js'
-
-export const MAX_TABLE_LINES = 50
 
 /** False when the table does not take the edit, which leaves `tr` alone. */
 type TableEdit = (tr: Transaction, table: TableTarget) => boolean
@@ -230,25 +230,13 @@ export function deleteLines(range: LineRange): TableEdit {
   }
 }
 
-const cutsMergedCell = (
-  table: TableTarget,
-  axis: TableAxis,
-  cuts: readonly number[],
-) => {
-  const joined = new Set(joinedLines(table, axis))
-  return cuts.some((line) => joined.has(line))
-}
-
 /** Refused where a merged cell reaches across a cut. */
 export function moveLines(range: LineRange, target: number): TableEdit {
   return keepingHeaders((tr, table) => {
     const { axis, from, to } = range
     const count = lineCount(table, axis)
-    const stays = target >= from && target <= to + 1
-    if (!inBounds(table, range) || target < 0 || target > count || stays) {
-      return false
-    }
-    if (cutsMergedCell(table, axis, [from, to + 1, target])) return false
+    if (!inBounds(table, range)) return false
+    if (!canMove(joinedLines(table, axis), count, range, target)) return false
     const moved = linesUpTo(count).slice(from, to + 1)
     const rest = linesUpTo(count).filter((line) => line < from || line > to)
     const at = target > to ? target - moved.length : target
@@ -267,7 +255,7 @@ export function duplicateLines(range: LineRange): TableEdit {
   return keepingHeaders((tr, table) => {
     const { axis, from, to } = range
     if (!inBounds(table, range)) return false
-    if (cutsMergedCell(table, axis, [from, to + 1])) return false
+    if (!canCopy(joinedLines(table, axis), range)) return false
     const lines = linesUpTo(lineCount(table, axis))
     writeOrder(tr, table, axis, [
       ...lines.slice(0, to + 1),
@@ -282,9 +270,7 @@ export function duplicateLines(range: LineRange): TableEdit {
 function setLineCount(axis: TableAxis, count: number): TableEdit {
   return (tr, table) => {
     const current = lineCount(table, axis)
-    const least = Math.max(1, current - emptyLinesAtEnd(table, axis))
-    const most = Math.max(MAX_TABLE_LINES, current)
-    const wanted = Math.min(Math.max(least, count), most)
+    const wanted = allowedCount(current, emptyLinesAtEnd(table, axis), count)
     if (wanted < current) {
       return deleteLines({ axis, from: wanted, to: current - 1 })(tr, table)
     }
@@ -297,7 +283,7 @@ function setLineCount(axis: TableAxis, count: number): TableEdit {
 }
 
 /** Shrinking removes only empty lines at the end. */
-export function setSize(size: { rows: number; columns: number }): TableEdit {
+export function setSize(size: TableSize): TableEdit {
   return (tr, { index }) => {
     for (const [axis, count] of [
       ['row', size.rows],

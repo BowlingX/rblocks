@@ -1,14 +1,23 @@
 'use client'
 
-import { type MouseEvent, type PointerEvent, useCallback, useRef } from 'react'
+import {
+  type MouseEvent,
+  type PointerEvent,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react'
 
 import type { Editor } from '@tiptap/core'
+
+import { isEqual } from 'es-toolkit'
 
 import { previewColumn, runTableCommand } from '#tiptap/table'
 import { holdPointer } from '#utils/capture-pointer.js'
 import { useEscape } from '#utils/use-escape.js'
 
-import type { ContentTarget } from './place-controls.js'
+import type { ContentControl, ContentTarget } from './place-controls.js'
 import type { ContentLayout } from './use-content-screen.js'
 
 import {
@@ -35,16 +44,22 @@ const distance = ({ start, point }: ContentDrag) =>
   Math.hypot(point.x - start.x, point.y - start.y)
 
 /** Shows a column at its dragged width, or selects the cells dragged over. */
-function follow(editor: Editor, drag: ContentDrag, { screen }: ContentLayout) {
+function follow(
+  editor: Editor,
+  drag: ContentDrag,
+  before: ContentDrag | null,
+  { screen }: ContentLayout,
+) {
   const table = tableAt(screen, drag.table)
   if (!table) return
-  if (drag.kind.type === 'resize') {
-    const width = resizedWidth(drag, table)!
-    previewColumn(editor, drag.table, { column: drag.kind.column, width })
+  if (drag.type === 'resize') {
+    const width = resizedWidth(drag, table)
+    previewColumn(editor, drag.table, { column: drag.column, width })
   }
-  if (drag.kind.type === 'extend') {
+  if (drag.type === 'extend') {
     const command = dragCommand(drag, screen)
-    if (command) runTableCommand(editor, command, drag.table)
+    const isSame = before && isEqual(command, dragCommand(before, screen))
+    if (command && !isSame) runTableCommand(editor, command, drag.table)
   }
 }
 
@@ -60,88 +75,95 @@ interface PressOptions {
   readonly editor: Editor
   readonly layer: HTMLElement | null
   readonly layout: ContentLayout | null
-  readonly remeasure: () => void
-  readonly onClick: (target: ContentTarget, control: HTMLElement) => void
+  readonly onClick: (control: ContentControl) => void
 }
 
-/** Tells a click on a control from a drag and carries the drag out. */
+/** Tells a click on a control from a drag and carries the drag out; the handlers stay the same. */
 export function useContentPress({
   press,
   setPress,
   editor,
   layer,
   layout,
-  remeasure,
   onClick,
 }: PressOptions) {
   const draggedRef = useRef(false)
+  const latestRef = useRef({ press, layout, onClick })
+  useLayoutEffect(() => {
+    latestRef.current = { press, layout, onClick }
+  }, [press, layout, onClick])
 
-  const cancel = useCallback(() => {
-    if (press?.drag?.kind.type === 'resize' && !editor.isDestroyed) {
-      previewColumn(editor, press.drag.table, null)
-    }
+  const onPointerCancel = useCallback(() => {
+    const drag = latestRef.current.press?.drag
+    if (drag?.type === 'resize') previewColumn(editor, drag.table, null)
     setPress(null)
-    remeasure()
-  }, [editor, press, setPress, remeasure])
-  useEscape(press?.hasMoved === true, cancel)
+  }, [editor, setPress])
+  useEscape(press?.hasMoved === true, onPointerCancel)
 
   const onPointerDown = useCallback(
     (target: ContentTarget, event: PointerEvent<HTMLElement>) => {
+      const { layout: shown } = latestRef.current
       draggedRef.current = false
-      if (event.button !== 0 || !event.isPrimary || !layer || !layout) return
+      if (event.button !== 0 || !event.isPrimary || !layer || !shown) return
       holdPointer(event)
       const point = pointIn(editor, layer, event.nativeEvent)
       setPress({
         target,
         pointerId: event.pointerId,
-        drag: dragOf(target, layout.screen, point),
+        drag: dragOf(target, shown.screen, point),
         hasMoved: false,
       })
     },
-    [editor, layer, layout, setPress],
+    [editor, layer, setPress],
   )
 
   const onPointerMove = useCallback(
     (event: PointerEvent<HTMLElement>) => {
-      if (!press?.drag || press.pointerId !== event.pointerId) return
-      if (!layer || !layout) return
+      const { press: held, layout: shown } = latestRef.current
+      if (!held?.drag || held.pointerId !== event.pointerId) return
+      if (!layer || !shown) return
       const point = pointIn(editor, layer, event.nativeEvent)
-      const drag = { ...press.drag, point }
+      const drag = { ...held.drag, point }
       const hasMoved =
-        press.hasMoved || distance(drag) * layout.scale > DRAG_THRESHOLD
+        held.hasMoved || distance(drag) * shown.scale > DRAG_THRESHOLD
       draggedRef.current = hasMoved
-      setPress({ ...press, drag, hasMoved })
-      if (!hasMoved) return
-      follow(editor, drag, layout)
-      if (drag.kind.type === 'resize') remeasure()
+      setPress({ ...held, drag, hasMoved })
+      if (hasMoved) {
+        follow(editor, drag, held.hasMoved ? held.drag : null, shown)
+      }
     },
-    [editor, layer, layout, press, setPress, remeasure],
+    [editor, layer, setPress],
   )
 
   const onPointerUp = useCallback(() => {
-    if (press?.drag && press.hasMoved && layout) {
-      drop(editor, press.drag, layout)
-    }
+    const { press: held, layout: shown } = latestRef.current
+    if (held?.drag && held.hasMoved && shown) drop(editor, held.drag, shown)
     setPress(null)
-  }, [editor, layout, press, setPress])
+  }, [editor, setPress])
 
-  const onClickTarget = useCallback(
-    (target: ContentTarget, event: MouseEvent<HTMLElement>) => {
+  const onClickControl = useCallback(
+    (control: ContentControl, event: MouseEvent<HTMLElement>) => {
       event.stopPropagation()
-      if (draggedRef.current) {
-        draggedRef.current = false
-        return
-      }
-      onClick(target, event.currentTarget)
+      if (draggedRef.current) draggedRef.current = false
+      else latestRef.current.onClick(control)
     },
-    [onClick],
+    [],
   )
 
-  return {
-    onPointerDown,
-    onPointerMove,
-    onPointerUp,
-    onPointerCancel: cancel,
-    onClick: onClickTarget,
-  }
+  return useMemo(
+    () => ({
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel,
+      onClick: onClickControl,
+    }),
+    [
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel,
+      onClickControl,
+    ],
+  )
 }

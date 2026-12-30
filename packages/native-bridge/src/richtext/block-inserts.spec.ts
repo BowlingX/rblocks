@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { DisposableEditor } from '@rblocks/core/internal/tiptap/__fixtures__/disposable-editor.js'
+import { blockIds } from '@rblocks/core/internal/tiptap/blocks/index.js'
 import { buildExtensions } from '@rblocks/core/internal/tiptap/extensions/extensions.js'
 import { describe, expect, it } from 'vitest'
 
-import { blockIds } from './block-ids.js'
 import { addBlock, cellColorsOf, runTable } from './block-inserts.js'
 
 const editor = () =>

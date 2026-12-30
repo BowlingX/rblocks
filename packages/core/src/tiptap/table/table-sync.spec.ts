@@ -8,6 +8,9 @@ import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { buildExtensions } from '#tiptap/extensions'
 import { CollaborationSync } from '#tiptap/extensions/collaboration-sync.js'
 
+import type { TableAxis } from './table-target.js'
+
+import { blockIds } from '../blocks/block-ids.js'
 import { insertBlock } from '../blocks/insert-block.js'
 import { runTableCommand } from './table-command.js'
 
@@ -104,8 +107,14 @@ describe('a shared table', () => {
     using right = openShared(docs.right)
     insertBlock(left, field, grid)
     docs.split()
-    runTableCommand(left, { type: 'insertLine', axis: 'row', at: 1 }, 0)
-    runTableCommand(right, { type: 'insertLine', axis: 'column', at: 1 }, 0)
+    const insert = (editor: typeof left, axis: TableAxis) =>
+      runTableCommand(
+        editor,
+        { type: 'insertLine', axis, at: 1 },
+        blockIds(editor)[0],
+      )
+    insert(left, 'row')
+    insert(right, 'column')
     docs.join()
     left.view.dispatch(left.state.tr.insertText('x'))
     expect(right.getJSON()).toEqual(left.getJSON())

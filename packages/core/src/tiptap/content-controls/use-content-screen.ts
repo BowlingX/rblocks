@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
 import { isEqual } from 'es-toolkit'
 
+import { observeLayout } from '#tiptap/blocks'
 import { onEditorView } from '#tiptap/extensions/on-editor-view.js'
 import { getRenderedScale } from '#ui/canvas'
 
@@ -34,6 +35,8 @@ export interface ContentLayout {
 }
 
 interface ScreenOptions {
+  /** Whether a + stands beside blocks. */
+  readonly showsInsert: boolean
   /** Keeps the controls inside the layer's parent, which clips them. */
   readonly isClipped: boolean
   /** False while the editor's selection brings up no controls. */
@@ -89,44 +92,80 @@ export function pointIn(
   return { x: (event.clientX - left) / scale, y: (event.clientY - top) / scale }
 }
 
+/** Whether what scrolls moves the text under the layer: from around it, or a table in it. */
+function movesText(scroller: Node, text: Element, layer: Element) {
+  return scroller.contains(text)
+    ? !scroller.contains(layer)
+    : text.contains(scroller)
+}
+
 const hasCoarsePointer = () =>
   globalThis.matchMedia?.('(pointer: coarse)').matches ?? false
 
-/** What the controls of the edited content are placed by, measured as it changes, scrolls or a pointer moves over it. */
+interface Measuring extends Pick<
+  ScreenOptions,
+  'showsInsert' | 'isClipped' | 'isActive'
+> {
+  readonly pointer: Point | null
+  readonly isTouch: boolean
+}
+
+function layoutOf(
+  editor: Editor,
+  layer: HTMLElement,
+  { showsInsert, isClipped, isActive, pointer, isTouch }: Measuring,
+): ContentLayout {
+  const { scale, origin } = placeOf(editor, layer)
+  const measured = measureScreen(editor, origin, showsInsert)
+  const screen = isActive ? measured : unselected(measured)
+  const metrics = metricsFor(isTouch, scale)
+  return {
+    screen,
+    metrics,
+    scale,
+    hover: pointer ? hoverAt(screen, pointer, metrics) : NO_HOVER,
+    bounds: isClipped ? boundsOf(layer) : null,
+  }
+}
+
+/** What the controls of the edited content are placed by, measured as it changes, scrolls or a pointer moves over it; null while clipped ones have nothing to show. */
 export function useContentScreen(
   editor: Editor,
   layer: HTMLElement | null,
-  { isClipped, isActive, isHeld, revision }: ScreenOptions,
-) {
+  { showsInsert, isClipped, isActive, isHeld, revision }: ScreenOptions,
+): ContentLayout | null {
   const [layout, setLayout] = useState<ContentLayout | null>(null)
   const pointerRef = useRef<Point | null>(null)
   const isTouchRef = useRef<boolean | null>(null)
 
   const measure = useEffectEvent(() => {
     if (!layer || editor.isDestroyed) return
-    const { scale, origin } = placeOf(editor, layer)
-    const measured = measureScreen(editor, origin)
-    const screen = isActive ? measured : unselected(measured)
-    const metrics = metricsFor(isTouchRef.current ?? hasCoarsePointer(), scale)
     const pointer = pointerRef.current
-    const next: ContentLayout = {
-      screen,
-      metrics,
-      scale,
-      hover: pointer ? hoverAt(screen, pointer, metrics) : NO_HOVER,
-      bounds: isClipped ? boundsOf(layer) : null,
-    }
+    const showsNone = isClipped && !isActive && !pointer
+    const next = showsNone
+      ? null
+      : layoutOf(editor, layer, {
+          showsInsert,
+          isClipped,
+          isActive,
+          pointer,
+          isTouch: isTouchRef.current ?? hasCoarsePointer(),
+        })
     setLayout((prev) => (isEqual(prev, next) ? prev : next))
   })
 
   const track = useEffectEvent((event: PointerEvent) => {
     if (!layer || isHeld || editor.isDestroyed) return
     const isTouch = event.pointerType === 'touch'
-    const turned = isTouch !== isTouchRef.current
+    const isOver =
+      !isTouch &&
+      (!isClipped || layer.parentElement!.contains(event.target as Node))
+    const point = isOver ? pointIn(editor, layer, event) : null
+    const hasTurned =
+      isTouch !== isTouchRef.current || isOver !== (pointerRef.current !== null)
     isTouchRef.current = isTouch
-    const point = isTouch ? null : pointIn(editor, layer, event)
     pointerRef.current = point
-    if (turned) {
+    if (hasTurned) {
       measure()
       return
     }
@@ -140,7 +179,7 @@ export function useContentScreen(
   const leave = useEffectEvent(() => {
     if (isHeld) return
     pointerRef.current = null
-    setLayout((prev) => prev && { ...prev, hover: NO_HOVER })
+    measure()
   })
 
   useEffect(() => {
@@ -153,15 +192,17 @@ export function useContentScreen(
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(() => measure())
       }
-      const observer = new ResizeObserver(() => measure())
-      observer.observe(dom)
+      const onScroll = ({ target }: Event) => {
+        if (movesText(target as Node, dom, layer)) measure()
+      }
+      const stopObserving = observeLayout(dom, () => measure())
       for (const document of new Set([
         dom.ownerDocument,
         layer.ownerDocument,
       ])) {
         document.addEventListener('pointermove', (e) => track(e), options)
         document.addEventListener('pointerdown', (e) => track(e), options)
-        document.addEventListener('scroll', () => measure(), {
+        document.addEventListener('scroll', onScroll, {
           ...options,
           capture: true,
         })
@@ -175,16 +216,16 @@ export function useContentScreen(
       measure()
       return () => {
         controller.abort()
-        observer.disconnect()
+        stopObserving()
         cancelAnimationFrame(frame)
         editor.off('transaction', measureSoon)
       }
     })
   }, [editor, layer])
 
-  const [count, setCount] = useState(0)
-  useEffect(() => measure(), [layer, isActive, isClipped, revision, count])
-
-  const remeasure = useCallback(() => setCount((prev) => prev + 1), [])
-  return { layout, remeasure }
+  useEffect(
+    () => measure(),
+    [layer, showsInsert, isActive, isClipped, revision],
+  )
+  return layout
 }

@@ -2,6 +2,8 @@
 
 import type { CSSProperties } from 'react'
 
+import type { TiptapEditorHTMLElement } from '@tiptap/core'
+
 import { EditorContent } from '@tiptap/react'
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 
@@ -201,6 +203,28 @@ export const MenuRests = meta.story({
       'Options for column 3',
       await within(canvasElement).findByText('12 km'),
     )
+  },
+})
+
+const TWO_TABLES = `
+  <p>Someone else deletes this line.</p>
+  <table><tr><th>Harbour</th></tr><tr><td>Old town</td></tr></table>
+  <table><tr><th>Ferry</th></tr><tr><td>Night boat</td></tr></table>`
+
+/** An open menu stays with its table while someone else edits above it. */
+export const MenuKeepsItsTable = meta.story({
+  args: { html: TWO_TABLES },
+  play: async ({ canvasElement }) => {
+    await hoverCell(canvasElement, 'Old town')
+    await clickControl('Options for row 2')
+    const item = await inMenu().findByRole('menuitem', { name: 'Delete row' })
+    const text: TiptapEditorHTMLElement =
+      canvasElement.querySelector('.tiptap')!
+    text.editor!.commands.deleteRange({ from: 0, to: 33 })
+    await waitFor(() => expect(text.firstElementChild?.tagName).toBe('DIV'))
+    await userEvent.click(item)
+    await waitFor(() => expect(text).not.toHaveTextContent('Old town'))
+    expect(text).toHaveTextContent('HarbourFerryNight boat')
   },
 })
 

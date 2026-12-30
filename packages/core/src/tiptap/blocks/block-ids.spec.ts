@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { DisposableEditor } from '@rblocks/core/internal/tiptap/__fixtures__/disposable-editor.js'
-import { pm } from '@rblocks/core/internal/tiptap/__fixtures__/pm-builder.js'
-import { buildExtensions } from '@rblocks/core/tiptap/schema'
 import { expect, it } from 'vitest'
+
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { buildExtensions } from '#tiptap/schema'
 
 import { blockIds, blockIndex } from './block-ids.js'
 
