@@ -11,6 +11,7 @@ import preview from '#.storybook/preview'
 import {
   clickControl,
   dragControl,
+  expectRests,
   findControl,
   holdControl,
   hoverContent,
@@ -187,6 +188,19 @@ export const ColumnMenu = meta.story({
     await expect(
       await inMenu().findByRole('menuitemcheckbox', { name: 'Header column' }),
     ).toBeChecked()
+  },
+})
+
+/** While it closes, the menu stays where it opened, though the handle is over another column by then. */
+export const MenuRests = meta.story({
+  play: async ({ canvasElement }) => {
+    await hoverCell(canvasElement, 'Monday')
+    await clickControl('Options for column 1')
+    await expectRests(
+      await inMenu().findByRole('menu'),
+      'Options for column 3',
+      await within(canvasElement).findByText('12 km'),
+    )
   },
 })
 

@@ -1,4 +1,4 @@
-import { userEvent, waitFor, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import {
   centerOf,
@@ -93,4 +93,23 @@ export function waitForTable(
   check: (texts: string[][]) => void,
 ) {
   return waitFor(() => check(tableTexts(root)))
+}
+
+/** Closes `popup` with the pointer over `next`, whose `control` comes up while the popup still fades. */
+export async function expectRests(
+  popup: HTMLElement,
+  control: string,
+  next: Element,
+) {
+  const place = () => popup.parentElement?.getBoundingClientRect().toJSON()
+  const opened = place()
+  popup.style.transitionDuration = '2s'
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(popup).toHaveAttribute('data-ending-style'))
+  await hoverContent(next)
+  await findControl(control)
+  await expect(popup).toBeInTheDocument()
+  await expect(place()).toEqual(opened)
+  for (const animation of popup.getAnimations()) animation.finish()
+  await waitFor(() => expect(popup).not.toBeInTheDocument())
 }

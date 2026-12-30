@@ -1,5 +1,5 @@
 export { FormAnchorProvider, useFormAnchorPositioner } from './form-popover.js'
-export { Popover, type PopoverProps } from './popover.js'
+export { Popover, type PopoverAnchor, type PopoverProps } from './popover.js'
 export {
   PopoverArrow,
   PopoverDescription,
