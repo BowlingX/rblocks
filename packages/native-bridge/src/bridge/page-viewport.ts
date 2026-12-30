@@ -2,7 +2,10 @@
 
 import { useEffect } from 'react'
 
-const ZOOM_RANGE = { min: 0.1, max: 10 } as const
+export interface ZoomRange {
+  min: number
+  max: number
+}
 
 const SCALE_KEYS = new Set([
   'width',
@@ -17,10 +20,10 @@ function keyOf(entry: string) {
 }
 
 /**
- * The viewport of `base` that the web view zooms across `ZOOM_RANGE`, keeping what else `base` sets. It is not
- * user scalable, so that WebKit zooms to no field it focuses; native ignores that limit for pinches.
+ * The viewport of `base` that the web view zooms from `min` to `max`, keeping what else `base` sets. It is not user
+ * scalable, so that WebKit zooms to no field it focuses.
  */
-export function viewportContent(base: string) {
+export function viewportContent(base: string, { min, max }: ZoomRange) {
   const kept = base
     .split(',')
     .map((entry) => entry.trim())
@@ -28,15 +31,15 @@ export function viewportContent(base: string) {
   return [
     'width=device-width',
     'initial-scale=1',
-    `minimum-scale=${ZOOM_RANGE.min}`,
-    `maximum-scale=${ZOOM_RANGE.max}`,
+    `minimum-scale=${min}`,
+    `maximum-scale=${max}`,
     'user-scalable=no',
     ...kept,
   ].join(', ')
 }
 
-/** Adds a viewport tag after the page's that lets the web view zoom the canvas across `ZOOM_RANGE`. */
-export function useCanvasViewport() {
+/** Adds a viewport tag after the page's that lets the web view zoom it from `min` to `max` alone. */
+export function usePageViewport({ min, max }: ZoomRange) {
   useEffect(() => {
     const base =
       [
@@ -44,8 +47,8 @@ export function useCanvasViewport() {
       ].at(-1)?.content ?? ''
     const meta = document.createElement('meta')
     meta.name = 'viewport'
-    meta.content = viewportContent(base)
+    meta.content = viewportContent(base, { min, max })
     document.head.append(meta)
     return () => meta.remove()
-  }, [])
+  }, [min, max])
 }

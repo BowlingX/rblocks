@@ -16,8 +16,7 @@ import {
   valueFieldOf,
 } from '#richtext'
 
-import { useInsetStyle } from './editor-insets.js'
-import styles from './richtext-surface.module.css'
+import { EditorPage } from './editor-page.js'
 
 /** The site's schemas, whose richtext fields the page edits. */
 export type RichtextValueSurfaceProps = SiteSchemas
@@ -72,12 +71,11 @@ function ValueHandlers({
     [collections, documentTypes, runtime, show],
   )
   useBridgeHandlers(handlers)
-  const style = useInsetStyle()
   if (!shown) return null
   return (
-    <div className={styles['root']} style={style}>
+    <EditorPage>
       <ValueEditor key={shown.seq} shown={shown} attach={host.attach} />
-    </div>
+    </EditorPage>
   )
 }
 

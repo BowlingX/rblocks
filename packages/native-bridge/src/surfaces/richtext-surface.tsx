@@ -42,9 +42,8 @@ import {
   useRichtextBridge,
 } from '#richtext'
 
-import { useInsetStyle } from './editor-insets.js'
+import { EditorPage } from './editor-page.js'
 import { HistoryStatus } from './history-status.js'
-import styles from './richtext-surface.module.css'
 import { IN_MEMORY_SESSION, type SessionStatus } from './session-status.js'
 
 type Doc = PageDocument<SchemaRegistry>
@@ -156,13 +155,12 @@ function FieldView({
   shown: Field
 }) {
   const { readOnly } = useBridge().configure
-  const style = useInsetStyle()
   useStartedField(doc.ydoc, values, { fieldPath: field.fieldPath, domPath })
   const fragment = useFragment(doc.ydoc, values, domPath)
   const source = useMemo(() => fragment && { fragment }, [fragment])
   if (!source) return null
   return (
-    <div className={styles['root']} style={style}>
+    <EditorPage>
       <StandaloneRichTextEditor
         {...options}
         placeholder={null}
@@ -184,7 +182,7 @@ function FieldView({
           </>
         )}
       </StandaloneRichTextEditor>
-    </div>
+    </EditorPage>
   )
 }
 
