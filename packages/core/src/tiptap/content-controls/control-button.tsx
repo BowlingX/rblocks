@@ -10,6 +10,7 @@ import {
 } from 'react'
 
 import { cva } from 'cva'
+import { isEqual } from 'es-toolkit'
 import { Ellipsis, GripHorizontal, GripVertical, Plus } from 'lucide-react'
 import {
   FormattedMessage,
@@ -138,7 +139,7 @@ function hintContent(target: ContentTarget, label: string): ReactNode {
   )
 }
 
-export interface ControlHandlers {
+interface ControlHandlers {
   onPointerDown: (
     target: ContentTarget,
     event: PointerEvent<HTMLElement>,
@@ -146,7 +147,7 @@ export interface ControlHandlers {
   onPointerMove: (event: PointerEvent<HTMLElement>) => void
   onPointerUp: () => void
   onPointerCancel: () => void
-  onClick: (target: ContentTarget, event: MouseEvent<HTMLElement>) => void
+  onClick: (control: ContentControl, event: MouseEvent<HTMLElement>) => void
 }
 
 interface ControlButtonProps {
@@ -157,14 +158,15 @@ interface ControlButtonProps {
   handlers: ControlHandlers
 }
 
-/** A handle, bar or button on the edited content, with what a click and a drag do as its tooltip. */
+/** A handle, bar or button on the edited content, with what a click and a drag do as its tooltip. Measuring makes equal controls anew. */
 export const ControlButton = memo(function ControlButton({
-  control: { target, rect },
+  control,
   isTinted,
   isPressed,
   isTouch,
   handlers,
 }: ControlButtonProps) {
+  const { target, rect } = control
   const intl = useIntl()
   const label = labelOf(target, intl)
   const { onPointerDown, onClick } = handlers
@@ -173,8 +175,8 @@ export const ControlButton = memo(function ControlButton({
     [target, onPointerDown],
   )
   const handleClick = useCallback(
-    (event: MouseEvent<HTMLElement>) => onClick(target, event),
-    [target, onClick],
+    (event: MouseEvent<HTMLElement>) => onClick(control, event),
+    [control, onClick],
   )
   const style = useMemo(() => boxStyle(rect), [rect])
   const hint = useMemo(() => hintContent(target, label), [target, label])
@@ -202,4 +204,4 @@ export const ControlButton = memo(function ControlButton({
       }
     />
   )
-})
+}, isEqual)

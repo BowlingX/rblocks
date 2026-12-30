@@ -6,7 +6,12 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
-import { insertableBlocks, insertBlock, measureBlocks } from '#tiptap/blocks'
+import {
+  blockIds,
+  insertableBlocks,
+  insertBlock,
+  measureBlocks,
+} from '#tiptap/blocks'
 import {
   buildExtensions,
   type BuildExtensionsOptions,
@@ -101,7 +106,7 @@ const shownWidths = (editor: DisposableEditor) =>
   [...editor.view.dom.querySelectorAll('col')].map(({ style }) => style.width)
 
 const run = (editor: DisposableEditor, command: TableCommand) =>
-  runTableCommand(editor, command, 0)
+  runTableCommand(editor, command, blockIds(editor)[0])
 
 /** In the page, as only there its direction computes. */
 function openRightToLeft(...rows: Cell[][]) {
@@ -386,12 +391,13 @@ describe('column widths', () => {
         return new DOMRect(left, 0, widthOf(index), 40)
       })
     }
+    const [id] = blockIds(editor)
     for (let width = 181; width <= 200; width++) {
-      previewColumn(editor, 0, { column: 1, width })
+      previewColumn(editor, id!, { column: 1, width })
     }
     expect(widths()).toEqual([180, 200, 180])
     expect(editor.getHTML()).not.toContain('colwidth')
-    expect(previewColumn(editor, 0, null)).toBe(true)
+    expect(previewColumn(editor, id!, null)).toBe(true)
     expect(widths()).toEqual([180, 180, 180])
     run(editor, { type: 'resizeColumn', column: 1, width: 200 })
     const stored = editor.getHTML().matchAll(/ colwidth="(\d+)"/gu)
@@ -404,7 +410,7 @@ describe('column widths', () => {
       table(widths.map((width) => cell('a', { colwidth: [width] }))),
     )
     placeColumns(editor, [0, 120, 200])
-    previewColumn(editor, 0, { column: 0, width: 150 })
+    previewColumn(editor, blockIds(editor)[0]!, { column: 0, width: 150 })
     expect(shownWidths(editor)).toEqual(['150px', '80px'])
     expect(run(editor, { type: 'resizeColumn', column: 0, width: 120 })).toBe(
       true,

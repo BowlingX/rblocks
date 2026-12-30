@@ -1,3 +1,4 @@
+export { blockIds, blockIndex } from './block-ids.js'
 export {
   type BlockGeometry,
   measureBlocks,
@@ -11,4 +12,5 @@ export {
   type NewBlock,
   type TextKind,
 } from './insert-block.js'
+export { observeLayout } from './observe-layout.js'
 export { startBlock } from './start-block.js'

@@ -1,4 +1,5 @@
-import type { LineRange, TableAxis } from '#tiptap/table'
+import type { BlockGeometry } from '#tiptap/blocks'
+import type { CellPlace, LineRange, TableAxis } from '#tiptap/table'
 
 import {
   bottomOf,
@@ -16,7 +17,7 @@ import {
   startOf,
 } from './box.js'
 import {
-  type CellPlace,
+  blockAt,
   cellAt,
   type ContentScreen,
   countOf,
@@ -31,9 +32,8 @@ import {
 
 export type Growth = 'rows' | 'columns' | 'both'
 
-/** What a press beside or on the edited content takes. */
+/** What a press beside or on the edited content takes; blocks and tables go by their ids. */
 export type ContentTarget =
-  /** Beside the block at this index. */
   | { type: 'insert'; block: number }
   | { type: 'lines'; table: number; range: LineRange }
   | { type: 'grow'; table: number; growth: Growth }
@@ -53,10 +53,10 @@ export interface ControlMetrics {
   readonly tag: { width: number; height: number }
   /** A line handle along its line and across it. */
   readonly handle: { width: number; height: number }
-  /** The growth bars' thickness, distance to the table and length; along it all without one. */
+  /** The growth bars' thickness and distance to the table. */
   readonly bar: number
   readonly barGap: number
-  readonly barLength: number | null
+  /** The length of a bar that does not go along the whole table. */
   readonly shortBar: number
   readonly knob: number
   readonly menu: number
@@ -70,7 +70,6 @@ const POINTER: ControlMetrics = {
   handle: { width: 26, height: 14 },
   bar: 14,
   barGap: 5,
-  barLength: null,
   shortBar: 44,
   knob: 0,
   menu: 18,
@@ -83,7 +82,6 @@ const TOUCH: ControlMetrics = {
   handle: { width: 34, height: 16 },
   bar: 18,
   barGap: -7,
-  barLength: 44,
   shortBar: 44,
   knob: 12,
   menu: 24,
@@ -94,7 +92,7 @@ const TOUCH: ControlMetrics = {
 /** Controls keep their size on screen where the content is drawn at `scale`. */
 export function metricsFor(isTouch: boolean, scale: number): ControlMetrics {
   const base = isTouch ? TOUCH : POINTER
-  const { tag, handle, barLength } = base
+  const { tag, handle } = base
   const size = ({ width, height }: ControlMetrics['tag']) => ({
     width: width / scale,
     height: height / scale,
@@ -104,7 +102,6 @@ export function metricsFor(isTouch: boolean, scale: number): ControlMetrics {
     handle: size(handle),
     bar: base.bar / scale,
     barGap: base.barGap / scale,
-    barLength: barLength && barLength / scale,
     shortBar: base.shortBar / scale,
     knob: base.knob / scale,
     menu: base.menu / scale,
@@ -156,12 +153,12 @@ function selectionControls(
 ): ContentControl[] {
   const rect = selectionRect(table)
   if (!rect) return []
-  const { index, forward } = table
+  const { id, forward } = table
   const isCells = table.selection?.isCells === true
   const controls: ContentControl[] = []
   if (metrics.knob > 0) {
     controls.push({
-      target: { type: 'knob', table: index, end: true },
+      target: { type: 'knob', table: id, end: true },
       rect: boxAround(
         { x: endOf(rect, forward), y: bottomOf(rect) },
         metrics.knob,
@@ -169,7 +166,7 @@ function selectionControls(
     })
     if (isCells) {
       controls.push({
-        target: { type: 'knob', table: index, end: false },
+        target: { type: 'knob', table: id, end: false },
         rect: boxAround({ x: startOf(rect, forward), y: rect.y }, metrics.knob),
       })
     }
@@ -181,7 +178,7 @@ function selectionControls(
     metrics.isTouch && rect.height < metrics.menu * 2 ? metrics.menu * 0.75 : 0
   const x = endOf(rect, forward) + forward * gap
   controls.push({
-    target: { type: 'cells', table: index },
+    target: { type: 'cells', table: id },
     rect: boxAround({ x, y: middleOf(rect).y }, metrics.menu),
   })
   return controls
@@ -208,7 +205,7 @@ function handleOf(
     : boxAround({ x: middle.x, y: lines.y - offset }, length, thickness)
   return [
     {
-      target: { type: 'lines', table: table.index, range },
+      target: { type: 'lines', table: table.id, range },
       rect: keptIn(rect, bounds, table.shown),
     },
   ]
@@ -234,8 +231,8 @@ function handles(
     if (hovered) {
       return handleOf(hoveredLines(table, axis, hovered), table, placing)
     }
-    const range = whole && whole.axis !== axis ? null : whole
-    const lines = range ?? (whole ? null : selectionLines(table, axis))
+    if (whole && whole.axis !== axis) return []
+    const lines = selectionLines(table, axis)
     return lines ? handleOf(lines, table, placing) : []
   })
 }
@@ -259,16 +256,16 @@ function growthSides(
 function barAlong(
   edge: number,
   covers: boolean,
-  { barLength, shortBar }: ControlMetrics,
+  { isTouch, shortBar }: ControlMetrics,
 ) {
-  return Math.min(barLength ?? (covers ? shortBar : edge), edge)
+  return isTouch || covers ? Math.min(shortBar, edge) : edge
 }
 
 /** Where the bounds end too close to the table they lie over its edge, short enough to leave its text readable. */
 function growthBars(table: ScreenTable, placing: Placing): ContentControl[] {
   const { metrics, bounds } = placing
   const { nearRows, nearColumns } = growthSides(table, placing)
-  const { shown, forward, index } = table
+  const { shown, forward, id } = table
   const end = endOf(shown, forward)
   const { bar, barGap, isTouch } = metrics
   const bottom = isTouch
@@ -285,7 +282,7 @@ function growthBars(table: ScreenTable, placing: Placing): ContentControl[] {
     shown,
   )
   const grow = (growth: Growth, rect: Box): ContentControl => ({
-    target: { type: 'grow', table: index, growth },
+    target: { type: 'grow', table: id, growth },
     rect,
   })
   const middle = middleOf(shown)
@@ -310,7 +307,7 @@ function growthBars(table: ScreenTable, placing: Placing): ContentControl[] {
 function borders(table: ScreenTable, metrics: ControlMetrics) {
   const lines = selectedLines(table)
   const selected = lines?.axis === 'column' ? lines.to : null
-  const { visible, rect, shown, forward, index } = table
+  const { visible, rect, shown, forward, id } = table
   return table.columns.slice(1).flatMap((x, column): ContentControl[] => {
     if (metrics.isTouch && column !== selected) return []
     const isShown =
@@ -319,7 +316,7 @@ function borders(table: ScreenTable, metrics: ControlMetrics) {
     if (!isShown) return []
     return [
       {
-        target: { type: 'border', table: index, column },
+        target: { type: 'border', table: id, column },
         rect: {
           ...rect,
           x: x - metrics.border,
@@ -330,9 +327,9 @@ function borders(table: ScreenTable, metrics: ControlMetrics) {
   })
 }
 
-function forwardOf(screen: ContentScreen, block: number): Forward {
-  const table = tableAt(screen, block)
-  return table?.forward ?? (screen.blocks[block]?.isRightToLeft ? -1 : 1)
+function forwardOf(screen: ContentScreen, block: BlockGeometry): Forward {
+  const table = tableAt(screen, block.id)
+  return table?.forward ?? (block.isRightToLeft ? -1 : 1)
 }
 
 /** The nearest one above or below without one beside. */
@@ -340,7 +337,7 @@ function blockBeside({ blocks }: ContentScreen, { y }: Point) {
   const distances = blocks.map(({ rect }) =>
     Math.max(rect.y - y, y - bottomOf(rect), 0),
   )
-  return distances.indexOf(Math.min(...distances))
+  return blocks[distances.indexOf(Math.min(...distances))]
 }
 
 function hoveredBlock(
@@ -349,8 +346,8 @@ function hoveredBlock(
   metrics: ControlMetrics,
 ) {
   const block = blockBeside(screen, point)
-  const rect = screen.blocks[block]?.rect
-  if (!rect) return null
+  if (!block) return null
+  const { id, rect } = block
   const gutter = metrics.tag.width * 2 + metrics.handle.height
   const above = metrics.handle.height / 2
   const around = {
@@ -358,45 +355,38 @@ function hoveredBlock(
     y: rect.y - above,
     height: rect.height + above * 2,
   }
-  return contains(around, point) ? block : null
+  return contains(around, point) ? id : null
 }
 
-/** Ahead of the block; where that has no room, after an empty line. */
+/** Ahead of the block. */
 function insertTag(
   screen: ContentScreen,
-  block: number,
-  { metrics, bounds }: Placing,
+  id: number,
+  metrics: ControlMetrics,
 ): ContentControl[] {
-  const line = screen.blocks[block]
-  if (!line) return []
+  const block = blockAt(screen, id)
+  if (!block) return []
+  const { rect, firstLine } = block
   const { width, height } = metrics.tag
   const forward = forwardOf(screen, block)
-  const table = tableAt(screen, block)
+  const table = tableAt(screen, id)
   const gap = metrics.border + (table ? handleReach(metrics) : 0)
   const middle = table
     ? (table.rows[0]! + table.rows[1]!) / 2
-    : line.rect.y + line.firstLine / 2
-  const start = startOf(line.rect, forward) - forward * (gap + width)
-  const tag = {
-    x: leftFrom(start, width, forward),
-    y: middle - height / 2,
-    width,
-    height,
-  }
-  const target = { type: 'insert', block } as const
-  const hasRoom =
-    !bounds || (start - startOf(bounds, forward)) * forward >= gap / 2
-  if (hasRoom) return [{ target, rect: tag }]
-  if (!line.isEmpty) return []
-  const end = overlap(line.rect, bounds)
-  if (!end) return []
-  const inner = endOf(end, forward) - forward * (width + gap)
-  return [{ target, rect: { ...tag, x: leftFrom(inner, width, forward) } }]
+    : rect.y + firstLine / 2
+  const start = startOf(rect, forward) - forward * (gap + width)
+  const x = leftFrom(start, width, forward)
+  return [
+    {
+      target: { type: 'insert', block: id },
+      rect: { x, y: middle - height / 2, width, height },
+    },
+  ]
 }
 
-function insertControls(screen: ContentScreen, placing: Placing) {
-  const block = placing.hover.block ?? screen.caretBlock
-  return block === null ? [] : insertTag(screen, block, placing)
+function insertControls(screen: ContentScreen, { hover, metrics }: Placing) {
+  const block = hover.block ?? screen.caretBlock
+  return block === null ? [] : insertTag(screen, block, metrics)
 }
 
 export function hoverAt(
@@ -408,7 +398,7 @@ export function hoverAt(
     contains(reachOf(each, metrics), point),
   )
   return {
-    table: table?.index ?? null,
+    table: table?.id ?? null,
     cell: table ? cellAt(table, point) : null,
     block: hoveredBlock(screen, point, metrics),
   }
@@ -433,8 +423,8 @@ export function placeControls(
   screen: ContentScreen,
   placing: Placing,
 ): ContentControl[] {
-  const { table: index } = placing.hover
-  const hovered = index === null ? undefined : tableAt(screen, index)
+  const { table: id } = placing.hover
+  const hovered = id === null ? undefined : tableAt(screen, id)
   const table = hovered ?? selectedTable(screen)
   return [
     ...(table ? tableControls(table, table === hovered, placing) : []),

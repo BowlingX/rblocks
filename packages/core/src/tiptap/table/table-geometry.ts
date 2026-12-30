@@ -2,6 +2,8 @@ import type { Editor } from '@tiptap/core'
 
 import { mergeCells, splitCell, CellSelection } from '@tiptap/pm/tables'
 
+import { blockIds } from '#tiptap/blocks/block-ids.js'
+
 import { columnEdges, filled, tableElements } from './table-resize.js'
 import {
   emptyLinesAtEnd,
@@ -25,7 +27,8 @@ interface SelectedCells {
 
 /** In its document's client coordinates. */
 export interface TableGeometry {
-  readonly index: number
+  /** Its block's. */
+  readonly id: number
   /** What shows of a table that scrolls sideways; `bottom` includes its scroll bar. */
   readonly visible: { left: number; right: number; bottom: number }
   /** Both edges included, descending in a table from right to left. */
@@ -80,7 +83,7 @@ function geometryOf(editor: Editor, table: TableTarget): TableGeometry[] {
   const headers = headerFlags(table)
   return [
     {
-      index: table.index,
+      id: blockIds(editor)[table.index]!,
       visible: { left, right, bottom },
       columns,
       rows: rowEdges(elements, table.map.height),

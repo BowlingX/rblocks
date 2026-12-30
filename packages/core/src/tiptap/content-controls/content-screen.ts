@@ -1,7 +1,10 @@
 import type { Editor } from '@tiptap/core'
 
-import { type BlockGeometry, measureBlocks } from '#tiptap/blocks'
+import { blockIds, type BlockGeometry, measureBlocks } from '#tiptap/blocks'
 import {
+  canCopy,
+  canMove,
+  type CellPlace,
   type LineRange,
   measureTables,
   type TableAxis,
@@ -16,11 +19,6 @@ import {
   type Point,
 } from './box.js'
 
-export interface CellPlace {
-  readonly row: number
-  readonly column: number
-}
-
 export interface ScreenTable extends TableGeometry {
   readonly forward: Forward
   readonly rect: Box
@@ -32,6 +30,7 @@ export interface ScreenTable extends TableGeometry {
 export interface ContentScreen {
   readonly blocks: readonly BlockGeometry[]
   readonly tables: readonly ScreenTable[]
+  /** By its id. */
   readonly caretBlock: number | null
 }
 
@@ -69,18 +68,36 @@ function movedBlock(
   return { ...block, rect: { ...rect, x: rect.x + x, y: rect.y + y } }
 }
 
-/** Moves everything by `origin`, the editor's document in the controls' coordinates. */
-export function measureScreen(editor: Editor, origin: Point): ContentScreen {
+function blocksOn(editor: Editor, origin: Point) {
   const { $from } = editor.state.selection
   return {
     blocks: measureBlocks(editor).map((block) => movedBlock(block, origin)),
-    tables: measureTables(editor).map((table) => screenTable(table, origin)),
-    caretBlock: $from.depth > 0 ? $from.index(0) : null,
+    caretBlock: $from.depth > 0 ? blockIds(editor)[$from.index(0)]! : null,
   }
 }
 
-export const tableAt = ({ tables }: ContentScreen, index: number) =>
-  tables.find((table) => table.index === index)
+const NO_BLOCKS = { blocks: [], caretBlock: null }
+
+/**
+ * Moves everything by `origin`, the editor's document in the controls'
+ * coordinates. Only the + beside a block needs `withBlocks`.
+ */
+export function measureScreen(
+  editor: Editor,
+  origin: Point,
+  withBlocks = false,
+): ContentScreen {
+  return {
+    ...(withBlocks ? blocksOn(editor, origin) : NO_BLOCKS),
+    tables: measureTables(editor).map((table) => screenTable(table, origin)),
+  }
+}
+
+export const blockAt = ({ blocks }: ContentScreen, id: number) =>
+  blocks.find((block) => block.id === id)
+
+export const tableAt = ({ tables }: ContentScreen, id: number) =>
+  tables.find((table) => table.id === id)
 
 export const selectedTable = ({ tables }: ContentScreen) =>
   tables.find((table) => table.selection)
@@ -136,7 +153,7 @@ export function selectionRect(table: ScreenTable): Box | null {
 }
 
 /** Else the nearest one. */
-export function lineAt(table: ScreenTable, axis: TableAxis, at: number) {
+function lineAt(table: ScreenTable, axis: TableAxis, at: number) {
   const forward = axis === 'column' ? table.forward : 1
   const edges = edgesOf(table, axis)
   const next = edges.findIndex(
@@ -173,26 +190,20 @@ export function selectedLines(table: TableGeometry): LineRange | null {
     : null
 }
 
-/** False where the lines would stay, leave the table or cut a merged cell. */
-export function canMoveLines(
-  table: TableGeometry,
-  { axis, from, to }: LineRange,
-  target: number,
-) {
-  const joined = axis === 'row' ? table.joinedRows : table.joinedColumns
-  return (
-    target >= 0 &&
-    target <= countOf(table, axis) &&
-    (target < from || target > to + 1) &&
-    ![from, to + 1, target].some((edge) => joined.includes(edge))
-  )
-}
+const joinedOf = (table: TableGeometry, axis: TableAxis) =>
+  axis === 'row' ? table.joinedRows : table.joinedColumns
 
-/** False where the lines' own edges cut a merged cell. */
-export function canCopyLines(
-  { joinedRows, joinedColumns }: TableGeometry,
-  { axis, from, to }: LineRange,
-) {
-  const joined = axis === 'row' ? joinedRows : joinedColumns
-  return !joined.includes(from) && !joined.includes(to + 1)
-}
+export const canMoveLines = (
+  table: TableGeometry,
+  range: LineRange,
+  target: number,
+) =>
+  canMove(
+    joinedOf(table, range.axis),
+    countOf(table, range.axis),
+    range,
+    target,
+  )
+
+export const canCopyLines = (table: TableGeometry, range: LineRange) =>
+  canCopy(joinedOf(table, range.axis), range)

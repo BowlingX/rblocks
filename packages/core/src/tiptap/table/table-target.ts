@@ -33,6 +33,11 @@ export interface LineRange {
   readonly to: number
 }
 
+export interface TableSize {
+  readonly rows: number
+  readonly columns: number
+}
+
 export interface HeaderFlags {
   readonly row: boolean
   readonly column: boolean

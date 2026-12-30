@@ -1,12 +1,13 @@
 import type { CSSProperties } from 'react'
 
-import type { ContentDrag } from './content-drag.js'
 import type { ContentPress } from './use-content-press.js'
 import type { ContentLayout } from './use-content-screen.js'
 
 import { bottomOf, type Box, endOf, leftFrom, startOf } from './box.js'
 import {
   columnStep,
+  type ContentDrag,
+  type DragOf,
   grownSize,
   landingEdge,
   liftedRect,
@@ -23,16 +24,16 @@ import {
   tableAt,
 } from './content-screen.js'
 
-export type MarkKind = 'selection' | 'landing' | 'lifted' | 'added' | 'removed'
+type MarkKind = 'selection' | 'landing' | 'lifted' | 'added' | 'removed'
 
-export interface ContentMark {
+interface ContentMark {
   readonly kind: MarkKind
   readonly key: string
   readonly style: CSSProperties
 }
 
 /** What a drag is about to do in words, beside the pointer. */
-export interface DragBadge {
+interface DragBadge {
   readonly text: string
   readonly style: CSSProperties
 }
@@ -63,13 +64,13 @@ function mark(
 }
 
 function landingBox(
-  drag: ContentDrag,
+  drag: DragOf<'lines'>,
   table: ScreenTable,
   thickness: number,
 ): Box | null {
   const target = landingEdge(drag, table)
-  if (target === null || drag.kind.type !== 'lines') return null
-  const { axis } = drag.kind.range
+  if (target === null) return null
+  const { axis } = drag.range
   const edge = edgesOf(table, axis)[target]! - thickness / 2
   return axis === 'row'
     ? { ...table.shown, y: edge, height: thickness }
@@ -108,9 +109,8 @@ function columnGrowth(table: ScreenTable, columns: number, wider: number) {
 }
 
 /** The lines a table grows or shrinks by. */
-function growthMarks(drag: ContentDrag, table: ScreenTable) {
+function growthMarks(drag: DragOf<'grow'>, table: ScreenTable) {
   const size = grownSize(drag, table)
-  if (!size) return []
   const added = Math.max(size.columns - countOf(table, 'column'), 0)
   const wider = added * columnStep(table)
   return [
@@ -120,18 +120,30 @@ function growthMarks(drag: ContentDrag, table: ScreenTable) {
 }
 
 function dragMarks(drag: ContentDrag, table: ScreenTable, scale: number) {
-  return [
-    ...mark('lifted', { box: liftedRect(drag, table) }),
-    ...mark('landing', { box: landingBox(drag, table, 4 / scale) }),
-    ...growthMarks(drag, table),
-  ]
+  switch (drag.type) {
+    case 'lines':
+      return [
+        ...mark('lifted', { box: liftedRect(drag, table) }),
+        ...mark('landing', { box: landingBox(drag, table, 4 / scale) }),
+      ]
+    case 'grow':
+      return growthMarks(drag, table)
+    default:
+      return []
+  }
 }
 
 function badgeText(drag: ContentDrag, table: ScreenTable) {
-  const width = resizedWidth(drag, table)
-  if (width !== null) return `${width} px`
-  const size = grownSize(drag, table)
-  return size && `${size.columns} × ${size.rows}`
+  switch (drag.type) {
+    case 'resize':
+      return `${resizedWidth(drag, table)} px`
+    case 'grow': {
+      const { rows, columns } = grownSize(drag, table)
+      return `${columns} × ${rows}`
+    }
+    default:
+      return null
+  }
 }
 
 /** The selected cells' outline and what a drag is about to do. */

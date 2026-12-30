@@ -1,17 +1,17 @@
-import type { FieldEditor } from './richtext-store.js'
+import type { Editor } from '@tiptap/core'
 
-type Block = FieldEditor['state']['doc']
+type Block = Editor['state']['doc']
 
 interface NamedBlocks {
   readonly blocks: readonly Block[]
   readonly ids: readonly number[]
 }
 
-const namedByEditor = new WeakMap<FieldEditor, NamedBlocks>()
+const namedByEditor = new WeakMap<Editor, NamedBlocks>()
 
 let lastId = 0
 
-function blocksOf({ state }: FieldEditor) {
+function blocksOf({ state }: Editor) {
   const blocks: Block[] = []
   state.doc.forEach((block) => blocks.push(block))
   return blocks
@@ -38,7 +38,7 @@ function carried({ blocks, ids }: NamedBlocks, next: readonly Block[]) {
 }
 
 /** A block keeps its id while it is edited and others come and go around it. */
-export function blockIds(editor: FieldEditor): readonly number[] {
+export function blockIds(editor: Editor): readonly number[] {
   const blocks = blocksOf(editor)
   const named = namedByEditor.get(editor) ?? { blocks: [], ids: [] }
   const ids = carried(named, blocks)
@@ -47,7 +47,7 @@ export function blockIds(editor: FieldEditor): readonly number[] {
 }
 
 /** Undefined once the block is gone. */
-export function blockIndex(editor: FieldEditor, id: number) {
+export function blockIndex(editor: Editor, id: number) {
   const index = blockIds(editor).indexOf(id)
   return index === -1 ? undefined : index
 }

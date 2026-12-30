@@ -20,7 +20,7 @@ export function screenTable({
   const rect = { x: 100, y: 100, width, height }
   const start = forward > 0 ? 100 : 100 + width
   return {
-    index: 0,
+    id: 1,
     forward,
     rect,
     shown: rect,

@@ -27,8 +27,8 @@ function dropped(
 }
 
 const lines = (axis: LineRange['axis'], from: number, to = from) =>
-  ({ type: 'lines', table: 0, range: { axis, from, to } }) as const
-const grow = (growth: Growth) => ({ type: 'grow', table: 0, growth }) as const
+  ({ type: 'lines', table: 1, range: { axis, from, to } }) as const
+const grow = (growth: Growth) => ({ type: 'grow', table: 1, growth }) as const
 
 describe('dragged lines', () => {
   it('land at the boundary nearest to their middle', () => {
@@ -92,7 +92,7 @@ describe('dragged growth', () => {
 })
 
 it('resizes a column down to its least width', () => {
-  const border = { type: 'border', table: 0, column: 1 } as const
+  const border = { type: 'border', table: 1, column: 1 } as const
   expect(dropped(screenTable(), border, 25, 0)).toEqual({
     type: 'resizeColumn',
     column: 1,
@@ -106,7 +106,7 @@ it('resizes a column down to its least width', () => {
 
 it('extends the selection from the corner opposite to the knob', () => {
   const table = screenTable({ selection: cellsSelection(1, 1) })
-  const knob = (end: boolean) => ({ type: 'knob', table: 0, end }) as const
+  const knob = (end: boolean) => ({ type: 'knob', table: 1, end }) as const
   expect(dropped(table, knob(true), 150, 60)).toEqual({
     type: 'selectCells',
     from: { row: 1, column: 1 },
@@ -120,6 +120,6 @@ it('extends the selection from the corner opposite to the knob', () => {
 
 it('has nothing to drag at the menu of the cells', () => {
   const screen = { blocks: [], tables: [screenTable()], caretBlock: null }
-  const target = { type: 'cells', table: 0 } as const
+  const target = { type: 'cells', table: 1 } as const
   expect(dragOf(target, screen, { x: 0, y: 0 })).toBeNull()
 })

@@ -21,6 +21,8 @@ import {
   waitForTable,
 } from '#tiptap/__fixtures__/content-controls-play.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { centerOf } from '#ui/__fixtures__/pointer-events.js'
+import { waitForFocusWithin } from '#ui/__fixtures__/wait-for-focus.js'
 import { getRenderedScale } from '#ui/canvas'
 
 import {
@@ -154,7 +156,7 @@ export const EscapeClosesMenu = meta.story({
     const { editable } = await startEditing(canvasElement)
     await hoverContent(within(editable).getByText('Monday'))
     await clickControl('Options for row 2')
-    await inParent().findByRole('menu')
+    await waitForFocusWithin(await inParent().findByRole('menu'))
     await userEvent.keyboard('{Escape}')
     await waitFor(() =>
       expect(inParent().queryByRole('menu')).not.toBeInTheDocument(),
@@ -235,6 +237,29 @@ export const PickerFollowsCanvas = meta.story({
       expect(picker.getBoundingClientRect().x).toBeGreaterThan(x + 60),
     )
     await expect(search).toHaveFocus()
+  },
+})
+
+/** The picker points where the + was at every zoom. */
+export const PickerFollowsZoom = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-picker-zooms' },
+  play: async ({ canvasElement }) => {
+    const { editable, picker } = await openPicker(canvasElement)
+    const iframe = await waitForCanvasIframe(canvasElement)
+    const scale = () => getRenderedScale(iframe)
+    const ahead = () => {
+      const { left } = editable.getBoundingClientRect()
+      const text = iframe.getBoundingClientRect().left + left * scale()
+      return (text - centerOf(picker.firstElementChild!).x) / scale()
+    }
+    const before = ahead()
+
+    await waitFor(() => {
+      pinchInIframe(iframe, 20)
+      expect(scale()).toBeLessThan(0.8)
+    })
+    await waitFor(() => expect(picker).toBeVisible())
+    await waitFor(() => expect(Math.abs(ahead() - before)).toBeLessThan(2))
   },
 })
 

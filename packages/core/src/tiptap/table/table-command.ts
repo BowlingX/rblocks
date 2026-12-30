@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core'
 
 import { mergeCells, type Rect, splitCell } from '@tiptap/pm/tables'
 
+import { blockIndex } from '#tiptap/blocks/block-ids.js'
 import { liveEditor } from '#tiptap/toolbar-model/live-editor.js'
 
 import { COLUMN_MIN_WIDTH } from './table-columns.js'
@@ -31,10 +32,11 @@ import {
   selectedTable,
   type TableAxis,
   tableAt,
+  type TableSize,
   type TableTarget,
 } from './table-target.js'
 
-interface CellPlace {
+export interface CellPlace {
   readonly row: number
   readonly column: number
 }
@@ -65,11 +67,7 @@ export type TableCommand =
       readonly axis: TableAxis
       readonly at: number
     }
-  | {
-      readonly type: 'setSize'
-      readonly rows: number
-      readonly columns: number
-    }
+  | ({ readonly type: 'setSize' } & TableSize)
   | { readonly type: 'toggleHeader'; readonly axis: TableAxis }
   | { readonly type: 'colorCells'; readonly color: string | null }
   | {
@@ -187,26 +185,29 @@ const RUNNERS: {
   deleteTable: (context) => run(context, deleteTable()),
 }
 
-/** The selection's table without an `index`. */
-function contextOf(editor: Editor | null, index?: number): TableContext | null {
+function tableOf(editor: Editor, id: number) {
+  const index = blockIndex(editor, id)
+  return index === undefined ? null : tableAt(editor.state.doc, index)
+}
+
+/** The selection's table without an `id`. */
+function contextOf(editor: Editor | null, id?: number): TableContext | null {
   const live = liveEditor(editor)
   if (!live) return null
-  const { state } = live
-  const table =
-    index === undefined ? selectedTable(state) : tableAt(state.doc, index)
+  const table = id === undefined ? selectedTable(live.state) : tableOf(live, id)
   return table && { editor: live, table }
 }
 
 /**
- * Runs on the selection's table without an `index`. False where there is none or
+ * Runs on the selection's table without the `id` of one. False where there is none or
  * it refuses, such as a move that would cut a merged cell.
  */
 export function runTableCommand(
   editor: Editor | null,
   command: TableCommand,
-  index?: number,
+  id?: number,
 ): boolean {
-  const context = contextOf(editor, index)
+  const context = contextOf(editor, id)
   if (!context) return false
   const runner = RUNNERS[command.type] as (
     context: TableContext,
@@ -218,10 +219,10 @@ export function runTableCommand(
 /** Without storing the width; null shows the stored ones. */
 export function previewColumn(
   editor: Editor | null,
-  index: number,
+  id: number,
   resize: ColumnWidth | null,
 ): boolean {
-  const context = contextOf(editor, index)
+  const context = contextOf(editor, id)
   if (!context) return false
   const widths = resize && resized(context, resize)
   if (resize && !widths) return false
