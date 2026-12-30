@@ -622,7 +622,7 @@ export const richtextNativeMessages = defineMessages({
     z.strictObject({
       at: described(
         blockPlaceSchema.nullable(),
-        'Null, and a block that is gone, add after the block of the selection inside its cell, a table after its table, an asset also inside its list item or quote.',
+        'Null, and a block that is gone, add after the block of the selection inside its cell, an asset also inside its list item or quote; a table, and any block while several cells are selected, goes after the table.',
       ),
       block: newBlockSchema,
     }),

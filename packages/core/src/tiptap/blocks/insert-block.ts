@@ -122,7 +122,7 @@ function depthTaking($at: ResolvedPos, type: NodeType) {
 }
 
 function placeFor(
-  { doc, selection: { $to } }: EditorState,
+  { doc, selection: { $to, ranges } }: EditorState,
   { type }: PMNode,
   index?: number,
 ): Place | null {
@@ -131,7 +131,8 @@ function placeFor(
       ? { $at: doc.resolve(0), depth: 0, index }
       : null
   }
-  const depth = depthTaking($to, type)
+  // Several selected cells have no one place among them.
+  const depth = ranges.length > 1 ? 0 : depthTaking($to, type)
   return { $at: $to, depth, index: $to.indexAfter(depth) }
 }
 
