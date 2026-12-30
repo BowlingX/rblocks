@@ -1,4 +1,10 @@
 @layer blocks.components {
+  /* Keeps Safari from selecting the text it reads in pictures. */
+  .image,
+  .video {
+    user-select: none;
+  }
+
   .image {
     display: block;
     max-width: 100%;
