@@ -82,7 +82,9 @@ const meta = preview.meta({
   title: 'TipTap/AddBlock',
   component: Harness,
   decorators: [withGalleryProviders],
-  parameters: { msw: { handlers: galleryStoryHandlers } },
+  beforeEach: ({ msw }) => {
+    msw.use(...galleryStoryHandlers)
+  },
 })
 
 const MIDDLE: CSSProperties = { paddingBlock: 'calc(50vh - 8rem) 50vh' }
@@ -266,7 +268,10 @@ export const PicksImage = meta.story({
         onPage().queryByRole('dialog', { name: 'Add a block' }),
       ).not.toBeInTheDocument(),
     )
-    await onPage().findByRole('dialog', { name: 'Select an asset' })
+    const gallery = await onPage().findByRole('dialog', {
+      name: 'Select an asset',
+    })
+    await within(gallery).findByText('Sunset')
   },
 })
 
