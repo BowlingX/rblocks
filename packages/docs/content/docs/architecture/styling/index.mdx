@@ -104,16 +104,16 @@ All public tokens are `--blocks-`-prefixed, kebab-case custom properties defined
 
 **Primitives:**
 
-| Group       | Tokens                                                                                                                                                        |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fonts       | `--blocks-font-sans`, `--blocks-font-mono`, plus matching `-feature-settings` / `-variation-settings`                                                         |
-| Type        | `--blocks-font-size-base` (16px), UI sizes `--blocks-font-size-xs/sm/md/lg`, content sizes `--blocks-font-size-body*` / `-heading*`, `--blocks-line-height-*` |
-| Spacing     | `--blocks-spacing-xs/sm/md/lg` (0.25–1rem)                                                                                                                    |
-| Radius      | `--blocks-radius` (0.5rem) with `-xs/-sm/-md/-lg/-xl` as `calc()` multiples, `--blocks-radius-full`                                                           |
-| Motion      | `--blocks-transition-fast` (150ms) and `--blocks-transition-slow` (320ms)                                                                                     |
-| Interaction | `--blocks-hover-mix`, `--blocks-active-mix`, `--blocks-input-mix`, … (hover/active states are `color-mix()` over these percentages)                           |
-| z-index     | Canvas (10) through chrome (300), portaled popups (400) and toasts (500)                                                                                      |
-| Brand ramps | `--blocks-brand-lime-*`, `--blocks-brand-cobalt-*`, `--blocks-brand-ink-*` (oklch)                                                                            |
+| Group       | Tokens                                                                                                                                                                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonts       | `--blocks-font-sans`, `--blocks-font-mono`, plus matching `-feature-settings` / `-variation-settings`                                                                                                                              |
+| Type        | `--blocks-font-size-base` (16px), UI sizes `--blocks-font-size-xs/sm/md/lg`, content sizes `--blocks-font-size-body*` / `-heading*`, `--blocks-font-size-code` (0.875em, relative to the text around it), `--blocks-line-height-*` |
+| Spacing     | `--blocks-spacing-xs/sm/md/lg` (0.25–1rem)                                                                                                                                                                                         |
+| Radius      | `--blocks-radius` (0.5rem) with `-xs/-sm/-md/-lg/-xl` as `calc()` multiples, `--blocks-radius-full`                                                                                                                                |
+| Motion      | `--blocks-transition-fast` (150ms) and `--blocks-transition-slow` (320ms)                                                                                                                                                          |
+| Interaction | `--blocks-hover-mix`, `--blocks-active-mix`, `--blocks-input-mix`, … (hover/active states are `color-mix()` over these percentages)                                                                                                |
+| z-index     | Canvas (10) through chrome (300), portaled popups (400) and toasts (500)                                                                                                                                                           |
+| Brand ramps | `--blocks-brand-lime-*`, `--blocks-brand-cobalt-*`, `--blocks-brand-ink-*` (oklch)                                                                                                                                                 |
 
 **Semantic tokens** follow shadcn-compatible naming, each mode-aware via `light-dark()`. Aliases like `--blocks-input`/`--blocks-ring` and the derived `--blocks-accent-active` inherit both values from the tokens they reference. The full set:
 

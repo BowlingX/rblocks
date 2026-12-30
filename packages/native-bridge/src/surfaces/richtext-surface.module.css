@@ -111,7 +111,7 @@
     border-radius: var(--radius);
     background: var(--faint);
     font-family: var(--mono);
-    font-size: 0.85em;
+    font-size: var(--blocks-font-size-code);
     overflow-x: auto;
   }
 
@@ -120,7 +120,7 @@
     border-radius: var(--radius-inline);
     background: var(--code-background, var(--faint));
     font-family: var(--mono);
-    font-size: var(--code-size, 0.9em);
+    font-size: var(--code-size, var(--blocks-font-size-code));
   }
 
   .root mark {
