@@ -1,6 +1,7 @@
 import { type ReactNode, Suspense, use, useState } from 'react'
 
 import { mountedEditor } from '@rblocks/core/internal/cms/__tests__/rich-block-document.js'
+import { onRightToLeftSite } from '@rblocks/core/internal/frame/__fixtures__/right-to-left-site.js'
 import { expect, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
@@ -22,7 +23,6 @@ import {
   focusedAtEnd,
   readOnlyEnds,
 } from '#__fixtures__/richtext-story.js'
-import { onRightToLeftSite } from '#__fixtures__/right-to-left-site.js'
 import { Configured } from '#bridge'
 import { formValue } from '#inspector/target-form.js'
 
@@ -253,6 +253,35 @@ export const RightToLeftSite = meta.story({
     await focusedAtEnd(canvasElement)
     const { dom } = mountedEditor(canvasElement).view
     expect(getComputedStyle(dom).direction).toBe('rtl')
+  },
+})
+
+const PINK = { light: '#ff2d55', dark: '#ff375f' }
+
+/** What the page draws around edited content, such as the place a dragged block lands at, has native's color. */
+export const NativeAccent = meta.story({
+  globals: { theme: 'light' },
+  beforeEach: body.fresh({ accent: PINK }),
+  render: body.render,
+  play: async ({ canvasElement }) => {
+    await focusedAtEnd(canvasElement)
+    const { dom } = mountedEditor(canvasElement).view
+    dom.style.colorScheme = 'light'
+    const { left, bottom } = dom.firstElementChild!.getBoundingClientRect()
+    dom.dispatchEvent(
+      new DragEvent('dragover', {
+        bubbles: true,
+        clientX: left + 20,
+        clientY: bottom - 1,
+        dataTransfer: new DataTransfer(),
+      }),
+    )
+    const cursor = await waitFor(() => {
+      const element = document.querySelector('[class*="dropCursor"]')
+      expect(element).toBeVisible()
+      return element!
+    })
+    expect(getComputedStyle(cursor).borderBottomColor).toBe('rgb(255, 45, 85)')
   },
 })
 

@@ -31,6 +31,7 @@ export const POINTER_CONFIGURATION: Configure = {
   frames: DEFAULT_FRAMES.map(({ id, width }) => ({ frameId: id, width })),
   readOnly: false,
   locale: 'en',
+  accent: { light: '#007aff', dark: '#0a84ff' },
   timeZone: 'UTC',
 }
 

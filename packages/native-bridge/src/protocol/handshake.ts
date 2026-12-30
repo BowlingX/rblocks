@@ -3,6 +3,7 @@ import * as z from 'zod'
 import { frameSizesSchema, viewportPresetSchema } from './canvas.js'
 import { defineMessages, request } from './catalog.js'
 import {
+  colorSchema,
   emptySchema,
   insetsSchema,
   languageTagSchema,
@@ -15,6 +16,12 @@ const peerShape = {
   protocol: protocolVersionSchema,
   capabilities: capabilitiesSchema,
 }
+
+const accentSchema = named(
+  'AccentColor',
+  z.strictObject({ light: colorSchema, dark: colorSchema }),
+  'The color of what native has selected, in light and in dark appearance, for what the page draws around edited content.',
+)
 
 const configureSchema = named(
   'Configure',
@@ -34,6 +41,7 @@ const configureSchema = named(
       languageTagSchema,
       "The language the page renders in, one of hello's locales; it takes precedence over the account's language and is never saved.",
     ),
+    accent: accentSchema.optional(),
     timeZone: described(
       timeZoneSchema,
       "The time zone the page formats dates in; it takes precedence over the account's and is never saved.",

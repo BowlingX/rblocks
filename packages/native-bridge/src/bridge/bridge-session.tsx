@@ -2,6 +2,7 @@
 
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 
+import { siteDirection } from '@rblocks/core/frame'
 import { isEqual, mapValues } from 'es-toolkit'
 
 import type { Configure } from '#protocol'
@@ -18,6 +19,7 @@ import {
 } from './bridge-runtime.js'
 import { LiveSymbols } from './live-symbols.js'
 import { createRouteRequests, type RouteRequests } from './route-requests.js'
+import { useAccent } from './use-accent.js'
 
 export interface BridgeSessionProps {
   /** The channel to the native app. */
@@ -45,11 +47,6 @@ function reportBridgeError(error: unknown) {
 function helloFor(surface: Hello['surface'], options: PageOptions): Hello {
   const { protocol, capabilities, presets, locales } = pageDescriptor(options)
   return { protocol: protocol.max, capabilities, surface, presets, locales }
-}
-
-function siteDirection() {
-  const { direction } = getComputedStyle(document.body)
-  return direction === 'rtl' ? ('rtl' as const) : undefined
 }
 
 function handleRouteRequests(
@@ -87,9 +84,10 @@ export function BridgeSession({
     [transport, surface, navigable],
   )
   const [routes] = useState(createRouteRequests)
-  // The page's language sets its own direction on the document.
+  // The canvas lays the document out from the left.
   const [direction] = useState(siteDirection)
   const [configure, setConfigure] = useState<Configure | null>(null)
+  useAccent(configure?.accent)
   useEffect(() => () => routes.close(), [routes])
   useEffect(() => {
     const stopRoutes =
