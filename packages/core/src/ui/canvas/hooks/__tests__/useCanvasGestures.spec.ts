@@ -22,12 +22,12 @@ function setup() {
   return { canvas, cancelAnimationRef }
 }
 
-describe('useCanvasGestures animation cancellation', () => {
-  afterEach(() => {
-    cleanup()
-    document.body.innerHTML = ''
-  })
+afterEach(() => {
+  cleanup()
+  document.body.innerHTML = ''
+})
 
+describe('useCanvasGestures animation cancellation', () => {
   it('cancels on wheel pan', () => {
     const { canvas, cancelAnimationRef } = setup()
 
@@ -116,8 +116,6 @@ describe('something in the canvas that scrolls sideways', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
-    cleanup()
-    document.body.innerHTML = ''
   })
 
   /** 300 wide inside 100, in the middle of its way. */

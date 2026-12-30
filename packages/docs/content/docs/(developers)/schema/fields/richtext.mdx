@@ -106,7 +106,7 @@ field.richtext({
 
 Tables fill the field and scroll sideways when their columns need more room. On the canvas a sideways gesture scrolls the table while its text is edited, and moves the canvas otherwise. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
 
-A cell holds paragraphs and lists, whose margins your page's typography sets, and a header row is part of the `tbody`. Tailwind's `prose` styles header cells only in a `thead`, so give both kinds of cells their padding:
+A cell holds paragraphs and lists, whose margins your page's typography sets, and a header row is part of the `tbody`. Tailwind's `prose` styles header cells only in a `thead`, so give both kinds of cells their padding. Its margin around the table needs an `!` to be overridden:
 
 ```ts twoslash
 import { field } from '@rblocks/core/schema'
@@ -117,6 +117,7 @@ field.richtext({
   label: 'Body',
   tables: {},
   nodeClasses: {
+    table: 'my-2!',
     tableHeader: `${cell} font-semibold`,
     tableCell: cell,
   },

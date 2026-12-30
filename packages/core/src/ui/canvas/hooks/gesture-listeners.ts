@@ -175,12 +175,11 @@ function attachSafariGestures(target: Document | HTMLElement, ctx: GestureCtx) {
 }
 
 /** Whether the page scrolls something of its own with the event, which the canvas then leaves alone. */
-function isInnerScroll(event: WheelEvent, root: Node, ctx: GestureCtx) {
+function isInnerScroll(event: WheelEvent, ctx: GestureCtx) {
   const { scroll } = ctx.shared
   const now = performance.now()
   if (now - scroll.lastTime > WHEEL_GESTURE_GAP) {
-    const { target, deltaX, deltaY } = event
-    scroll.isInner = scrollsSideways(root, target, deltaX, deltaY)
+    scroll.isInner = scrollsSideways(event, event.deltaX, event.deltaY)
   }
   scroll.lastTime = now
   return scroll.isInner && !event.ctrlKey && !event.metaKey
@@ -253,14 +252,13 @@ function pinchMove(
 
 function panMove(
   event: TouchEvent,
-  root: Node,
   ctx: GestureCtx,
   pan: NonNullable<SharedGestureState['touchPan']>,
 ) {
   const point = firstTouch(ctx, event.touches)
   const dx = point.x - pan.lastX
   const dy = point.y - pan.lastY
-  if (!pan.hasMoved && scrollsSideways(root, event.target, -dx, -dy)) {
+  if (!pan.hasMoved && scrollsSideways(event, -dx, -dy)) {
     ctx.shared.touchPan = null
     return
   }
@@ -272,7 +270,7 @@ function panMove(
   pan.lastY = point.y
 }
 
-function moveTouch(event: TouchEvent, root: Node, ctx: GestureCtx) {
+function moveTouch(event: TouchEvent, ctx: GestureCtx) {
   const { pinch, touchPan } = ctx.shared
   if (ctx.local.isInGesture) return
   if (event.touches.length === 2 && pinch) {
@@ -283,7 +281,7 @@ function moveTouch(event: TouchEvent, root: Node, ctx: GestureCtx) {
     touchPan &&
     !pinch
   ) {
-    panMove(event, root, ctx, touchPan)
+    panMove(event, ctx, touchPan)
   }
 }
 
@@ -314,7 +312,7 @@ export function attachGestures(
     'wheel',
     (e) => {
       const event = e as WheelEvent
-      if (ctx.local.isInGesture || isInnerScroll(event, target, ctx)) return
+      if (ctx.local.isInGesture || isInnerScroll(event, ctx)) return
       stopEvent(event)
       applyWheel(event, ctx)
     },
@@ -327,7 +325,7 @@ export function attachGestures(
   )
   target.addEventListener(
     'touchmove',
-    (e) => moveTouch(e as TouchEvent, target, ctx),
+    (e) => moveTouch(e as TouchEvent, ctx),
     active,
   )
   target.addEventListener('touchend', (e) => endTouch(e as TouchEvent, ctx), {
