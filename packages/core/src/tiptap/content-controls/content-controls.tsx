@@ -61,6 +61,7 @@ import {
   frameBetween,
   useContentScreen,
 } from './use-content-screen.js'
+import { useWheelThrough } from './use-wheel-through.js'
 
 export interface ContentControlsProps extends BlockField {
   editor: Editor
@@ -321,6 +322,8 @@ export function ContentControls({
     isHeld: isOpen || press !== null,
     revision,
   })
+
+  useWheelThrough(editor, layer, layout)
 
   const { show: showMenu } = menu
   const handleClick = useCallback(

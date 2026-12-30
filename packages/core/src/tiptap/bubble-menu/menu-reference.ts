@@ -2,7 +2,7 @@ import type { Editor } from '@tiptap/core'
 import type { EditorView } from '@tiptap/pm/view'
 
 import { caretCoords } from '#tiptap/caret-coords.js'
-import { selectedCellsRect } from '#tiptap/table'
+import { cutToTable, selectedCellsRect } from '#tiptap/table'
 
 /** Takes a rect from the client coordinates of the editor's document to those of the menu's. */
 export type ProjectRect = (rect: DOMRect) => DOMRect
@@ -24,18 +24,19 @@ export function menuReference(
   }
 }
 
-/** Around the text between two positions. */
+/** Around the text between two positions, as far as a table around it shows it. */
 export function rangeRect(view: EditorView, from: number, to = from) {
   const start = caretCoords(view, from)
   const end = from === to ? start : caretCoords(view, to)
   const left = Math.min(start.left, end.left)
   const top = Math.min(start.top, end.top)
-  return new DOMRect(
+  const rect = new DOMRect(
     left,
     top,
     Math.max(start.right, end.right) - left,
     Math.max(start.bottom, end.bottom) - top,
   )
+  return cutToTable(view, from, rect)
 }
 
 /** Around the selected cells, as far as they show, or the selected text. */

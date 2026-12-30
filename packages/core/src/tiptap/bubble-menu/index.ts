@@ -5,3 +5,4 @@ export {
   richtextMenuKeys,
 } from './menu-keys.js'
 export { RichtextBubbleMenu } from './richtext-bubble-menu.js'
+export { useMenusFollowScroll } from './use-menus-follow-scroll.js'

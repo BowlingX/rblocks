@@ -6,9 +6,11 @@ export {
   type TableCommand,
 } from './table-command.js'
 export {
+  cutToTable,
   measureTables,
   selectedCellsRect,
   type TableGeometry,
+  tableScroller,
 } from './table-geometry.js'
 export { COLUMN_MIN_WIDTH } from './table-columns.js'
 export {

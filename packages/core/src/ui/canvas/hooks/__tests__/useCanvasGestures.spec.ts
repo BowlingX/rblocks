@@ -189,7 +189,16 @@ describe('something in the canvas that scrolls sideways', () => {
     expect(wheel(inner, { deltaX: 40 })).toBe(false)
     scroller.scrollLeft = 200
     expect(wheel(inner, { deltaX: 40 })).toBe(false)
-    expect(wheel(inner, { deltaY: 40 })).toBe(false)
+    expect(wheel(inner, { deltaY: 3 })).toBe(false)
+  })
+
+  it('gives up a gesture that goes on up or down, or beside it', () => {
+    const { scroller, inner } = setupScroller()
+    expect(wheel(inner, { deltaX: 40 })).toBe(false)
+    expect(wheel(inner, { deltaX: 4, deltaY: 40 })).toBe(true)
+    nextGesture()
+    expect(wheel(inner, { deltaX: 40 })).toBe(false)
+    expect(wheel(scroller.parentElement!, { deltaX: 40 })).toBe(true)
   })
 
   it('takes no gesture over from the canvas', () => {
@@ -202,5 +211,15 @@ describe('something in the canvas that scrolls sideways', () => {
     const { inner } = setupScroller()
     expect(swipe(inner, [50, 50], [40, 51], [30, 80])).toEqual([false, false])
     expect(swipe(inner, [50, 50], [51, 60], [20, 60])).toEqual([true, true])
+  })
+
+  it('waits for the direction of a finger that sets out slowly', () => {
+    const { inner } = setupScroller()
+    expect(swipe(inner, [50, 50], [50, 51], [40, 52], [30, 80])).toEqual([
+      false,
+      false,
+      false,
+    ])
+    expect(swipe(inner, [50, 50], [50, 51], [51, 60])).toEqual([false, true])
   })
 })

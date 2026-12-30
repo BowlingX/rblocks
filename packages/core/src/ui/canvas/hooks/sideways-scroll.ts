@@ -9,17 +9,21 @@ function canScroll(element: Element, deltaX: number) {
     : element.scrollLeft > start + 1
 }
 
-/** Whether a gesture goes sideways over something that scrolls that way, such as a wide table, inside what listens to it. */
-export function scrollsSideways(
+/** What a sideways gesture scrolls in the page, such as a wide table, inside of what listens to it. */
+export function sidewaysScroller(
   { target, currentTarget }: Event,
   deltaX: number,
   deltaY: number,
 ) {
-  if (Math.abs(deltaX) <= Math.abs(deltaY)) return false
+  if (Math.abs(deltaX) <= Math.abs(deltaY)) return null
   let element = target as Element | null
   while (element && element !== currentTarget) {
-    if (canScroll(element, deltaX)) return true
+    if (element === element.ownerDocument.body) return null
+    if (canScroll(element, deltaX)) return element
     element = element.parentElement
   }
-  return false
+  return null
 }
+
+export const isOverSidewaysScroller = (event: Event) =>
+  !!(sidewaysScroller(event, 1, 0) ?? sidewaysScroller(event, -1, 0))

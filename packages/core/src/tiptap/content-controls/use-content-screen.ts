@@ -92,6 +92,17 @@ export function pointIn(
   return { x: (event.clientX - left) / scale, y: (event.clientY - top) / scale }
 }
 
+/** The event's place in the editor's document, for one heard in the layer. */
+export function clientPoint(
+  editor: Editor,
+  layer: HTMLElement,
+  event: Pick<PointerEvent, 'clientX' | 'clientY' | 'target'>,
+): Point {
+  const { origin } = placeOf(editor, layer)
+  const { x, y } = pointIn(editor, layer, event)
+  return { x: x - origin.x, y: y - origin.y }
+}
+
 /** Whether what scrolls moves the text under the layer: from around it, or a table in it. */
 function movesText(scroller: Node, text: Element, layer: Element) {
   return scroller.contains(text)
