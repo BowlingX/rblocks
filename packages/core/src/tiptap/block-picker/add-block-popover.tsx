@@ -16,7 +16,11 @@ import { useIntl } from 'react-intl'
 import type { AssetFieldValue } from '#fields/asset/types.js'
 import type { TableSize } from '#tiptap/table'
 
-import { type BlockItem, useBlockItemGroups } from '#tiptap/block-catalog'
+import {
+  type BlockItem,
+  useBlockField,
+  useBlockItemGroups,
+} from '#tiptap/block-catalog'
 import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
 import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Popover, type PopoverAnchor } from '#ui/popover'
@@ -88,29 +92,16 @@ type AddBlockPopoverProps = BlockField & {
   indexOf?: (editor: Editor) => number | null | undefined
 } & Opener
 
-/** Adds a block of a chosen kind, a table in a chosen size. */
-export function AddBlockPopover({
-  editor,
-  open,
-  onOpenChange,
-  isHidden,
-  indexOf,
-  anchor,
-  trigger,
-  singleBlock,
-  features,
-  assets,
-  tables,
-}: AddBlockPopoverProps) {
-  const intl = useIntl()
-  const inputRef = useRef<HTMLInputElement>(null)
+/** Adds what was picked and closes; an asset is picked in the gallery first. */
+function useBlockAdding(
+  field: BlockField,
+  {
+    editor,
+    indexOf,
+    onOpenChange,
+  }: Pick<AddBlockPopoverProps, 'editor' | 'indexOf' | 'onOpenChange'>,
+) {
   const [request, setRequest] = useState<AssetRequest | null>(null)
-  const label = intl.formatMessage(messages.addBlock)
-  const field = useMemo(
-    () => ({ singleBlock, features, assets, tables }),
-    [singleBlock, features, assets, tables],
-  )
-
   const add = useCallback(
     (block: NewBlock) => {
       onOpenChange(false)
@@ -132,6 +123,17 @@ export function AddBlockPopover({
     },
     [add],
   )
+  return { request, add, openGallery, addAsset }
+}
+
+/** Adds a block of a chosen kind, a table in a chosen size. */
+export function AddBlockPopover(props: AddBlockPopoverProps) {
+  const { editor, open, onOpenChange, isHidden, anchor, trigger } = props
+  const intl = useIntl()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const label = intl.formatMessage(messages.addBlock)
+  const field = useBlockField(props)
+  const { request, add, openGallery, addAsset } = useBlockAdding(field, props)
 
   const focusText = useFocusText(editor)
   const popupProps = useMemo(

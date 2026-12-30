@@ -36,6 +36,49 @@ interface EditorDialogProps extends BlockField {
 
 const DONE_BUTTON = <Button size="sm" />
 
+interface DialogTextProps
+  extends BlockField, Pick<EditorDialogProps, 'editor' | 'isOpen' | 'picture'> {
+  popup: HTMLElement | null
+}
+
+/** The scrolled page with the text, its controls and the slash menu. */
+function DialogText({
+  editor,
+  isOpen,
+  picture,
+  popup,
+  ...field
+}: DialogTextProps) {
+  const [page, setPage] = useState<HTMLElement | null>(null)
+  const id = useId()
+  const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
+  useMenusFollowScroll(isOpen && page ? editor : null, menuKeys, page)
+  return (
+    <>
+      <div ref={setPage} className={styles['page']}>
+        <EditorPlace
+          editor={editor}
+          isHere={isOpen}
+          picture={picture}
+          className={styles['text']}
+        />
+        {isOpen && <ContentControls editor={editor} isClipped {...field} />}
+        {isOpen && page && (
+          <RemoteCaretFlags editor={editor} portalContainer={page} />
+        )}
+      </div>
+      {isOpen && popup && (
+        <RichtextSlashMenu
+          editor={editor}
+          appendTo={popup}
+          pluginKey={menuKeys.slash}
+          {...field}
+        />
+      )}
+    </>
+  )
+}
+
 /** The editor of a field in a large window, with its tools always in view. */
 export function EditorDialog({
   editor,
@@ -48,10 +91,6 @@ export function EditorDialog({
 }: EditorDialogProps) {
   const intl = useIntl()
   const [popup, setPopup] = useState<HTMLElement | null>(null)
-  const [page, setPage] = useState<HTMLElement | null>(null)
-  const id = useId()
-  const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
-  useMenusFollowScroll(isOpen && page ? editor : null, menuKeys, page)
   const focusText = useFocusText(editor)
   const handleOpenChangeComplete = useCallback(
     (open: boolean) => {
@@ -81,26 +120,13 @@ export function EditorDialog({
         />
         <Dialog.Body fill className={styles['body']}>
           <StandingToolbar editor={editor} {...field} />
-          <div ref={setPage} className={styles['page']}>
-            <EditorPlace
-              editor={editor}
-              isHere={isOpen}
-              picture={picture}
-              className={styles['text']}
-            />
-            {isOpen && <ContentControls editor={editor} isClipped {...field} />}
-            {isOpen && page && (
-              <RemoteCaretFlags editor={editor} portalContainer={page} />
-            )}
-          </div>
-          {isOpen && popup && (
-            <RichtextSlashMenu
-              editor={editor}
-              appendTo={popup}
-              pluginKey={menuKeys.slash}
-              {...field}
-            />
-          )}
+          <DialogText
+            editor={editor}
+            isOpen={isOpen}
+            picture={picture}
+            popup={popup}
+            {...field}
+          />
         </Dialog.Body>
       </Dialog.Window>
     </Dialog.Root>

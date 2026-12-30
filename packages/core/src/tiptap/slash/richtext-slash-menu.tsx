@@ -5,7 +5,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -21,6 +20,7 @@ import type { AssetFieldValue } from '#fields/asset/types.js'
 import {
   type BlockItem,
   type BlockItemGroup,
+  useBlockField,
   useBlockItemGroups,
   useBlockOptions,
 } from '#tiptap/block-catalog'
@@ -55,14 +55,6 @@ const SLASH_TABLE = {
   columns: 3,
   header: true,
 } as const
-
-interface UseSlashMenuSessionParams {
-  editor: Editor | null
-  pluginKey: string
-  enabled: boolean
-  groups: readonly BlockItemGroup[]
-  onExecute: (item: BlockItem, range: SlashRange) => void
-}
 
 function sessionOf(state: SlashTriggerState | null) {
   const range = state?.range ?? null
@@ -124,17 +116,16 @@ function useSlashMenuTrigger(
   return { keyHandlerRef, menuRef, state, dismiss, shouldShow, slashRect }
 }
 
-function useSlashMenuSession({
-  editor,
-  pluginKey,
-  enabled,
-  groups,
-  onExecute,
-}: UseSlashMenuSessionParams) {
+function useSlashMenuSession(
+  editor: Editor | null,
+  pluginKey: string,
+  groups: readonly BlockItemGroup[],
+  onExecute: (item: BlockItem, range: SlashRange) => void,
+) {
   const { keyHandlerRef, state, ...menu } = useSlashMenuTrigger(
     editor,
     pluginKey,
-    enabled,
+    groups.length > 0,
   )
   const { dismiss } = menu
   const active = isSlashActive(state)
@@ -224,33 +215,19 @@ interface RichtextSlashMenuProps extends BlockField {
 
 export function RichtextSlashMenu({
   editor,
-  singleBlock,
-  features,
-  assets,
-  tables,
   pluginKey,
   appendTo,
   hidden,
   projectRect,
   getReferenceScale,
+  ...blockField
 }: RichtextSlashMenuProps) {
   const listboxId = useId()
-  const field = useMemo(
-    () => ({ singleBlock, features, assets, tables }),
-    [singleBlock, features, assets, tables],
-  )
+  const field = useBlockField(blockField)
   const groups = useBlockItemGroups(field)
-  const enabled = groups.length > 0
-
   const { dialogRequest, run, addAsset } = useBlockRunner(editor, field)
   const { menuRef, shouldShow, dismiss, slashRect, listbox } =
-    useSlashMenuSession({
-      editor,
-      pluginKey,
-      enabled,
-      groups,
-      onExecute: run,
-    })
+    useSlashMenuSession(editor, pluginKey, groups, run)
   const { positioned, options } = useSlashMenuPlacement(
     editor,
     listbox.active,
@@ -261,7 +238,7 @@ export function RichtextSlashMenu({
     [slashRect, projectRect],
   )
 
-  if (!editor || !enabled) return null
+  if (!editor || groups.length === 0) return null
 
   return (
     <>

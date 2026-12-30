@@ -49,7 +49,7 @@ function fieldOptions(uiSchema: RichTextUiSchema | undefined) {
   const options = (uiSchema?.['ui:options'] ?? {}) as RichTextFieldOptions
   return {
     singleBlock: options.singleBlock ?? null,
-    featuresConfig: options.features,
+    features: options.features,
     assets: options.assets ?? null,
     tables: options.tables ?? null,
     placeholder: uiSchema?.['ui:placeholder'] ?? null,
@@ -103,8 +103,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const thisFieldTypeId = `${id}_type`
   const labelId = `${thisFieldTypeId}_label`
 
-  const { singleBlock, featuresConfig, assets, tables, placeholder } =
-    fieldOptions(uiSchema)
+  const { placeholder, ...field } = fieldOptions(uiSchema)
   const { bubbleMenuAppendTo, portalContainer } = useBubbleMenuAppendTo()
   const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
 
@@ -115,12 +114,9 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     editorRef,
   })
 
-  const slashHint = useSlashPlaceholder(singleBlock)
+  const slashHint = useSlashPlaceholder(field.singleBlock)
   const extensions = useTiptapExtensions({
-    singleBlock,
-    features: featuresConfig,
-    assets,
-    tables,
+    ...field,
     fragment: mode === 'collaborative' ? fragment : null,
     slashHint,
     placeholder,
@@ -154,10 +150,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     mode,
     labelId,
     thisFieldTypeId,
-    singleBlock,
-    featuresConfig,
-    assets,
-    tables,
+    field,
     bubbleMenuAppendTo,
     portalContainer,
     menuKeys,

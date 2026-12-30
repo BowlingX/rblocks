@@ -3,6 +3,7 @@
 import {
   type MouseEvent,
   type PointerEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -88,99 +89,89 @@ interface PressOptions {
   readonly onClick: (control: ContentControl) => void
 }
 
-/** Tells a click on a control from a drag and carries the drag out; the handlers stay the same. */
-export function useContentPress({
-  press,
-  setPress,
-  editor,
-  layer,
-  layout,
-  onClick,
-}: PressOptions) {
-  const draggedRef = useRef(false)
-  const latestRef = useRef({ press, layout, onClick })
-  useLayoutEffect(() => {
-    latestRef.current = { press, layout, onClick }
-  }, [press, layout, onClick])
+type Latest = Pick<PressOptions, 'press' | 'layout' | 'onClick'>
 
-  const onPointerCancel = useCallback(() => {
+/** The press as the pointer is at `point` now. */
+function movedTo(
+  press: ContentPress & { drag: ContentDrag },
+  point: ContentDrag['point'],
+  scale: number,
+) {
+  const drag = { ...press.drag, point }
+  const hasMoved = press.hasMoved || distance(drag) * scale > DRAG_THRESHOLD
+  return { ...press, drag, hasMoved }
+}
+
+const isDragging = (
+  press: ContentPress | null,
+): press is ContentPress & { drag: ContentDrag } => !!press?.drag
+
+/** Lets go of the press on Escape, and of a resized column's preview with the editor. */
+function usePressCancel(
+  { press, setPress, editor }: PressOptions,
+  latestRef: RefObject<Latest>,
+) {
+  const cancel = useCallback(() => {
     endPreview(editor, latestRef.current.press?.drag)
     setPress(null)
-  }, [editor, setPress])
+  }, [editor, latestRef, setPress])
   useEscape(
     press?.hasMoved === true,
-    onPointerCancel,
+    cancel,
     press && editor.view.dom.ownerDocument.defaultView,
   )
   useEffect(
     () => () => endPreview(editor, latestRef.current.press?.drag),
-    [editor],
+    [editor, latestRef],
   )
+  return cancel
+}
 
-  const onPointerDown = useCallback(
-    (control: ContentControl, event: PointerEvent<HTMLElement>) => {
-      const { layout: shown } = latestRef.current
-      draggedRef.current = false
-      if (event.button !== 0 || !event.isPrimary || !layer || !shown) return
-      holdPointer(event)
-      const point = pointIn(editor, layer, event.nativeEvent)
-      setPress({
-        control,
-        pointerId: event.pointerId,
-        drag: dragOf(control.target, shown.screen, point),
-        hasMoved: false,
-      })
-    },
-    [editor, layer, setPress],
-  )
-
-  const onPointerMove = useCallback(
-    (event: PointerEvent<HTMLElement>) => {
-      const { press: held, layout: shown } = latestRef.current
-      if (!held?.drag || held.pointerId !== event.pointerId) return
-      if (!layer || !shown) return
-      const point = pointIn(editor, layer, event.nativeEvent)
-      const drag = { ...held.drag, point }
-      const hasMoved =
-        held.hasMoved || distance(drag) * shown.scale > DRAG_THRESHOLD
-      draggedRef.current = hasMoved
-      setPress({ ...held, drag, hasMoved })
-      if (hasMoved) {
-        follow(editor, drag, held.hasMoved ? held.drag : null, shown)
-      }
-    },
-    [editor, layer, setPress],
-  )
-
-  const onPointerUp = useCallback(() => {
-    const { press: held, layout: shown } = latestRef.current
-    if (held?.drag && held.hasMoved && shown) drop(editor, held.drag, shown)
-    setPress(null)
-  }, [editor, setPress])
-
-  const onClickControl = useCallback(
-    (control: ContentControl, event: MouseEvent<HTMLElement>) => {
-      event.stopPropagation()
-      if (draggedRef.current) draggedRef.current = false
-      else latestRef.current.onClick(control)
-    },
-    [],
-  )
+/** Tells a click on a control from a drag and carries the drag out; the handlers stay the same. */
+export function useContentPress(options: PressOptions) {
+  const { press, setPress, editor, layer, layout, onClick } = options
+  const draggedRef = useRef(false)
+  const latestRef = useRef<Latest>({ press, layout, onClick })
+  useLayoutEffect(() => {
+    latestRef.current = { press, layout, onClick }
+  }, [press, layout, onClick])
+  const onPointerCancel = usePressCancel(options, latestRef)
 
   return useMemo(
     () => ({
-      onPointerDown,
-      onPointerMove,
-      onPointerUp,
       onPointerCancel,
-      onClick: onClickControl,
+      onPointerDown(control: ContentControl, event: PointerEvent<HTMLElement>) {
+        const { layout: shown } = latestRef.current
+        draggedRef.current = false
+        if (event.button !== 0 || !event.isPrimary || !layer || !shown) return
+        holdPointer(event)
+        const point = pointIn(editor, layer, event.nativeEvent)
+        const { pointerId } = event
+        const drag = dragOf(control.target, shown.screen, point)
+        setPress({ control, pointerId, drag, hasMoved: false })
+      },
+      onPointerMove(event: PointerEvent<HTMLElement>) {
+        const { press: held, layout: shown } = latestRef.current
+        if (!isDragging(held) || held.pointerId !== event.pointerId) return
+        if (!layer || !shown) return
+        const point = pointIn(editor, layer, event.nativeEvent)
+        const moved = movedTo(held, point, shown.scale)
+        draggedRef.current = moved.hasMoved
+        setPress(moved)
+        const before = held.hasMoved ? held.drag : null
+        if (moved.hasMoved) follow(editor, moved.drag, before, shown)
+      },
+      onPointerUp() {
+        const { press: held, layout: shown } = latestRef.current
+        if (held?.drag && held.hasMoved && shown) drop(editor, held.drag, shown)
+        setPress(null)
+      },
+      onClick(control: ContentControl, event: MouseEvent<HTMLElement>) {
+        event.stopPropagation()
+        if (draggedRef.current) draggedRef.current = false
+        else latestRef.current.onClick(control)
+      },
     }),
-    [
-      onPointerDown,
-      onPointerMove,
-      onPointerUp,
-      onPointerCancel,
-      onClickControl,
-    ],
+    [setPress, editor, layer, onPointerCancel],
   )
 }

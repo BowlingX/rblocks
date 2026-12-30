@@ -1,17 +1,11 @@
 'use client'
 
-import { useCallback, type ComponentProps, type RefObject } from 'react'
+import { useCallback } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
 import type { Editor } from '@tiptap/react'
 
-import type { BlockField } from '#tiptap/blocks'
-
-import {
-  richtextMenuKeys,
-  RichtextBubbleMenu,
-  useMenusFollowScroll,
-} from '#tiptap/bubble-menu'
+import { RichtextBubbleMenu, useMenusFollowScroll } from '#tiptap/bubble-menu'
 import { ContentControls } from '#tiptap/content-controls'
 import {
   EditorDialog,
@@ -55,43 +49,63 @@ function RichTextFieldLabel({
   )
 }
 
+interface RichTextFieldToolsProps {
+  setup: ReturnType<typeof useRichTextFieldSetup>
+  isEditable: boolean
+}
+
+/** What shows over the text while it is in the field. */
+function RichTextFieldTools({
+  setup: {
+    editor,
+    field,
+    menuKeys,
+    bubbleMenuRef,
+    bubbleMenuAppendTo,
+    portalContainer,
+  },
+  isEditable,
+}: RichTextFieldToolsProps) {
+  useMenusFollowScroll(editor, menuKeys)
+  return (
+    <>
+      <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
+      {editor && isEditable && field.tables && (
+        <ContentControls editor={editor} tables={field.tables} isClipped />
+      )}
+      {bubbleMenuAppendTo && (
+        <>
+          <RichtextBubbleMenu
+            ref={bubbleMenuRef}
+            editor={editor}
+            appendTo={bubbleMenuAppendTo}
+            pluginKey={menuKeys.bubble}
+            {...field}
+          />
+          <RichtextSlashMenu
+            editor={editor}
+            appendTo={bubbleMenuAppendTo}
+            pluginKey={menuKeys.slash}
+            {...field}
+          />
+        </>
+      )}
+    </>
+  )
+}
+
 /**
  * Custom field for richtext content, handling objects directly rather than
  * through the widget path. Collaborative mode (XmlFragment present) shows a
  * placeholder in formData; standalone mode carries the JSONContent object.
  * The proxy converts JSONContent to XmlFragments when stored.
  */
-export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
-  fieldPathId,
-  formData,
-  onChange,
-  disabled,
-  readonly,
-  uiSchema,
-  schema,
-}: FieldProps<T, S>) {
-  const {
-    editor,
-    mode,
-    labelId,
-    thisFieldTypeId,
-    singleBlock,
-    featuresConfig,
-    assets,
-    tables,
-    bubbleMenuAppendTo,
-    portalContainer,
-    menuKeys,
-    bubbleMenuRef,
-  } = useRichTextFieldSetup<T, S>({
-    fieldPathId,
-    formData,
-    onChange,
-    disabled,
-    readonly,
-    uiSchema,
-  })
-
+export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>(
+  props: FieldProps<T, S>,
+) {
+  const { schema, uiSchema, disabled, readonly } = props
+  const setup = useRichTextFieldSetup<T, S>({ ...props, uiSchema })
+  const { editor, field, labelId } = setup
   const isEditable = !disabled && !readonly
   const { isExpanded, picture, setExpanded, onCollapsed } = useExpandedEditor(
     editor,
@@ -99,9 +113,8 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
   )
   const expand = useCallback(() => setExpanded(true), [setExpanded])
   const title: string | undefined = schema.title ?? uiSchema?.['ui:title']
-  const canEdit = !!editor && isEditable
+  const canExpand = !!editor && isEditable && !field.singleBlock
   const isHere = !isExpanded
-  const field = { singleBlock, features: featuresConfig, assets, tables }
 
   return (
     <div className={styles['fieldWrapper']} data-field-type="richtext">
@@ -112,31 +125,17 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
           title={title}
           description={schema.description ?? uiSchema?.['ui:description']}
         />
-        {canEdit && !singleBlock && <OpenEditorButton onClick={expand} />}
+        {canExpand && <OpenEditorButton onClick={expand} />}
       </div>
       <div
-        id={thisFieldTypeId}
+        id={setup.thisFieldTypeId}
         className={fieldSurface({ class: styles['container'] })}
-        data-mode={mode}
+        data-mode={setup.mode}
       >
         <EditorPlace editor={editor} isHere={isHere} picture={picture} />
-        {isHere && (
-          <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
-        )}
-        {canEdit && tables && isHere && (
-          <ContentControls editor={editor} tables={tables} isClipped />
-        )}
-        {isHere && bubbleMenuAppendTo && (
-          <RichTextFieldMenus
-            editor={editor}
-            appendTo={bubbleMenuAppendTo}
-            menuKeys={menuKeys}
-            bubbleMenuRef={bubbleMenuRef}
-            {...field}
-          />
-        )}
+        {isHere && <RichTextFieldTools setup={setup} isEditable={isEditable} />}
       </div>
-      {canEdit && !singleBlock && (
+      {canExpand && (
         <EditorDialog
           editor={editor}
           title={title}
@@ -148,48 +147,5 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         />
       )}
     </div>
-  )
-}
-
-interface RichTextFieldMenusProps extends BlockField {
-  editor: Editor | null
-  appendTo: ComponentProps<typeof RichtextBubbleMenu>['appendTo']
-  menuKeys: ReturnType<typeof richtextMenuKeys>
-  bubbleMenuRef: RefObject<HTMLDivElement | null>
-}
-
-function RichTextFieldMenus({
-  editor,
-  appendTo,
-  menuKeys,
-  bubbleMenuRef,
-  singleBlock,
-  features,
-  assets,
-  tables,
-}: RichTextFieldMenusProps) {
-  useMenusFollowScroll(editor, menuKeys)
-  return (
-    <>
-      <RichtextBubbleMenu
-        ref={bubbleMenuRef}
-        editor={editor}
-        singleBlock={singleBlock}
-        features={features}
-        assets={assets}
-        tables={tables}
-        appendTo={appendTo}
-        pluginKey={menuKeys.bubble}
-      />
-      <RichtextSlashMenu
-        editor={editor}
-        singleBlock={singleBlock}
-        features={features}
-        assets={assets}
-        tables={tables}
-        appendTo={appendTo}
-        pluginKey={menuKeys.slash}
-      />
-    </>
   )
 }
