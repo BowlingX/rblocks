@@ -1,0 +1,32 @@
+@layer blocks.components {
+  .itemContent {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--blocks-spacing-md);
+
+    & svg {
+      width: 1rem;
+      height: 1rem;
+      flex-shrink: 0;
+    }
+  }
+
+  .markdown {
+    font-family: var(--blocks-font-mono);
+    font-size: var(--blocks-font-size-xs);
+    opacity: 0.55;
+  }
+
+  .groupLabel {
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    font-size: var(--blocks-font-size-xs);
+    line-height: var(--blocks-line-height-tight);
+    color: var(--blocks-muted-foreground);
+  }
+
+  .empty {
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-lg);
+    font-size: var(--blocks-font-size-sm);
+    color: var(--blocks-muted-foreground);
+  }
+}

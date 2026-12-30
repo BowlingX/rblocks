@@ -223,6 +223,12 @@
       "value": "Leeren"
     }
   ],
+  "/H4Uyw": [
+    {
+      "type": 0,
+      "value": "Block hinzufügen"
+    }
+  ],
   "/Mzoqv": [
     {
       "type": 0,
@@ -6021,6 +6027,24 @@
       "value": "Gerät"
     }
   ],
+  "c41o+w": [
+    {
+      "type": 0,
+      "value": "Tabellengröße: "
+    },
+    {
+      "type": 1,
+      "value": "rows"
+    },
+    {
+      "type": 0,
+      "value": " × "
+    },
+    {
+      "type": 1,
+      "value": "columns"
+    }
+  ],
   "c4BvAR": [
     {
       "type": 0,
@@ -7288,6 +7312,12 @@
       "value": "Papierkorb"
     }
   ],
+  "j5cFx+": [
+    {
+      "type": 0,
+      "value": "Keine passenden Blöcke"
+    }
+  ],
   "jAavL/": [
     {
       "type": 0,
@@ -7649,6 +7679,22 @@
     {
       "type": 0,
       "value": "H"
+    }
+  ],
+  "kMM7HO": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um einen Block hinzuzufügen"
     }
   ],
   "kNLPWW": [

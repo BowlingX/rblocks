@@ -2,14 +2,14 @@
 
 import { type KeyboardEvent, memo, useCallback, useEffect, useRef } from 'react'
 
-import type { BlockItem } from '#tiptap/block-catalog'
-
 import { popupList } from '#ui/form/popup-surface.js'
 import { menuItemSurface } from '#ui/menu'
 
-import styles from './richtext-slash-menu.module.css'
+import type { BlockItem, BlockSection } from './block-items.js'
 
-interface SlashMenuOptionProps {
+import styles from './block-listbox.module.css'
+
+interface BlockOptionProps {
   item: BlockItem
   index: number
   optionId: string
@@ -18,14 +18,14 @@ interface SlashMenuOptionProps {
   onSelect: (item: BlockItem) => void
 }
 
-const SlashMenuOption = memo(function SlashMenuOption({
+const BlockOption = memo(function BlockOption({
   item,
   index,
   optionId,
   highlighted,
   onHighlight,
   onSelect,
-}: SlashMenuOptionProps) {
+}: BlockOptionProps) {
   const handlePointerMove = useCallback(
     () => onHighlight(index),
     [onHighlight, index],
@@ -45,7 +45,7 @@ const SlashMenuOption = memo(function SlashMenuOption({
       role="option"
       tabIndex={highlighted ? 0 : -1}
       aria-selected={highlighted}
-      data-slash-index={index}
+      data-block-index={index}
       data-highlighted={highlighted ? '' : undefined}
       className={menuItemSurface()}
       onPointerMove={handlePointerMove}
@@ -65,18 +65,12 @@ const SlashMenuOption = memo(function SlashMenuOption({
   )
 })
 
-/** Options under a heading; without a label they stand on their own. */
-export interface SlashMenuSection {
-  id: string
-  label?: string
-  items: readonly BlockItem[]
-}
-
-interface SlashMenuListboxProps {
+interface BlockListboxProps {
+  /** The option at `index` has the id `${listboxId}-${index}`. */
   listboxId: string
   label: string
   emptyLabel: string
-  sections: readonly SlashMenuSection[]
+  sections: readonly BlockSection[]
   /** Counted through all sections. */
   activeIndex: number
   active: boolean
@@ -84,7 +78,7 @@ interface SlashMenuListboxProps {
   onSelect: (item: BlockItem) => void
 }
 
-function withStarts(sections: readonly SlashMenuSection[]) {
+function withStarts(sections: readonly BlockSection[]) {
   let next = 0
   return sections.map((section) => {
     const start = next
@@ -93,7 +87,8 @@ function withStarts(sections: readonly SlashMenuSection[]) {
   })
 }
 
-export function SlashMenuListbox({
+/** The blocks to choose from; the keys belong to whoever has the focus. */
+export function BlockListbox({
   listboxId,
   label,
   emptyLabel,
@@ -102,7 +97,7 @@ export function SlashMenuListbox({
   active,
   onHighlight,
   onSelect,
-}: SlashMenuListboxProps) {
+}: BlockListboxProps) {
   const listRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -110,7 +105,7 @@ export function SlashMenuListbox({
     const list = listRef.current
     if (activeIndex === 0) list?.scrollTo({ top: 0 })
     list
-      ?.querySelector(`[data-slash-index="${activeIndex}"]`)
+      ?.querySelector(`[data-block-index="${activeIndex}"]`)
       ?.scrollIntoView({ block: 'nearest' })
   }, [active, activeIndex])
 
@@ -135,7 +130,7 @@ export function SlashMenuListbox({
           {section.items.map((item, offset) => {
             const index = section.start + offset
             return (
-              <SlashMenuOption
+              <BlockOption
                 key={item.kind}
                 item={item}
                 index={index}

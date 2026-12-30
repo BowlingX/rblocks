@@ -4,16 +4,16 @@ import type { ComponentProps } from 'react'
 
 import { useIntl } from 'react-intl'
 
+import { BlockListbox } from '#tiptap/block-catalog'
 import { popupSurface } from '#ui/form/popup-surface.js'
 import { menuItemSurface } from '#ui/menu'
 import { keepFocus } from '#utils/keep-focus.js'
 
 import { messages } from './richtext-slash-menu.lang.js'
 import styles from './richtext-slash-menu.module.css'
-import { SlashMenuListbox } from './slash-menu-listbox.js'
 
 interface SlashMenuPopupProps extends Omit<
-  ComponentProps<typeof SlashMenuListbox>,
+  ComponentProps<typeof BlockListbox>,
   'label' | 'emptyLabel'
 > {
   onClose: () => void
@@ -28,7 +28,7 @@ export function SlashMenuPopup({ onClose, ...listbox }: SlashMenuPopupProps) {
       className={popupSurface({ list: true, class: styles['popup'] })}
       onMouseDown={keepFocus}
     >
-      <SlashMenuListbox
+      <BlockListbox
         label={intl.formatMessage(messages.insertBlock)}
         emptyLabel={intl.formatMessage(messages.noResults)}
         {...listbox}

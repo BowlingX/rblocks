@@ -166,6 +166,54 @@ describe('controls of the selection', () => {
   })
 })
 
+describe('the tag that adds blocks', () => {
+  const line = { x: 100, y: 100, width: 300, height: 60 }
+  const screenWith = (block: Partial<ContentScreen['blocks'][number]>) => ({
+    blocks: [
+      {
+        rect: line,
+        firstLine: 20,
+        isEmpty: false,
+        isRightToLeft: false,
+        ...block,
+      },
+    ],
+    tables: [],
+    caretBlock: 0,
+  })
+  const tagIn = (screen: ContentScreen, bounds: Box | null = null) =>
+    placeControls(screen, {
+      hover: NO_HOVER,
+      metrics: POINTER,
+      bounds,
+      showsInsert: true,
+    }).at(0)?.rect
+
+  it('stands ahead of the first line of the block', () => {
+    const tag = tagIn(screenWith({}))!
+    expect(rightOf(tag)).toBeLessThan(line.x)
+    expect(tag.y + tag.height / 2).toBe(110)
+  })
+
+  it('stands on the other side of text from right to left', () => {
+    expect(tagIn(screenWith({ isRightToLeft: true }))!.x).toBeGreaterThan(400)
+  })
+
+  it('takes the end of an empty line where there is no room ahead', () => {
+    expect(tagIn(screenWith({}), line)).toBeUndefined()
+    const tag = tagIn(screenWith({ isEmpty: true }), line)!
+    expect(rightOf(tag)).toBeLessThan(rightOf(line))
+    expect(tag.x).toBeGreaterThan(300)
+  })
+
+  it('follows the hovered block', () => {
+    const screen = screenOf(screenTable())
+    const hover = hoverAt(screen, { x: 80, y: 180 }, POINTER)
+    expect(hover.block).toBe(0)
+    expect(hoverAt(screen, { x: 80, y: 600 }, POINTER).block).toBeNull()
+  })
+})
+
 it('draws controls larger where the content is drawn smaller', () => {
   expect(metricsFor(false, 0.5).handle).toEqual({ width: 52, height: 28 })
 })

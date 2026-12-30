@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import type { Editor } from '@tiptap/core'
 
@@ -10,32 +10,32 @@ import type { AssetFieldValue } from '#fields/asset/types.js'
 import { AssetGalleryDialog } from '#cms/assets/gallery/asset-gallery-dialog.jsx'
 import { useGalleryPicker } from '#tiptap/toolbar'
 
-export interface SlashAssetRequest {
+export interface AssetRequest {
   accept: AssetKind[]
 }
 
-interface SlashAssetDialogProps {
+interface BlockAssetDialogProps {
   editor: Editor
-  request: SlashAssetRequest
+  /** Opens the gallery anew with each request. */
+  request: AssetRequest
+  onPick: (marker: AssetFieldValue) => void
 }
 
 /**
- * Gallery picker for slash asset commands. Mounts closed and opens one
+ * The gallery an image or video block is picked from. Mounts closed and opens one
  * commit later so Base UI still plays its enter transition; closing restores
  * focus to the editor via `finalFocus`.
  */
-export function SlashAssetDialog({ editor, request }: SlashAssetDialogProps) {
+export function BlockAssetDialog({
+  editor,
+  request,
+  onPick,
+}: BlockAssetDialogProps) {
   const editorDomRef = useRef<HTMLElement | null>(null)
 
-  const handlePick = useCallback(
-    (marker: AssetFieldValue) => {
-      editor.chain().focus().insertAsset(marker).run()
-    },
-    [editor],
-  )
   const { open, setOpen, openDialog, picker } = useGalleryPicker(
     request.accept,
-    handlePick,
+    onPick,
   )
 
   useEffect(() => {

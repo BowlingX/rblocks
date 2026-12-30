@@ -223,6 +223,12 @@
       "value": "Clear"
     }
   ],
+  "/H4Uyw": [
+    {
+      "type": 0,
+      "value": "Add a block"
+    }
+  ],
   "/Mzoqv": [
     {
       "type": 0,
@@ -6041,6 +6047,24 @@
       "value": "Device"
     }
   ],
+  "c41o+w": [
+    {
+      "type": 0,
+      "value": "Table size: "
+    },
+    {
+      "type": 1,
+      "value": "rows"
+    },
+    {
+      "type": 0,
+      "value": " × "
+    },
+    {
+      "type": 1,
+      "value": "columns"
+    }
+  ],
   "c4BvAR": [
     {
       "type": 0,
@@ -7320,6 +7344,12 @@
       "value": "Trash"
     }
   ],
+  "j5cFx+": [
+    {
+      "type": 0,
+      "value": "No blocks match"
+    }
+  ],
   "jAavL/": [
     {
       "type": 0,
@@ -7681,6 +7711,22 @@
     {
       "type": 0,
       "value": "H"
+    }
+  ],
+  "kMM7HO": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add a block"
     }
   ],
   "kNLPWW": [

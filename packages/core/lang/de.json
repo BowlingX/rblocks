@@ -95,6 +95,9 @@
   "/GCoTA": {
     "defaultMessage": "Leeren"
   },
+  "/H4Uyw": {
+    "defaultMessage": "Block hinzufügen"
+  },
   "/Mzoqv": {
     "defaultMessage": "Suche läuft…"
   },
@@ -2403,6 +2406,9 @@
   "c3VJQo": {
     "defaultMessage": "Gerät"
   },
+  "c41o+w": {
+    "defaultMessage": "Tabellengröße: {rows} × {columns}"
+  },
   "c4BvAR": {
     "defaultMessage": "Der Eintrag konnte nicht veröffentlicht werden"
   },
@@ -2981,6 +2987,9 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
+  },
+  "kMM7HO": {
+    "defaultMessage": "<b>Klicken</b>, um einen Block hinzuzufügen"
   },
   "kNLPWW": {
     "defaultMessage": "Eintrag hinzufügen"
@@ -3935,6 +3944,9 @@
   },
   "j/I5tV": {
     "defaultMessage": "Papierkorb"
+  },
+  "j5cFx+": {
+    "defaultMessage": "Keine passenden Blöcke"
   },
   "Rl/my2": {
     "defaultMessage": "Die neue Datei muss von derselben Art sein wie die ersetzte: ein Bild für ein Bild, ein Video für ein Video, jede andere Datei für eine Datei."

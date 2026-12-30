@@ -63,7 +63,14 @@ export function ActiveRichtextChrome({
         hidden={isCanvasTransforming}
         getReferenceScale={getReferenceScale}
       />
-      {tables && <CanvasContentControls editor={editor} tables={tables} />}
+      <CanvasContentControls
+        editor={editor}
+        showsInsert
+        singleBlock={singleBlock}
+        features={features}
+        assets={assets}
+        tables={tables}
+      />
     </>
   )
 }

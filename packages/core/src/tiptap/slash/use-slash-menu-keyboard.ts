@@ -1,8 +1,8 @@
 'use client'
 
-import { type RefObject, useCallback, useEffect, useState } from 'react'
+import { type RefObject, useCallback, useEffect } from 'react'
 
-import type { BlockItem } from '#tiptap/block-catalog'
+import { type BlockItem, useHighlight } from '#tiptap/block-catalog'
 
 import type { SlashKeyHandler, SlashRange } from './slash-trigger.js'
 
@@ -28,13 +28,10 @@ export function useSlashMenuKeyboard({
   onExecute,
   onDismiss,
 }: UseSlashMenuKeyboardParams) {
-  const [highlightIndex, setHighlightIndex] = useState(0)
-  const [session, setSession] = useState({ sessionFrom, query })
-  if (session.sessionFrom !== sessionFrom || session.query !== query) {
-    setSession({ sessionFrom, query })
-    setHighlightIndex(0)
-  }
-  const activeIndex = Math.min(highlightIndex, Math.max(items.length - 1, 0))
+  const { activeIndex, highlightAt, highlightBy } = useHighlight(
+    items.length,
+    `${sessionFrom}:${query}`,
+  )
 
   const handleKeyDown = useCallback<SlashKeyHandler>(
     (event, range) => {
@@ -42,8 +39,7 @@ export function useSlashMenuKeyboard({
         case 'ArrowDown':
         case 'ArrowUp': {
           if (items.length === 0) return false
-          const delta = event.key === 'ArrowDown' ? 1 : -1
-          setHighlightIndex((activeIndex + delta + items.length) % items.length)
+          highlightBy(event.key === 'ArrowDown' ? 1 : -1)
           return true
         }
         case 'Enter': {
@@ -60,7 +56,7 @@ export function useSlashMenuKeyboard({
           return false
       }
     },
-    [items, activeIndex, onExecute, onDismiss],
+    [items, activeIndex, highlightBy, onExecute, onDismiss],
   )
 
   useEffect(() => {
@@ -74,5 +70,5 @@ export function useSlashMenuKeyboard({
     }
   }, [active, query, items.length, onDismiss])
 
-  return { activeIndex, setHighlightIndex }
+  return { activeIndex, highlightAt }
 }

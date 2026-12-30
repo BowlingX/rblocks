@@ -63,6 +63,13 @@ type WithRenderTrigger = BaseProps & {
   trigger?: never
 }
 
+type WithAnchor = BaseProps & {
+  /** What the popover stands beside; whoever owns it opens the popover */
+  anchor: HTMLElement | null
+  trigger?: never
+  renderTrigger?: never
+}
+
 type TooltipRender = React.ComponentProps<typeof BaseTooltip.Trigger>['render']
 
 function CustomTrigger({
@@ -93,7 +100,7 @@ function CustomTrigger({
   )
 }
 
-export type PopoverProps = WithTrigger | WithRenderTrigger
+export type PopoverProps = WithTrigger | WithRenderTrigger | WithAnchor
 
 function useEnteringOpen(open: boolean | undefined) {
   const mounted = useDeferredValue(true, open ? false : undefined)
@@ -119,13 +126,35 @@ function useEscapeGoesBack(
   )
 }
 
+function Trigger(props: WithTrigger | WithRenderTrigger) {
+  const { triggerProps, portalProps } = props
+  if ('renderTrigger' in props && props.renderTrigger) {
+    return (
+      <CustomTrigger
+        renderTrigger={props.renderTrigger}
+        triggerContent={props.triggerContent}
+        triggerProps={triggerProps}
+        tooltip={props.tooltip}
+        portalProps={portalProps}
+      />
+    )
+  }
+  return (
+    <BasePopover.Trigger
+      {...triggerProps}
+      className={cx(styles['trigger'], triggerProps?.className)}
+    >
+      {props.trigger}
+    </BasePopover.Trigger>
+  )
+}
+
 const Popover = memo(function InnerPopover(props: PopoverProps) {
   const {
     children,
     title,
     titleAction,
     description,
-    triggerProps,
     positionerProps,
     portalProps,
     popupProps,
@@ -141,25 +170,11 @@ const Popover = memo(function InnerPopover(props: PopoverProps) {
 
   return (
     <BasePopover.Root {...rest} open={entering} onOpenChange={handleOpenChange}>
-      {'renderTrigger' in props && props.renderTrigger ? (
-        <CustomTrigger
-          renderTrigger={props.renderTrigger}
-          triggerContent={props.triggerContent}
-          triggerProps={triggerProps}
-          tooltip={props.tooltip}
-          portalProps={portalProps}
-        />
-      ) : (
-        <BasePopover.Trigger
-          {...triggerProps}
-          className={cx(styles['trigger'], triggerProps?.className)}
-        >
-          {'trigger' in props && props.trigger}
-        </BasePopover.Trigger>
-      )}
+      {!('anchor' in props) && <Trigger {...props} />}
       <BasePopover.Portal container={portalContainer} {...portalProps}>
         <BasePopover.Positioner
           sideOffset={10}
+          {...('anchor' in props && { anchor: props.anchor })}
           {...positionerProps}
           className={cx(styles['positioner'], positionerProps?.className)}
         >
