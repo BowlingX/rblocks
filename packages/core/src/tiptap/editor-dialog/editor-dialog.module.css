@@ -13,6 +13,7 @@
   /* As high as the page, so that a click below the text lands in it. */
   .text {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-block-size: 100%;
   }
 }

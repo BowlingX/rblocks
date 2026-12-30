@@ -33,6 +33,16 @@ const TRIPS = pm.doc(
   pm.p('Bring a jacket.'),
 )
 
+const WEEKS = Array.from({ length: 20 }, (_, index) => `Week ${index + 1}`)
+
+const YEAR = pm.doc(
+  pm.p('Nights booked in each house.'),
+  pm.table(
+    WEEKS,
+    WEEKS.map(() => '7'),
+  ),
+)
+
 const LONG_TEXT = pm.doc(
   ...Array.from({ length: 30 }, (_, index) =>
     pm.p(`Day ${index + 1}. ${'The path follows the shore. '.repeat(8)}`),
@@ -237,6 +247,18 @@ export const LongText = meta.story({
     await waitFor(() =>
       expect(dialog.getByRole('toolbar', { name: 'Text tools' })).toBeVisible(),
     )
+  },
+})
+
+/** A table wider than the window scrolls by itself. */
+export const WideTable = meta.story({
+  args: { content: YEAR },
+  play: async ({ canvasElement }) => {
+    const { text } = await openDialog(canvasElement)
+    const table = text.querySelector('.tableWrapper')!
+    expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
+    const page = text.parentElement!.parentElement!
+    expect(page.scrollWidth).toBe(page.clientWidth)
   },
 })
 
