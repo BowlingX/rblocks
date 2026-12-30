@@ -11,11 +11,15 @@ import {
   createPageDocument,
   type SchemaRegistry,
 } from '#cms'
+import { onRightToLeftSite } from '#frame/__fixtures__/right-to-left-site.js'
 import { defineComponent, field } from '#schema'
+import { dispatchDragEvent } from '#ui/__fixtures__/drag-events.js'
+import { DRAG_TYPE_CREATE } from '#ui/dnd-constants'
 
-import { getSiblingDirection } from '../utils.js'
+import { getActiveEditorStore } from '../editor-store-context.js'
+import { getIframeElementScreenRect, getSiblingDirection } from '../utils.js'
 import { CollabEditorStory } from './collab.story-fixtures.js'
-import { awaitCanvasReady } from './dnd-test-utils.js'
+import { awaitCanvasReady, expectDropTarget } from './dnd-test-utils.js'
 import { cardSchema, storyComponentRegistry } from './dnd.story-fixtures.js'
 
 const gridSchema = defineComponent({
@@ -98,5 +102,57 @@ export const GridDropDirection = meta.story({
     slot.style.gridTemplateColumns = '1fr'
     expect(getSiblingDirection(wrapper)).toBe('vertical')
     slot.style.gridTemplateColumns = ''
+  },
+})
+
+async function dragCardOver(
+  iframe: HTMLIFrameElement,
+  nodeId: string,
+  side: 'left' | 'right',
+) {
+  const store = getActiveEditorStore().getState()
+  const { rect } = getIframeElementScreenRect(
+    store,
+    iframe,
+    `[data-node-id="${nodeId}"]`,
+  )!
+  const data = new DataTransfer()
+  data.setData(DRAG_TYPE_CREATE, 'card')
+  store.setDraggedComponentType('card')
+  const point = {
+    x: rect.left + rect.width * (side === 'left' ? 0.1 : 0.9),
+    y: rect.top + rect.height / 2,
+  }
+  await dispatchDragEvent(iframe, 'dragEnter', data, point)
+  await dispatchDragEvent(iframe, 'dragOver', data, point)
+}
+
+/**
+ * The frames take the direction of the site, whatever language the editor
+ * is in, so the first card stands on the right. A drop on the right half of a
+ * card lands before it, where the line shows.
+ */
+export const RightToLeftSite = meta.story({
+  beforeEach: onRightToLeftSite(),
+  render: () => <CollabEditorStory doc={doc} registry={componentRegistry} />,
+  play: async ({ canvasElement }) => {
+    const gridId = doc.getChildren('root')[0]!
+    const cardId = doc.getChildren(`${gridId}:items`)[1]!
+    const { iframe } = await awaitCanvasReady(canvasElement, cardId)
+    expect(document.documentElement.dir).toBe('ltr')
+    expect(iframe.contentDocument!.documentElement.dir).toBe('rtl')
+
+    try {
+      await dragCardOver(iframe, cardId, 'left')
+      await expectDropTarget({
+        nodeId: cardId,
+        position: 'after',
+        direction: 'horizontalReverse',
+      })()
+      await dragCardOver(iframe, cardId, 'right')
+      await expectDropTarget({ nodeId: cardId, position: 'before' })()
+    } finally {
+      getActiveEditorStore().getState().setDraggedComponentType(null)
+    }
   },
 })

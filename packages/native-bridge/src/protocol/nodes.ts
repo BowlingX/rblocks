@@ -130,8 +130,8 @@ const dropSchema = named(
       'The target in that frame in world coordinates: the node beside which the nodes land, or the node or slot they go into; the frame for the empty document root.',
     ),
     direction: described(
-      z.enum(['vertical', 'horizontal']),
-      'How the target and its siblings line up, which says where before and after are.',
+      z.enum(['vertical', 'horizontal', 'horizontalReverse']),
+      'How the target and its siblings line up, which says where before and after are; horizontalReverse runs from right to left.',
     ),
   }),
 )

@@ -37,7 +37,8 @@ export interface PointerPosition {
 }
 
 export type DropPosition = 'before' | 'after' | 'inside'
-export type LayoutDirection = 'horizontal' | 'vertical'
+/** `horizontalReverse` runs from right to left, as a row of a right-to-left page does. */
+export type LayoutDirection = 'horizontal' | 'horizontalReverse' | 'vertical'
 
 export interface DropTarget {
   iframeId: string

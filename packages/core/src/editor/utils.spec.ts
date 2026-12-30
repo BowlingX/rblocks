@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  getDropInfo,
   getNearestIframeEntry,
   getSiblingDirection,
   iterateNodeElements,
@@ -160,6 +161,44 @@ describe('getSiblingDirection', () => {
     track.append(slot)
 
     expect(getSiblingDirection(wrappers[0]!)).toBe('vertical')
+  })
+})
+
+describe('a row that runs from right to left', () => {
+  const rowOf = (style: Partial<CSSStyleDeclaration>) => {
+    const wrappers = buildSlot([
+      new DOMRect(500, 0, 400, 600),
+      new DOMRect(0, 0, 400, 600),
+    ])
+    Object.assign(wrappers[0]!.parentElement!.style, style)
+    return [wrappers[0]!, wrappers[1]!] as const
+  }
+
+  it.each([
+    [{ display: 'grid', direction: 'rtl' }, 'horizontalReverse'],
+    [
+      { display: 'flex', flexDirection: 'row-reverse', direction: 'ltr' },
+      'horizontalReverse',
+    ],
+    [{ display: 'grid', direction: 'ltr' }, 'vertical'],
+  ])('has %o as %s', (style, direction) => {
+    const [first, second] = rowOf(style)
+    expect(getSiblingDirection(first)).toBe(direction)
+    expect(getSiblingDirection(second)).toBe(direction)
+  })
+
+  it('takes a drop on the right before a block, and on the left after it', () => {
+    const [first] = rowOf({ display: 'grid', direction: 'rtl' })
+    const rect = { left: 500, top: 0, width: 400, height: 600 }
+    const at = (x: number, acceptsChildren = false) =>
+      getDropInfo(x, 300, first, rect, acceptsChildren)
+    expect(at(850)).toEqual({
+      position: 'before',
+      direction: 'horizontalReverse',
+    })
+    expect(at(550).position).toBe('after')
+    expect(at(700, true).position).toBe('inside')
+    expect(at(860, true).position).toBe('before')
   })
 })
 

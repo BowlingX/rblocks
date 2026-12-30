@@ -15,6 +15,7 @@ import { browser } from 'react-dom'
 import { IntlProvider } from 'react-intl'
 import * as z from 'zod'
 
+import { setAppLanguage } from '#frame/site-direction.js'
 import { getSystemTimeZone } from '#utils/system-time-zone.js'
 
 import { sharedIntlConfig } from './intl-config.js'
@@ -102,9 +103,8 @@ const LocaleContent = ({
   const timeZone = userTimezone ?? getSystemTimeZone()
 
   useEffect(() => {
-    document.documentElement.lang = module.locale
-    document.documentElement.dir = module.dir
     z.config(module.zodLocale)
+    return setAppLanguage({ lang: module.locale, dir: module.dir })
   }, [module])
 
   const value = useMemo<LanguageContextValue>(

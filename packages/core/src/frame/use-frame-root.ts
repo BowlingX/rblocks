@@ -13,6 +13,7 @@ import {
   setFrameDirection,
   syncFrameRoot,
 } from './frame-root.js'
+import { siteDirection } from './site-direction.js'
 
 interface FrameRootOptions {
   surface: RenderSurface
@@ -58,13 +59,15 @@ export function useFrameRoot(
   }, [mountNode, dark, colorScheme, transition])
 }
 
-/** A frame does not inherit the `dir` of its iframe; without one it keeps its own. */
+/** A frame does not inherit the `dir` of its iframe; without one it takes the site's. */
 export function useFrameDirection(
   mountNode: HTMLElement | null,
-  dir: string | undefined,
+  dir?: string | undefined,
 ) {
   useLayoutEffect(() => {
-    if (mountNode && dir) setFrameDirection(mountNode.ownerDocument, dir)
+    if (!mountNode) return
+    const direction = dir ?? siteDirection()
+    if (direction) setFrameDirection(mountNode.ownerDocument, direction)
   }, [mountNode, dir])
 }
 
