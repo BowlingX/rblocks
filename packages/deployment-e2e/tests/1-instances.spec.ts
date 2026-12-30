@@ -24,12 +24,14 @@ test('every instance serves the current release', async ({ cluster }) => {
 })
 
 test('a revalidation on one instance expires the page on the other and is traced across both', async ({
+  cdn,
   cluster,
   cms,
   jaeger,
   revalidateSecret,
 }) => {
   const { post, postPath } = await publishedPost(cms, 'Shared revalidation')
+  await cdn.settle()
   const [first, second] = await cluster.sitePods()
   if (!first || !second) throw new Error('Expected two site pods')
   const [receiving, following] = await Promise.all([
