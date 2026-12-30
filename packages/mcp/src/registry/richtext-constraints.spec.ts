@@ -59,14 +59,28 @@ it('collectRichTextConstraints: omits assetKinds entirely when the field declare
 })
 
 it('collectRichTextConstraints: reports tables where the field takes them', () => {
-  const [body, plain, label] = collectRichTextConstraints(
+  const [body, branded, plain, label] = collectRichTextConstraints(
     z.object({
       body: richtext({ tables: {} }),
+      branded: richtext({
+        tables: {
+          colors: [
+            { label: 'Brand', value: 'var(--brand)', swatch: '#123456' },
+          ],
+        },
+      }),
       plain: richtext({}),
       label: richtext({ tables: {}, singleBlock: { tag: 'paragraph' } }),
     }),
   )
-  expect(body?.tables).toBe(true)
+  expect(body?.tables?.colors).toContainEqual({
+    label: 'Green',
+    value: 'rgb(52 199 89 / 0.18)',
+  })
+  expect(branded?.tables).toEqual({
+    colors: [{ label: 'Brand', value: 'var(--brand)' }],
+  })
+  expect(JSON.stringify(branded?.example)).toContain('var(--brand)')
   expect(plain).not.toHaveProperty('tables')
   expect(label).not.toHaveProperty('tables')
 })
@@ -282,6 +296,7 @@ it.each([
   ['assets enabled', { assets: {} }],
   ['assets restricted to images', { assets: { accept: ['image'] } }],
   ['tables enabled', { tables: {} }],
+  ['tables without colors', { tables: { colors: [] } }],
   [
     'single paragraph with assets',
     {

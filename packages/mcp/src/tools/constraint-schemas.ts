@@ -42,7 +42,13 @@ export const RichTextConstraintSchema = z.object({
   assetKinds: z
     .union([z.literal('any'), z.array(z.string()).readonly()])
     .optional(),
-  tables: z.literal(true).optional(),
+  tables: z
+    .object({
+      colors: z
+        .array(z.object({ label: z.string(), value: z.string() }))
+        .readonly(),
+    })
+    .optional(),
   imageEdit: z.literal(false).optional(),
   overridable: OverridableSchema,
   headingLevels: z.array(z.number()).readonly().optional(),

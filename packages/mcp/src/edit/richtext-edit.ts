@@ -25,8 +25,9 @@ export interface RichTextEditTarget {
   changed: number[]
 }
 
-function normalize(text: string): string {
-  return text.replaceAll(/\s+/gu, ' ').trim()
+/** Callers space the texts of a table's cells or a list's items as they like. */
+function withoutSpaces(text: string): string {
+  return text.replaceAll(/\s+/gu, '')
 }
 
 function blockText(block: unknown): string {
@@ -34,8 +35,9 @@ function blockText(block: unknown): string {
   walkPmJson(block as JsonNode, (node) => {
     const value = (node as { text?: unknown }).text
     if (node.type === 'text' && typeof value === 'string') text += value
+    else if (node.content) text += ' '
   })
-  return text
+  return text.replaceAll(/\s+/gu, ' ').trim()
 }
 
 function truncate(text: string): string {
@@ -44,11 +46,9 @@ function truncate(text: string): string {
 
 function expectProblem(edit: RichTextEditStep, block: unknown): string | null {
   if (edit.expect === undefined) return null
-  const wanted = normalize(edit.expect)
-  const actual = normalize(blockText(block))
-  if (wanted !== '' && (actual === wanted || actual.startsWith(wanted))) {
-    return null
-  }
+  const wanted = withoutSpaces(edit.expect)
+  const actual = blockText(block)
+  if (wanted !== '' && withoutSpaces(actual).startsWith(wanted)) return null
   return `expect does not match block ${edit.index}. Its text is now "${truncate(actual)}"; re-read the field with get_document and re-derive the edit`
 }
 

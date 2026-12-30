@@ -27,6 +27,7 @@ const registry = {
       label: z.object({}).loose().optional(),
       plain: z.object({}).loose().optional(),
       media: z.object({}).loose().optional(),
+      grid: z.object({}).loose().optional(),
     }),
     externalFields: [],
   },
@@ -65,6 +66,7 @@ const components: ComponentDescriptor[] = [
       richTextConstraint('label', { singleBlock: { tag: 'paragraph' } }),
       richTextConstraint('plain', { features: [] }),
       richTextConstraint('media', { assetKinds: 'any' }),
+      richTextConstraint('grid', { tables: { colors: [] } }),
     ],
   },
   {
@@ -632,4 +634,47 @@ it('reports unknown nodes through the shared guard', () => {
     edit('missing', [{ action: 'append', content: paragraph('X') }]),
   )
   expect(message).toContain('No node "missing"')
+})
+
+it('writes a table read from the document back with a change', () => {
+  const doc = makeDoc()
+  const cell = (text: string, attrs = {}) => ({
+    type: 'tableCell',
+    attrs,
+    content: [paragraph(text)],
+  })
+  const row = (...content: unknown[]) => ({ type: 'tableRow', content })
+  const table = {
+    type: 'table',
+    content: [
+      row(cell('Name', { colwidth: [120] }), cell('Price')),
+      row(cell('Both', { colspan: 2, background: 'var(--brand)' })),
+    ],
+  }
+  const id = doc.addNode('root', 'article', { grid: paragraphs('Before') })
+  prepareAndApply(doc, edit(id, [{ action: 'append', content: table }], 'grid'))
+
+  const value = doc.getNodeField(id, 'grid')
+  if (!isRichText(value)) throw new Error('expected richtext')
+  const stored = value.toJSONContent()
+  const read = (stored['content'] as (typeof table)[])[1]!
+  prepareAndApply(
+    doc,
+    edit(
+      id,
+      [
+        {
+          action: 'replace',
+          index: 1,
+          expect: 'Name Price',
+          content: {
+            ...read,
+            content: [...read.content, row(cell('A'), cell('B'))],
+          },
+        },
+      ],
+      'grid',
+    ),
+  )
+  expect(blockTexts(doc, id, 'grid')).toEqual(['Before', 'NamePriceBothAB'])
 })

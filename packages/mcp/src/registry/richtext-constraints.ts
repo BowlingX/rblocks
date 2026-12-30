@@ -12,6 +12,7 @@ import {
 } from '@rblocks/core/schema/meta'
 import {
   ASSET_NODE_NAME,
+  cellColors,
   HEADING_LEVELS,
   type LinkKind,
   linkKindsFor as linkKindsForAssets,
@@ -26,6 +27,11 @@ import {
   overridableConstraint,
 } from './asset-overrides.js'
 
+interface TablesConstraint {
+  /** What the editor offers as a cell's `background`. */
+  colors: readonly { label: string; value: string }[]
+}
+
 /** What a field accepts, and nothing more; decoupled from fields that exist only to be advertised. */
 export interface RichTextSchemaConstraint extends UnionScope {
   /** Dot-separated path of the richtext field within the component's props; a `*` segment stands for any array index. */
@@ -37,7 +43,7 @@ export interface RichTextSchemaConstraint extends UnionScope {
   /** Asset kinds insertable as block nodes; absent when assets are disabled. */
   assetKinds?: readonly string[] | 'any'
   /** Absent where the field takes no tables. */
-  tables?: true
+  tables?: TablesConstraint
   /** Only ever `false`: absent means per-placement image edits are allowed. */
   imageEdit?: false
   /** Set when an image placed here may override asset metadata through `metadata`. */
@@ -67,27 +73,45 @@ const EXAMPLE_LINKS: Record<LinkKind, Record<string, unknown>> = {
   asset: { kind: 'asset', asset: EXAMPLE_ASSET_ID },
 }
 
-const exampleRow = (cell: string, text: string) => ({
-  type: 'tableRow',
-  content: [
-    {
-      type: cell,
-      content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
-    },
-  ],
+const exampleCell = (
+  type: 'tableHeader' | 'tableCell',
+  text: string,
+  attrs?: Record<string, unknown>,
+) => ({
+  type,
+  ...(attrs ? { attrs } : {}),
+  content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
 })
 
-const EXAMPLE_TABLE = {
-  type: TABLE_NODE_NAME,
-  content: [
-    exampleRow('tableHeader', 'Header cell'),
-    exampleRow('tableCell', 'Cell'),
-  ],
+const exampleRow = (...content: ReturnType<typeof exampleCell>[]) => ({
+  type: 'tableRow',
+  content,
+})
+
+function exampleTable({ colors: [color] }: TablesConstraint) {
+  return {
+    type: TABLE_NODE_NAME,
+    content: [
+      exampleRow(
+        exampleCell('tableHeader', 'Header cell'),
+        exampleCell('tableHeader', 'Header cell'),
+      ),
+      exampleRow(
+        exampleCell('tableCell', 'Cell'),
+        color
+          ? exampleCell('tableCell', 'Colored cell', {
+              background: color.value,
+            })
+          : exampleCell('tableCell', 'Cell'),
+      ),
+      exampleRow(exampleCell('tableCell', 'Merged cell', { colspan: 2 })),
+    ],
+  }
 }
 
 function exampleDoc(
   singleBlock: RichTextFieldMeta['singleBlock'],
-  accepts: { assets: boolean; tables: boolean },
+  accepts: { assets: boolean; tables: TablesConstraint | undefined },
   linkKinds: readonly LinkKind[] | undefined,
 ): unknown {
   const content = linkKinds
@@ -117,7 +141,7 @@ function exampleDoc(
     content: [
       paragraph,
       ...(accepts.assets ? [asset] : []),
-      ...(accepts.tables ? [EXAMPLE_TABLE] : []),
+      ...(accepts.tables ? [exampleTable(accepts.tables)] : []),
     ],
   }
 }
@@ -169,6 +193,16 @@ function assetConstraints(meta: RichTextFieldMeta) {
   }
 }
 
+function tablesConstraint({
+  tables,
+  singleBlock,
+}: RichTextFieldMeta): TablesConstraint | undefined {
+  if (!tables || singleBlock) return undefined
+  return {
+    colors: cellColors(tables).map(({ label, value }) => ({ label, value })),
+  }
+}
+
 function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
   const meta = richTextMetaOf(visit.schema)
   if (!meta) return null
@@ -176,7 +210,7 @@ function constraintFor(visit: FieldPathVisit): RichTextConstraint | null {
   const features = meta.features ?? 'auto'
   const levels = headingLevelsFor(features, meta.singleBlock)
   const links = linkKindsFor(features, kinds)
-  const tables = Boolean(meta.tables) && !meta.singleBlock
+  const tables = tablesConstraint(meta)
   return {
     path: visit.path.join('.'),
     features,
