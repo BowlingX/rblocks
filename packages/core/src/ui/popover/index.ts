@@ -6,3 +6,4 @@ export {
   PopoverTitle,
 } from './popover-parts.js'
 export { PopupScope, useFormPopupElement } from './popup-scope.js'
+export { useSideWithRoom } from './use-side-with-room.js'

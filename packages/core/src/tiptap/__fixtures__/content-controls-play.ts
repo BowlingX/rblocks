@@ -15,6 +15,13 @@ export async function hoverContent(element: Element) {
   await nextFrame()
 }
 
+/** Waits until the popup around an element stops moving. */
+export async function atRest(element: Element) {
+  const popup = element.closest('[role="dialog"]')
+  const animations = popup?.getAnimations({ subtree: true }) ?? []
+  await Promise.allSettled(animations.map(({ finished }) => finished))
+}
+
 export function findControl(name: string | RegExp) {
   return within(document.body).findByRole('button', {
     name,

@@ -19,6 +19,7 @@ import {
   withGalleryProviders,
 } from '#tiptap/__fixtures__/asset-gallery-story-fixtures.jsx'
 import {
+  atRest,
   clickAt,
   clickControl,
   findControl,
@@ -83,6 +84,8 @@ const meta = preview.meta({
   decorators: [withGalleryProviders],
   parameters: { msw: { handlers: galleryStoryHandlers } },
 })
+
+const MIDDLE: CSSProperties = { paddingBlock: 'calc(50vh - 8rem) 50vh' }
 
 const onPage = () => within(document.body)
 
@@ -211,6 +214,26 @@ export const BackToBlocks = meta.story({
   },
 })
 
+/** In the middle of the window, where the blocks fit on neither side and the shorter size picker on both. */
+export const StaysOnItsSide = meta.story({
+  decorators: [
+    (Story) => (
+      <div style={MIDDLE}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const picker = await openPicker(canvasElement, 'Bring a jacket.')
+    const popup = await findPicker()
+    const { side } = popup.dataset
+    expect(side).toMatch(/top|bottom/u)
+    await userEvent.click(picker.getByRole('option', { name: 'Table' }))
+    await atRest(await picker.findByRole('button', { name: /Table size/u }))
+    expect(popup.dataset['side']).toBe(side)
+  },
+})
+
 export const AddsTable = meta.story({
   play: async ({ canvasElement }) => {
     const picker = await openPicker(
@@ -222,6 +245,7 @@ export const AddsTable = meta.story({
       await picker.findByRole('checkbox', { name: 'Header row' }),
     )
     const grid = picker.getByRole('button', { name: /Table size/u })
+    await atRest(grid)
     await clickAt(grid.children[2 * 8 + 3]!)
     await waitFor(() =>
       expect(tableTexts(canvasElement).map((texts) => texts.length)).toEqual([
@@ -242,7 +266,7 @@ export const PicksImage = meta.story({
         onPage().queryByRole('dialog', { name: 'Add a block' }),
       ).not.toBeInTheDocument(),
     )
-    await onPage().findByRole('dialog')
+    await onPage().findByRole('dialog', { name: 'Select an asset' })
   },
 })
 

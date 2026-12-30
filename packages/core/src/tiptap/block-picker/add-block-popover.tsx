@@ -3,6 +3,7 @@
 import {
   type ReactElement,
   type Ref,
+  type RefObject,
   useCallback,
   useMemo,
   useRef,
@@ -23,7 +24,7 @@ import {
 } from '#tiptap/block-catalog'
 import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
 import { useFocusText } from '#tiptap/use-focus-text.js'
-import { Popover, type PopoverAnchor } from '#ui/popover'
+import { Popover, useSideWithRoom } from '#ui/popover'
 import { PopoverStack, PopoverStackLayer } from '#ui/popover-stack'
 
 import { type AssetRequest, BlockAssetDialog } from './block-asset-dialog.js'
@@ -32,7 +33,12 @@ import { messages } from './block-picker.lang.js'
 import styles from './block-picker.module.css'
 import { TableSizePicker } from './table-size-picker.js'
 
-const POSITIONER_PROPS = { side: 'bottom', align: 'start' } as const
+/** Its pages differ in height, and none moves it to another side. */
+const STAYS_ON_SIDE = {
+  side: 'none',
+  align: 'shift',
+  fallbackAxisSide: 'none',
+} as const
 
 interface AddBlockContentProps {
   field: BlockField
@@ -80,7 +86,7 @@ function AddBlockContent({
 
 type Opener =
   /** What opens it by itself and it stands beside */
-  | { anchor: PopoverAnchor; trigger?: never }
+  | { anchor: RefObject<HTMLElement | null>; trigger?: never }
   | { trigger: ReactElement; anchor?: never }
 
 type AddBlockPopoverProps = BlockField & {
@@ -131,6 +137,8 @@ export function AddBlockPopover(props: AddBlockPopoverProps) {
   const { editor, open, onOpenChange, isHidden, anchor, trigger } = props
   const intl = useIntl()
   const inputRef = useRef<HTMLInputElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const side = useSideWithRoom(anchor ?? triggerRef, open)
   const label = intl.formatMessage(messages.addBlock)
   const field = useBlockField(props)
   const { request, add, openGallery, addAsset } = useBlockAdding(field, props)
@@ -145,8 +153,17 @@ export function AddBlockPopover(props: AddBlockPopoverProps) {
     }),
     [label, focusText],
   )
+  const positionerProps = useMemo(
+    () => ({
+      side,
+      align: 'start' as const,
+      collisionAvoidance: STAYS_ON_SIDE,
+    }),
+    [side],
+  )
+  const triggerProps = useMemo(() => ({ ref: triggerRef }), [])
   const opener = trigger
-    ? { renderTrigger: trigger, tooltip: label }
+    ? { renderTrigger: trigger, triggerProps, tooltip: label }
     : { anchor: anchor ?? null }
   return (
     <>
@@ -154,7 +171,7 @@ export function AddBlockPopover(props: AddBlockPopoverProps) {
         open={open}
         onOpenChange={onOpenChange}
         isHidden={isHidden}
-        positionerProps={POSITIONER_PROPS}
+        positionerProps={positionerProps}
         popupProps={popupProps}
         {...opener}
       >

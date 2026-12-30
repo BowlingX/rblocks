@@ -4,7 +4,6 @@ import {
   createContext,
   use,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useState,
 } from 'react'
@@ -12,6 +11,7 @@ import {
 import { DROPDOWN_COLLISION_AVOIDANCE } from '#ui/form/popup-surface.js'
 
 import { useFormPopupElement } from './popup-scope.js'
+import { useSideWithRoom } from './use-side-with-room.js'
 
 interface FormAnchorContextValue {
   /** Ref to the form's container element used to compute popover x/width. */
@@ -83,28 +83,6 @@ export function FormAnchorProvider({
   return <FormAnchorContext value={value}>{children}</FormAnchorContext>
 }
 
-/** Room below a trigger that fits most pages, so that a taller one opened later isn't squeezed. */
-const PAGE_ROOM = 16 * 24
-
-function sideWithRoom(trigger: HTMLElement) {
-  const { top, bottom } = trigger.getBoundingClientRect()
-  const below =
-    (trigger.ownerDocument.defaultView ?? window).innerHeight - bottom
-  return below >= PAGE_ROOM || below >= top ? 'bottom' : 'top'
-}
-
-/** The side of the trigger to open on, chosen anew each time the popover opens. */
-function useTriggerSide(
-  triggerRef: RefObject<HTMLElement | null>,
-  open: boolean,
-) {
-  const [side, setSide] = useState<'bottom' | 'top'>('bottom')
-  useLayoutEffect(() => {
-    if (open && triggerRef.current) setSide(sideWithRoom(triggerRef.current))
-  }, [open, triggerRef])
-  return side
-}
-
 /**
  * Returns `positionerProps` that anchor a popover against the form's bounds
  * at the trigger's vertical position when the form's position is `left`, so
@@ -121,7 +99,7 @@ export function useFormAnchorPositioner(
   const formAnchor = useFormAnchor()
   const formRef =
     !insidePopup && formAnchor?.besideForm ? formAnchor.formRef : null
-  const triggerSide = useTriggerSide(triggerRef, open && formRef === null)
+  const triggerSide = useSideWithRoom(triggerRef, open && formRef === null)
 
   return useMemo(() => {
     if (!formRef) {
