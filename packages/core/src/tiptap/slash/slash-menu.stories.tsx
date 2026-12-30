@@ -109,7 +109,8 @@ async function pickSunset(
     await inMenu().findByText('Sunset', undefined, { timeout: 10_000 }),
   )
   await waitFor(() => {
-    expect(editor.querySelector('img[src*="asset-sunset"]')).not.toBeNull()
+    const image = editor.querySelector('img[src*="asset-sunset"]')
+    expect(image).toHaveStyle({ userSelect: 'none' })
   })
 }
 
