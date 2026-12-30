@@ -1,6 +1,9 @@
+import type { EditorState } from '@tiptap/pm/state'
 import type { DecorationAttrs } from '@tiptap/pm/view'
 
 import { Extension } from '@tiptap/core'
+import { TextSelection } from '@tiptap/pm/state'
+import { CellSelection } from '@tiptap/pm/tables'
 import { defaultAwarenessStateFilter, yCursorPlugin } from '@tiptap/y-tiptap'
 import * as Y from 'yjs'
 
@@ -183,6 +186,13 @@ export function createScopedAwareness(
   })
 }
 
+/** Selected cells go out as the text of the last one, as a caret beside its paragraphs would get a line of its own. */
+export function sharedSelection({ selection }: Pick<EditorState, 'selection'>) {
+  if (!(selection instanceof CellSelection)) return selection
+  const { $from, $to } = selection.ranges[0]!
+  return TextSelection.between($from, $to)
+}
+
 const baseScopedCollaborationCaret =
   Extension.create<ScopedCollaborationCaretOptions>({
     name: 'scopedCollaborationCaret',
@@ -218,6 +228,7 @@ const baseScopedCollaborationCaret =
             awarenessStateFilter: showsCaretOf(awareness),
             cursorBuilder: render,
             selectionBuilder: selectionRender,
+            getSelection: sharedSelection,
           },
         ),
       ]

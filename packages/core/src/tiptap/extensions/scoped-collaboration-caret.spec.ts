@@ -1,11 +1,16 @@
+import { CellSelection } from '@tiptap/pm/tables'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
 import { appendParagraph } from '#tiptap/__fixtures__/collab-fragment.js'
+import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
+import { buildExtensions } from './extensions.js'
 import {
   type AwarenessLike,
   createScopedAwareness,
+  sharedSelection,
 } from './scoped-collaboration-caret.js'
 
 function makeFakeAwareness() {
@@ -341,5 +346,43 @@ describe('scoped awareness fragment filtering', () => {
     emitUpdated(12)
 
     expect(handler).toHaveBeenCalledTimes(4)
+  })
+})
+
+describe('sharedSelection', () => {
+  function openTable() {
+    const editor = new DisposableEditor({
+      element: document.createElement('div'),
+      extensions: buildExtensions({}),
+      content: pm.doc(pm.table(['Day', 'Distance'], ['Monday', ''])),
+    })
+    const cells: number[] = []
+    editor.state.doc.descendants(({ type }, position) => {
+      if (type.name.startsWith('tableCell') || type.name === 'tableHeader') {
+        cells.push(position)
+      }
+    })
+    const share = (from: number, to = from) => {
+      const { doc } = editor.state
+      const selection = CellSelection.create(doc, cells[from]!, cells[to])
+      return sharedSelection({ selection })
+    }
+    return { editor, share }
+  }
+
+  it('is the text of a selected cell', () => {
+    const { editor, share } = openTable()
+    using _ = editor
+    const { from, to, $head } = share(2)
+    expect(editor.state.doc.textBetween(from, to)).toBe('Monday')
+    expect($head.parent.isTextblock).toBe(true)
+  })
+
+  it('is a caret in an empty cell, the last of several', () => {
+    const { editor, share } = openTable()
+    using _ = editor
+    const { empty, $head } = share(0, 3)
+    expect(empty).toBe(true)
+    expect($head.parent.isTextblock).toBe(true)
   })
 })

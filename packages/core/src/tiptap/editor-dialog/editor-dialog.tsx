@@ -10,6 +10,7 @@ import { useIntl } from 'react-intl'
 import type { BlockField } from '#tiptap/blocks'
 
 import { ContentControls } from '#tiptap/content-controls'
+import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Button } from '#ui/button'
@@ -49,6 +50,7 @@ export function EditorDialog({
 }: EditorDialogProps) {
   const intl = useIntl()
   const [popup, setPopup] = useState<HTMLElement | null>(null)
+  const [page, setPage] = useState<HTMLElement | null>(null)
   const focusText = useFocusText(editor)
   const handleOpenChangeComplete = useCallback(
     (open: boolean) => {
@@ -78,7 +80,7 @@ export function EditorDialog({
         />
         <Dialog.Body fill className={styles['body']}>
           <StandingToolbar editor={editor} {...field} />
-          <div className={styles['page']}>
+          <div ref={setPage} className={styles['page']}>
             <EditorPlace
               editor={editor}
               isHere={isOpen}
@@ -86,6 +88,9 @@ export function EditorDialog({
               className={styles['text']}
             />
             {isOpen && <ContentControls editor={editor} isClipped {...field} />}
+            {isOpen && page && (
+              <RemoteCaretFlags editor={editor} portalContainer={page} />
+            )}
           </div>
           {isOpen && popup && (
             <RichtextSlashMenu
