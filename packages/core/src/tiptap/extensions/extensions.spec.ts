@@ -20,7 +20,6 @@ const ALL_KEYS = [
   'textAlign',
 ] as const
 
-/** Whether the editor's own key handlers take Return, as ProseMirror asks them on iOS and Android after the browser split the block. */
 function pressEnter({ view }: Editor) {
   const event = new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13 })
   return view.someProp('handleKeyDown', (handle) => handle(view, event))
