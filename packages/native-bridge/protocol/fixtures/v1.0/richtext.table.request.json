@@ -1,0 +1,15 @@
+{
+  "kind": "request",
+  "type": "richtext.table",
+  "id": "req-34",
+  "payload": {
+    "table": 4,
+    "command": {
+      "type": "moveLines",
+      "axis": "row",
+      "from": 0,
+      "to": 1,
+      "target": 3
+    }
+  }
+}

@@ -1,5 +1,7 @@
 @layer blocks.components {
+  /* The world lies and scrolls from the left, whatever the site's direction, which the frames take. */
   :global(html):has(.root) {
+    direction: ltr;
     scrollbar-width: none;
     overscroll-behavior: none;
   }

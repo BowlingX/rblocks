@@ -2,12 +2,13 @@ import type {
   RichTextActivationChromeProps,
   RichTextInitialSelection,
 } from '@rblocks/core/cms'
-import type { ImageEditFeatures } from '@rblocks/core/internal/cms/assets/image-edit/index.js'
 
 import { focusEditorAt } from '@rblocks/core/internal/cms/renderer/use-activated-editor.js'
 import { createStore } from 'zustand/vanilla'
 
-import type { Overlay, Point, Rect, RichtextAssets } from '#protocol'
+import type { Overlay, Point, Rect } from '#protocol'
+
+import type { ToolField } from './tool-model.js'
 
 import { containsPoint } from './geometry.js'
 
@@ -34,10 +35,9 @@ interface PressedField extends PlacedField {
   stage: NonNullable<Overlay['textFields'][number]['press']>
 }
 
-/** What a field does with assets: the options `richtext.activated` announces, null for a field without any, and what the image edit dialog offers its images. */
-export interface FieldAssets {
-  announced: RichtextAssets | null
-  edit: ImageEditFeatures
+export interface ActiveEditor {
+  editor: FieldEditor
+  field: ToolField
 }
 
 export interface RichtextState {
@@ -45,8 +45,7 @@ export interface RichtextState {
   target: RichtextTarget | null
   /** The editor of the target once its field mounted it. */
   editor: FieldEditor | null
-  /** What the target does with assets, beside its editor. */
-  assets: FieldAssets | null
+  field: ToolField | null
   /** The target's box in world coordinates, as the overlay last measured it. */
   fieldRect: Rect | null
   /** The field under the pointer while none is edited, with pointer input. */
@@ -58,7 +57,7 @@ export function createRichtextStore() {
   return createStore<RichtextState>()(() => ({
     target: null,
     editor: null,
-    assets: null,
+    field: null,
     fieldRect: null,
     hovered: null,
     pressed: null,
@@ -76,10 +75,10 @@ export function samePlacement(a: PlacedField | null, b: PlacedField | null) {
   return a?.frameId === b?.frameId && sameField(a, b)
 }
 
-/** The field being edited, its editor and what it does with assets; null until its editor mounted. */
+/** The field being edited with its editor; null until that mounted. */
 export function activeField(store: RichtextStore) {
-  const { target, editor, assets } = store.getState()
-  return target && editor && assets ? { target, editor, assets } : null
+  const { target, editor, field } = store.getState()
+  return target && editor && field ? { target, editor, field } : null
 }
 
 /** Edits `target` in place, replacing the field edited so far. */
@@ -92,18 +91,17 @@ export function deactivate(store: RichtextStore) {
   if (store.getState().target) store.setState({ target: null, fieldRect: null })
 }
 
-/** Hands the store the editor of `field` and its asset options while it is the target; returns the release. */
+/** Hands the store the editor of the field `key` names while it is the target; returns the release. */
 export function attachEditor(
   store: RichtextStore,
-  field: FieldKey,
-  editor: FieldEditor,
-  assets: FieldAssets,
+  key: FieldKey,
+  { editor, field }: ActiveEditor,
 ) {
-  if (!sameField(store.getState().target, field)) return () => {}
-  store.setState({ editor, assets })
+  if (!sameField(store.getState().target, key)) return () => {}
+  store.setState({ editor, field })
   return () => {
     if (store.getState().editor === editor) {
-      store.setState({ editor: null, assets: null })
+      store.setState({ editor: null, field: null })
     }
   }
 }

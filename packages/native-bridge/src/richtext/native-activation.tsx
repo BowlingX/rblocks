@@ -19,8 +19,7 @@ import { FieldSession } from './richtext-session.js'
 import {
   attachEditor,
   deactivate,
-  type FieldAssets,
-  type FieldEditor,
+  type ActiveEditor,
   type RichtextState,
   samePlacement,
 } from './richtext-store.js'
@@ -65,6 +64,7 @@ export function RichtextChrome({
   singleBlock,
   features,
   assets,
+  tables,
 }: RichTextActivationChromeProps) {
   const store = useRichtext()
   const field = useMemo<RichtextField>(
@@ -76,8 +76,8 @@ export function RichtextChrome({
     [doc, nodeId, fieldPath],
   )
   const attach = useCallback(
-    (attached: FieldEditor, options: FieldAssets) =>
-      attachEditor(store, { nodeId, fieldPath }, attached, options),
+    (attached: ActiveEditor) =>
+      attachEditor(store, { nodeId, fieldPath }, attached),
     [store, nodeId, fieldPath],
   )
   return (
@@ -88,6 +88,7 @@ export function RichtextChrome({
       singleBlock={singleBlock}
       features={features}
       assets={assets}
+      tables={tables}
     />
   )
 }

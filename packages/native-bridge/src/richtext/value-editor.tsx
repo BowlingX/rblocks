@@ -12,6 +12,7 @@ import type { FieldEditor } from './richtext-store.js'
 import type { ValueChanges } from './value-changes.js'
 import type { RichtextFieldOptions } from './value-field.js'
 
+import { ContentLayoutReporter } from './content-layout-reporter.js'
 import { type AttachEditor, FieldSession } from './richtext-session.js'
 
 /** A value `richtext.load` shows, with where its edits go. */
@@ -56,12 +57,15 @@ export function ValueEditor({ shown, attach }: ValueEditorProps) {
     >
       {(editor) =>
         editable && (
-          <FieldSession
-            {...field}
-            editor={editor}
-            field={target}
-            attach={attach}
-          />
+          <>
+            <FieldSession
+              {...field}
+              editor={editor}
+              field={target}
+              attach={attach}
+            />
+            <ContentLayoutReporter editor={editor} />
+          </>
         )
       }
     </StandaloneRichTextEditor>

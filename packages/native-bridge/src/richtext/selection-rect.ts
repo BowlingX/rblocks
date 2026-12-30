@@ -1,4 +1,5 @@
 import { caretCoords } from '@rblocks/core/internal/tiptap/caret-coords.js'
+import { selectedCellsRect } from '@rblocks/core/internal/tiptap/table/index.js'
 
 import type { Rect } from '#protocol'
 
@@ -26,8 +27,11 @@ function caretRect(editor: FieldEditor, pos: number): Rect {
   }
 }
 
-/** The selection's box in its document's client coordinates, or the caret's while it is empty. */
+/** The box of the selected text or cells in its document's client coordinates, or the caret's while there are none. */
 export function selectionRect(editor: FieldEditor): Rect {
   const { from, to, empty } = editor.state.selection
-  return (!empty && rangeRect(editor, from, to)) || caretRect(editor, from)
+  return (
+    selectedCellsRect(editor) ??
+    ((!empty && rangeRect(editor, from, to)) || caretRect(editor, from))
+  )
 }

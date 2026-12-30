@@ -19,19 +19,22 @@ import {
 } from '@rblocks/core/internal/tiptap/extensions/asset-attrs.js'
 import { markerFromAssetNodeAttrs } from '@rblocks/core/internal/tiptap/extensions/asset-node.js'
 import { selectedAssetNode } from '@rblocks/core/internal/tiptap/extensions/selected-asset-node.js'
-import { resolveBlockAssetAccept } from '@rblocks/core/internal/tiptap/toolbar/capabilities/block-assets.js'
 import { writeEdit } from '@rblocks/core/internal/tiptap/toolbar/edit-image-target.js'
 import { roundFraction } from '@rblocks/core/internal/utils/fraction.js'
 import { mapValues, pick } from 'es-toolkit'
 
-import type { AssetPlacement, NativeMessages, PayloadOutput } from '#protocol'
+import type {
+  AssetPlacement,
+  NativeMessages,
+  PayloadOutput,
+  RichtextAssets,
+} from '#protocol'
 
 import { BridgeError } from '#transport'
 
-import type { FieldAssets, FieldEditor } from './richtext-store.js'
+import type { FieldEditor } from './richtext-store.js'
 import type { ToolField } from './tool-model.js'
 
-type InsertRequest = PayloadOutput<NativeMessages, 'richtext.insertAsset'>
 type EditRequest = PayloadOutput<NativeMessages, 'richtext.editAsset'>
 type Changes = EditRequest['changes']
 type Override = NonNullable<EditRequest['metadata']>
@@ -107,11 +110,11 @@ function editedValue(
   return next
 }
 
-/** What a field does with assets, as its toolbar and the image edit dialog offer it. */
-export function fieldAssets({ singleBlock, assets }: ToolField): FieldAssets {
+/** Null for a field without any. */
+export function fieldAssets({ assets }: ToolField): RichtextAssets | null {
+  if (!assets) return null
   const edit = richTextEditFeatures(assets)
-  const announced = assets && {
-    blocks: singleBlock ? [] : resolveBlockAssetAccept(assets),
+  return {
     accept: assets.accept?.length
       ? [...assets.accept]
       : [...assetKindSchema.options],
@@ -119,23 +122,12 @@ export function fieldAssets({ singleBlock, assets }: ToolField): FieldAssets {
     caption: edit.caption,
     overrideKeys: [...(edit.overrides?.keys ?? [])],
   }
-  return { announced: announced ?? null, edit }
 }
 
 /** The placement of the asset block the selection is on; null while it is on none. */
 export function selectedAsset(editor: FieldEditor): AssetPlacement | null {
   const selected = selectedAssetNode(editor)
   return selected ? markerFromAssetNodeAttrs(selected.attrs) : null
-}
-
-/** Places `asset` as a block after the selection, where the field places blocks of its kind. */
-export function insertAsset(
-  editor: FieldEditor,
-  { announced }: FieldAssets,
-  { asset }: InsertRequest,
-) {
-  const placed = announced?.blocks.some((kind) => kind === asset.kind) ?? false
-  return placed && editor.chain().focus().insertAsset(asset).run()
 }
 
 function blockOf(editor: FieldEditor, id: string) {
@@ -157,13 +149,13 @@ function blockOf(editor: FieldEditor, id: string) {
  */
 export function editAsset(
   editor: FieldEditor,
-  { edit }: FieldAssets,
+  { assets }: ToolField,
   request: EditRequest,
 ) {
   const block = blockOf(editor, request.id)
   if (!block) return false
   const previous = toImageEditValue(block.attrs)
-  const next = editedValue(block, request, edit)
+  const next = editedValue(block, request, richTextEditFeatures(assets))
   if (!isSameEdit(next, previous)) {
     writeEdit(
       editor,

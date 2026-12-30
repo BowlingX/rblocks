@@ -85,11 +85,12 @@ export const Handshake = meta.story({
       capabilities: [
         'canvas',
         'outline',
-        'richtext',
         'inspector',
+        'richtext',
         'presence',
         'pointers',
         'camera',
+        'pageScroll',
       ],
       presets: [
         { viewport: 'desktop', width: 1024, height: 768 },

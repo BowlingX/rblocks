@@ -37,6 +37,7 @@ import {
 import {
   type AttachedHost,
   attachedHost,
+  ContentLayoutReporter,
   FieldSession,
   richtextFieldOptions,
   useRichtextBridge,
@@ -172,12 +173,15 @@ function FieldView({
           <>
             <RemoteCaretFlags editor={editor} />
             {!readOnly && (
-              <FieldSession
-                {...options}
-                editor={editor}
-                field={named}
-                attach={host.attach}
-              />
+              <>
+                <FieldSession
+                  {...options}
+                  editor={editor}
+                  field={named}
+                  attach={host.attach}
+                />
+                <ContentLayoutReporter editor={editor} />
+              </>
             )}
           </>
         )}

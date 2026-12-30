@@ -15,7 +15,12 @@ import { CanvasFrame, type RegisteredIframe } from '@rblocks/core/frame'
 import { type EditorFrame, editorFrameList } from '@rblocks/core/viewport'
 import { useStore } from 'zustand'
 
-import { useBridge, useNativeCapability, usePageViewport } from '#bridge'
+import {
+  useBridge,
+  useNativeCapability,
+  useSiteDirection,
+  usePageViewport,
+} from '#bridge'
 
 import { markerStyle } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
@@ -112,6 +117,7 @@ const PlacedFrame = memo(function PlacedFrame({
   interactive,
 }: PlacedFrameProps) {
   const { store, register, placements, place } = useCanvas()
+  const direction = useSiteDirection()
   const [startsCanvas] = useState(() => placements.size === 0)
   const origin = useStore(store, (state) => state.origins[frame.id])
   const generation = useStore(store, (state) => state.lifted[frame.id])
@@ -143,6 +149,7 @@ const PlacedFrame = memo(function PlacedFrame({
       <CanvasFrame
         id={frame.id}
         docKey={docKey}
+        dir={direction}
         style={frameStyle}
         viewportHeight={frame.height}
         register={register}

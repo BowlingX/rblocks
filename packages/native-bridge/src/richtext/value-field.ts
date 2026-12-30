@@ -28,11 +28,13 @@ export function richtextFieldOptions(
   const schema = getSchemaAtPath(fields, fieldPath)
   const meta = schema ? getFieldMeta(schema) : undefined
   if (!schema || meta?.widget !== 'richtext') return null
-  const { singleBlock, features, assets } = getRichTextMetaFromFieldMeta(meta)
+  const { singleBlock, features, assets, tables } =
+    getRichTextMetaFromFieldMeta(meta)
   return {
     singleBlock: singleBlock ?? null,
     features,
     assets: assets ?? null,
+    tables: tables ?? null,
     placeholder: meta.placeholder ?? null,
     label: getFieldTitle(schema),
   }

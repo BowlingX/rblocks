@@ -9,7 +9,7 @@ import {
   rectSchema,
 } from './primitives.js'
 import { described, named } from './registry.js'
-import { caretStateShape } from './richtext.js'
+import { caretStateShape, contentLayoutSchema } from './richtext.js'
 
 const nodeRectsShape = {
   nodeId: idSchema,
@@ -71,6 +71,7 @@ const editedFieldSchema = named(
       rectSchema,
       'The selection, or the caret where it is empty.',
     ),
+    content: contentLayoutSchema,
     ...caretStateShape,
   }),
 )

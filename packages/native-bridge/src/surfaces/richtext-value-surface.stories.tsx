@@ -111,7 +111,7 @@ export const Loaded = meta.story({
     expect(peer.last('hello')?.capabilities).not.toContain('navigation')
     expect(canvasElement).toHaveTextContent('Hello')
     await activatedWithBlocks(peer, BODY_FIELD, {
-      assets: { blocks: ['image', 'video'] },
+      inserts: expect.arrayContaining(['image', 'video']),
     })
     await focusedAtEnd(canvasElement)
     const editor = mountedEditor(canvasElement)
@@ -194,8 +194,9 @@ export const Commands = meta.story({
       }),
     ).toEqual({ ran: true })
     expect(
-      await peer.client.request('richtext.insertAsset', {
-        asset: { $asset: true, id: PHOTO, kind: 'image' },
+      await peer.client.request('richtext.insertBlock', {
+        at: null,
+        block: { kind: 'image', id: PHOTO },
       }),
     ).toEqual({ ran: true })
     await peer.client.request('richtext.flush', {})

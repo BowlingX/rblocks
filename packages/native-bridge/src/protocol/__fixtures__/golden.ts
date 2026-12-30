@@ -5,6 +5,7 @@ import type {
   RequestType,
 } from '../catalog.js'
 import type { Configure } from '../handshake.js'
+import type { ContentLayout } from '../richtext.js'
 
 import { readMessage, replyTo } from '../envelope.js'
 import { type Messages, nativeMessages } from '../messages.js'
@@ -135,6 +136,50 @@ const route = {
   richtext: headingField,
 } as const
 
+const content: ContentLayout = {
+  blocks: [
+    {
+      id: 7,
+      rect: { x: 160, y: 100, width: 320, height: 40 },
+      firstLine: 24,
+      isEmpty: true,
+      isRightToLeft: true,
+    },
+    {
+      id: 4,
+      rect: { x: 160, y: 156, width: 320, height: 120 },
+      firstLine: 120,
+      isEmpty: false,
+      isRightToLeft: false,
+    },
+  ],
+  tables: [
+    {
+      id: 4,
+      visible: { left: 160, right: 480, bottom: 276 },
+      columns: [160, 320, 480],
+      rows: [156, 196, 236, 276],
+      joinedRows: [],
+      joinedColumns: [1],
+      headerRow: true,
+      headerColumn: false,
+      emptyRows: 1,
+      emptyColumns: 0,
+      selection: {
+        row: 0,
+        column: 0,
+        rows: 1,
+        columns: 2,
+        isCells: true,
+        canMerge: true,
+        canSplit: false,
+      },
+    },
+  ],
+  caretBlock: 1,
+  asset: { x: 160, y: 156, width: 320, height: 96 },
+}
+
 const EVENTS: Events = {
   'route.opened': route,
   'document.status': {
@@ -204,6 +249,7 @@ const EVENTS: Events = {
       frameId: 'page-1',
       field: { x: 160, y: 100, width: 320, height: 40 },
       selection: { x: 212, y: 104, width: 64, height: 32 },
+      content,
       empty: false,
       focused: true,
     },
@@ -330,8 +376,12 @@ const EVENTS: Events = {
       { kind: 'tool', tool: 'assetCaption' },
     ],
     state: toolbarState,
+    inserts: ['image', 'video', 'table', 'paragraph', 'heading1'],
+    cellColors: [
+      { label: 'Brand', value: 'var(--brand)', swatch: 'rgb(79, 70, 229)' },
+      { label: 'None', value: 'var(--missing)', swatch: null },
+    ],
     assets: {
-      blocks: ['image', 'video'],
       accept: ['image', 'video', 'other'],
       imageEdit: true,
       caption: true,
@@ -345,6 +395,8 @@ const EVENTS: Events = {
       asset: placement,
     },
   },
+  'richtext.layout': { content },
+  'richtext.scrolled': { offset: { x: 0, y: 240 } },
   'richtext.deactivated': { field: { kind: 'value', ...postBody } },
   'richtext.valueChanged': { seq: 3, value: bodyValue },
   'presence.users': {
@@ -636,8 +688,22 @@ const EXCHANGES: Exchanges = {
   ],
   'session.renew': [{ reason: 'graphql' }, { renewed: true }],
   'route.open': [route, {}],
-  'richtext.insertAsset': [
-    { asset: { $asset: true, id: ASSET_ID, kind: 'video' } },
+  'richtext.table': [
+    {
+      table: 4,
+      command: { type: 'moveLines', axis: 'row', from: 0, to: 1, target: 3 },
+    },
+    { ran: true },
+  ],
+  'richtext.insertBlock': [
+    {
+      at: { beside: 4, isAfter: true },
+      block: { kind: 'table', rows: 3, columns: 2, header: true },
+    },
+    { ran: true },
+  ],
+  'richtext.previewColumn': [
+    { table: 4, resize: { column: 0, width: 180 } },
     { ran: true },
   ],
   'richtext.editAsset': [

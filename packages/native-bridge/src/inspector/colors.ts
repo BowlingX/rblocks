@@ -18,11 +18,16 @@ export function rgbOf(color: string): string | null {
 }
 
 /**
- * The colors `values` draw as in the page's document, whose stylesheets the canvas frames copy, as `rgb()` or
- * `rgba()` in order. A value whose color follows its parent's (`currentColor`, `inherit`, an undefined variable, text
- * that is no color) answers null.
+ * The colors `values` draw as inside `container`, by default the page's document, as `rgb()` or `rgba()` in order.
+ * A value whose color follows its parent's (`currentColor`, `inherit`, an undefined variable, text that is no color)
+ * answers null.
  */
-function resolveColors(values: readonly string[]): (string | null)[] {
+export function resolveColors(
+  values: readonly string[],
+  container: HTMLElement = document.body,
+): (string | null)[] {
+  const { ownerDocument: document } = container
+  const view = document.defaultView!
   const parent = document.createElement(PROBE)
   parent.style.setProperty('display', 'none', 'important')
   const probes = values.map((value) => {
@@ -31,11 +36,11 @@ function resolveColors(values: readonly string[]): (string | null)[] {
     return probe
   })
   parent.append(...probes)
-  document.body.append(parent)
+  container.append(parent)
   try {
     const [first = [], second = []] = SENTINELS.map((sentinel) => {
       parent.style.setProperty('color', sentinel, 'important')
-      return probes.map((probe) => getComputedStyle(probe).color)
+      return probes.map((probe) => view.getComputedStyle(probe).color)
     })
     return first.map((color, index) =>
       color === second[index] ? rgbOf(color) : null,

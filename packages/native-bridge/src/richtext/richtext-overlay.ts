@@ -13,6 +13,7 @@ import type { Overlay } from '#protocol'
 
 import { type NodeRectCache, rectOf } from '#canvas/node-rects.js'
 
+import { measureContent, placeContent } from './content-layout.js'
 import { visibleFieldIn } from './frame-fields.js'
 import {
   activeField,
@@ -47,6 +48,11 @@ function stateIdOf(state: object) {
   return getOrCreate(stateIds, state, () => ++lastStateId)
 }
 
+/** The frame's observer tells nothing of a table's sideways scroll. */
+function tableOffsets({ view }: FieldEditor) {
+  return [...view.dom.children].map(({ scrollLeft }) => scrollLeft).join()
+}
+
 function editedField(
   rects: NodeRectCache,
   { target, editor }: { target: PlacedField; editor: FieldEditor },
@@ -54,10 +60,11 @@ function editedField(
   const { frameId, nodeId, fieldPath } = target
   const read = rects.inFrame(
     frameId,
-    `edited\u0000${stateIdOf(editor.state)}`,
+    `edited\u0000${stateIdOf(editor.state)}\u0000${tableOffsets(editor)}`,
     () => ({
       field: rectOf(getElementRect(editor.view.dom)),
       selection: selectionRect(editor),
+      content: measureContent(editor),
     }),
   )
   if (!read) return null
@@ -68,6 +75,7 @@ function editedField(
     frameId,
     field: project(value.field),
     selection: project(value.selection),
+    content: placeContent(value.content, project),
     ...caretOf(editor),
   }
 }
@@ -149,6 +157,17 @@ function measuredChange(state: RichtextState, previous: RichtextState) {
   )
 }
 
+function followEditor(editor: FieldEditor, invalidate: () => void) {
+  const stop = onToolStateChange(editor, invalidate)
+  const { dom } = editor.view
+  const options = { capture: true, passive: true }
+  dom.addEventListener('scroll', invalidate, options)
+  return () => {
+    stop()
+    dom.removeEventListener('scroll', invalidate, options)
+  }
+}
+
 /** Calls `invalidate` whenever what the overlay shows of richtext editing may have changed, the edited field's selection included. */
 export function useRichtextChanges(
   store: RichtextStore,
@@ -158,7 +177,7 @@ export function useRichtextChanges(
     let stopEditor: (() => void) | null = null
     const follow = (editor: FieldEditor | null) => {
       stopEditor?.()
-      stopEditor = editor && onToolStateChange(editor, invalidate)
+      stopEditor = editor && followEditor(editor, invalidate)
     }
     follow(store.getState().editor)
     const stop = store.subscribe((state, previous) => {

@@ -103,10 +103,6 @@ const assetPlacementSchema = named(
 const richtextAssetsSchema = named(
   'RichtextAssets',
   z.strictObject({
-    blocks: described(
-      z.array(z.enum(['image', 'video'])),
-      'The kinds the field places as asset blocks, in the order to offer them; empty for a single block field.',
-    ),
     accept: described(
       z.array(z.enum(ASSET_KINDS)),
       "The kinds the field's asset links point at.",
@@ -124,7 +120,7 @@ const richtextAssetsSchema = named(
       'The asset metadata keys a placement may override, as dot paths.',
     ),
   }),
-  'What a richtext field does with assets: the blocks it places, what its links point at and what the image edit dialog offers for its images.',
+  'What a richtext field does with assets: what its links point at and what the image edit dialog offers for its images.',
 )
 
 const linkOptions = {
@@ -160,6 +156,235 @@ export const linkValueSchema = named(
     }),
   ]),
   'A link mark: to a document, an external URL or an asset.',
+)
+
+const TABLE_AXES = ['row', 'column'] as const
+
+const cellColorSchema = named(
+  'CellColor',
+  z.strictObject({
+    label: z.string(),
+    value: described(z.string(), 'The CSS color cells store, as written.'),
+    swatch: described(
+      z.string().nullable(),
+      'The color as rgb() or rgba() where the field is; null when it draws as none.',
+    ),
+  }),
+)
+const tableAxisSchema = named('TableAxis', z.enum(TABLE_AXES))
+
+const cellPlaceSchema = named(
+  'CellPlace',
+  z.strictObject({ row: nonNegativeIntSchema, column: nonNegativeIntSchema }),
+)
+
+const lineRangeShape = {
+  axis: tableAxisSchema,
+  from: nonNegativeIntSchema,
+  to: described(nonNegativeIntSchema, 'The last line, included.'),
+}
+
+export const tableCommandSchema = named(
+  'TableCommand',
+  z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('selectLines'), ...lineRangeShape }),
+    z.strictObject({
+      type: z.literal('selectCells'),
+      from: cellPlaceSchema,
+      to: cellPlaceSchema,
+    }),
+    z.strictObject({
+      type: z.literal('insertLine'),
+      axis: tableAxisSchema,
+      at: described(
+        nonNegativeIntSchema,
+        'The line to add before; the count of lines adds one at the end.',
+      ),
+    }),
+    z.strictObject({ type: z.literal('deleteLines'), ...lineRangeShape }),
+    z.strictObject({ type: z.literal('duplicateLines'), ...lineRangeShape }),
+    z.strictObject({
+      type: z.literal('moveLines'),
+      ...lineRangeShape,
+      target: described(
+        nonNegativeIntSchema,
+        'The line to move before, counted before the move.',
+      ),
+    }),
+    z.strictObject({
+      type: z.literal('setSize'),
+      rows: nonNegativeIntSchema,
+      columns: nonNegativeIntSchema,
+    }),
+    z.strictObject({ type: z.literal('toggleHeader'), axis: tableAxisSchema }),
+    z.strictObject({ type: z.literal('toggleHeaderCells') }),
+    z.strictObject({ type: z.literal('mergeCells') }),
+    z.strictObject({ type: z.literal('splitCell') }),
+    z.strictObject({ type: z.literal('clearCells') }),
+    z.strictObject({
+      type: z.literal('colorCells'),
+      color: described(
+        z.string().nullable(),
+        'A CSS color; null takes the color away.',
+      ),
+    }),
+    z.strictObject({
+      type: z.literal('resizeColumn'),
+      column: nonNegativeIntSchema,
+      width: z.number().nonnegative(),
+    }),
+    z.strictObject({ type: z.literal('distributeColumns') }),
+    z.strictObject({ type: z.literal('fitColumns') }),
+    z.strictObject({ type: z.literal('deleteTable') }),
+  ]),
+  'An edit of one table. Merging, splitting, clearing, coloring and header cells work on the selected cells, those of the caret without a cell selection.',
+)
+
+const blockKindSchema = named(
+  'BlockKind',
+  z.enum([
+    'image',
+    'video',
+    'table',
+    'paragraph',
+    'heading1',
+    'heading2',
+    'heading3',
+    'bulletList',
+    'orderedList',
+    'blockquote',
+    'codeBlock',
+  ]),
+)
+
+export const MAX_TABLE_LINES = 50
+
+const tableSizeSchema = z.number().int().min(1).max(MAX_TABLE_LINES)
+
+const newBlockSchema = named(
+  'NewBlock',
+  z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('image'), id: z.uuid() }),
+    z.strictObject({ kind: z.literal('video'), id: z.uuid() }),
+    z.strictObject({
+      kind: z.literal('table'),
+      rows: tableSizeSchema,
+      columns: tableSizeSchema,
+      header: z.boolean(),
+    }),
+    z.strictObject({ kind: z.literal('paragraph') }),
+    z.strictObject({ kind: z.literal('heading1') }),
+    z.strictObject({ kind: z.literal('heading2') }),
+    z.strictObject({ kind: z.literal('heading3') }),
+    z.strictObject({ kind: z.literal('bulletList') }),
+    z.strictObject({ kind: z.literal('orderedList') }),
+    z.strictObject({ kind: z.literal('blockquote') }),
+    z.strictObject({ kind: z.literal('codeBlock') }),
+  ]),
+  'A block to add: an asset by its id, a table by its size, any other empty.',
+)
+
+const blockPlaceSchema = named(
+  'BlockPlace',
+  z.strictObject({
+    beside: described(nonNegativeIntSchema, 'The id of a block.'),
+    isAfter: z.boolean(),
+  }),
+  'Right before or after a block.',
+)
+
+const tableLayoutSchema = named(
+  'TableLayout',
+  z.strictObject({
+    id: described(nonNegativeIntSchema, "The id of the table's block."),
+    visible: described(
+      z.strictObject({
+        left: z.number(),
+        right: z.number(),
+        bottom: z.number(),
+      }),
+      'What shows of a table that scrolls sideways, down to under its scroll bar.',
+    ),
+    columns: described(
+      z.array(z.number()),
+      'The boundaries between the columns from the first one on, both edges of the table included; they descend in a table from right to left.',
+    ),
+    rows: described(
+      z.array(z.number()),
+      'The boundaries between the rows, both edges of the table included.',
+    ),
+    joinedRows: described(
+      z.array(nonNegativeIntSchema),
+      'The boundaries merged cells reach across, each by the row after it; rows neither move there nor are copied there.',
+    ),
+    joinedColumns: z.array(nonNegativeIntSchema),
+    headerRow: z.boolean(),
+    headerColumn: z.boolean(),
+    emptyRows: described(
+      nonNegativeIntSchema,
+      'How many rows at the end hold nothing, which fewer lines take away.',
+    ),
+    emptyColumns: nonNegativeIntSchema,
+    selection: described(
+      named(
+        'TableSelection',
+        z.strictObject({
+          row: nonNegativeIntSchema,
+          column: nonNegativeIntSchema,
+          rows: z.number().int().positive(),
+          columns: z.number().int().positive(),
+          isCells: described(
+            z.boolean(),
+            'Whether the cells themselves are selected, false for a caret or text in one.',
+          ),
+          canMerge: z.boolean(),
+          canSplit: z.boolean(),
+        }),
+      ).nullable(),
+      'Null while the selection is elsewhere.',
+    ),
+  }),
+  'One table as laid out.',
+)
+
+const blockLayoutSchema = named(
+  'BlockLayout',
+  z.strictObject({
+    id: described(
+      nonNegativeIntSchema,
+      'Names the block in requests, also after others came or went around it.',
+    ),
+    rect: rectSchema,
+    firstLine: described(
+      z.number().nonnegative(),
+      'The height of its first line, which a control beside the block centres on.',
+    ),
+    isEmpty: z.boolean(),
+    isRightToLeft: described(
+      z.boolean(),
+      'Whether its lines start on the right, where a control stands beside them.',
+    ),
+  }),
+)
+
+export const contentLayoutSchema = named(
+  'ContentLayout',
+  z.strictObject({
+    blocks: described(
+      z.array(blockLayoutSchema),
+      "The field's blocks in order; empty in the full screen editor, where nothing shows beside them.",
+    ),
+    tables: z.array(tableLayoutSchema),
+    caretBlock: described(
+      nonNegativeIntSchema.nullable(),
+      'The index of the block the selection ends in; null without blocks.',
+    ),
+    asset: described(
+      rectSchema.nullable(),
+      'The picture or video of the asset block the selection is on, which native outlines.',
+    ),
+  }),
+  'Where the blocks and tables of the edited field lie.',
 )
 
 export const toolbarCommandSchema = named(
@@ -309,11 +534,27 @@ export const richtextPageMessages = defineMessages({
         richtextAssetsSchema.optional(),
         'Absent when the field neither places nor links assets.',
       ),
+      inserts: described(
+        z.array(blockKindSchema),
+        'The blocks the field takes, in the order to offer them; empty for a field of one block.',
+      ),
+      cellColors: described(
+        z.array(cellColorSchema),
+        'The colors the cells of a table take; empty for a field without any.',
+      ),
     }),
   ),
   'richtext.state': event(
     'The tool state of the active field, whenever it changes.',
     z.strictObject({ state: toolbarStateSchema }),
+  ),
+  'richtext.layout': event(
+    "Where the blocks and tables of the full screen editor's field lie on its page, whenever that changes; scrolling the page changes none of it.",
+    z.strictObject({ content: contentLayoutSchema }),
+  ),
+  'richtext.scrolled': event(
+    "How far the full screen editor's page scrolled, for a native that announced pageScroll.",
+    z.strictObject({ offset: pointSchema }),
   ),
   'richtext.deactivated': event(
     'The active field stopped editing.',
@@ -349,9 +590,42 @@ export const richtextNativeMessages = defineMessages({
       ),
     }),
   ),
-  'richtext.insertAsset': request(
-    'Places an asset as a block after the selection of the active field, as the slash menu does; ran is false when the field places no blocks of its kind.',
-    z.strictObject({ asset: assetRefSchema }),
+  'richtext.table': request(
+    'Runs a command on a table of the active field; ran is false when the table refuses it, as a move that would cut a merged cell.',
+    z.strictObject({
+      table: described(
+        nonNegativeIntSchema.nullable(),
+        "The id of the table's block; null takes the table the selection is in.",
+      ),
+      command: tableCommandSchema,
+    }),
+    ranSchema,
+  ),
+  'richtext.previewColumn': request(
+    'Shows a column of a table of the active field at a width without storing it, while a drag goes on; ran is false without such a column.',
+    z.strictObject({
+      table: described(nonNegativeIntSchema, "The id of the table's block."),
+      resize: described(
+        z
+          .strictObject({
+            column: nonNegativeIntSchema,
+            width: z.number().nonnegative(),
+          })
+          .nullable(),
+        'Null shows the widths stored.',
+      ),
+    }),
+    ranSchema,
+  ),
+  'richtext.insertBlock': request(
+    'Adds a block to the active field in place of an empty paragraph right above it and puts the caret in it; ran is false when the field does not take the block.',
+    z.strictObject({
+      at: described(
+        blockPlaceSchema.nullable(),
+        'Null, and a block that is gone, add after the block of the selection, an asset also inside its list item, quote or cell.',
+      ),
+      block: newBlockSchema,
+    }),
     ranSchema,
   ),
   'richtext.editAsset': request(
@@ -403,6 +677,9 @@ export const richtextNativeMessages = defineMessages({
 })
 
 export type ToolbarCommand = z.infer<typeof toolbarCommandSchema>
+export type ContentLayout = z.infer<typeof contentLayoutSchema>
+export type TableCommand = z.infer<typeof tableCommandSchema>
+export type NewBlock = z.infer<typeof newBlockSchema>
 export type ToolbarLayoutEntry = z.infer<typeof toolbarLayoutEntrySchema>
 export type ToolbarState = z.infer<typeof toolbarStateSchema>
 export type LinkValue = z.infer<typeof linkValueSchema>

@@ -24,6 +24,7 @@ import {
   createSymbolDocument,
 } from '#__fixtures__/demo-document.js'
 import { doubleClick, pointerAt } from '#__fixtures__/richtext-story.js'
+import { onRightToLeftSite } from '#__fixtures__/right-to-left-site.js'
 import { WORLD } from '#canvas'
 import { CAPABILITIES } from '#protocol'
 
@@ -33,7 +34,8 @@ const meta = preview.meta({
   decorators: [withNativeBackdrop],
 })
 
-const { current, fresh, render } = canvasStories(createDemoDocument)
+const { current, fresh, render, renderLocalized } =
+  canvasStories(createDemoDocument)
 const symbols = canvasStories(createSymbolDocument)
 const panels = canvasStories(createPanelDocument)
 
@@ -108,6 +110,22 @@ function revealDuration(iframe: HTMLIFrameElement) {
   const revealed = iframe.closest('[data-ready]')!
   return getComputedStyle(revealed).transitionDuration
 }
+
+/** The frames run that way whatever the app's language, and lie side by side from the left. */
+export const RightToLeftSite = meta.story({
+  beforeEach: onRightToLeftSite(fresh({ locale: 'en' })),
+  render: renderLocalized,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await showFrames(peer)
+    await waitFor(() => expect(document.documentElement.dir).toBe('ltr'))
+    for (const { contentDocument } of canvasFrames(canvasElement)) {
+      expect(getComputedStyle(contentDocument!.body).direction).toBe('rtl')
+    }
+    const [desktop, mobile] = peer.last('frames.layout')!.frames
+    expect(desktop!.rect.x).toBeLessThan(mobile!.rect.x)
+  },
+})
 
 /** Renders the frames native configures: one that comes fades in at its place, one that changes its width takes the ones right of it along, and every other frame keeps its page. */
 export const ConfiguredFrames = meta.story({

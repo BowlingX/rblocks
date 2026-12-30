@@ -3,6 +3,7 @@ export {
   useCanvasRichtext,
   useEditsInPlace,
 } from './canvas-richtext.js'
+export { ContentLayoutReporter } from './content-layout-reporter.js'
 export { EditMask } from './edit-mask.js'
 export { canvasRichTextActivation } from './activations.js'
 export { type AttachedHost, attachedHost } from './attached-host.js'

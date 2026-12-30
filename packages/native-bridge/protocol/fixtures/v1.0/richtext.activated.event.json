@@ -98,8 +98,20 @@
       "empty": false,
       "focused": true
     },
+    "inserts": ["image", "video", "table", "paragraph", "heading1"],
+    "cellColors": [
+      {
+        "label": "Brand",
+        "value": "var(--brand)",
+        "swatch": "rgb(79, 70, 229)"
+      },
+      {
+        "label": "None",
+        "value": "var(--missing)",
+        "swatch": null
+      }
+    ],
     "assets": {
-      "blocks": ["image", "video"],
       "accept": ["image", "video", "other"],
       "imageEdit": true,
       "caption": true,

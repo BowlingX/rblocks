@@ -39,7 +39,7 @@ const TOUCH_CAPABILITIES = CAPABILITIES.filter(
   (capability) => capability !== 'camera',
 )
 
-/** The native app's end of a memory channel: answers `hello`, records what the page sends and sends native's messages. */
+/** The native app's end of a memory channel: answers `hello` with the capabilities both have, records what the page sends and sends native's messages. */
 export function createNativePeer(configuration: Partial<Configure> = {}) {
   const channel = createMemoryChannel()
   const received: { type: string; payload: unknown }[] = []
@@ -51,21 +51,33 @@ export function createNativePeer(configuration: Partial<Configure> = {}) {
     ...configuration,
   }
   const replies: Record<string, unknown> = {
-    hello: answer,
     'session.renew': { renewed: true },
   }
   const record = (type: string) => (payload: unknown) => {
     received.push({ type, payload })
     return replies[type]
   }
-  const handlers = Object.fromEntries(
-    Object.keys(pageMessages).map((type) => [type, record(type)]),
-  ) as MessageHandlers<PageMessages>
+  const agreed = (hello: PayloadOutput<PageMessages, 'hello'>) => {
+    received.push({ type: 'hello', payload: hello })
+    const { capabilities } = answer
+    return {
+      ...answer,
+      capabilities: capabilities.filter((name) =>
+        hello.capabilities.includes(name),
+      ),
+    }
+  }
+  const handlers = {
+    ...Object.fromEntries(
+      Object.keys(pageMessages).map((type) => [type, record(type)]),
+    ),
+    hello: agreed,
+  } as MessageHandlers<PageMessages>
   channel.native.listen(createDispatcher(pageMessages, handlers))
   return {
     transport: channel.page,
     client: createBridgeClient(nativeMessages, channel.native),
-    /** What the peer answers `hello` with. */
+    /** What the peer is configured with. */
     configuration: answer,
     /** Answers later `session.renew` requests with `renewed`. */
     renewing(renewed: boolean) {

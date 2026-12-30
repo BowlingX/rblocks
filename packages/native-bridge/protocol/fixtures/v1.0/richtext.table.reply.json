@@ -1,6 +1,6 @@
 {
   "kind": "reply",
-  "type": "richtext.insertAsset",
+  "type": "richtext.table",
   "id": "req-34",
   "result": {
     "ran": true
