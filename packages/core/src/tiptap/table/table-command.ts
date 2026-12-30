@@ -1,11 +1,9 @@
 import type { Editor } from '@tiptap/core'
 
 import { mergeCells, type Rect, splitCell } from '@tiptap/pm/tables'
-import * as z from 'zod'
 
 import { liveEditor } from '#tiptap/toolbar-model/live-editor.js'
 
-import { isCellColor } from './cell-color.js'
 import { COLUMN_MIN_WIDTH } from './table-columns.js'
 import {
   clearCells,
@@ -28,64 +26,57 @@ import {
   showLastColumn,
 } from './table-resize.js'
 import {
+  type LineRange,
   selectedCells,
   selectedTable,
+  type TableAxis,
   tableAt,
   type TableTarget,
 } from './table-target.js'
 
-const lineSchema = z.int().min(0)
-const axisSchema = z.enum(['row', 'column'])
-const onLines = <T extends string>(type: T) =>
-  z.strictObject({
-    type: z.literal(type),
-    axis: axisSchema,
-    from: lineSchema,
-    to: lineSchema,
-  })
-const cellSchema = z.strictObject({ row: lineSchema, column: lineSchema })
+interface CellPlace {
+  readonly row: number
+  readonly column: number
+}
+
+type LinesCommand = 'selectLines' | 'deleteLines' | 'duplicateLines'
+
+type PlainCommand =
+  | 'toggleHeaderCells'
+  | 'mergeCells'
+  | 'splitCell'
+  | 'clearCells'
+  | 'distributeColumns'
+  | 'fitColumns'
+  | 'deleteTable'
 
 /** Merging, splitting, clearing, coloring and header cells work on the selected cells. */
-export const tableCommandSchema = z.discriminatedUnion('type', [
-  onLines('selectLines'),
-  z.strictObject({
-    type: z.literal('selectCells'),
-    from: cellSchema,
-    to: cellSchema,
-  }),
-  z.strictObject({
-    type: z.literal('insertLine'),
-    axis: axisSchema,
-    at: lineSchema,
-  }),
-  onLines('deleteLines'),
-  onLines('duplicateLines'),
-  onLines('moveLines').extend({ target: lineSchema }),
-  z.strictObject({
-    type: z.literal('setSize'),
-    rows: lineSchema,
-    columns: lineSchema,
-  }),
-  z.strictObject({ type: z.literal('toggleHeader'), axis: axisSchema }),
-  z.strictObject({ type: z.literal('toggleHeaderCells') }),
-  z.strictObject({ type: z.literal('mergeCells') }),
-  z.strictObject({ type: z.literal('splitCell') }),
-  z.strictObject({ type: z.literal('clearCells') }),
-  z.strictObject({
-    type: z.literal('colorCells'),
-    color: z.string().refine(isCellColor).nullable(),
-  }),
-  z.strictObject({
-    type: z.literal('resizeColumn'),
-    column: lineSchema,
-    width: z.number().min(0),
-  }),
-  z.strictObject({ type: z.literal('distributeColumns') }),
-  z.strictObject({ type: z.literal('fitColumns') }),
-  z.strictObject({ type: z.literal('deleteTable') }),
-])
-
-export type TableCommand = z.infer<typeof tableCommandSchema>
+export type TableCommand =
+  | { readonly type: PlainCommand }
+  | ({ readonly type: LinesCommand } & LineRange)
+  | ({ readonly type: 'moveLines'; readonly target: number } & LineRange)
+  | {
+      readonly type: 'selectCells'
+      readonly from: CellPlace
+      readonly to: CellPlace
+    }
+  | {
+      readonly type: 'insertLine'
+      readonly axis: TableAxis
+      readonly at: number
+    }
+  | {
+      readonly type: 'setSize'
+      readonly rows: number
+      readonly columns: number
+    }
+  | { readonly type: 'toggleHeader'; readonly axis: TableAxis }
+  | { readonly type: 'colorCells'; readonly color: string | null }
+  | {
+      readonly type: 'resizeColumn'
+      readonly column: number
+      readonly width: number
+    }
 
 type CommandOf<T extends TableCommand['type']> = Extract<
   TableCommand,
