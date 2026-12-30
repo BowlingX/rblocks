@@ -99,7 +99,7 @@
 
   .content code {
     font-family: var(--blocks-font-mono);
-    font-size: 0.875em;
+    font-size: var(--blocks-font-size-code);
     background: color-mix(in oklab, currentColor 10%, transparent);
     padding: 0.1em 0.3em;
     border-radius: var(--blocks-radius-xs);

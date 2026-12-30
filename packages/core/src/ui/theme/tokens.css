@@ -29,6 +29,9 @@
     --blocks-font-size-heading: 1.125rem;
     --blocks-font-size-heading-lg: 1.375rem;
 
+    /* Relative to the text around it. */
+    --blocks-font-size-code: 0.875em;
+
     --blocks-line-height-tight: 1rem;
     --blocks-line-height-normal: 1.25rem;
     --blocks-line-height-body: 1.25rem;
