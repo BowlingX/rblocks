@@ -193,19 +193,22 @@ export const ZoomedOut = meta.story({
   },
 })
 
+/** Edits the text and opens the picker beside its last block. */
+async function openPicker(canvasElement: HTMLElement) {
+  const { editable } = await startEditing(canvasElement)
+  await hoverContent(within(editable).getByText('Bring a jacket.'))
+  await clickControl('Add a block')
+  const picker = await inParent().findByRole('dialog', { name: 'Add a block' })
+  const search = within(picker).getByRole('combobox')
+  await waitFor(() => expect(search).toHaveFocus())
+  return { editable, picker, search }
+}
+
 /** The + beside a block on the page adds one after it and keeps the text in editing. */
 export const AddsBlock = meta.story({
   args: { content: TRIPS, iframeId: 'tables-add-block' },
   play: async ({ canvasElement }) => {
-    const { editable } = await startEditing(canvasElement)
-    await hoverContent(within(editable).getByText('Bring a jacket.'))
-    await clickControl('Add a block')
-    const picker = await inParent().findByRole('dialog', {
-      name: 'Add a block',
-    })
-    await waitFor(() =>
-      expect(within(picker).getByRole('combobox')).toHaveFocus(),
-    )
+    const { editable } = await openPicker(canvasElement)
     await userEvent.keyboard('heading 2{Enter}')
     await waitFor(() =>
       expect(editable.lastElementChild).toMatchObject({ tagName: 'H2' }),
@@ -221,14 +224,7 @@ export const AddsBlock = meta.story({
 export const PickerFollowsCanvas = meta.story({
   args: { content: TRIPS, iframeId: 'tables-picker-follows' },
   play: async ({ canvasElement }) => {
-    const { editable } = await startEditing(canvasElement)
-    await hoverContent(within(editable).getByText('Bring a jacket.'))
-    await clickControl('Add a block')
-    const picker = await inParent().findByRole('dialog', {
-      name: 'Add a block',
-    })
-    const search = within(picker).getByRole('combobox')
-    await waitFor(() => expect(search).toHaveFocus())
+    const { picker, search } = await openPicker(canvasElement)
     const { x } = picker.getBoundingClientRect()
 
     const canvas = within(canvasElement).getByTestId('infinite-canvas-root')
