@@ -136,6 +136,10 @@ const Marks = memo(function Marks({
   )
 })
 
+function isRightToLeft(target: ContentTarget, { screen }: ContentLayout) {
+  return 'table' in target && tableAt(screen, target.table)?.forward === -1
+}
+
 interface ControlButtonsProps {
   controls: readonly ContentControl[]
   layout: ContentLayout
@@ -161,6 +165,7 @@ function ControlButtons({
           isTinted={isTinted(control.target, layout)}
           isPressed={pressed === keyOf(control.target)}
           isTouch={layout.metrics.isTouch}
+          isRightToLeft={isRightToLeft(control.target, layout)}
           handlers={handlers}
         />
       ))}

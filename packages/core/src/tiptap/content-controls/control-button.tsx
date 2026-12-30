@@ -115,14 +115,11 @@ function hintsOf(target: ContentTarget): readonly MessageDescriptor[] | null {
   }
 }
 
-const ABOVE = { side: 'top' } as const
-const BELOW = { side: 'bottom' } as const
-const BESIDE = { side: 'inline-end' } as const
-
 /** Off the table where the control stands beside it. */
-function hintSide(target: ContentTarget) {
-  if (target.type !== 'grow') return ABOVE
-  return target.growth === 'columns' ? BESIDE : BELOW
+function hintSide(target: ContentTarget, isRightToLeft: boolean) {
+  if (target.type !== 'grow') return 'top'
+  if (target.growth !== 'columns') return 'bottom'
+  return isRightToLeft ? 'left' : 'right'
 }
 
 function hintContent(target: ContentTarget, label: string): ReactNode {
@@ -155,6 +152,8 @@ interface ControlButtonProps {
   isTinted: boolean
   isPressed: boolean
   isTouch: boolean
+  /** Of the text the control belongs to, whatever the app's direction. */
+  isRightToLeft: boolean
   handlers: ControlHandlers
 }
 
@@ -164,6 +163,7 @@ export const ControlButton = memo(function ControlButton({
   isTinted,
   isPressed,
   isTouch,
+  isRightToLeft,
   handlers,
 }: ControlButtonProps) {
   const { target, rect } = control
@@ -180,10 +180,12 @@ export const ControlButton = memo(function ControlButton({
   )
   const style = useMemo(() => boxStyle(rect), [rect])
   const hint = useMemo(() => hintContent(target, label), [target, label])
+  const side = hintSide(target, isRightToLeft)
+  const positionerProps = useMemo(() => ({ side }) as const, [side])
   return (
     <WithTooltip
       label={hint}
-      positionerProps={hintSide(target)}
+      positionerProps={positionerProps}
       render={
         <button
           type="button"
