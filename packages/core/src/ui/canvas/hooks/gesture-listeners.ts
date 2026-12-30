@@ -5,6 +5,7 @@ import {
   computeWheelScale,
   zoomAtPoint,
 } from '../geometry.js'
+import { scrollsSideways } from './sideways-scroll.js'
 
 type Point = { x: number; y: number }
 
@@ -16,9 +17,14 @@ export interface SharedGestureState {
     centerPoint: Point
   } | null
   pinch: { lastDistance: number; lastCenter: Point } | null
-  touchPan: { lastX: number; lastY: number } | null
+  touchPan: { lastX: number; lastY: number; hasMoved: boolean } | null
   wheel: { lastTime: number; ctrlHeld: boolean }
+  /** What the running wheel gesture moves, from its first event to its last. */
+  scroll: { lastTime: number; isInner: boolean }
 }
+
+/** A wheel event this long after the last one starts a new gesture. */
+const WHEEL_GESTURE_GAP = 150
 
 interface GestureCtx {
   shared: SharedGestureState
@@ -46,6 +52,7 @@ export function createSharedGestureState(): SharedGestureState {
     pinch: null,
     touchPan: null,
     wheel: { lastTime: 0, ctrlHeld: false },
+    scroll: { lastTime: -Infinity, isInner: false },
   }
 }
 
@@ -167,6 +174,18 @@ function attachSafariGestures(target: Document | HTMLElement, ctx: GestureCtx) {
   )
 }
 
+/** Whether the page scrolls something of its own with the event, which the canvas then leaves alone. */
+function isInnerScroll(event: WheelEvent, root: Node, ctx: GestureCtx) {
+  const { scroll } = ctx.shared
+  const now = performance.now()
+  if (now - scroll.lastTime > WHEEL_GESTURE_GAP) {
+    const { target, deltaX, deltaY } = event
+    scroll.isInner = scrollsSideways(root, target, deltaX, deltaY)
+  }
+  scroll.lastTime = now
+  return scroll.isInner && !event.ctrlKey && !event.metaKey
+}
+
 function applyWheel(event: WheelEvent, ctx: GestureCtx) {
   ctx.cancelAnimation()
   if (!event.ctrlKey && !event.metaKey) {
@@ -203,7 +222,7 @@ function startTouch(event: TouchEvent, ctx: GestureCtx) {
     ctx.shared.pinch = { lastDistance: distance, lastCenter: center }
   } else if (ctx.singleTouchPan && event.touches.length === 1) {
     const point = firstTouch(ctx, event.touches)
-    ctx.shared.touchPan = { lastX: point.x, lastY: point.y }
+    ctx.shared.touchPan = { lastX: point.x, lastY: point.y, hasMoved: false }
   }
 }
 
@@ -234,20 +253,26 @@ function pinchMove(
 
 function panMove(
   event: TouchEvent,
+  root: Node,
   ctx: GestureCtx,
   pan: NonNullable<SharedGestureState['touchPan']>,
 ) {
-  event.preventDefault()
-  ctx.cancelAnimation()
   const point = firstTouch(ctx, event.touches)
   const dx = point.x - pan.lastX
   const dy = point.y - pan.lastY
+  if (!pan.hasMoved && scrollsSideways(root, event.target, -dx, -dy)) {
+    ctx.shared.touchPan = null
+    return
+  }
+  pan.hasMoved = true
+  event.preventDefault()
+  ctx.cancelAnimation()
   ctx.setTransform((prev) => ({ ...prev, x: prev.x + dx, y: prev.y + dy }))
   pan.lastX = point.x
   pan.lastY = point.y
 }
 
-function moveTouch(event: TouchEvent, ctx: GestureCtx) {
+function moveTouch(event: TouchEvent, root: Node, ctx: GestureCtx) {
   const { pinch, touchPan } = ctx.shared
   if (ctx.local.isInGesture) return
   if (event.touches.length === 2 && pinch) {
@@ -258,7 +283,7 @@ function moveTouch(event: TouchEvent, ctx: GestureCtx) {
     touchPan &&
     !pinch
   ) {
-    panMove(event, ctx, touchPan)
+    panMove(event, root, ctx, touchPan)
   }
 }
 
@@ -271,7 +296,7 @@ function endTouch(event: TouchEvent, ctx: GestureCtx) {
     shared.pinch = null
     if (ctx.singleTouchPan) {
       const point = firstTouch(ctx, event.touches)
-      shared.touchPan = { lastX: point.x, lastY: point.y }
+      shared.touchPan = { lastX: point.x, lastY: point.y, hasMoved: true }
     }
   }
 }
@@ -288,9 +313,10 @@ export function attachGestures(
   target.addEventListener(
     'wheel',
     (e) => {
-      if (ctx.local.isInGesture) return
-      stopEvent(e)
-      applyWheel(e as WheelEvent, ctx)
+      const event = e as WheelEvent
+      if (ctx.local.isInGesture || isInnerScroll(event, target, ctx)) return
+      stopEvent(event)
+      applyWheel(event, ctx)
     },
     active,
   )
@@ -301,7 +327,7 @@ export function attachGestures(
   )
   target.addEventListener(
     'touchmove',
-    (e) => moveTouch(e as TouchEvent, ctx),
+    (e) => moveTouch(e as TouchEvent, target, ctx),
     active,
   )
   target.addEventListener('touchend', (e) => endTouch(e as TouchEvent, ctx), {

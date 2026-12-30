@@ -1,5 +1,5 @@
 import { cleanup, renderHook } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { useCanvasGestures } from '../useCanvasGestures.js'
 
@@ -107,5 +107,102 @@ describe('useCanvasGestures animation cancellation', () => {
     )
 
     expect(cancelAnimationRef.current).not.toHaveBeenCalled()
+  })
+})
+
+describe('something in the canvas that scrolls sideways', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    cleanup()
+    document.body.innerHTML = ''
+  })
+
+  /** 300 wide inside 100, in the middle of its way. */
+  function setupScroller(style = 'overflow-x: auto') {
+    const { canvas } = setup()
+    canvas.innerHTML = `<div style="${style}"><p></p></div>`
+    const scroller = canvas.firstElementChild as HTMLElement
+    Object.defineProperties(scroller, {
+      scrollWidth: { value: 300 },
+      clientWidth: { value: 100 },
+      scrollLeft: { value: 100, writable: true },
+    })
+    return { scroller, inner: scroller.firstElementChild! }
+  }
+
+  /** Whether the canvas took the event. */
+  function wheel(target: Element, init: WheelEventInit) {
+    vi.advanceTimersByTime(16)
+    return !target.dispatchEvent(
+      new WheelEvent('wheel', { bubbles: true, cancelable: true, ...init }),
+    )
+  }
+
+  const nextGesture = () => vi.advanceTimersByTime(1000)
+
+  function swipe(target: Element, ...points: [number, number][]) {
+    const send = (type: string, [clientX, clientY]: [number, number]) =>
+      !target.dispatchEvent(
+        Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+          touches: [{ clientX, clientY }],
+        }),
+      )
+    send('touchstart', points[0]!)
+    return points.slice(1).map((point) => send('touchmove', point))
+  }
+
+  it('keeps the gestures that go its way', () => {
+    const { inner } = setupScroller()
+    expect(wheel(inner, { deltaX: 40, deltaY: 5 })).toBe(false)
+    nextGesture()
+    expect(wheel(inner, { deltaX: 5, deltaY: 40 })).toBe(true)
+    nextGesture()
+    expect(wheel(inner, { deltaX: 40, ctrlKey: true })).toBe(true)
+  })
+
+  it('leaves the canvas those it has no way left for', () => {
+    const { scroller, inner } = setupScroller()
+    scroller.scrollLeft = 200
+    expect(wheel(inner, { deltaX: 40 })).toBe(true)
+    nextGesture()
+    expect(wheel(inner, { deltaX: -40 })).toBe(false)
+  })
+
+  it('scrolls to negative places right to left', () => {
+    const { scroller, inner } = setupScroller(
+      'overflow-x: auto; direction: rtl',
+    )
+    scroller.scrollLeft = -200
+    expect(wheel(inner, { deltaX: -40 })).toBe(true)
+    nextGesture()
+    expect(wheel(inner, { deltaX: 40 })).toBe(false)
+  })
+
+  it('leaves the canvas those over something that hides what does not fit', () => {
+    const { inner } = setupScroller('overflow-x: hidden')
+    expect(wheel(inner, { deltaX: 40 })).toBe(true)
+  })
+
+  it('has a gesture to the end once it started it', () => {
+    const { scroller, inner } = setupScroller()
+    expect(wheel(inner, { deltaX: 40 })).toBe(false)
+    scroller.scrollLeft = 200
+    expect(wheel(inner, { deltaX: 40 })).toBe(false)
+    expect(wheel(inner, { deltaY: 40 })).toBe(false)
+  })
+
+  it('takes no gesture over from the canvas', () => {
+    const { inner } = setupScroller()
+    expect(wheel(inner, { deltaY: 40 })).toBe(true)
+    expect(wheel(inner, { deltaX: 40 })).toBe(true)
+  })
+
+  it('follows a finger that sets out sideways', () => {
+    const { inner } = setupScroller()
+    expect(swipe(inner, [50, 50], [40, 51], [30, 80])).toEqual([false, false])
+    expect(swipe(inner, [50, 50], [51, 60], [20, 60])).toEqual([true, true])
   })
 })

@@ -104,7 +104,7 @@ field.richtext({
 
 `colors` are the backgrounds a cell can have. Any CSS color works, custom properties included, and is stored as written, so a theme changes the cells with the page. Leave it out for a set of tints, or pass an empty list for none.
 
-Tables fill the field and scroll sideways when their columns need more room. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
+Tables fill the field and scroll sideways when their columns need more room. On the canvas a sideways gesture scrolls the table while its text is edited, and moves the canvas otherwise. Style borders and padding through `nodeClasses.table`, `tableRow`, `tableHeader` and `tableCell`.
 
 A cell holds paragraphs and lists, whose margins your page's typography sets, and a header row is part of the `tbody`. Tailwind's `prose` styles header cells only in a `thead`, so give both kinds of cells their padding:
 

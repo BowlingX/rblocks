@@ -72,6 +72,20 @@ const TRIPS = pm.doc(
   pm.p('Bring a jacket.'),
 )
 
+const MONTHS =
+  'January February March April May June July August September October November December'.split(
+    ' ',
+  )
+
+const YEAR = pm.doc(
+  pm.p('Nights booked in each house.'),
+  pm.table(
+    ['House', ...MONTHS],
+    ['Villa Pool', ...MONTHS.map((_, month) => `${month * 2}`)],
+    ['Harbour Loft', ...MONTHS.map((_, month) => `${30 - month}`)],
+  ),
+)
+
 const HEBREW_TRIPS = pm.doc(
   pm.p('שלושה ימים מהנמל הישן.'),
   pm.table(
@@ -235,6 +249,19 @@ export const ZoomedOut = meta.story({
         'Wednesday',
       ]),
     )
+  },
+})
+
+/** A sideways gesture over the edited table scrolls it, every other one moves the canvas. */
+export const WideTable = meta.story({
+  args: { content: YEAR, iframeId: 'tables-wide' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    const isLeftToTable = fireEvent.wheel(
+      within(editable).getByText('Villa Pool'),
+      { deltaX: 40, deltaY: 0 },
+    )
+    expect(isLeftToTable).toBe(true)
   },
 })
 
