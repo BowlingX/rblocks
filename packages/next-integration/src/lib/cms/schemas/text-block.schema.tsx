@@ -5,9 +5,7 @@ import { Text } from 'lucide-react'
 import { asset } from '../asset-metadata'
 import { blocks, bulletList, heading, paragraph } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
-
-// Cells hold paragraphs, and `prose` styles header cells only in a `thead`.
-const cell = 'border border-navy/15 px-4 py-2 align-top [&_:is(p,ul,ol)]:my-1'
+import { tableClasses } from './table-classes'
 
 export const textBlockSchema = defineComponent({
   type: 'textBlock',
@@ -52,8 +50,7 @@ export const textBlockSchema = defineComponent({
         asset: 'overflow-hidden rounded bg-cover bg-no-repeat',
         assetFigure: 'my-8',
         assetCaption: 'mt-2 text-sm text-slate-muted',
-        tableHeader: `${cell} bg-linen font-semibold`,
-        tableCell: cell,
+        ...tableClasses,
       },
     }),
   }),

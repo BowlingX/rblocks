@@ -8,6 +8,7 @@ import { defaultMessages } from '@/lib/i18n'
 
 import { asset } from './asset-metadata'
 import { messages } from './collections.lang'
+import { tableClasses } from './schemas/table-classes'
 
 type Label = (key: keyof typeof messages) => string
 
@@ -97,7 +98,11 @@ const postsOf = (
         onDelete: 'remove',
       }),
       cover: asset({ label: label('cover') }).optional(),
-      content: field.richtext({ label: label('content') }),
+      content: field.richtext({
+        label: label('content'),
+        tables: {},
+        nodeClasses: tableClasses,
+      }),
     }),
   })
 
