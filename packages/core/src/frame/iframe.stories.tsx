@@ -77,10 +77,9 @@ function SurfaceProbe() {
 }
 
 /**
- * The frame names its surface for `useRenderSurface` and on its `<html>`, keeps
- * its text at the size its styles set, and keeps the classes of the parent's
- * `<html>` and `<body>`, such as the font variables of `next/font`, next to its
- * own color scheme class.
+ * The frame names its surface for `useRenderSurface` and on its `<html>`, and
+ * keeps the classes of the parent's `<html>` and `<body>`, such as the font
+ * variables of `next/font`, next to its own color scheme class.
  */
 export const MirrorsRootClassesAndSurface = meta.story({
   beforeEach: withParentStyle(
