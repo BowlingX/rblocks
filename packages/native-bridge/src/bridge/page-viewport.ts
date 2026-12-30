@@ -38,7 +38,7 @@ export function viewportContent(base: string, { min, max }: ZoomRange) {
   ].join(', ')
 }
 
-/** Adds a viewport tag after the page's that lets the web view zoom it from `min` to `max` alone. */
+/** Adds a viewport tag after the page's that limits its zoom. */
 export function usePageViewport({ min, max }: ZoomRange) {
   useEffect(() => {
     const base =

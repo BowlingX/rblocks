@@ -8,7 +8,7 @@ import styles from './richtext-surface.module.css'
 
 const FIXED = { min: 1, max: 1 } as const
 
-/** A page that is one text editor, padded by the edges native's chrome covers and kept at one size under a pinch. */
+/** The page of a text editor, padded by the edges native's chrome covers. */
 export function EditorPage({ children }: { children: ReactNode }) {
   const { insets } = useBridge().configure
   usePageViewport(FIXED)
