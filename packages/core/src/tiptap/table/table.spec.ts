@@ -487,6 +487,26 @@ describe('insertBlock', () => {
     inside(table(['a', 'b']), 'tableCell')
   })
 
+  it('puts blocks into the cell of the caret, and a table after its table', () => {
+    using editor = open(table(['a', 'b']))
+    editor.commands.setTextSelection(4)
+    insertBlock(editor, field, { kind: 'heading2' })
+    insertBlock(editor, field, { kind: 'bulletList' })
+    const [cell, beside] = tablesIn(editor.state.doc)[0]!.node.child(0).children
+    expect(cell!.children.map(({ type }) => type.name)).toEqual([
+      'paragraph',
+      'heading',
+      'bulletList',
+    ])
+    expect(beside!.childCount).toBe(1)
+    insertBlock(editor, field, small)
+    expect(editor.state.doc.children.map(({ type }) => type.name)).toEqual([
+      'table',
+      'table',
+      'paragraph',
+    ])
+  })
+
   it('offers what the field takes', () => {
     expect(insertableBlocks({ singleBlock: { tag: 'paragraph' } })).toEqual([])
     expect(insertableBlocks({ features: ['bold'], assets: null })).toEqual([
