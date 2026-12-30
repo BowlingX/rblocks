@@ -74,7 +74,7 @@ function createSingleBlockDocument(config: SingleBlockConfig) {
     name: 'doc',
     topNode: true,
     content,
-    // On iOS and Android the browser splits the block first; unhandled, the second half is dropped.
+    // iOS and Android split the block first and would drop the second half.
     addKeyboardShortcuts: () => ({ Enter: () => true }),
   })
 }
