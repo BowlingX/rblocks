@@ -42,7 +42,7 @@
   }
 
   .content ul {
-    list-style: var(--bullet, disc);
+    list-style: revert;
   }
 
   .content ol {
@@ -52,12 +52,10 @@
   /* For the lists in an item. */
   .content li {
     --list-margin: 0;
-    --bullet: circle;
     --number: lower-alpha;
   }
 
   .content li li {
-    --bullet: square;
     --number: lower-roman;
   }
 
@@ -75,7 +73,7 @@
 
   .content hr {
     margin: 1.25em 0;
-    border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+    border-color: color-mix(in oklab, currentColor 22%, transparent);
   }
 
   .content mark {

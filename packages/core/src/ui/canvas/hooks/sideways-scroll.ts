@@ -9,16 +9,15 @@ function canScroll(element: Element, deltaX: number) {
     : element.scrollLeft > start + 1
 }
 
-/** Whether a gesture goes sideways over something inside `root` that scrolls that way, such as a wide table. */
+/** Whether a gesture goes sideways over something that scrolls that way, such as a wide table, inside what listens to it. */
 export function scrollsSideways(
-  root: Node,
-  target: EventTarget | null,
+  { target, currentTarget }: Event,
   deltaX: number,
   deltaY: number,
 ) {
   if (Math.abs(deltaX) <= Math.abs(deltaY)) return false
   let element = target as Element | null
-  while (element && element !== root) {
+  while (element && element !== currentTarget) {
     if (canScroll(element, deltaX)) return true
     element = element.parentElement
   }

@@ -47,7 +47,7 @@ async function BlogArticle({ slug }: { slug: Promise<string> }) {
           />
         </div>
       ) : null}
-      <div className="mx-auto prose prose-lg px-8 py-16 marker:text-gold prose-headings:font-display prose-headings:text-navy prose-a:text-navy prose-a:decoration-gold prose-table:my-2">
+      <div className="mx-auto prose prose-lg px-8 py-16 marker:text-gold prose-headings:font-display prose-headings:text-navy prose-a:text-navy prose-a:decoration-gold">
         {post.content}
       </div>
     </article>
