@@ -6,6 +6,9 @@ import { asset } from '../asset-metadata'
 import { blocks, bulletList, heading, paragraph } from './richtext-defaults'
 import { paddingProps, paddingSpacing } from './spacing'
 
+// Cells hold paragraphs, and `prose` styles header cells only in a `thead`.
+const cell = 'border border-navy/15 px-4 py-2 align-top [&_:is(p,ul,ol)]:my-1'
+
 export const textBlockSchema = defineComponent({
   type: 'textBlock',
   displayLabel: 'Text Block',
@@ -17,7 +20,7 @@ export const textBlockSchema = defineComponent({
     body: blocks(
       heading('A quiet corner of the Aegean', 2),
       paragraph(
-        'Every feature the editor offers is available here: headings, lists, quotes, code, alignment, links and assets from the media library.',
+        'Every feature the editor offers is available here: headings, lists, quotes, code, tables, alignment, links and assets from the media library.',
       ),
       bulletList(
         'Breakfast until noon, on the terrace',
@@ -42,12 +45,15 @@ export const textBlockSchema = defineComponent({
         }),
       }),
       figure: true,
+      tables: {},
       // Typography comes from the `prose` wrapper; these it does not know.
       nodeClasses: {
         heading: 'font-display',
         asset: 'overflow-hidden rounded bg-cover bg-no-repeat',
         assetFigure: 'my-8',
         assetCaption: 'mt-2 text-sm text-slate-muted',
+        tableHeader: `${cell} bg-linen font-semibold`,
+        tableCell: cell,
       },
     }),
   }),
