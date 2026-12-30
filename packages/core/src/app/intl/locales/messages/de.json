@@ -1163,6 +1163,12 @@
       "value": "Zeile auswählen"
     }
   ],
+  "4pKivN": [
+    {
+      "type": 0,
+      "value": "Textwerkzeuge"
+    }
+  ],
   "4yEE8e": [
     {
       "type": 0,
@@ -6279,6 +6285,12 @@
       "value": "Passwort festlegen"
     }
   ],
+  "d7tfJY": [
+    {
+      "type": 0,
+      "value": "Tabellenoptionen"
+    }
+  ],
   "d8X+n5": [
     {
       "type": 0,
@@ -7991,6 +8003,12 @@
     {
       "type": 0,
       "value": "Dieses Dokument hat noch keinen Inhalt."
+    }
+  ],
+  "mTf2Hz": [
+    {
+      "type": 0,
+      "value": "Im großen Editor öffnen"
     }
   ],
   "mXyd7u": [

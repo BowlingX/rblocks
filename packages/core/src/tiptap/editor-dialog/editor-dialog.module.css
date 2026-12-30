@@ -1,0 +1,33 @@
+@layer blocks.components {
+  .page {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+
+    --blocks-richtext-padding: 2rem max(3.5rem, (100% - 44rem) / 2);
+    --blocks-richtext-font-size: var(--blocks-font-size-lg);
+  }
+
+  /* As high as the page, so that a click below the text lands in it. */
+  .text {
+    display: grid;
+    min-block-size: 100%;
+  }
+}
+
+@layer blocks.modifiers {
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .tools {
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    border-width: 0 0 1px;
+    border-radius: 0;
+  }
+}

@@ -24,7 +24,7 @@ import {
   type ToolbarLayoutEntry,
   toolbarLayout,
 } from '#tiptap/toolbar-model'
-import { Toolbar } from '#ui/toolbar'
+import { Toolbar, type ToolbarRootProps } from '#ui/toolbar'
 
 import { AssetCaptionToggle } from './asset-caption-toggle.js'
 import { AtomToggle } from './atom-toggle.js'
@@ -43,6 +43,11 @@ interface RichtextToolbarProps {
   /** Aria label for the toolbar root. */
   'aria-label'?: string
   className?: string
+  variant?: ToolbarRootProps['variant']
+  /** Items ahead of the field's tools */
+  before?: ReactNode
+  /** Items behind them */
+  after?: ReactNode
 }
 
 interface RenderContext {
@@ -104,6 +109,9 @@ export const RichtextToolbar = memo(function RichtextToolbar({
   assets,
   'aria-label': ariaLabel,
   className,
+  variant,
+  before,
+  after,
 }: RichtextToolbarProps) {
   const intl = useIntl()
   const layout = useMemo(
@@ -115,7 +123,7 @@ export const RichtextToolbar = memo(function RichtextToolbar({
     e.stopPropagation()
   }, [])
 
-  if (!editor || layout.length === 0) return null
+  if (!editor || (layout.length === 0 && !before)) return null
 
   const ctx = { editor, assets }
   return (
@@ -123,12 +131,15 @@ export const RichtextToolbar = memo(function RichtextToolbar({
       onClick={onToolbarClick}
       aria-label={ariaLabel ?? intl.formatMessage(messages.textFormatting)}
       className={className}
+      variant={variant}
     >
+      {before}
       {layout.map((entry, index) => (
         <Fragment key={entryKey(entry, index)}>
           {renderEntry(entry, ctx)}
         </Fragment>
       ))}
+      {after}
     </Toolbar.Root>
   )
 })

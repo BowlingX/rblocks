@@ -3,18 +3,18 @@
 import { useCallback, type ComponentProps, type RefObject } from 'react'
 
 import type { FieldProps, RJSFSchema } from '@rjsf/utils'
+import type { Editor } from '@tiptap/react'
 
-import { EditorContent, type Editor } from '@tiptap/react'
-
-import type {
-  RichTextAssetsMeta,
-  RichTextFieldMeta,
-  RichTextTablesMeta,
-  SingleBlockConfig,
-} from '#schema'
+import type { BlockField } from '#tiptap/blocks'
 
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
 import { ContentControls } from '#tiptap/content-controls'
+import {
+  EditorDialog,
+  EditorPlace,
+  OpenEditorButton,
+  useExpandedEditor,
+} from '#tiptap/editor-dialog'
 import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { FieldLabel } from '#ui/form/field'
@@ -26,17 +26,14 @@ import { useRichTextFieldSetup } from './use-field-setup.js'
 function RichTextFieldLabel({
   labelId,
   editor,
-  schema,
-  uiSchema,
+  title,
+  description,
 }: {
   labelId: string
   editor: Editor | null
-  schema: RJSFSchema
-  uiSchema: { 'ui:title'?: string; 'ui:description'?: string } | undefined
+  title: string | undefined
+  description: string | undefined
 }) {
-  const title = schema.title ?? uiSchema?.['ui:title']
-  const description = schema.description ?? uiSchema?.['ui:description']
-
   const handleLabelClick = useCallback(() => {
     editor?.commands.focus()
   }, [editor])
@@ -91,46 +88,62 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
     uiSchema,
   })
 
+  const { isExpanded, picture, setExpanded } = useExpandedEditor(editor)
+  const expand = useCallback(() => setExpanded(true), [setExpanded])
+  const title: string | undefined = schema.title ?? uiSchema?.['ui:title']
+  const canEdit = !!editor && !disabled && !readonly
+  const isHere = !isExpanded
+  const field = { singleBlock, features: featuresConfig, assets, tables }
+
   return (
     <div className={styles['fieldWrapper']} data-field-type="richtext">
-      <RichTextFieldLabel
-        labelId={labelId}
-        editor={editor}
-        schema={schema}
-        uiSchema={uiSchema}
-      />
+      <div className={styles['labelRow']}>
+        <RichTextFieldLabel
+          labelId={labelId}
+          editor={editor}
+          title={title}
+          description={schema.description ?? uiSchema?.['ui:description']}
+        />
+        {canEdit && !singleBlock && <OpenEditorButton onClick={expand} />}
+      </div>
       <div
         id={thisFieldTypeId}
         className={fieldSurface({ class: styles['container'] })}
         data-mode={mode}
       >
-        <EditorContent editor={editor} />
+        <EditorPlace editor={editor} isHere={isHere} picture={picture} />
         <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
-        {editor && tables && !disabled && !readonly && (
+        {canEdit && tables && isHere && (
           <ContentControls editor={editor} tables={tables} isClipped />
         )}
-        <RichTextFieldMenus
-          editor={editor}
-          singleBlock={singleBlock}
-          featuresConfig={featuresConfig}
-          assets={assets}
-          tables={tables}
-          appendTo={bubbleMenuAppendTo}
-          menuKeys={menuKeys}
-          bubbleMenuRef={bubbleMenuRef}
-          slashMenuRef={slashMenuRef}
-        />
+        {isHere && (
+          <RichTextFieldMenus
+            editor={editor}
+            appendTo={bubbleMenuAppendTo}
+            menuKeys={menuKeys}
+            bubbleMenuRef={bubbleMenuRef}
+            slashMenuRef={slashMenuRef}
+            {...field}
+          />
+        )}
       </div>
+      {canEdit && !singleBlock && (
+        <EditorDialog
+          editor={editor}
+          title={title}
+          isOpen={isExpanded}
+          onOpenChange={setExpanded}
+          picture={picture}
+          pluginKey={`${menuKeys.slash}-dialog`}
+          {...field}
+        />
+      )}
     </div>
   )
 }
 
-interface RichTextFieldMenusProps {
+interface RichTextFieldMenusProps extends BlockField {
   editor: Editor | null
-  singleBlock: SingleBlockConfig | null
-  featuresConfig: RichTextFieldMeta['features']
-  assets: RichTextAssetsMeta | null
-  tables: RichTextTablesMeta | null
   appendTo: ComponentProps<typeof RichtextBubbleMenu>['appendTo']
   menuKeys: ReturnType<typeof richtextMenuKeys>
   bubbleMenuRef: RefObject<HTMLDivElement | null>
@@ -139,14 +152,14 @@ interface RichTextFieldMenusProps {
 
 function RichTextFieldMenus({
   editor,
-  singleBlock,
-  featuresConfig,
-  assets,
-  tables,
   appendTo,
   menuKeys,
   bubbleMenuRef,
   slashMenuRef,
+  singleBlock,
+  features,
+  assets,
+  tables,
 }: RichTextFieldMenusProps) {
   return (
     <>
@@ -154,7 +167,7 @@ function RichTextFieldMenus({
         ref={bubbleMenuRef}
         editor={editor}
         singleBlock={singleBlock}
-        features={featuresConfig}
+        features={features}
         assets={assets}
         appendTo={appendTo}
         pluginKey={menuKeys.bubble}
@@ -163,7 +176,7 @@ function RichTextFieldMenus({
         ref={slashMenuRef}
         editor={editor}
         singleBlock={singleBlock}
-        features={featuresConfig}
+        features={features}
         assets={assets}
         tables={tables}
         appendTo={appendTo}

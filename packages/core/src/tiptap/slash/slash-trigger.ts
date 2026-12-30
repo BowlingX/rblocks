@@ -117,10 +117,11 @@ export function createSlashTrigger({
   const plugin = new Plugin<SlashTriggerState>({
     key,
     state: {
-      init: (_config, state) => ({
-        range: findSlashRange(state),
-        dismissedFrom: null,
-      }),
+      // A slash from before the menu was there does not open it.
+      init: (_config, state) => {
+        const range = findSlashRange(state)
+        return { range, dismissedFrom: range?.from ?? null }
+      },
       apply: (tr, prev, _oldState, newState) => {
         const range = findSlashRange(newState)
         let dismissedFrom =

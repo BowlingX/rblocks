@@ -82,19 +82,23 @@ describe('findSlashRange', () => {
 describe('createSlashTrigger', () => {
   const MENU_KEY = 'test-menu'
 
-  function triggerStateFor(
-    doc: ProseMirrorJSON,
-    caret: number,
+  function openedWith(
+    text: string,
     getHandler: () => SlashKeyHandler | null = () => null,
   ) {
     const trigger = createSlashTrigger({ menuKey: MENU_KEY, getHandler })
-    const docNode = schema.nodeFromJSON(doc)
+    const doc = schema.nodeFromJSON(pm.doc(pm.p(text)))
     const state = EditorState.create({
-      doc: docNode,
-      selection: TextSelection.create(docNode, caret),
+      doc,
+      selection: TextSelection.atEnd(doc),
       plugins: [trigger.plugin],
     })
     return { trigger, state }
+  }
+
+  function typed(text: string, getHandler?: () => SlashKeyHandler | null) {
+    const { trigger, state } = openedWith('', getHandler)
+    return { trigger, state: state.apply(state.tr.insertText(text)) }
   }
 
   function keyDownOn(
@@ -111,15 +115,20 @@ describe('createSlashTrigger', () => {
     )
   }
 
-  it('derives an active range from the document', () => {
-    const { trigger, state } = triggerStateFor(pm.doc(pm.p('/')), 2)
+  it('opens with a typed slash', () => {
+    const { trigger, state } = typed('/')
     const pluginState = trigger.key.getState(state)
     expect(pluginState?.range).toEqual({ from: 1, to: 2, query: '' })
     expect(isSlashActive(pluginState)).toBe(true)
   })
 
+  it('leaves a slash from before the menu alone', () => {
+    const { trigger, state } = openedWith('/')
+    expect(isSlashActive(trigger.key.getState(state))).toBe(false)
+  })
+
   it('dismisses on the menu hide meta and stays dismissed while typing', () => {
-    const { trigger, state } = triggerStateFor(pm.doc(pm.p('/')), 2)
+    const { trigger, state } = typed('/')
 
     const dismissed = state.apply(state.tr.setMeta(MENU_KEY, 'hide'))
     expect(isSlashActive(trigger.key.getState(dismissed))).toBe(false)
@@ -127,13 +136,13 @@ describe('createSlashTrigger', () => {
 
     let tr = dismissed.tr.insertText('a', 2, 2)
     tr = tr.setSelection(TextSelection.create(tr.doc, 3))
-    const typed = dismissed.apply(tr)
-    expect(trigger.key.getState(typed)?.range?.query).toBe('a')
-    expect(isSlashActive(trigger.key.getState(typed))).toBe(false)
+    const longer = dismissed.apply(tr)
+    expect(trigger.key.getState(longer)?.range?.query).toBe('a')
+    expect(isSlashActive(trigger.key.getState(longer))).toBe(false)
   })
 
   it('clears the dismissal when the slash range disappears', () => {
-    const { trigger, state } = triggerStateFor(pm.doc(pm.p('/')), 2)
+    const { trigger, state } = typed('/')
     const dismissed = state.apply(state.tr.setMeta(MENU_KEY, 'hide'))
 
     let tr = dismissed.tr.delete(1, 2)
@@ -152,11 +161,7 @@ describe('createSlashTrigger', () => {
 
   it('forwards real key events to the handler while active', () => {
     const handler = vi.fn<SlashKeyHandler>(() => true)
-    const { trigger, state } = triggerStateFor(
-      pm.doc(pm.p('/img')),
-      5,
-      () => handler,
-    )
+    const { trigger, state } = typed('/img', () => handler)
 
     expect(
       keyDownOn(trigger, state, new KeyboardEvent('keydown', { key: 'Enter' })),
@@ -170,11 +175,7 @@ describe('createSlashTrigger', () => {
 
   it('ignores ProseMirror-synthesized plain events', () => {
     const handler = vi.fn<SlashKeyHandler>(() => true)
-    const { trigger, state } = triggerStateFor(
-      pm.doc(pm.p('/')),
-      2,
-      () => handler,
-    )
+    const { trigger, state } = typed('/', () => handler)
 
     const synthetic = document.createEvent('Event')
     synthetic.initEvent('keydown', true, true)
@@ -186,10 +187,10 @@ describe('createSlashTrigger', () => {
     const handler = vi.fn<SlashKeyHandler>(() => true)
     const event = new KeyboardEvent('keydown', { key: 'ArrowDown' })
 
-    const inactive = triggerStateFor(pm.doc(pm.p('text')), 5, () => handler)
+    const inactive = typed('text', () => handler)
     expect(keyDownOn(inactive.trigger, inactive.state, event)).toBe(false)
 
-    const active = triggerStateFor(pm.doc(pm.p('/')), 2, () => handler)
+    const active = typed('/', () => handler)
     const dismissed = active.state.apply(
       active.state.tr.setMeta(MENU_KEY, 'hide'),
     )
@@ -199,11 +200,7 @@ describe('createSlashTrigger', () => {
   })
 
   it('stops propagation for consumed Escape presses', () => {
-    const { trigger, state } = triggerStateFor(
-      pm.doc(pm.p('/')),
-      2,
-      () => () => true,
-    )
+    const { trigger, state } = typed('/', () => () => true)
     const event = new KeyboardEvent('keydown', { key: 'Escape' })
     const stop = vi.spyOn(event, 'stopPropagation')
 

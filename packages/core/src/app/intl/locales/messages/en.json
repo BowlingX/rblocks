@@ -1167,6 +1167,12 @@
       "value": "Select row"
     }
   ],
+  "4pKivN": [
+    {
+      "type": 0,
+      "value": "Text tools"
+    }
+  ],
   "4yEE8e": [
     {
       "type": 0,
@@ -6299,6 +6305,12 @@
       "value": "Set a password"
     }
   ],
+  "d7tfJY": [
+    {
+      "type": 0,
+      "value": "Table options"
+    }
+  ],
   "d8X+n5": [
     {
       "type": 0,
@@ -8027,6 +8039,12 @@
     {
       "type": 0,
       "value": "This document has no content yet."
+    }
+  ],
+  "mTf2Hz": [
+    {
+      "type": 0,
+      "value": "Open in large editor"
     }
   ],
   "mXyd7u": [
