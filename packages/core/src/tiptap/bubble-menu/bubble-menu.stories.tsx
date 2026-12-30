@@ -512,6 +512,11 @@ export const DisablesActionsOnAssetNodeSelection = meta.story({
     expect(
       inMenu().getByRole('button', { name: /bullet list/iu }),
     ).toBeEnabled()
+    const node = canvasElement.querySelector('.node-asset')!
+    const outlined = [node, ...node.querySelectorAll('*')].filter(
+      (element) => getComputedStyle(element).outlineStyle !== 'none',
+    )
+    expect(outlined).toHaveLength(1)
   },
 })
 
