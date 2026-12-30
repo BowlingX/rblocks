@@ -9,7 +9,7 @@ import { useIntl } from 'react-intl'
 import type { BlockField } from '#tiptap/blocks'
 
 import { AddBlockButton } from '#tiptap/block-picker'
-import { TableMenuButton } from '#tiptap/content-controls'
+import { TableMenuButton, useIsInTable } from '#tiptap/content-controls'
 import { RichtextToolbar } from '#tiptap/toolbar'
 
 import { messages } from './editor-dialog.lang.js'
@@ -25,6 +25,7 @@ export const StandingToolbar = memo(function StandingToolbar(
 ) {
   const intl = useIntl()
   const { editor, singleBlock, features, assets, tables } = props
+  const isInTable = useIsInTable(editor)
   return (
     <RichtextToolbar
       editor={editor}
@@ -35,7 +36,7 @@ export const StandingToolbar = memo(function StandingToolbar(
       aria-label={intl.formatMessage(messages.tools)}
       className={styles['tools']}
       before={<AddBlockButton {...props} />}
-      after={<TableMenuButton editor={editor} tables={tables} />}
+      after={isInTable && <TableMenuButton editor={editor} tables={tables} />}
     />
   )
 })

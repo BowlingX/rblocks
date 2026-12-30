@@ -31,6 +31,11 @@ function setup(mounted = true) {
   const menu = document.createElement('div')
   document.body.append(editorDom, menu)
 
+  const plugin = vi.fn()
+  menu.tabIndex = 0
+  menu.innerHTML = '<div><button></button></div>'
+  menu.addEventListener('mousedown', plugin, { capture: true })
+
   const { editor, mount } = fakeEditor(editorDom, mounted)
   renderHook(() => usePointerHideExemption(editor, { current: menu }))
 
@@ -40,6 +45,13 @@ function setup(mounted = true) {
   return {
     mount,
     downstream,
+    plugin,
+    press: (selector: string) =>
+      menu
+        .querySelector(selector)!
+        .dispatchEvent(
+          new MouseEvent('mousedown', { bubbles: true, cancelable: true }),
+        ),
     enter: () => menu.dispatchEvent(new PointerEvent('pointerenter')),
     leave: () => menu.dispatchEvent(new PointerEvent('pointerleave')),
     blur: (relatedTarget: EventTarget | null = null) =>
@@ -83,6 +95,20 @@ describe('usePointerHideExemption', () => {
 
     blur()
     expect(downstream).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the focus on a press beside the controls, unseen by the plugin', () => {
+    const { plugin, press } = setup()
+
+    expect(press('div')).toBe(false)
+    expect(plugin).not.toHaveBeenCalled()
+  })
+
+  it('leaves a press on a control alone', () => {
+    const { plugin, press } = setup()
+
+    expect(press('button')).toBe(true)
+    expect(plugin).toHaveBeenCalledOnce()
   })
 
   it('never withholds a blur that names where focus went', () => {

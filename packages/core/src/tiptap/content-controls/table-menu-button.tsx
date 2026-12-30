@@ -58,18 +58,21 @@ const asMenuTrigger = (button: ReactElement) => (
   <Toolbar.Button render={<Menu.Trigger render={button} />} />
 )
 
-/** A toolbar button with everything there is to do with the caret's table; none outside of tables. */
+export function useIsInTable(editor: Editor | null) {
+  return useEditorState({
+    editor,
+    selector: ({ editor: ed }) =>
+      !!ed && !ed.isDestroyed && ed.isActive('table'),
+  })
+}
+
+/** A toolbar button with everything there is to do with the caret's table. */
 export function TableMenuButton({ editor, tables }: TableMenuButtonProps) {
   const label = useIntl().formatMessage(messages.tableOptions)
   const [open, setOpen] = useState(false)
-  const isInTable = useEditorState({
-    editor,
-    selector: ({ editor: ed }) => !ed.isDestroyed && ed.isActive('table'),
-  })
   const focusText = useFocusText(editor)
   const portalProps = useBubbleMenuPortalProps()
   const positionerProps = useBubbleMenuPositionerProps(AT_THE_END)
-  if (!isInTable) return null
   return (
     <Menu.Root open={open} onOpenChange={setOpen}>
       <TooltipIconButton

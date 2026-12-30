@@ -10,6 +10,7 @@ import {
 
 import type { Editor } from '@tiptap/core'
 
+import { NodeSelection } from '@tiptap/pm/state'
 import { CellSelection } from '@tiptap/pm/tables'
 import { BubbleMenu } from '@tiptap/react/menus'
 
@@ -20,7 +21,7 @@ import type {
   SingleBlockConfig,
 } from '#schema'
 
-import { TableMenuButton } from '#tiptap/content-controls'
+import { TableMenuButton, useIsInTable } from '#tiptap/content-controls'
 import { RichtextToolbar } from '#tiptap/toolbar'
 import { mergeRefs } from '#utils/merge-refs.js'
 
@@ -79,12 +80,14 @@ export function RichtextBubbleMenu({
   // state update would be an error.
   const setElement = useMemo(() => mergeRefs(elementRef, ref), [ref])
   usePointerHideExemption(editor, elementRef)
+  const isInTable = useIsInTable(editor)
 
   const getReferencedVirtualElement = useCallback(() => {
     if (!editor || editor.isDestroyed) return null
-    const isCells = editor.state.selection instanceof CellSelection
-    if (!projectRect && !isCells) return null
-    const margin = isCells ? CELLS_MARGIN : 0
+    const { selection } = editor.state
+    // The plugin knows the element of a node, but only in its own document.
+    if (!projectRect && selection instanceof NodeSelection) return null
+    const margin = selection instanceof CellSelection ? CELLS_MARGIN : 0
     return menuReference(() => selectionRect(editor), projectRect, margin)
   }, [editor, projectRect])
 
@@ -107,7 +110,9 @@ export function RichtextBubbleMenu({
           singleBlock={singleBlock}
           features={features}
           assets={assets}
-          after={<TableMenuButton editor={editor} tables={tables} />}
+          after={
+            isInTable && <TableMenuButton editor={editor} tables={tables} />
+          }
         />
       </BubbleMenuElementProvider>
     </BubbleMenu>

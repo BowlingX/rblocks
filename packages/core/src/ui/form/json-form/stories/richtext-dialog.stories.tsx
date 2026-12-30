@@ -19,8 +19,10 @@ import {
 } from '#tiptap/__fixtures__/content-controls-play.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 import { TABLE_A11Y } from '#tiptap/__fixtures__/table-a11y.js'
+import { nextFrame } from '#ui/__fixtures__/pointer-events.js'
 
 import { RichTextForm } from './__fixtures__/richtext-form.js'
+import { WIDE_TABLE } from './__fixtures__/wide-table.js'
 
 const TRIPS = pm.doc(
   pm.h(2, 'Along the coast'),
@@ -31,16 +33,6 @@ const TRIPS = pm.doc(
     ['Tuesday', 'Along the cliffs', '9 km'],
   ),
   pm.p('Bring a jacket.'),
-)
-
-const WEEKS = Array.from({ length: 20 }, (_, index) => `Week ${index + 1}`)
-
-const YEAR = pm.doc(
-  pm.p('Nights booked in each house.'),
-  pm.table(
-    WEEKS,
-    WEEKS.map(() => '7'),
-  ),
 )
 
 const LONG_TEXT = pm.doc(
@@ -252,13 +244,45 @@ export const LongText = meta.story({
 
 /** A table wider than the window scrolls by itself. */
 export const WideTable = meta.story({
-  args: { content: YEAR },
+  args: { content: WIDE_TABLE },
   play: async ({ canvasElement }) => {
     const { text } = await openDialog(canvasElement)
     const table = text.querySelector('.tableWrapper')!
     expect(table.scrollWidth).toBeGreaterThan(table.clientWidth)
     const page = text.parentElement!.parentElement!
     expect(page.scrollWidth).toBe(page.clientWidth)
+  },
+})
+
+/** The slash menu stays at its text as a wide table or the page scrolls. */
+export const SlashMenuFollows = meta.story({
+  tags: ['!autodocs'],
+  args: {
+    content: pm.doc(...WIDE_TABLE.content!, ...LONG_TEXT.content!),
+  },
+  play: async ({ canvasElement }) => {
+    const { dialog, text } = await openDialog(canvasElement)
+    await clickAt(within(text).getByText('Week 5'))
+    await userEvent.keyboard(' /')
+    const menu = await dialog.findByRole('listbox')
+    const cell = within(text).getByText(/^Week 5/u)
+    const place = () => {
+      const [from, to] = [cell, menu].map((each) =>
+        each.getBoundingClientRect(),
+      )
+      return { x: to!.left - from!.left, y: to!.top - from!.top }
+    }
+    await waitFor(() => expect(place().y).toBeGreaterThan(0))
+    await nextFrame()
+    const before = place()
+    const isKept = () => {
+      expect(place().x).toBeCloseTo(before.x, 0)
+      expect(place().y).toBeCloseTo(before.y, 0)
+    }
+    text.querySelector('.tableWrapper')!.scrollLeft = 60
+    await waitFor(isKept)
+    text.parentElement!.parentElement!.scrollTop = 30
+    await waitFor(isKept)
   },
 })
 

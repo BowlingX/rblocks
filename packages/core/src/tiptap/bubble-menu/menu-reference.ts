@@ -24,19 +24,28 @@ export function menuReference(
   }
 }
 
-/** Around the text between two positions, as far as a table around it shows it. */
+/** A caret's rect, as far as a table around it shows it. */
+function shownCaret(view: EditorView, pos: number) {
+  const { left, right, top, bottom } = caretCoords(view, pos)
+  return cutToTable(
+    view,
+    pos,
+    new DOMRect(left, top, right - left, bottom - top),
+  )
+}
+
+/** Around the text between two positions, as far as tables around them show it. */
 export function rangeRect(view: EditorView, from: number, to = from) {
-  const start = caretCoords(view, from)
-  const end = from === to ? start : caretCoords(view, to)
+  const start = shownCaret(view, from)
+  const end = from === to ? start : shownCaret(view, to)
   const left = Math.min(start.left, end.left)
   const top = Math.min(start.top, end.top)
-  const rect = new DOMRect(
+  return new DOMRect(
     left,
     top,
     Math.max(start.right, end.right) - left,
     Math.max(start.bottom, end.bottom) - top,
   )
-  return cutToTable(view, from, rect)
 }
 
 /** Around the selected cells, as far as they show, or the selected text. */
