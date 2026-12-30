@@ -110,11 +110,16 @@ interface Place {
   readonly index: number
 }
 
-/** The depth of the innermost node around `$at` that takes a `type`. */
+const isCell = ({ type }: PMNode) =>
+  String(type.spec['tableRole']).endsWith('cell')
+
+/** The depth of the innermost node around `$at` that takes a `type`: an asset goes into any, other blocks into cells. */
 function depthTaking($at: ResolvedPos, type: NodeType) {
   for (let depth = $at.depth; depth > 0; depth--) {
+    const node = $at.node(depth)
     const index = $at.indexAfter(depth)
-    if ($at.node(depth).canReplaceWith(index, index, type)) return depth
+    const isHolder = type.name === ASSET_NODE_NAME || isCell(node)
+    if (isHolder && node.canReplaceWith(index, index, type)) return depth
   }
   return 0
 }
@@ -129,7 +134,7 @@ function placeFor(
       ? { $at: doc.resolve(0), depth: 0, index }
       : null
   }
-  const depth = type.name === ASSET_NODE_NAME ? depthTaking($to, type) : 0
+  const depth = depthTaking($to, type)
   return { $at: $to, depth, index: $to.indexAfter(depth) }
 }
 
