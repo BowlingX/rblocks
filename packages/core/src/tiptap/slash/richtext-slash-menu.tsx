@@ -22,8 +22,8 @@ import type { AssetFieldValue } from '#fields/asset/types.js'
 import {
   type BlockItem,
   type BlockItemGroup,
-  blockSections,
   useBlockItemGroups,
+  useBlockOptions,
 } from '#tiptap/block-catalog'
 import {
   type AssetRequest,
@@ -126,18 +126,14 @@ function useSlashMenuSession({
   const active = isSlashActive(state)
   const { range, query } = sessionOf(state)
 
-  const sections = useMemo(() => blockSections(groups, query), [groups, query])
-  const items = useMemo(
-    () => sections.flatMap((section) => section.items),
-    [sections],
-  )
-
-  const { activeIndex, highlightAt } = useSlashMenuKeyboard({
+  const { sections, count, activeIndex, highlightAt, handleKey } =
+    useBlockOptions(groups, query, `${range?.from}:${query}`)
+  useSlashMenuKeyboard({
     handlerRef: keyHandlerRef,
     active,
-    items,
-    sessionFrom: range && range.from,
+    count,
     query,
+    handleKey,
     onExecute,
     onDismiss: dismiss,
   })
@@ -146,7 +142,7 @@ function useSlashMenuSession({
   // measures the popup synchronously on show, before this render flushed.
   useEffect(() => {
     if (active) dispatchSlashMenuMeta(editor, pluginKey, 'updatePosition')
-  }, [active, items.length, editor, pluginKey])
+  }, [active, count, editor, pluginKey])
 
   const onSelect = useCallback(
     (item: BlockItem) => {
@@ -170,11 +166,9 @@ function useSlashMenuSession({
 function useBlockRunner(editor: Editor | null, field: BlockField) {
   const [dialogRequest, setDialogRequest] = useState<AssetRequest | null>(null)
 
-  const { singleBlock, features, assets, tables } = field
   const run = useCallback(
     ({ kind }: BlockItem, range: SlashRange) => {
       if (!editor) return
-      const taken = { singleBlock, features, assets, tables }
       editor
         .chain()
         .focus()
@@ -182,33 +176,22 @@ function useBlockRunner(editor: Editor | null, field: BlockField) {
         .run()
       if (kind === 'image' || kind === 'video') {
         setDialogRequest({ accept: [kind] })
-      } else if (kind === 'table') insertBlock(editor, taken, SLASH_TABLE)
-      else startBlock(editor, taken, kind)
+      } else if (kind === 'table') insertBlock(editor, field, SLASH_TABLE)
+      else startBlock(editor, field, kind)
     },
-    [editor, singleBlock, features, assets, tables],
+    [editor, field],
   )
 
-  const insertAsset = useCallback(
-    (marker: AssetFieldValue) => {
-      editor?.chain().focus().insertAsset(marker).run()
+  const addAsset = useCallback(
+    ({ id, kind }: AssetFieldValue) => {
+      if (kind === 'other') return
+      insertBlock(editor, field, { kind, id })
+      if (editor && !editor.isDestroyed) editor.view.focus()
     },
-    [editor],
+    [editor, field],
   )
 
-  return { dialogRequest, run, insertAsset }
-}
-
-function menuClassName(
-  positioned: boolean,
-  className: string | undefined,
-  hidden: boolean | undefined,
-) {
-  return cx(
-    styles['menu'],
-    !positioned && styles['unpositioned'],
-    className,
-    hidden && bubbleStyles['hidden'],
-  )
+  return { dialogRequest, run, addAsset }
 }
 
 interface RichtextSlashMenuProps extends BlockField {
@@ -217,7 +200,6 @@ interface RichtextSlashMenuProps extends BlockField {
   pluginKey: string
   /** Portal target; pass `usePortalContainer()` so the menu inherits the theme scope. */
   appendTo?: ReactBubbleMenuProps['appendTo'] | null
-  className?: string
   /** For an editor in another document than the menu. */
   projectRect?: ProjectRect
   /** Hides the menu while the canvas transforms. */
@@ -235,18 +217,20 @@ export function RichtextSlashMenu({
   tables,
   pluginKey,
   appendTo,
-  className,
   hidden,
   projectRect,
   getReferenceScale,
   ref,
 }: RichtextSlashMenuProps) {
   const listboxId = useId()
-  const field = { singleBlock, features, assets, tables }
+  const field = useMemo(
+    () => ({ singleBlock, features, assets, tables }),
+    [singleBlock, features, assets, tables],
+  )
   const groups = useBlockItemGroups(field)
   const enabled = groups.length > 0
 
-  const { dialogRequest, run, insertAsset } = useBlockRunner(editor, field)
+  const { dialogRequest, run, addAsset } = useBlockRunner(editor, field)
   const { shouldShow, dismiss, slashRect, listbox } = useSlashMenuSession({
     editor,
     pluginKey,
@@ -276,15 +260,25 @@ export function RichtextSlashMenu({
         shouldShow={shouldShow}
         pluginKey={pluginKey}
         options={options}
-        className={menuClassName(positioned, className, hidden)}
+        className={cx(
+          styles['menu'],
+          !positioned && styles['unpositioned'],
+          hidden && bubbleStyles['hidden'],
+        )}
       >
-        <SlashMenuPopup listboxId={listboxId} onClose={dismiss} {...listbox} />
+        {listbox.active && (
+          <SlashMenuPopup
+            listboxId={listboxId}
+            onClose={dismiss}
+            {...listbox}
+          />
+        )}
       </BubbleMenu>
       {dialogRequest && (
         <BlockAssetDialog
           editor={editor}
           request={dialogRequest}
-          onPick={insertAsset}
+          onPick={addAsset}
         />
       )}
     </>

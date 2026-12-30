@@ -7,23 +7,6 @@ import { selectedCellsRect } from '#tiptap/table'
 /** Takes a rect from the client coordinates of the editor's document to those of the menu's. */
 export type ProjectRect = (rect: DOMRect) => DOMRect
 
-/** For an editor in `iframe`, which its document draws at `getScale()`. */
-export function frameProjection(
-  iframe: Element,
-  getScale: () => number,
-): ProjectRect {
-  return ({ x, y, width, height }) => {
-    const frame = iframe.getBoundingClientRect()
-    const scale = getScale()
-    return new DOMRect(
-      frame.left + x * scale,
-      frame.top + y * scale,
-      width * scale,
-      height * scale,
-    )
-  }
-}
-
 /** Adds room above and below. */
 const spread = ({ x, y, width, height }: DOMRect, by: number) =>
   new DOMRect(x, y - by, width, height + by * 2)

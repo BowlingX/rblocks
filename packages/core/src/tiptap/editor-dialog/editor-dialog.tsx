@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
@@ -14,8 +14,7 @@ import { RichtextSlashMenu } from '#tiptap/slash'
 import { useFocusText } from '#tiptap/use-focus-text.js'
 import { Button } from '#ui/button'
 import { Dialog } from '#ui/dialog'
-import { IconButton } from '#ui/icon-button'
-import { WithTooltip } from '#ui/tooltip'
+import { TooltipIconButton } from '#ui/icon-button'
 
 import { messages } from './editor-dialog.lang.js'
 import styles from './editor-dialog.module.css'
@@ -92,13 +91,7 @@ export function EditorDialog({
 /** Opens a field's editor in the dialog. */
 export function OpenEditorButton({ onClick }: { onClick: () => void }) {
   const label = useIntl().formatMessage(messages.open)
-  const render = useMemo(
-    () => (
-      <IconButton aria-label={label} onClick={onClick}>
-        <Maximize2 />
-      </IconButton>
-    ),
-    [label, onClick],
+  return (
+    <TooltipIconButton label={label} icon={<Maximize2 />} onClick={onClick} />
   )
-  return <WithTooltip label={label} render={render} />
 }

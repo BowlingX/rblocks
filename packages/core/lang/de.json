@@ -2403,14 +2403,14 @@
   "c2NzTB": {
     "defaultMessage": "Der Entwurf wird durch die Version vom {date} ersetzt."
   },
+  "c2yhJe": {
+    "defaultMessage": "Tabellengröße: {columns} × {rows}"
+  },
   "c39xBf": {
     "defaultMessage": "Querformat (4:3)"
   },
   "c3VJQo": {
     "defaultMessage": "Gerät"
-  },
-  "c41o+w": {
-    "defaultMessage": "Tabellengröße: {rows} × {columns}"
   },
   "c4BvAR": {
     "defaultMessage": "Der Eintrag konnte nicht veröffentlicht werden"

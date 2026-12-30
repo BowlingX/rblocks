@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 
 import type { Editor } from '@tiptap/react'
 
-import { frameProjection, type ProjectRect } from '#tiptap/bubble-menu'
+import type { ProjectRect } from '#tiptap/bubble-menu'
 
 import { useEditorStoreApi } from '../editor-store-context.js'
 import { getScale } from '../utils.js'
@@ -21,7 +21,15 @@ export function useFrameProjection(editor: Editor) {
   const projectRect = useCallback<ProjectRect>(
     (rect) => {
       const frame = editor.view.dom.ownerDocument.defaultView?.frameElement
-      return frame ? frameProjection(frame, getReferenceScale)(rect) : rect
+      if (!frame) return rect
+      const { left, top } = frame.getBoundingClientRect()
+      const scale = getReferenceScale()
+      return new DOMRect(
+        left + rect.x * scale,
+        top + rect.y * scale,
+        rect.width * scale,
+        rect.height * scale,
+      )
     },
     [editor, getReferenceScale],
   )

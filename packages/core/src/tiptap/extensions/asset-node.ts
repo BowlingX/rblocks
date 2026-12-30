@@ -40,14 +40,6 @@ export interface AssetNodeOptions {
 const classAttribute = (className: string | undefined) =>
   className ? { class: className } : {}
 
-declare module '@tiptap/core' {
-  interface Commands<ReturnType> {
-    asset: {
-      insertAsset: (marker: AssetFieldValue) => ReturnType
-    }
-  }
-}
-
 export const AssetNode = TiptapNode.create<AssetNodeOptions>({
   name: ASSET_NODE_NAME,
   group: 'block',
@@ -106,18 +98,6 @@ export const AssetNode = TiptapNode.create<AssetNodeOptions>({
         caption,
       ],
     ]
-  },
-
-  addCommands() {
-    return {
-      insertAsset:
-        (marker) =>
-        ({ state, commands }) =>
-          commands.insertContentAt(state.selection.to, {
-            type: this.name,
-            attrs: { id: marker.id, kind: marker.kind },
-          }),
-    }
   },
 })
 

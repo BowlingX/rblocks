@@ -7,6 +7,8 @@ import type { BubbleMenu } from '@tiptap/react/menus'
 
 import { useEditorState } from '@tiptap/react'
 
+import { isRightToLeft } from '#utils/is-right-to-left.js'
+
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
 const BASE_OFFSET = 8
@@ -19,11 +21,11 @@ const fitHeight: NonNullable<ReactBubbleMenuProps['options']>['size'] = {
     ),
 }
 
-function isRightToLeft(editor: Editor | null) {
+function isLineRightToLeft(editor: Editor | null) {
   if (!editor || editor.isDestroyed) return false
   const { node } = editor.view.domAtPos(editor.state.selection.from)
   const element = node instanceof Element ? node : node.parentElement
-  return !!element && getComputedStyle(element).direction === 'rtl'
+  return !!element && isRightToLeft(element)
 }
 
 /** The menu hangs from the slash, towards where its line goes. */
@@ -36,7 +38,7 @@ export function useSlashMenuPlacement(
   const placement = useEditorState({
     editor,
     selector: () =>
-      active && isRightToLeft(editor) ? 'bottom-end' : 'bottom-start',
+      active && isLineRightToLeft(editor) ? 'bottom-end' : 'bottom-start',
   })
   const options = useMemo<ReactBubbleMenuProps['options']>(
     () => ({

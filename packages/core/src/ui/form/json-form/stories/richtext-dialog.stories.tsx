@@ -1,14 +1,9 @@
 'use client'
 
-import { type CSSProperties, useState } from 'react'
-
-import type { RJSFSchema, UiSchema } from '@rjsf/utils'
-
 import { isMacOS } from '@tiptap/core'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
 import preview from '#.storybook/preview'
-import '#ui/form/json-form/theme/fields/richtext-field/richtext-field.jsx'
 import {
   galleryStoryHandlers,
   withGalleryProviders,
@@ -23,7 +18,7 @@ import {
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 import { TABLE_A11Y } from '#tiptap/__fixtures__/table-a11y.js'
 
-import { JsonForm } from '../json-form.js'
+import { RichTextForm } from './__fixtures__/richtext-form.js'
 
 const TRIPS = pm.doc(
   pm.h(2, 'Along the coast'),
@@ -42,47 +37,13 @@ const LONG_TEXT = pm.doc(
   ),
 )
 
-const columnStyle: CSSProperties = { width: 320 }
-
-interface DialogFormProps {
-  content?: typeof TRIPS
-  options?: Record<string, unknown>
-  readonly?: boolean
-}
-
 const ALL_BLOCKS = { tables: {}, assets: { accept: ['image', 'video'] } }
-
-function DialogForm({
-  content = TRIPS,
-  options = ALL_BLOCKS,
-  readonly = false,
-}: DialogFormProps) {
-  const [formData] = useState(() => ({ content }))
-  const [schema] = useState<RJSFSchema>({
-    type: 'object',
-    properties: {
-      content: { type: 'object', additionalProperties: true, title: 'Content' },
-      note: { type: 'string', title: 'Note' },
-    },
-  })
-  const [uiSchema] = useState<UiSchema>({
-    content: {
-      'ui:field': 'RichTextField',
-      'ui:options': options,
-      'ui:readonly': readonly,
-    },
-  })
-  return (
-    <div style={columnStyle}>
-      <JsonForm schema={schema} uiSchema={uiSchema} formData={formData} />
-    </div>
-  )
-}
 
 /** A rich text field opens in a large window with its tools always in view. */
 const meta = preview.meta({
   title: 'UI/Form/JSONForm/RichTextField Dialog',
-  component: DialogForm,
+  component: RichTextForm,
+  args: { content: TRIPS, options: ALL_BLOCKS },
   decorators: [withGalleryProviders],
   parameters: {
     layout: 'centered',

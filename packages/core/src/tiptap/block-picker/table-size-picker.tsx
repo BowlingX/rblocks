@@ -4,25 +4,21 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   useCallback,
-  useEffect,
-  useRef,
   useState,
 } from 'react'
 
 import { cva } from 'cva'
-import { ChevronLeft } from 'lucide-react'
+import { clamp, isEqual } from 'es-toolkit'
 import { useIntl } from 'react-intl'
 
+import type { TableSize } from '#tiptap/table'
+
 import { Checkbox } from '#ui/form/checkbox'
-import { IconButton } from '#ui/icon-button'
+import { PopoverStackBack } from '#ui/popover-stack'
+import { isRightToLeft } from '#utils/is-right-to-left.js'
 
 import { messages } from './block-picker.lang.js'
 import styles from './block-picker.module.css'
-
-export interface TableSize {
-  readonly rows: number
-  readonly columns: number
-}
 
 const LINES = 8
 const CELLS = Array.from({ length: LINES * LINES }, (_, index) => ({
@@ -37,10 +33,7 @@ const STEPS: Readonly<Record<string, TableSize>> = {
   ArrowRight: { rows: 0, columns: 1 },
 }
 
-const lineIn = (line: number) => Math.min(Math.max(line, 1), LINES)
-
-const isRightToLeft = (element: Element) =>
-  getComputedStyle(element).direction === 'rtl'
+const lineIn = (line: number) => clamp(line, 1, LINES)
 
 function sizeAt(
   grid: HTMLElement,
@@ -64,26 +57,22 @@ const cell = cva({
 })
 
 interface TableSizePickerProps {
-  onBack: () => void
   onPick: (size: TableSize, header: boolean) => void
 }
 
-/** A grid to point out how large a new table is; the arrow keys change it too. */
-export function TableSizePicker({ onBack, onPick }: TableSizePickerProps) {
+/** A page with a grid to point out how large a new table is; the arrow keys change it too. */
+export function TableSizePicker({ onPick }: TableSizePickerProps) {
   const intl = useIntl()
   const [{ rows, columns }, setSize] = useState<TableSize>({
     rows: 3,
     columns: 3,
   })
   const [hasHeader, setHasHeader] = useState(true)
-  const gridRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => gridRef.current?.focus(), [])
 
-  const handlePointer = useCallback(
-    (event: PointerEvent<HTMLElement>) =>
-      setSize(sizeAt(event.currentTarget, event)),
-    [],
-  )
+  const handlePointer = useCallback((event: PointerEvent<HTMLElement>) => {
+    const pointed = sizeAt(event.currentTarget, event)
+    setSize((size) => (isEqual(size, pointed) ? size : pointed))
+  }, [])
   const handleKeyDown = useCallback((event: KeyboardEvent<HTMLElement>) => {
     const step = STEPS[event.key]
     if (!step) return
@@ -102,43 +91,39 @@ export function TableSizePicker({ onBack, onPick }: TableSizePickerProps) {
   return (
     <div className={styles['sizes']}>
       <div className={styles['sizesHead']}>
-        <IconButton
-          aria-label={intl.formatMessage(messages.back)}
-          onClick={onBack}
-        >
-          <ChevronLeft className={styles['back']} />
-        </IconButton>
+        <PopoverStackBack />
         <span>{intl.formatMessage(messages.table)}</span>
         <span aria-hidden className={styles['size']}>
-          {rows} × {columns}
+          {columns} × {rows}
         </span>
       </div>
-      <button
-        ref={gridRef}
-        type="button"
-        aria-label={intl.formatMessage(messages.tableSize, { rows, columns })}
-        className={styles['grid']}
-        onPointerDown={handlePointer}
-        onPointerMove={handlePointer}
-        onKeyDown={handleKeyDown}
-        onClick={handleClick}
-      >
-        {CELLS.map(({ row, column }) => (
-          <span
-            key={`${row}-${column}`}
-            className={cell({
-              isIn: row < rows && column < columns,
-              isHeader: hasHeader && row === 0,
-            })}
-          />
-        ))}
-      </button>
-      <Checkbox
-        size="sm"
-        label={intl.formatMessage(messages.headerRow)}
-        checked={hasHeader}
-        onCheckedChange={setHasHeader}
-      />
+      <div data-panel className={styles['sizesBody']}>
+        <button
+          type="button"
+          aria-label={intl.formatMessage(messages.tableSize, { rows, columns })}
+          className={styles['grid']}
+          onPointerDown={handlePointer}
+          onPointerMove={handlePointer}
+          onKeyDown={handleKeyDown}
+          onClick={handleClick}
+        >
+          {CELLS.map(({ row, column }) => (
+            <span
+              key={`${row}-${column}`}
+              className={cell({
+                isIn: row < rows && column < columns,
+                isHeader: hasHeader && row === 0,
+              })}
+            />
+          ))}
+        </button>
+        <Checkbox
+          size="sm"
+          label={intl.formatMessage(messages.headerRow)}
+          checked={hasHeader}
+          onCheckedChange={setHasHeader}
+        />
+      </div>
     </div>
   )
 }

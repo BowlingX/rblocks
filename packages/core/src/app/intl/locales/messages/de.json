@@ -6021,6 +6021,24 @@
       "value": " ersetzt."
     }
   ],
+  "c2yhJe": [
+    {
+      "type": 0,
+      "value": "Tabellengröße: "
+    },
+    {
+      "type": 1,
+      "value": "columns"
+    },
+    {
+      "type": 0,
+      "value": " × "
+    },
+    {
+      "type": 1,
+      "value": "rows"
+    }
+  ],
   "c39xBf": [
     {
       "type": 0,
@@ -6031,24 +6049,6 @@
     {
       "type": 0,
       "value": "Gerät"
-    }
-  ],
-  "c41o+w": [
-    {
-      "type": 0,
-      "value": "Tabellengröße: "
-    },
-    {
-      "type": 1,
-      "value": "rows"
-    },
-    {
-      "type": 0,
-      "value": " × "
-    },
-    {
-      "type": 1,
-      "value": "columns"
     }
   ],
   "c4BvAR": [

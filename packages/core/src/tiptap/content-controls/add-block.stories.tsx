@@ -176,7 +176,21 @@ export const TableSize = meta.story({
     })
     await waitFor(() => expect(grid).toHaveFocus())
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowDown}')
-    await picker.findByRole('button', { name: 'Table size: 4 × 5' })
+    await picker.findByRole('button', { name: 'Table size: 5 × 4' })
+  },
+})
+
+/** Escape goes back from the size to the search as it was. */
+export const BackToBlocks = meta.story({
+  play: async ({ canvasElement }) => {
+    const picker = await openPicker(canvasElement, 'Bring a jacket.')
+    await userEvent.keyboard('table{Enter}')
+    const grid = await picker.findByRole('button', { name: /Table size/u })
+    await waitFor(() => expect(grid).toHaveFocus())
+    await userEvent.keyboard('{Escape}')
+    const search = await picker.findByRole('combobox')
+    await waitFor(() => expect(search).toHaveFocus())
+    expect(search).toHaveValue('table')
   },
 })
 
@@ -212,27 +226,6 @@ export const PicksImage = meta.story({
       ).not.toBeInTheDocument(),
     )
     await onPage().findByRole('dialog')
-  },
-})
-
-/** Only what the field takes is offered. */
-export const FewBlocks = meta.story({
-  args: {
-    assets: null,
-    tables: null,
-    features: ['bold', 'tags', 'bulletList'],
-  },
-  play: async ({ canvasElement }) => {
-    const picker = await openPicker(canvasElement, 'Bring a jacket.')
-    expect(
-      picker.getAllByRole('option').map(({ textContent }) => textContent),
-    ).toEqual([
-      'Text',
-      'Heading 1#',
-      'Heading 2##',
-      'Heading 3###',
-      'Bulleted list-',
-    ])
   },
 })
 

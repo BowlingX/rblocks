@@ -1,10 +1,22 @@
 @layer blocks.components {
   .picker,
-  .sizes {
+  .sizes,
+  .sizesBody {
     display: flex;
     flex-direction: column;
     gap: var(--blocks-spacing-sm);
-    min-height: 0;
+  }
+
+  /* Room for focus outlines, which the stack clips. */
+  .picker,
+  .sizes {
+    box-sizing: border-box;
+    padding: var(--blocks-spacing-xs);
+  }
+
+  /* The list scrolls below the search field. */
+  .picker {
+    max-height: calc(var(--available-height) - 2 * var(--picker-padding));
   }
 
   .sizesHead {
@@ -21,10 +33,6 @@
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     color: var(--blocks-muted-foreground);
-  }
-
-  .back:dir(rtl) {
-    scale: -1 1;
   }
 
   .grid {
@@ -55,7 +63,10 @@
 
 @layer blocks.modifiers {
   .popup {
+    --picker-padding: calc(var(--blocks-spacing-md) - var(--blocks-spacing-xs));
+
     width: 17rem;
+    padding: var(--picker-padding);
   }
 
   .isIn {

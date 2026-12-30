@@ -1,9 +1,4 @@
-export {
-  frameProjection,
-  menuReference,
-  type ProjectRect,
-  rangeRect,
-} from './menu-reference.js'
+export { menuReference, type ProjectRect, rangeRect } from './menu-reference.js'
 export {
   type RichtextMenuKeys,
   dispatchMenuMeta,

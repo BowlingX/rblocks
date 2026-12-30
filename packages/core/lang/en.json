@@ -2517,14 +2517,14 @@
   "c2NzTB": {
     "defaultMessage": "The draft is replaced with the version from {date}."
   },
+  "c2yhJe": {
+    "defaultMessage": "Table size: {columns} × {rows}"
+  },
   "c39xBf": {
     "defaultMessage": "Landscape (4:3)"
   },
   "c3VJQo": {
     "defaultMessage": "Device"
-  },
-  "c41o+w": {
-    "defaultMessage": "Table size: {rows} × {columns}"
   },
   "c4BvAR": {
     "defaultMessage": "Could not publish the item"
