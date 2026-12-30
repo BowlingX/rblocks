@@ -47,10 +47,11 @@ interface ScreenOptions {
   readonly revision: unknown
 }
 
-/** The frame the editor is in, as seen from a layer outside it. */
+/** The frame the editor is in, as seen from a layer outside it; none before its view is mounted. */
 export function frameBetween(editor: Editor, layer: HTMLElement | null) {
+  if (!layer || editor.isDestroyed) return null
   const { ownerDocument } = editor.view.dom
-  if (!layer || layer.ownerDocument === ownerDocument) return null
+  if (layer.ownerDocument === ownerDocument) return null
   return ownerDocument.defaultView?.frameElement as HTMLElement | null
 }
 
