@@ -22,7 +22,6 @@ const BASE_POSITIONER_PROPS = {
   side: 'right',
   align: 'start',
   sideOffset: 20,
-  arrowPadding: 16,
 } as const
 
 export interface CreateNodeFormProps<TResult> {
