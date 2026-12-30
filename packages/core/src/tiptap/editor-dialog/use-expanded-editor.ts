@@ -10,15 +10,16 @@ interface Expansion {
   readonly picture: Node | null
 }
 
+const COLLAPSED: Expansion = { isExpanded: false, picture: null }
+
 /**
- * Moves an editor between its own place and a larger one. The place it is not
- * in shows a picture of its content, taken before React clears the node views.
+ * Moves an editor between its own place and a larger one, where it stays only
+ * while it `canExpand`. The place it is not in shows a picture of its content,
+ * taken before React clears the node views and dropped by `onCollapsed`.
  */
-export function useExpandedEditor(editor: Editor | null) {
-  const [expansion, setExpansion] = useState<Expansion>({
-    isExpanded: false,
-    picture: null,
-  })
+export function useExpandedEditor(editor: Editor | null, canExpand: boolean) {
+  const [expansion, setExpansion] = useState(COLLAPSED)
+  if (expansion.isExpanded && !canExpand) setExpansion(COLLAPSED)
   const setExpanded = useCallback(
     (isExpanded: boolean) =>
       setExpansion({
@@ -30,5 +31,6 @@ export function useExpandedEditor(editor: Editor | null) {
       }),
     [editor],
   )
-  return { ...expansion, setExpanded }
+  const onCollapsed = useCallback(() => setExpansion(COLLAPSED), [])
+  return { ...expansion, setExpanded, onCollapsed }
 }

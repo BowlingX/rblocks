@@ -1,5 +1,7 @@
 import type { Editor } from '@tiptap/core'
 
+import { isEqual } from 'es-toolkit'
+
 import { blockIds, type BlockGeometry, measureBlocks } from '#tiptap/blocks'
 import {
   canCopy,
@@ -9,6 +11,7 @@ import {
   measureTables,
   type TableAxis,
   type TableGeometry,
+  type TableSize,
 } from '#tiptap/table'
 
 import {
@@ -119,6 +122,21 @@ export const edgesOf = (table: TableGeometry, axis: TableAxis) =>
 
 export const countOf = (table: TableGeometry, axis: TableAxis) =>
   edgesOf(table, axis).length - 1
+
+export const sizeOf = (table: TableGeometry): TableSize => ({
+  rows: countOf(table, 'row'),
+  columns: countOf(table, 'column'),
+})
+
+/** A table while it has as many lines as before; someone else may add or remove some. */
+export function tableOfSize(
+  screen: ContentScreen,
+  id: number,
+  size: TableSize,
+) {
+  const table = tableAt(screen, id)
+  return table && isEqual(sizeOf(table), size) ? table : undefined
+}
 
 /** Null for lines the table does not have. */
 export function rectOfLines(

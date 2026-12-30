@@ -2,6 +2,8 @@
 
 import type { CSSProperties } from 'react'
 
+import type { TiptapEditorHTMLElement } from '@tiptap/core'
+
 import { EditorContent } from '@tiptap/react'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 
@@ -100,6 +102,14 @@ const blocksOf = (canvasElement: HTMLElement) =>
     ({ tagName, textContent }) => [tagName, textContent],
   )
 
+const pickQuote = (picker: ReturnType<typeof within>) =>
+  userEvent.click(picker.getByRole('option', { name: /Quote/u }))
+
+const waitForTags = (canvasElement: HTMLElement, tags: string[]) =>
+  waitFor(() =>
+    expect(blocksOf(canvasElement).map(([tag]) => tag)).toEqual(tags),
+  )
+
 /** Hover a block for the + beside it. */
 export const Default = meta.story({
   play: async ({ canvasElement }) => {
@@ -126,15 +136,8 @@ export const Tooltip = meta.story({
 export const AddsAfterBlock = meta.story({
   play: async ({ canvasElement }) => {
     const picker = await openPicker(canvasElement, 'Along the coast')
-    await userEvent.click(picker.getByRole('option', { name: /Quote/u }))
-    await waitFor(() =>
-      expect(blocksOf(canvasElement).map(([tag]) => tag)).toEqual([
-        'H2',
-        'BLOCKQUOTE',
-        'P',
-        'P',
-      ]),
-    )
+    await pickQuote(picker)
+    await waitForTags(canvasElement, ['H2', 'BLOCKQUOTE', 'P', 'P'])
     await waitFor(() =>
       expect(within(canvasElement).getByRole('textbox')).toHaveFocus(),
     )
@@ -142,6 +145,20 @@ export const AddsAfterBlock = meta.story({
     await waitFor(() =>
       expect(blocksOf(canvasElement)[1]).toEqual(['BLOCKQUOTE', 'Wear boots']),
     )
+  },
+})
+
+/** The text selected before does not matter. */
+export const AddsAfterClickedBlock = meta.story({
+  tags: ['!autodocs'],
+  play: async ({ canvasElement }) => {
+    const text =
+      canvasElement.querySelector<TiptapEditorHTMLElement>('.tiptap')!
+    const to = text.editor!.state.doc.content.size - 1
+    text.editor!.chain().focus().setTextSelection({ from: 1, to }).run()
+    const picker = await openPicker(canvasElement, 'Bring a jacket.')
+    await pickQuote(picker)
+    await waitForTags(canvasElement, ['H2', 'P', 'P', 'BLOCKQUOTE'])
   },
 })
 

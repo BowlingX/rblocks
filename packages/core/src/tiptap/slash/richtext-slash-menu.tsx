@@ -2,7 +2,6 @@
 
 import {
   type ComponentProps,
-  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -107,7 +106,22 @@ function useSlashMenuTrigger(
     return range ? rangeRect(editor.view, range.from) : new DOMRect()
   }, [editor, trigger])
 
-  return { keyHandlerRef, state, dismiss, shouldShow, slashRect }
+  const menuRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!editor) return
+    const onBlur = ({ event }: { event: FocusEvent }) => {
+      const isOpen =
+        !editor.isDestroyed && isSlashActive(trigger.key.getState(editor.state))
+      const next = event.relatedTarget as Node | null
+      if (isOpen && !menuRef.current?.contains(next)) dismiss()
+    }
+    editor.on('blur', onBlur)
+    return () => {
+      editor.off('blur', onBlur)
+    }
+  }, [editor, trigger, dismiss])
+
+  return { keyHandlerRef, menuRef, state, dismiss, shouldShow, slashRect }
 }
 
 function useSlashMenuSession({
@@ -206,7 +220,6 @@ interface RichtextSlashMenuProps extends BlockField {
   hidden?: boolean
   /** Current canvas zoom; scales the gap between the menu and the caret. */
   getReferenceScale?: () => number
-  ref?: Ref<HTMLDivElement>
 }
 
 export function RichtextSlashMenu({
@@ -220,7 +233,6 @@ export function RichtextSlashMenu({
   hidden,
   projectRect,
   getReferenceScale,
-  ref,
 }: RichtextSlashMenuProps) {
   const listboxId = useId()
   const field = useMemo(
@@ -231,13 +243,14 @@ export function RichtextSlashMenu({
   const enabled = groups.length > 0
 
   const { dialogRequest, run, addAsset } = useBlockRunner(editor, field)
-  const { shouldShow, dismiss, slashRect, listbox } = useSlashMenuSession({
-    editor,
-    pluginKey,
-    enabled,
-    groups,
-    onExecute: run,
-  })
+  const { menuRef, shouldShow, dismiss, slashRect, listbox } =
+    useSlashMenuSession({
+      editor,
+      pluginKey,
+      enabled,
+      groups,
+      onExecute: run,
+    })
   const { positioned, options } = useSlashMenuPlacement(
     editor,
     listbox.active,
@@ -253,7 +266,7 @@ export function RichtextSlashMenu({
   return (
     <>
       <BubbleMenu
-        ref={ref}
+        ref={menuRef}
         editor={editor}
         getReferencedVirtualElement={getReferencedVirtualElement}
         appendTo={appendTo ?? undefined}

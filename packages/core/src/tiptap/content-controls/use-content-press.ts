@@ -4,6 +4,7 @@ import {
   type MouseEvent,
   type PointerEvent,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -17,20 +18,21 @@ import { previewColumn, runTableCommand } from '#tiptap/table'
 import { holdPointer } from '#utils/capture-pointer.js'
 import { useEscape } from '#utils/use-escape.js'
 
-import type { ContentControl, ContentTarget } from './place-controls.js'
+import type { ContentControl } from './place-controls.js'
 import type { ContentLayout } from './use-content-screen.js'
 
 import {
   type ContentDrag,
   dragCommand,
+  draggedTable,
   dragOf,
   resizedWidth,
 } from './content-drag.js'
-import { tableAt } from './content-screen.js'
 import { pointIn } from './use-content-screen.js'
 
 export interface ContentPress {
-  readonly target: ContentTarget
+  /** As it was pressed. */
+  readonly control: ContentControl
   readonly pointerId: number
   /** Null where the target only takes clicks. */
   readonly drag: ContentDrag | null
@@ -43,6 +45,10 @@ const DRAG_THRESHOLD = 4
 const distance = ({ start, point }: ContentDrag) =>
   Math.hypot(point.x - start.x, point.y - start.y)
 
+function endPreview(editor: Editor, drag: ContentDrag | null | undefined) {
+  if (drag?.type === 'resize') previewColumn(editor, drag.table, null)
+}
+
 /** Shows a column at its dragged width, or selects the cells dragged over. */
 function follow(
   editor: Editor,
@@ -50,8 +56,11 @@ function follow(
   before: ContentDrag | null,
   { screen }: ContentLayout,
 ) {
-  const table = tableAt(screen, drag.table)
-  if (!table) return
+  const table = draggedTable(drag, screen)
+  if (!table) {
+    endPreview(editor, drag)
+    return
+  }
   if (drag.type === 'resize') {
     const width = resizedWidth(drag, table)
     previewColumn(editor, drag.table, { column: drag.column, width })
@@ -66,6 +75,7 @@ function follow(
 function drop(editor: Editor, drag: ContentDrag, { screen }: ContentLayout) {
   const command = dragCommand(drag, screen)
   if (command) runTableCommand(editor, command, drag.table)
+  else endPreview(editor, drag)
   if (!editor.isDestroyed) editor.view.focus()
 }
 
@@ -94,23 +104,30 @@ export function useContentPress({
   }, [press, layout, onClick])
 
   const onPointerCancel = useCallback(() => {
-    const drag = latestRef.current.press?.drag
-    if (drag?.type === 'resize') previewColumn(editor, drag.table, null)
+    endPreview(editor, latestRef.current.press?.drag)
     setPress(null)
   }, [editor, setPress])
-  useEscape(press?.hasMoved === true, onPointerCancel)
+  useEscape(
+    press?.hasMoved === true,
+    onPointerCancel,
+    press && editor.view.dom.ownerDocument.defaultView,
+  )
+  useEffect(
+    () => () => endPreview(editor, latestRef.current.press?.drag),
+    [editor],
+  )
 
   const onPointerDown = useCallback(
-    (target: ContentTarget, event: PointerEvent<HTMLElement>) => {
+    (control: ContentControl, event: PointerEvent<HTMLElement>) => {
       const { layout: shown } = latestRef.current
       draggedRef.current = false
       if (event.button !== 0 || !event.isPrimary || !layer || !shown) return
       holdPointer(event)
       const point = pointIn(editor, layer, event.nativeEvent)
       setPress({
-        target,
+        control,
         pointerId: event.pointerId,
-        drag: dragOf(target, shown.screen, point),
+        drag: dragOf(control.target, shown.screen, point),
         hasMoved: false,
       })
     },

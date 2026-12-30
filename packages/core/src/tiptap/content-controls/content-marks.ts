@@ -7,6 +7,7 @@ import { bottomOf, type Box, endOf, leftFrom, startOf } from './box.js'
 import {
   columnStep,
   type ContentDrag,
+  draggedTable,
   type DragOf,
   grownSize,
   landingEdge,
@@ -21,7 +22,6 @@ import {
   type ScreenTable,
   selectedTable,
   selectionRect,
-  tableAt,
 } from './content-screen.js'
 
 type MarkKind = 'selection' | 'landing' | 'lifted' | 'added' | 'removed'
@@ -158,7 +158,7 @@ export function contentMarks(
       ? mark('selection', { box: selectionRect(selected) })
       : []
   const drag = press?.hasMoved ? press.drag : null
-  const table = drag && tableAt(screen, drag.table)
+  const table = drag && draggedTable(drag, screen)
   if (!drag || !table) return { marks: selection, badge: null }
   const text = badgeText(drag, table)
   const { x, y } = drag.point

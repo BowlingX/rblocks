@@ -30,6 +30,19 @@ const lines = (axis: LineRange['axis'], from: number, to = from) =>
   ({ type: 'lines', table: 1, range: { axis, from, to } }) as const
 const grow = (growth: Growth) => ({ type: 'grow', table: 1, growth }) as const
 
+it('does nothing once someone else added a line', () => {
+  const start = { x: 200, y: 200 }
+  const at = (table: ScreenTable) => ({
+    blocks: [],
+    tables: [table],
+    caretBlock: null,
+  })
+  const drag = dragOf(lines('row', 0), at(screenTable()), start)!
+  const dragged = { ...drag, point: { x: 200, y: 275 } }
+  expect(dragCommand(dragged, at(screenTable()))).not.toBeNull()
+  expect(dragCommand(dragged, at(screenTable({ rowCount: 5 })))).toBeNull()
+})
+
 describe('dragged lines', () => {
   it('land at the boundary nearest to their middle', () => {
     expect(dropped(screenTable(), lines('row', 0), 0, 75)).toEqual({
