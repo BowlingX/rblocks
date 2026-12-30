@@ -23,6 +23,7 @@ import {
   useDataGridCount,
 } from '#ui/data-grid'
 import { DRAG_TYPE_ASSET_MOVE, useLabelDragImage } from '#ui/dnd-constants'
+import { VisuallyHidden } from '#ui/visually-hidden'
 
 import type { AssetGridSelection } from '../gallery-selection.js'
 import type { AssetGallerySortState } from '../gallery-state.js'
@@ -67,11 +68,18 @@ const SizeCell = uploadAware(UploadCells.SizeCell, AssetCells.SizeCell)
 const CreatedCell = uploadAware(UploadCells.StatusCell, AssetCells.CreatedCell)
 const ActionsCell = uploadAware(UploadCells.ActionsCell, AssetCells.ActionsCell)
 
+function PreviewColumnLabel() {
+  const intl = useIntl()
+  return (
+    <VisuallyHidden>{intl.formatMessage(messages.colPreview)}</VisuallyHidden>
+  )
+}
+
 function buildColumns(intl: IntlShape, showActions: boolean) {
   return createDataGridColumns<AssetGridRow>([
     {
       id: 'thumbnail',
-      header: '',
+      header: PreviewColumnLabel,
       enableSorting: false,
       enableResizing: false,
       size: 72,
