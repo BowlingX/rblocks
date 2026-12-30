@@ -71,7 +71,7 @@ Agents edit the same live draft as people in the editor, so what an agent read c
 
 - `get_document_nodes` re-reads single nodes with their subtree, which costs far less than `get_document`. Every component in the answer carries a `revision` that changes whenever its props do.
 - Pass that revision to `set_props` or `edit_richtext`. A stale revision rejects the whole batch. Read the affected nodes again before retrying.
-- Rich text is checked against its field. `describe_component` lists what each field takes, with an example to copy. A table is one block for `edit_richtext`, and one with uneven rows is refused.
+- Rich text is checked against its field. `describe_component` lists what each field takes, with an example to copy.
 - `edit_document` returns updated `revisions` only for nodes where you supplied a revision. Use them for the next edit.
 - Document metadata works the same way: `get_document` reports a `metadataRevision`, `set_document_meta` takes it as `revision`, and the result returns the next one.
 - `set_props` writes only the paths it names, such as `items.0.title`. A list written whole keeps every item whose `__id` it carries; an item without one is new. An item written by index with its `__id` is refused once another item holds that index.
