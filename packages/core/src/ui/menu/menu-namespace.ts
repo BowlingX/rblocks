@@ -10,6 +10,7 @@ export {
   Positioner,
   Popup,
   Item,
+  CheckboxItem,
   ShortcutItem,
   Separator,
   Submenu,

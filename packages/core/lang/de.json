@@ -59,8 +59,14 @@
   "+j5xqF": {
     "defaultMessage": "Gelöschte Einträge"
   },
+  "+qMkSR": {
+    "defaultMessage": "Optionen für Spalte {column}"
+  },
   "+qwSR9": {
     "defaultMessage": "Die Anmeldung mit Passkeys ist für diese Website deaktiviert. Vorhandene Passkeys bleiben erhalten, können aber derzeit weder verwendet noch hinzugefügt werden."
+  },
+  "+searN": {
+    "defaultMessage": "Keine Farbe"
   },
   "+tUDPN": {
     "defaultMessage": "Mit Passkey anmelden"
@@ -152,6 +158,9 @@
   "0Sa7vU": {
     "defaultMessage": "{name} ziehen"
   },
+  "0VkWFp": {
+    "defaultMessage": "Zeile"
+  },
   "0ZpgIo": {
     "defaultMessage": "Konten mit Passwort müssen eine Authenticator-App oder einen Passkey einrichten, bevor sie den Editor nutzen können. Konten, die sich nur über einen Identitätsanbieter anmelden, sind ausgenommen."
   },
@@ -163,6 +172,9 @@
   },
   "0dgxWM": {
     "defaultMessage": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
+  },
+  "0jl5QZ": {
+    "defaultMessage": "Breite von Spalte {column}"
   },
   "0oLj/t": {
     "defaultMessage": "Ausklappen"
@@ -242,6 +254,9 @@
   "25NL8S": {
     "defaultMessage": "In {slot}…"
   },
+  "2CyUQr": {
+    "defaultMessage": "Tabelle löschen"
+  },
   "2E9pdT": {
     "defaultMessage": "Wähle einen Speicherort."
   },
@@ -262,6 +277,9 @@
   },
   "2NX/Oz": {
     "defaultMessage": "Daten sind veraltet - Aktualisierung erforderlich"
+  },
+  "2PtcDG": {
+    "defaultMessage": "Kopfzelle"
   },
   "2XkSLC": {
     "defaultMessage": "Das Symbol konnte nicht umbenannt werden. Bitte versuche es erneut."
@@ -292,6 +310,9 @@
   },
   "2xzKzs": {
     "defaultMessage": "Erlaubte E-Mail-Domains"
+  },
+  "2ybHqn": {
+    "defaultMessage": "Nach links verschieben"
   },
   "36hnGt": {
     "defaultMessage": "Formular wird geladen"
@@ -394,6 +415,9 @@
   },
   "4BjjZV": {
     "defaultMessage": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut."
+  },
+  "4I730h": {
+    "defaultMessage": "Spalte"
   },
   "4PQ9vQ": {
     "defaultMessage": "(leer)"
@@ -599,11 +623,17 @@
   "8ECQFc": {
     "defaultMessage": "Bearbeitete Variante"
   },
+  "8GCxX/": {
+    "defaultMessage": "Ende der Auswahl verschieben"
+  },
   "8HYfsO": {
     "defaultMessage": "Unbenannter Passkey"
   },
   "8ILyTU": {
     "defaultMessage": "Ordner"
+  },
+  "8M1Hbz": {
+    "defaultMessage": "An Breite anpassen"
   },
   "8MavBS": {
     "defaultMessage": "Übergeordnete Seite"
@@ -622,6 +652,9 @@
   },
   "8hkiCY": {
     "defaultMessage": "{name} möchte Sie anmelden. Die Anwendung kann:"
+  },
+  "8k0aO6": {
+    "defaultMessage": "Rechts einfügen"
   },
   "8kRuVQ": {
     "defaultMessage": "Tags hinzufügen…"
@@ -710,8 +743,14 @@
   "APGChM": {
     "defaultMessage": "Dieses Element kann nur in einem Ordner oder auf oberster Ebene abgelegt werden."
   },
+  "AQh7nB": {
+    "defaultMessage": "<b>Ziehen</b>, um Spalten hinzuzufügen oder zu entfernen"
+  },
   "ASrBq8": {
     "defaultMessage": "Passkeys"
+  },
+  "AUBk55": {
+    "defaultMessage": "<b>Ziehen</b>, um Zeilen hinzuzufügen oder zu entfernen"
   },
   "AZd0Bt": {
     "defaultMessage": "Der Ordner konnte nicht verschoben werden. Bitte versuche es erneut."
@@ -745,6 +784,9 @@
   },
   "AyGauy": {
     "defaultMessage": "Anmelden"
+  },
+  "B/dGkU": {
+    "defaultMessage": "Links einfügen"
   },
   "B0mdT+": {
     "defaultMessage": "Aktiv ab"
@@ -999,6 +1041,9 @@
   "F38z7A": {
     "defaultMessage": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
   },
+  "FOM8y1": {
+    "defaultMessage": "<b>Klicken</b>, um das Menü zu öffnen"
+  },
   "FPi1nM": {
     "defaultMessage": "Datumssimulation aktiv"
   },
@@ -1230,6 +1275,9 @@
   "JN6MSK": {
     "defaultMessage": "Neues Passwort festlegen"
   },
+  "JP8wmy": {
+    "defaultMessage": "<b>Ziehen</b> zum Ändern der Breite"
+  },
   "JXdbo8": {
     "defaultMessage": "Fertig"
   },
@@ -1367,6 +1415,9 @@
   },
   "Lanilk": {
     "defaultMessage": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
+  },
+  "Lbk6JP": {
+    "defaultMessage": "Kopfzeile"
   },
   "LiUej0": {
     "defaultMessage": "Wohin der Anbieter nach der Anmeldung zurückleitet. Exakt abgeglichen, außer beim Port einer Loopback-URI."
@@ -1779,6 +1830,9 @@
   "Sw7+1d": {
     "defaultMessage": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
   },
+  "T+OX0y": {
+    "defaultMessage": "Inhalt löschen"
+  },
   "T+zomi": {
     "defaultMessage": "{provider} trennen?"
   },
@@ -1878,6 +1932,9 @@
   "UdLgQh": {
     "defaultMessage": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
   },
+  "UgWeh7": {
+    "defaultMessage": "Spalte hinzufügen"
+  },
   "UlHd1h": {
     "defaultMessage": "Nur für Anwendungen, die Sie selbst betreiben: Personen werden angemeldet, ohne gefragt zu werden, was die Anwendung lesen darf."
   },
@@ -1938,6 +1995,9 @@
   "VpLpBt": {
     "defaultMessage": "Bitte bestätige, dass du es bist, um fortzufahren."
   },
+  "VpUGeU": {
+    "defaultMessage": "Zellen verbinden"
+  },
   "Vr7HOt": {
     "defaultMessage": "Authenticator-App einrichten"
   },
@@ -1994,6 +2054,9 @@
   },
   "WnNRS6": {
     "defaultMessage": "Nach Akteur filtern"
+  },
+  "WoK00z": {
+    "defaultMessage": "{count, plural, one {Zeile löschen} other {# Zeilen löschen}}"
   },
   "WvWTsM": {
     "defaultMessage": "Verlauf…"
@@ -2087,6 +2150,9 @@
   },
   "YZaTRP": {
     "defaultMessage": "Speicherort auswählen…"
+  },
+  "YZhgTO": {
+    "defaultMessage": "{count, plural, one {Spalte löschen} other {# Spalten löschen}}"
   },
   "YcZ6AO": {
     "defaultMessage": "Gelöscht von"
@@ -2253,6 +2319,9 @@
   "ap1iCP": {
     "defaultMessage": "Unbenannter Ordner"
   },
+  "aqEKH7": {
+    "defaultMessage": "Zeile hinzufügen"
+  },
   "atzUcB": {
     "defaultMessage": "Zitat"
   },
@@ -2261,6 +2330,9 @@
   },
   "b0W2NK": {
     "defaultMessage": "Bild bearbeiten"
+  },
+  "bFjrEt": {
+    "defaultMessage": "Anfang der Auswahl verschieben"
   },
   "bGBZN0": {
     "defaultMessage": "leer erstellt die Startseite"
@@ -2379,6 +2451,9 @@
   "ccNTqo": {
     "defaultMessage": "Baumreihenfolge"
   },
+  "ce0YCx": {
+    "defaultMessage": "<b>Klicken</b>, um eine Zeile hinzuzufügen"
+  },
   "cgsTn1": {
     "defaultMessage": "Nächsten Geschwisterknoten auswählen"
   },
@@ -2481,8 +2556,14 @@
   "dsDfPU": {
     "defaultMessage": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
   },
+  "dvtb1S": {
+    "defaultMessage": "<b>Klicken</b>, um eine Spalte hinzuzufügen"
+  },
   "e0OKB8": {
     "defaultMessage": "Für dieses Konto gibt es keine Möglichkeit mehr, deine Identität zu bestätigen. Melde dich erneut an, um fortzufahren."
+  },
+  "e2bE36": {
+    "defaultMessage": "Optionen für Zeile {row}"
   },
   "e5x8FT": {
     "defaultMessage": "Art"
@@ -2507,6 +2588,9 @@
   },
   "eJfYup": {
     "defaultMessage": "E-Mail-Adresse"
+  },
+  "eM/4ho": {
+    "defaultMessage": "Braun"
   },
   "eMmmeJ": {
     "defaultMessage": "Der vorherige Link funktioniert nicht mehr."
@@ -2553,6 +2637,9 @@
   "f1gRVw": {
     "defaultMessage": "auf oberste Ebene verschoben"
   },
+  "f3wM55": {
+    "defaultMessage": "<b>Klicken</b>, um die Spalte auszuwählen"
+  },
   "f4leW1": {
     "defaultMessage": "Die Liste hat sich beim Blättern geändert. Beginne wieder auf der ersten Seite."
   },
@@ -2576,6 +2663,9 @@
   },
   "fKxlgD": {
     "defaultMessage": "Immer aktiv"
+  },
+  "fM1NIp": {
+    "defaultMessage": "Zelle teilen"
   },
   "fTHhSB": {
     "defaultMessage": "Neues Passwort"
@@ -2648,6 +2738,9 @@
   },
   "gZbloJ": {
     "defaultMessage": "Dein aktuelles Passwort ist falsch."
+  },
+  "geXvrp": {
+    "defaultMessage": "Darunter einfügen"
   },
   "gjKB4B": {
     "defaultMessage": "Wir haben einen Verifizierungslink an <strong>{newEmail}</strong> gesendet. Die Änderung wird wirksam, sobald du sie dort bestätigst."
@@ -2865,11 +2958,20 @@
   "k0I9qa": {
     "defaultMessage": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
   },
+  "k18Dzi": {
+    "defaultMessage": "Kopfspalte"
+  },
   "k1MVLc": {
     "defaultMessage": "Aufzählung"
   },
   "k2tJ9k": {
     "defaultMessage": "Blau"
+  },
+  "k5CVhm": {
+    "defaultMessage": "<b>Ziehen</b> zum Verschieben"
+  },
+  "k5CXhp": {
+    "defaultMessage": "Spalten gleichmäßig verteilen"
   },
   "kAAlGL": {
     "defaultMessage": "Regeln"
@@ -3131,6 +3233,9 @@
   },
   "owsFpi": {
     "defaultMessage": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
+  },
+  "oxLTKy": {
+    "defaultMessage": "<b>Ziehen</b>, um Zeilen und Spalten hinzuzufügen oder zu entfernen"
   },
   "oy6Pwn": {
     "defaultMessage": "Dieses Konto ist gesperrt."
@@ -3429,6 +3534,9 @@
   "uMbKNQ": {
     "defaultMessage": "Brennweite"
   },
+  "uMhpKe": {
+    "defaultMessage": "Farbe"
+  },
   "uNCrB5": {
     "defaultMessage": "z. B. groups"
   },
@@ -3491,6 +3599,9 @@
   },
   "vRem4J": {
     "defaultMessage": "Keine Identitätsanbieter"
+  },
+  "vTz4RU": {
+    "defaultMessage": "Darüber einfügen"
   },
   "vXCeIi": {
     "defaultMessage": "Fehlgeschlagen"
@@ -3669,6 +3780,9 @@
   "y3ckvk": {
     "defaultMessage": "Nach links drehen"
   },
+  "y3y6P6": {
+    "defaultMessage": "<b>Klicken</b>, um eine Zeile und eine Spalte hinzuzufügen"
+  },
   "y95rdE": {
     "defaultMessage": "Zusammenfassung der Veröffentlichung"
   },
@@ -3717,6 +3831,9 @@
   "zOgpJ1": {
     "defaultMessage": "Felder des Eintrags"
   },
+  "zQJOfu": {
+    "defaultMessage": "Zellenoptionen"
+  },
   "zSOvI0": {
     "defaultMessage": "Filter"
   },
@@ -3747,6 +3864,9 @@
   "5Pcmqm": {
     "defaultMessage": "Die Website konnte die Vorschau nicht öffnen."
   },
+  "5RQyOP": {
+    "defaultMessage": "Zeile und Spalte hinzufügen"
+  },
   "8y2on4": {
     "defaultMessage": "Vorschau beendet"
   },
@@ -3758,6 +3878,9 @@
   },
   "rUiRY3": {
     "defaultMessage": "Dieser Eintrag liegt im Papierkorb. Stelle ihn wieder her, bevor du ihn änderst, oder veröffentliche seine Löschung, um seine eindeutigen Werte freizugeben."
+  },
+  "rZ1B/O": {
+    "defaultMessage": "Nach rechts verschieben"
   },
   "wfoPAl": {
     "defaultMessage": "Das Backend kennt diese Sammlung noch nicht. Sie wird angelegt, sobald die App ihr Schema synchronisiert."

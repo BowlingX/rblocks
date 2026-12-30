@@ -14,6 +14,7 @@ import type {
 } from '#schema'
 
 import { richtextMenuKeys, RichtextBubbleMenu } from '#tiptap/bubble-menu'
+import { ContentControls } from '#tiptap/content-controls'
 import { RemoteCaretFlags } from '#tiptap/extensions'
 import { RichtextSlashMenu } from '#tiptap/slash'
 import { FieldLabel } from '#ui/form/field'
@@ -105,6 +106,9 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
       >
         <EditorContent editor={editor} />
         <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
+        {editor && tables && !disabled && !readonly && (
+          <ContentControls editor={editor} tables={tables} isClipped />
+        )}
         <RichTextFieldMenus
           editor={editor}
           singleBlock={singleBlock}

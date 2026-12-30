@@ -1,0 +1,200 @@
+'use client'
+
+import {
+  memo,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  useCallback,
+  useMemo,
+} from 'react'
+
+import { cva } from 'cva'
+import { Ellipsis, GripHorizontal, GripVertical, Plus } from 'lucide-react'
+import {
+  FormattedMessage,
+  type IntlShape,
+  type MessageDescriptor,
+  useIntl,
+} from 'react-intl'
+
+import { WithTooltip } from '#ui/tooltip'
+import { keepFocus } from '#utils/keep-focus.js'
+
+import type { ContentControl, ContentTarget } from './place-controls.js'
+
+import { hints, messages } from './content-controls.lang.js'
+import styles from './content-controls.module.css'
+import { boxStyle } from './content-marks.js'
+
+const button = cva({
+  base: styles['control'],
+  variants: {
+    kind: {
+      lines: styles['face'],
+      grow: styles['face'],
+      border: styles['border'],
+      knob: styles['knob'],
+      cells: styles['face'],
+      insert: styles['face'],
+    },
+    isTinted: { true: styles['isTinted'] },
+    isTouch: { true: styles['isTouch'] },
+  },
+})
+
+const GROWTH = {
+  rows: messages.addRow,
+  columns: messages.addColumn,
+  both: messages.addBoth,
+}
+
+function labelOf(target: ContentTarget, intl: IntlShape) {
+  switch (target.type) {
+    case 'lines': {
+      const { axis, from } = target.range
+      return axis === 'row'
+        ? intl.formatMessage(messages.rowOptions, { row: from + 1 })
+        : intl.formatMessage(messages.columnOptions, { column: from + 1 })
+    }
+    case 'grow':
+      return intl.formatMessage(GROWTH[target.growth])
+    case 'border':
+      return intl.formatMessage(messages.columnWidth, {
+        column: target.column + 1,
+      })
+    case 'knob':
+      return intl.formatMessage(
+        target.end ? messages.moveEnd : messages.moveStart,
+      )
+    default:
+      return intl.formatMessage(messages.cellOptions)
+  }
+}
+
+function glyphOf(target: ContentTarget) {
+  switch (target.type) {
+    case 'lines':
+      return target.range.axis === 'row' ? <GripVertical /> : <GripHorizontal />
+    case 'cells':
+      return <Ellipsis />
+    case 'grow':
+    case 'insert':
+      return <Plus />
+    default:
+      return null
+  }
+}
+
+const GROWTH_HINTS = {
+  rows: [hints.rowsClick, hints.rowsDrag],
+  columns: [hints.columnsClick, hints.columnsDrag],
+  both: [hints.bothClick, hints.bothDrag],
+} as const satisfies Record<string, readonly MessageDescriptor[]>
+
+function hintsOf(target: ContentTarget): readonly MessageDescriptor[] | null {
+  switch (target.type) {
+    case 'lines':
+      return [hints.linesClick, hints.linesDrag]
+    case 'grow':
+      return GROWTH_HINTS[target.growth]
+    case 'border':
+      return [hints.borderDrag, hints.borderClick]
+    default:
+      return null
+  }
+}
+
+const ABOVE = { side: 'top' } as const
+const BELOW = { side: 'bottom' } as const
+const BESIDE = { side: 'inline-end' } as const
+
+/** Off the table where the control stands beside it. */
+function hintSide(target: ContentTarget) {
+  if (target.type !== 'grow') return ABOVE
+  return target.growth === 'columns' ? BESIDE : BELOW
+}
+
+function hintContent(target: ContentTarget, label: string): ReactNode {
+  const lines = hintsOf(target)
+  if (!lines) return label
+  return (
+    <span className={styles['hint']}>
+      {lines.map((line) => (
+        <span key={line.id}>
+          <FormattedMessage {...line} />
+        </span>
+      ))}
+    </span>
+  )
+}
+
+export interface ControlHandlers {
+  onPointerDown: (
+    target: ContentTarget,
+    event: PointerEvent<HTMLElement>,
+  ) => void
+  onPointerMove: (event: PointerEvent<HTMLElement>) => void
+  onPointerUp: () => void
+  onPointerCancel: () => void
+  onClick: (target: ContentTarget, event: MouseEvent<HTMLElement>) => void
+}
+
+interface ControlButtonProps {
+  control: ContentControl
+  isTinted: boolean
+  isPressed: boolean
+  isTouch: boolean
+  handlers: ControlHandlers
+}
+
+/** A handle, bar or button on the edited content, with what a click and a drag do as its tooltip. */
+export const ControlButton = memo(function ControlButton({
+  control: { target, rect },
+  isTinted,
+  isPressed,
+  isTouch,
+  handlers,
+}: ControlButtonProps) {
+  const intl = useIntl()
+  const label = labelOf(target, intl)
+  const { onPointerDown, onClick } = handlers
+  const handlePointerDown = useCallback(
+    (event: PointerEvent<HTMLElement>) => onPointerDown(target, event),
+    [target, onPointerDown],
+  )
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLElement>) => onClick(target, event),
+    [target, onClick],
+  )
+  const style = useMemo(() => boxStyle(rect), [rect])
+  const hint = useMemo(() => hintContent(target, label), [target, label])
+  return (
+    <WithTooltip
+      label={hint}
+      positionerProps={hintSide(target)}
+      render={
+        <button
+          type="button"
+          aria-label={label}
+          aria-haspopup={
+            target.type === 'lines' || target.type === 'cells'
+              ? 'menu'
+              : undefined
+          }
+          className={button({ kind: target.type, isTinted, isTouch })}
+          data-pressed={isPressed || undefined}
+          style={style}
+          onMouseDown={keepFocus}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlers.onPointerMove}
+          onPointerUp={handlers.onPointerUp}
+          onPointerCancel={handlers.onPointerCancel}
+          onClick={handleClick}
+        >
+          {glyphOf(target)}
+        </button>
+      }
+    />
+  )
+})

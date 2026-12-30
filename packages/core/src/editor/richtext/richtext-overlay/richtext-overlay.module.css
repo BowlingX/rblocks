@@ -12,4 +12,11 @@
     outline-offset: 0;
     z-index: var(--blocks-z-overlay);
   }
+
+  .controls {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: var(--blocks-z-overlay);
+  }
 }

@@ -47,27 +47,31 @@ export function WithTooltip({
   label,
   shortcut,
   render,
-  ...popupProps
+  portalProps,
+  positionerProps,
 }: WithTooltipProps) {
   const shared = useSharedTooltip()
-  const content = useMemo(
-    () =>
-      shortcut ? (
+  const popup = useMemo<TooltipPopupProps>(
+    () => ({
+      children: shortcut ? (
         <TooltipShortcutHint label={label} shortcut={shortcut} />
       ) : (
         label
       ),
-    [label, shortcut],
+      portalProps,
+      positionerProps,
+    }),
+    [label, shortcut, portalProps, positionerProps],
   )
   if (shared) {
     return (
-      <BaseTooltip.Trigger handle={shared} payload={content} render={render} />
+      <BaseTooltip.Trigger handle={shared} payload={popup} render={render} />
     )
   }
   return (
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={render} />
-      <TooltipPopup {...popupProps}>{content}</TooltipPopup>
+      <TooltipPopup {...popup} />
     </BaseTooltip.Root>
   )
 }

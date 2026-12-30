@@ -27,6 +27,8 @@ export interface RichTextEditingState {
   nodeClasses: RichTextNodeClasses | null
   // null = multi-block allowed
   singleBlock: SingleBlockConfig | null
+  /** Holds the controls on the edited content, in canvas coordinates. */
+  controlsLayer: HTMLElement | null
 }
 
 interface RichTextEditingActions {
@@ -40,6 +42,7 @@ interface RichTextEditingActions {
     singleBlock?: SingleBlockConfig
   }) => void
   stopEditing: () => void
+  setControlsLayer: (layer: HTMLElement | null) => void
   updatePosition: (
     pos: { x: number; y: number },
     dims: { width: number; height: number },
@@ -68,6 +71,7 @@ const initialState: RichTextEditingState = {
   fragment: null,
   nodeClasses: null,
   singleBlock: null,
+  controlsLayer: null,
 }
 
 export function createRichTextEditingStore() {
@@ -105,6 +109,8 @@ export function createRichTextEditingStore() {
       }),
 
     stopEditing: () => set(initialState),
+
+    setControlsLayer: (controlsLayer) => set({ controlsLayer }),
 
     updatePosition: (pos, dims) =>
       set({

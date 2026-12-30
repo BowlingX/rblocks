@@ -137,10 +137,26 @@
       "value": "Deleted items"
     }
   ],
+  "+qMkSR": [
+    {
+      "type": 0,
+      "value": "Options for column "
+    },
+    {
+      "type": 1,
+      "value": "column"
+    }
+  ],
   "+qwSR9": [
     {
       "type": 0,
       "value": "Passkey sign-in is switched off for this site. Existing passkeys are kept but cannot be used or added right now."
+    }
+  ],
+  "+searN": [
+    {
+      "type": 0,
+      "value": "No color"
     }
   ],
   "+tUDPN": [
@@ -391,6 +407,12 @@
       "value": "name"
     }
   ],
+  "0VkWFp": [
+    {
+      "type": 0,
+      "value": "Row"
+    }
+  ],
   "0ZpgIo": [
     {
       "type": 0,
@@ -413,6 +435,16 @@
     {
       "type": 0,
       "value": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
+    }
+  ],
+  "0jl5QZ": [
+    {
+      "type": 0,
+      "value": "Width of column "
+    },
+    {
+      "type": 1,
+      "value": "column"
     }
   ],
   "0oLj/t": [
@@ -597,6 +629,12 @@
       "value": "…"
     }
   ],
+  "2CyUQr": [
+    {
+      "type": 0,
+      "value": "Delete table"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -637,6 +675,12 @@
     {
       "type": 0,
       "value": "Stale data - requires refresh"
+    }
+  ],
+  "2PtcDG": [
+    {
+      "type": 0,
+      "value": "Header cell"
     }
   ],
   "2XkSLC": [
@@ -747,6 +791,12 @@
     {
       "type": 0,
       "value": "Allowed email domains"
+    }
+  ],
+  "2ybHqn": [
+    {
+      "type": 0,
+      "value": "Move left"
     }
   ],
   "36hnGt": [
@@ -985,6 +1035,12 @@
       "value": "Passkey sign-in failed. Please try again."
     }
   ],
+  "4I730h": [
+    {
+      "type": 0,
+      "value": "Column"
+    }
+  ],
   "4PQ9vQ": [
     {
       "type": 0,
@@ -1183,6 +1239,12 @@
     {
       "type": 0,
       "value": "The site could not open the preview."
+    }
+  ],
+  "5RQyOP": [
+    {
+      "type": 0,
+      "value": "Add row and column"
     }
   ],
   "5SkDqJ": [
@@ -1469,6 +1531,12 @@
       "value": "Editing variant"
     }
   ],
+  "8GCxX/": [
+    {
+      "type": 0,
+      "value": "Move the end of the selection"
+    }
+  ],
   "8HYfsO": [
     {
       "type": 0,
@@ -1479,6 +1547,12 @@
     {
       "type": 0,
       "value": "Folders"
+    }
+  ],
+  "8M1Hbz": [
+    {
+      "type": 0,
+      "value": "Fit to width"
     }
   ],
   "8MavBS": [
@@ -1519,6 +1593,12 @@
     {
       "type": 0,
       "value": " wants to sign you in. It will be able to:"
+    }
+  ],
+  "8k0aO6": [
+    {
+      "type": 0,
+      "value": "Insert right"
     }
   ],
   "8kRuVQ": [
@@ -1719,10 +1799,42 @@
       "value": "This item can only be placed inside a folder or at the top level."
     }
   ],
+  "AQh7nB": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Drag"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add or remove columns"
+    }
+  ],
   "ASrBq8": [
     {
       "type": 0,
       "value": "Passkeys"
+    }
+  ],
+  "AUBk55": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Drag"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add or remove rows"
     }
   ],
   "AZd0Bt": [
@@ -1793,6 +1905,12 @@
     {
       "type": 0,
       "value": "Login"
+    }
+  ],
+  "B/dGkU": [
+    {
+      "type": 0,
+      "value": "Insert left"
     }
   ],
   "B0mdT+": [
@@ -2439,6 +2557,22 @@
       "value": "Could not move the asset. Please try again."
     }
   ],
+  "FOM8y1": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to open the menu"
+    }
+  ],
   "FPi1nM": [
     {
       "type": 0,
@@ -2996,6 +3130,22 @@
       "value": "Set new password"
     }
   ],
+  "JP8wmy": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Drag"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to resize"
+    }
+  ],
   "JXdbo8": [
     {
       "type": 0,
@@ -3373,6 +3523,12 @@
     {
       "type": 0,
       "value": "A publish could not be applied and was not retried. Make a change to start a new draft."
+    }
+  ],
+  "Lbk6JP": [
+    {
+      "type": 0,
+      "value": "Header row"
     }
   ],
   "LiUej0": [
@@ -4415,6 +4571,12 @@
       "value": "Endpoints are read from the issuer’s discovery document."
     }
   ],
+  "T+OX0y": [
+    {
+      "type": 0,
+      "value": "Clear contents"
+    }
+  ],
   "T+zomi": [
     {
       "type": 0,
@@ -4683,6 +4845,12 @@
       "value": "This upload is not in a state that allows this operation."
     }
   ],
+  "UgWeh7": [
+    {
+      "type": 0,
+      "value": "Add column"
+    }
+  ],
   "UlHd1h": [
     {
       "type": 0,
@@ -4893,6 +5061,12 @@
       "value": "Please confirm it’s you to continue."
     }
   ],
+  "VpUGeU": [
+    {
+      "type": 0,
+      "value": "Merge cells"
+    }
+  ],
   "Vr7HOt": [
     {
       "type": 0,
@@ -5019,6 +5193,39 @@
     {
       "type": 0,
       "value": "Filter by actor"
+    }
+  ],
+  "WoK00z": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete row"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " rows"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "WvWTsM": [
@@ -5209,6 +5416,39 @@
     {
       "type": 0,
       "value": "Pick a location…"
+    }
+  ],
+  "YZhgTO": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete column"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Delete "
+            },
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " columns"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "YcZ6AO": [
@@ -5613,6 +5853,12 @@
       "value": "Untitled folder"
     }
   ],
+  "aqEKH7": [
+    {
+      "type": 0,
+      "value": "Add row"
+    }
+  ],
   "atzUcB": [
     {
       "type": 0,
@@ -5629,6 +5875,12 @@
     {
       "type": 0,
       "value": "Edit image"
+    }
+  ],
+  "bFjrEt": [
+    {
+      "type": 0,
+      "value": "Move the start of the selection"
     }
   ],
   "bGBZN0": [
@@ -5891,6 +6143,22 @@
       "value": "Tree order"
     }
   ],
+  "ce0YCx": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add a new row"
+    }
+  ],
   "cgsTn1": [
     {
       "type": 0,
@@ -6143,10 +6411,36 @@
       "value": "Could not delete the template. Please try again."
     }
   ],
+  "dvtb1S": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add a new column"
+    }
+  ],
   "e0OKB8": [
     {
       "type": 0,
       "value": "This account has no way left to confirm your identity. Sign in again to continue."
+    }
+  ],
+  "e2bE36": [
+    {
+      "type": 0,
+      "value": "Options for row "
+    },
+    {
+      "type": 1,
+      "value": "row"
     }
   ],
   "e5x8FT": [
@@ -6195,6 +6489,12 @@
     {
       "type": 0,
       "value": "E-Mail-Address"
+    }
+  ],
+  "eM/4ho": [
+    {
+      "type": 0,
+      "value": "Brown"
     }
   ],
   "eMmmeJ": [
@@ -6388,6 +6688,22 @@
       "value": "moved to root"
     }
   ],
+  "f3wM55": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to select the column"
+    }
+  ],
   "f4leW1": [
     {
       "type": 0,
@@ -6434,6 +6750,12 @@
     {
       "type": 0,
       "value": "Always active"
+    }
+  ],
+  "fM1NIp": [
+    {
+      "type": 0,
+      "value": "Split cell"
     }
   ],
   "fTHhSB": [
@@ -6640,6 +6962,12 @@
     {
       "type": 0,
       "value": "Your current password is incorrect."
+    }
+  ],
+  "geXvrp": [
+    {
+      "type": 0,
+      "value": "Insert below"
     }
   ],
   "gjKB4B": [
@@ -7297,6 +7625,12 @@
       "value": "Empty outline — drop a component to add it"
     }
   ],
+  "k18Dzi": [
+    {
+      "type": 0,
+      "value": "Header column"
+    }
+  ],
   "k1MVLc": [
     {
       "type": 0,
@@ -7307,6 +7641,28 @@
     {
       "type": 0,
       "value": "Blue"
+    }
+  ],
+  "k5CVhm": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Drag"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to move"
+    }
+  ],
+  "k5CXhp": [
+    {
+      "type": 0,
+      "value": "Distribute columns evenly"
     }
   ],
   "kAAlGL": [
@@ -7948,6 +8304,22 @@
       "value": "The file content does not match its file type."
     }
   ],
+  "oxLTKy": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Drag"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add or remove rows and columns"
+    }
+  ],
   "oy6Pwn": [
     {
       "type": 0,
@@ -8270,6 +8642,12 @@
     {
       "type": 0,
       "value": "This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values."
+    }
+  ],
+  "rZ1B/O": [
+    {
+      "type": 0,
+      "value": "Move right"
     }
   ],
   "rbrahO": [
@@ -8662,6 +9040,12 @@
       "value": "Focal length"
     }
   ],
+  "uMhpKe": [
+    {
+      "type": 0,
+      "value": "Color"
+    }
+  ],
   "uNCrB5": [
     {
       "type": 0,
@@ -8804,6 +9188,12 @@
     {
       "type": 0,
       "value": "No identity providers"
+    }
+  ],
+  "vTz4RU": [
+    {
+      "type": 0,
+      "value": "Insert above"
     }
   ],
   "vXCeIi": [
@@ -9288,6 +9678,22 @@
       "value": "Rotate left"
     }
   ],
+  "y3y6P6": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Click"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " to add a new row and column"
+    }
+  ],
   "y95rdE": [
     {
       "type": 0,
@@ -9390,6 +9796,12 @@
     {
       "type": 0,
       "value": "Item fields"
+    }
+  ],
+  "zQJOfu": [
+    {
+      "type": 0,
+      "value": "Cell options"
     }
   ],
   "zSOvI0": [

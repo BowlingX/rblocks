@@ -62,8 +62,14 @@
   "+j5xqF": {
     "defaultMessage": "Deleted items"
   },
+  "+qMkSR": {
+    "defaultMessage": "Options for column {column}"
+  },
   "+qwSR9": {
     "defaultMessage": "Passkey sign-in is switched off for this site. Existing passkeys are kept but cannot be used or added right now."
+  },
+  "+searN": {
+    "defaultMessage": "No color"
   },
   "+tUDPN": {
     "defaultMessage": "Sign in with passkey"
@@ -158,6 +164,9 @@
   "0Sa7vU": {
     "defaultMessage": "Drag {name}"
   },
+  "0VkWFp": {
+    "defaultMessage": "Row"
+  },
   "0ZpgIo": {
     "defaultMessage": "Accounts with a password must set up an authenticator app or a passkey before they can use the editor. Accounts that only sign in through an identity provider are exempt."
   },
@@ -169,6 +178,9 @@
   },
   "0dgxWM": {
     "defaultMessage": "You sign in with an identity provider. Add a password so you can also sign in with your email address."
+  },
+  "0jl5QZ": {
+    "defaultMessage": "Width of column {column}"
   },
   "0oLj/t": {
     "defaultMessage": "Expand"
@@ -251,6 +263,9 @@
   "25NL8S": {
     "defaultMessage": "Inside {slot}…"
   },
+  "2CyUQr": {
+    "defaultMessage": "Delete table"
+  },
   "2E9pdT": {
     "defaultMessage": "Pick a location."
   },
@@ -271,6 +286,9 @@
   },
   "2NX/Oz": {
     "defaultMessage": "Stale data - requires refresh"
+  },
+  "2PtcDG": {
+    "defaultMessage": "Header cell"
   },
   "2XkSLC": {
     "defaultMessage": "Could not rename the symbol. Please try again."
@@ -304,6 +322,9 @@
   },
   "2xzKzs": {
     "defaultMessage": "Allowed email domains"
+  },
+  "2ybHqn": {
+    "defaultMessage": "Move left"
   },
   "36hnGt": {
     "defaultMessage": "Loading form"
@@ -410,6 +431,9 @@
   "4BjjZV": {
     "defaultMessage": "Passkey sign-in failed. Please try again."
   },
+  "4I730h": {
+    "defaultMessage": "Column"
+  },
   "4PQ9vQ": {
     "defaultMessage": "(empty)"
   },
@@ -499,6 +523,9 @@
   },
   "5Pcmqm": {
     "defaultMessage": "The site could not open the preview."
+  },
+  "5RQyOP": {
+    "defaultMessage": "Add row and column"
   },
   "5SkDqJ": {
     "defaultMessage": "The breakpoints the canvas shows side by side in this browser."
@@ -629,11 +656,17 @@
   "8ECQFc": {
     "defaultMessage": "Editing variant"
   },
+  "8GCxX/": {
+    "defaultMessage": "Move the end of the selection"
+  },
   "8HYfsO": {
     "defaultMessage": "Unnamed passkey"
   },
   "8ILyTU": {
     "defaultMessage": "Folders"
+  },
+  "8M1Hbz": {
+    "defaultMessage": "Fit to width"
   },
   "8MavBS": {
     "defaultMessage": "Parent page"
@@ -652,6 +685,9 @@
   },
   "8hkiCY": {
     "defaultMessage": "{name} wants to sign you in. It will be able to:"
+  },
+  "8k0aO6": {
+    "defaultMessage": "Insert right"
   },
   "8kRuVQ": {
     "defaultMessage": "Add tags…"
@@ -746,8 +782,14 @@
   "APGChM": {
     "defaultMessage": "This item can only be placed inside a folder or at the top level."
   },
+  "AQh7nB": {
+    "defaultMessage": "<b>Drag</b> to add or remove columns"
+  },
   "ASrBq8": {
     "defaultMessage": "Passkeys"
+  },
+  "AUBk55": {
+    "defaultMessage": "<b>Drag</b> to add or remove rows"
   },
   "AZd0Bt": {
     "defaultMessage": "Could not move the folder. Please try again."
@@ -781,6 +823,9 @@
   },
   "AyGauy": {
     "defaultMessage": "Login"
+  },
+  "B/dGkU": {
+    "defaultMessage": "Insert left"
   },
   "B0mdT+": {
     "defaultMessage": "Active from"
@@ -1044,6 +1089,9 @@
   "F38z7A": {
     "defaultMessage": "Could not move the asset. Please try again."
   },
+  "FOM8y1": {
+    "defaultMessage": "<b>Click</b> to open the menu"
+  },
   "FPi1nM": {
     "defaultMessage": "Date simulation active"
   },
@@ -1284,6 +1332,9 @@
   "JN6MSK": {
     "defaultMessage": "Set new password"
   },
+  "JP8wmy": {
+    "defaultMessage": "<b>Drag</b> to resize"
+  },
   "JXdbo8": {
     "defaultMessage": "Done"
   },
@@ -1430,6 +1481,9 @@
   },
   "Lanilk": {
     "defaultMessage": "A publish could not be applied and was not retried. Make a change to start a new draft."
+  },
+  "Lbk6JP": {
+    "defaultMessage": "Header row"
   },
   "LiUej0": {
     "defaultMessage": "Where the provider sends people back after sign-in. Matched exactly, apart from the port of a loopback URI."
@@ -1869,6 +1923,9 @@
   "Sw7+1d": {
     "defaultMessage": "Endpoints are read from the issuer’s discovery document."
   },
+  "T+OX0y": {
+    "defaultMessage": "Clear contents"
+  },
   "T+zomi": {
     "defaultMessage": "Disconnect {provider}?"
   },
@@ -1983,6 +2040,9 @@
   "UdLgQh": {
     "defaultMessage": "This upload is not in a state that allows this operation."
   },
+  "UgWeh7": {
+    "defaultMessage": "Add column"
+  },
   "UlHd1h": {
     "defaultMessage": "Only for apps you run yourself: people are signed in without being asked what the app may read."
   },
@@ -2043,6 +2103,9 @@
   "VpLpBt": {
     "defaultMessage": "Please confirm it’s you to continue."
   },
+  "VpUGeU": {
+    "defaultMessage": "Merge cells"
+  },
   "Vr7HOt": {
     "defaultMessage": "Set up an authenticator app"
   },
@@ -2102,6 +2165,9 @@
   },
   "WnNRS6": {
     "defaultMessage": "Filter by actor"
+  },
+  "WoK00z": {
+    "defaultMessage": "{count, plural, one {Delete row} other {Delete # rows}}"
   },
   "WvWTsM": {
     "defaultMessage": "History…"
@@ -2195,6 +2261,9 @@
   },
   "YZaTRP": {
     "defaultMessage": "Pick a location…"
+  },
+  "YZhgTO": {
+    "defaultMessage": "{count, plural, one {Delete column} other {Delete # columns}}"
   },
   "YcZ6AO": {
     "defaultMessage": "Deleted by"
@@ -2364,6 +2433,9 @@
   "ap1iCP": {
     "defaultMessage": "Untitled folder"
   },
+  "aqEKH7": {
+    "defaultMessage": "Add row"
+  },
   "atzUcB": {
     "defaultMessage": "Quote"
   },
@@ -2372,6 +2444,9 @@
   },
   "b0W2NK": {
     "defaultMessage": "Edit image"
+  },
+  "bFjrEt": {
+    "defaultMessage": "Move the start of the selection"
   },
   "bGBZN0": {
     "defaultMessage": "empty creates the homepage"
@@ -2493,6 +2568,9 @@
   "ccNTqo": {
     "defaultMessage": "Tree order"
   },
+  "ce0YCx": {
+    "defaultMessage": "<b>Click</b> to add a new row"
+  },
   "cgsTn1": {
     "defaultMessage": "Select next sibling"
   },
@@ -2595,8 +2673,14 @@
   "dsDfPU": {
     "defaultMessage": "Could not delete the template. Please try again."
   },
+  "dvtb1S": {
+    "defaultMessage": "<b>Click</b> to add a new column"
+  },
   "e0OKB8": {
     "defaultMessage": "This account has no way left to confirm your identity. Sign in again to continue."
+  },
+  "e2bE36": {
+    "defaultMessage": "Options for row {row}"
   },
   "e5x8FT": {
     "defaultMessage": "Kind"
@@ -2621,6 +2705,9 @@
   },
   "eJfYup": {
     "defaultMessage": "E-Mail-Address"
+  },
+  "eM/4ho": {
+    "defaultMessage": "Brown"
   },
   "eMmmeJ": {
     "defaultMessage": "The previous link stops working."
@@ -2670,6 +2757,9 @@
   "f1gRVw": {
     "defaultMessage": "moved to root"
   },
+  "f3wM55": {
+    "defaultMessage": "<b>Click</b> to select the column"
+  },
   "f4leW1": {
     "defaultMessage": "The list changed while you paged through it. Start again from the first page."
   },
@@ -2693,6 +2783,9 @@
   },
   "fKxlgD": {
     "defaultMessage": "Always active"
+  },
+  "fM1NIp": {
+    "defaultMessage": "Split cell"
   },
   "fTHhSB": {
     "defaultMessage": "New password"
@@ -2771,6 +2864,9 @@
   },
   "gZbloJ": {
     "defaultMessage": "Your current password is incorrect."
+  },
+  "geXvrp": {
+    "defaultMessage": "Insert below"
   },
   "gjKB4B": {
     "defaultMessage": "We sent a verification link to <strong>{newEmail}</strong>. The change takes effect once you confirm it there."
@@ -3003,11 +3099,20 @@
   "k0I9qa": {
     "defaultMessage": "Empty outline — drop a component to add it"
   },
+  "k18Dzi": {
+    "defaultMessage": "Header column"
+  },
   "k1MVLc": {
     "defaultMessage": "Bulleted list"
   },
   "k2tJ9k": {
     "defaultMessage": "Blue"
+  },
+  "k5CVhm": {
+    "defaultMessage": "<b>Drag</b> to move"
+  },
+  "k5CXhp": {
+    "defaultMessage": "Distribute columns evenly"
   },
   "kAAlGL": {
     "defaultMessage": "Rules"
@@ -3282,6 +3387,9 @@
   "owsFpi": {
     "defaultMessage": "The file content does not match its file type."
   },
+  "oxLTKy": {
+    "defaultMessage": "<b>Drag</b> to add or remove rows and columns"
+  },
   "oy6Pwn": {
     "defaultMessage": "This account is blocked."
   },
@@ -3428,6 +3536,9 @@
   },
   "rUiRY3": {
     "defaultMessage": "This item is in the trash. Restore it before changing it, or publish its deletion to free its unique values."
+  },
+  "rZ1B/O": {
+    "defaultMessage": "Move right"
   },
   "rbrahO": {
     "defaultMessage": "Close"
@@ -3591,6 +3702,9 @@
   "uMbKNQ": {
     "defaultMessage": "Focal length"
   },
+  "uMhpKe": {
+    "defaultMessage": "Color"
+  },
   "uNCrB5": {
     "defaultMessage": "e.g. groups"
   },
@@ -3656,6 +3770,9 @@
   },
   "vRem4J": {
     "defaultMessage": "No identity providers"
+  },
+  "vTz4RU": {
+    "defaultMessage": "Insert above"
   },
   "vXCeIi": {
     "defaultMessage": "Failed"
@@ -3837,6 +3954,9 @@
   "y3ckvk": {
     "defaultMessage": "Rotate left"
   },
+  "y3y6P6": {
+    "defaultMessage": "<b>Click</b> to add a new row and column"
+  },
   "y95rdE": {
     "defaultMessage": "Publish summary"
   },
@@ -3884,6 +4004,9 @@
   },
   "zOgpJ1": {
     "defaultMessage": "Item fields"
+  },
+  "zQJOfu": {
+    "defaultMessage": "Cell options"
   },
   "zSOvI0": {
     "defaultMessage": "Filters"

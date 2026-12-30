@@ -5,7 +5,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import type { HotkeyChord } from '@tanstack/react-hotkeys'
 
 import { Menu as BaseMenu } from '@base-ui/react/menu'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useIntl } from 'react-intl'
 
 import type { ShortcutDefinition } from '#ui/shortcuts'
@@ -108,6 +108,40 @@ export function Item({
       <ItemLabel icon={icon}>{children}</ItemLabel>
       {shortcut && <Shortcut keys={shortcut} className={styles['shortcut']} />}
     </BaseMenu.Item>
+  )
+}
+
+export interface CheckboxItemProps extends Omit<
+  ComponentProps<typeof BaseMenu.CheckboxItem>,
+  'className'
+> {
+  children: ReactNode
+}
+
+/** An item with a check while it is on; choosing it closes the menu. */
+export function CheckboxItem({
+  children,
+  closeOnClick = true,
+  ...props
+}: CheckboxItemProps) {
+  return (
+    <BaseMenu.CheckboxItem
+      className={menuItemSurface()}
+      closeOnClick={closeOnClick}
+      {...props}
+    >
+      <span className={styles['label']}>
+        <span className={styles['icon']}>
+          <BaseMenu.CheckboxItemIndicator
+            keepMounted
+            className={styles['check']}
+          >
+            <Check />
+          </BaseMenu.CheckboxItemIndicator>
+        </span>
+        {children}
+      </span>
+    </BaseMenu.CheckboxItem>
   )
 }
 

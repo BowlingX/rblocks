@@ -17,6 +17,7 @@ import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 import { findVisibleBubbleToolbar } from '../__fixtures__/popover-test-helpers.js'
 import { getActiveEditorStore } from '../editor-store-context.js'
 import {
+  pinchInIframe,
   selectRangeInIframe,
   waitForCanvasIframe,
 } from './__fixtures__/canvas-play.js'
@@ -139,22 +140,7 @@ export const ReappearsAfterCanvasWheelZoom = meta.story({
     const initialLeft = menu.style.left
     const initialTop = menu.style.top
 
-    // Real wheel-zoom: dispatch a WheelEvent on the iframe doc, which is
-    // exactly the listener the canvas's gesture-forwarder attached when
-    // editing started. Storybook's userEvent doesn't expose `wheel` here,
-    // so this is the closest equivalent to a native gesture.
-    const iframeDoc = iframeEl.contentDocument!
-    const Wheel = iframeDoc.defaultView?.WheelEvent ?? WheelEvent
-    iframeDoc.body.dispatchEvent(
-      new Wheel('wheel', {
-        bubbles: true,
-        cancelable: true,
-        deltaY: 50,
-        ctrlKey: true,
-        clientX: 100,
-        clientY: 100,
-      }),
-    )
+    pinchInIframe(iframeEl, 50)
 
     await waitFor(
       () => {

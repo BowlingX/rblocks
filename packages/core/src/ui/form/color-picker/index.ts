@@ -9,3 +9,4 @@ export type {
   SwatchColor,
 } from './preset-colors.js'
 export { defaultPresets } from './preset-colors.js'
+export { ColorSwatch } from './color-swatch.js'

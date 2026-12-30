@@ -30,6 +30,9 @@ import {
 } from './menu-reference.js'
 import { usePointerHideExemption } from './use-pointer-hide-exemption.js'
 
+/** Clears the handles at the edges of a table. */
+const CELLS_MARGIN = 8
+
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
 interface RichtextBubbleMenuProps extends Pick<
@@ -75,11 +78,10 @@ export function RichtextBubbleMenu({
 
   const getReferencedVirtualElement = useCallback(() => {
     if (!editor || editor.isDestroyed) return null
-    const measures =
-      projectRect || editor.state.selection instanceof CellSelection
-    return measures
-      ? menuReference(() => selectionRect(editor), projectRect)
-      : null
+    const isCells = editor.state.selection instanceof CellSelection
+    if (!projectRect && !isCells) return null
+    const margin = isCells ? CELLS_MARGIN : 0
+    return menuReference(() => selectionRect(editor), projectRect, margin)
   }, [editor, projectRect])
 
   if (!editor) return null
