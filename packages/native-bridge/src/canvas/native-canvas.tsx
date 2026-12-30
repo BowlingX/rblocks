@@ -15,12 +15,11 @@ import { CanvasFrame, type RegisteredIframe } from '@rblocks/core/frame'
 import { type EditorFrame, editorFrameList } from '@rblocks/core/viewport'
 import { useStore } from 'zustand'
 
-import { useBridge, useNativeCapability } from '#bridge'
+import { useBridge, useNativeCapability, usePageViewport } from '#bridge'
 
 import { markerStyle } from './camera.js'
 import { CanvasContext, type CanvasValue, useCanvas } from './canvas-context.js'
 import { arrangeFrames, createCanvasStore } from './canvas-store.js'
-import { useCanvasViewport } from './canvas-viewport.js'
 import styles from './canvas.module.css'
 import {
   type CameraElements,
@@ -29,6 +28,9 @@ import {
   useFramesLayout,
 } from './use-canvas-bridge.js'
 import { WORLD } from './world.js'
+
+/** WebKit's clamp for viewport scales; native ignores the tag's limits for pinches. */
+const ZOOM_RANGE = { min: 0.1, max: 10 } as const
 
 interface ViewportStyle {
   name: 'camera' | 'scroll'
@@ -159,7 +161,7 @@ function CameraViewport(elements: CameraElements) {
 }
 
 function ScrollViewport() {
-  useCanvasViewport()
+  usePageViewport(ZOOM_RANGE)
   return null
 }
 

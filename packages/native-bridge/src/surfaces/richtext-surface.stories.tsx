@@ -80,6 +80,11 @@ export const FullScreen = meta.story({
       { state: { tag: 'paragraph' } },
     )
     expect(peer.last('hello')?.surface).toBe('richtext')
+    expect(
+      [
+        ...document.querySelectorAll<HTMLMetaElement>('meta[name="viewport"]'),
+      ].at(-1)?.content,
+    ).toContain('minimum-scale=1, maximum-scale=1, user-scalable=no')
     await focusedAtEnd(canvasElement)
     const editor = mountedEditor(canvasElement)
     await waitFor(() =>
