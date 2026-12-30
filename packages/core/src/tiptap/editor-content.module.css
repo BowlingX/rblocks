@@ -38,29 +38,67 @@
   .content ul,
   .content ol {
     padding-inline-start: 1.5em;
-    margin: 0.5em 0;
+    margin: var(--list-margin, 0.5em) 0;
   }
 
-  .content blockquote {
-    border-inline-start: 3px solid var(--blocks-border);
-    padding-inline-start: 1em;
-    margin: 0.5em 0;
+  .content ul {
+    list-style: var(--bullet, disc);
+  }
+
+  .content ol {
+    list-style: var(--number, decimal);
+  }
+
+  /* For the lists in an item. */
+  .content li {
+    --list-margin: 0;
+    --bullet: circle;
+    --number: lower-alpha;
+  }
+
+  .content li li {
+    --bullet: square;
+    --number: lower-roman;
+  }
+
+  .content li::marker {
     color: var(--blocks-muted-foreground);
   }
 
+  .content blockquote {
+    border-inline-start: 3px solid
+      color-mix(in oklab, currentColor 50%, transparent);
+    padding-inline-start: 1em;
+    margin: 0.75em 0;
+    color: var(--blocks-muted-foreground);
+  }
+
+  .content hr {
+    margin: 1.25em 0;
+    border-top: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+  }
+
+  .content mark {
+    padding: 0.1em 0.2em;
+    border-radius: var(--blocks-radius-xs);
+    background: light-dark(oklch(93% 0.12 98), oklch(45% 0.09 92));
+    color: inherit;
+    box-decoration-break: clone;
+  }
+
   .content pre {
-    background: var(--blocks-muted);
-    padding: var(--blocks-spacing-sm);
+    margin: 0.75em 0;
+    background: color-mix(in oklab, currentColor 6%, transparent);
+    padding: var(--blocks-spacing-sm) var(--blocks-spacing-md);
     border-radius: var(--blocks-radius-sm);
     font-family: var(--blocks-font-mono);
-    font-size: var(--blocks-font-size-sm);
     overflow-x: auto;
   }
 
   .content code {
     font-family: var(--blocks-font-mono);
     font-size: 0.9em;
-    background: var(--blocks-accent);
+    background: color-mix(in oklab, currentColor 10%, transparent);
     padding: 0.1em 0.3em;
     border-radius: var(--blocks-radius-xs);
   }
@@ -69,6 +107,16 @@
   .content pre code {
     background: none;
     padding: 0;
+  }
+
+  .content :global(.node-asset) {
+    margin: 0.75em 0;
+  }
+
+  .content figcaption {
+    margin-top: 0.5em;
+    color: var(--blocks-muted-foreground);
+    font-size: 0.875em;
   }
 
   /* The padding holds the half of the last borders that a table of a fractional size paints beside itself. */
