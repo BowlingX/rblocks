@@ -1,6 +1,6 @@
 import type { EditorView } from '@tiptap/pm/view'
 
-/** The view's `coordsAtPos`, or the edge of the character before `pos` where WebKit measures nothing: at the end of wrapped right-to-left text. */
+/** `coordsAtPos`, or the edge of the character before `pos` where WebKit measures nothing, at the end of right-to-left text. */
 export function caretCoords(view: EditorView, pos: number) {
   const coords = view.coordsAtPos(pos)
   if (coords.bottom > coords.top) return coords
