@@ -2,6 +2,7 @@ import { defineMessage, defineMessages } from 'react-intl'
 
 export const messages = {
   ...defineMessages({
+    colPreview: { defaultMessage: 'Preview' },
     colName: { defaultMessage: 'Name' },
     colType: { defaultMessage: 'Type' },
     colSize: { defaultMessage: 'Size' },
