@@ -8,6 +8,7 @@ export const messages = {
     addColumn: { defaultMessage: 'Add column' },
     addBoth: { defaultMessage: 'Add row and column' },
     cellOptions: { defaultMessage: 'Cell options' },
+    addBlock: { defaultMessage: 'Add a block' },
     moveStart: { defaultMessage: 'Move the start of the selection' },
     moveEnd: { defaultMessage: 'Move the end of the selection' },
     headerRow: { defaultMessage: 'Header row' },
@@ -62,6 +63,7 @@ export const hints = defineMessages<{
   readonly bothDrag: { readonly b: MessageTag }
   readonly borderClick: { readonly b: MessageTag }
   readonly borderDrag: { readonly b: MessageTag }
+  readonly insertClick: { readonly b: MessageTag }
 }>({
   linesClick: { defaultMessage: '<b>Click</b> to open the menu' },
   linesDrag: { defaultMessage: '<b>Drag</b> to move' },
@@ -75,6 +77,7 @@ export const hints = defineMessages<{
   },
   borderClick: { defaultMessage: '<b>Click</b> to select the column' },
   borderDrag: { defaultMessage: '<b>Drag</b> to resize' },
+  insertClick: { defaultMessage: '<b>Click</b> to add a block' },
 })
 
 /** The labels of the cell colors every site has. */

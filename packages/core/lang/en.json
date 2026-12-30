@@ -101,6 +101,9 @@
   "/GCoTA": {
     "defaultMessage": "Clear"
   },
+  "/H4Uyw": {
+    "defaultMessage": "Add a block"
+  },
   "/Mzoqv": {
     "defaultMessage": "Searching…"
   },
@@ -2517,6 +2520,9 @@
   "c3VJQo": {
     "defaultMessage": "Device"
   },
+  "c41o+w": {
+    "defaultMessage": "Table size: {rows} × {columns}"
+  },
   "c4BvAR": {
     "defaultMessage": "Could not publish the item"
   },
@@ -3009,6 +3015,9 @@
   "j/I5tV": {
     "defaultMessage": "Trash"
   },
+  "j5cFx+": {
+    "defaultMessage": "No blocks match"
+  },
   "jAavL/": {
     "defaultMessage": "Open app"
   },
@@ -3122,6 +3131,9 @@
   },
   "kDL7lA": {
     "defaultMessage": "H"
+  },
+  "kMM7HO": {
+    "defaultMessage": "<b>Click</b> to add a block"
   },
   "kNLPWW": {
     "defaultMessage": "Add Item"

@@ -1,0 +1,156 @@
+'use client'
+
+import {
+  type ReactElement,
+  type Ref,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+
+import type { Editor } from '@tiptap/core'
+
+import { useIntl } from 'react-intl'
+
+import type { AssetFieldValue } from '#fields/asset/types.js'
+
+import { type BlockItem, useBlockItemGroups } from '#tiptap/block-catalog'
+import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
+import { Popover } from '#ui/popover'
+
+import { type AssetRequest, BlockAssetDialog } from './block-asset-dialog.js'
+import { BlockPicker } from './block-picker.js'
+import { messages } from './block-picker.lang.js'
+import styles from './block-picker.module.css'
+import { type TableSize, TableSizePicker } from './table-size-picker.js'
+
+const POSITIONER_PROPS = { side: 'bottom', align: 'start' } as const
+
+interface AddBlockContentProps {
+  field: BlockField
+  onAdd: (block: NewBlock) => void
+  onAsset: (kind: 'image' | 'video') => void
+  inputRef: Ref<HTMLInputElement>
+}
+
+function AddBlockContent({
+  field,
+  onAdd,
+  onAsset,
+  inputRef,
+}: AddBlockContentProps) {
+  const groups = useBlockItemGroups(field)
+  const [picksSize, setPicksSize] = useState(false)
+  const handlePick = useCallback(
+    ({ kind }: BlockItem) => {
+      if (kind === 'table') setPicksSize(true)
+      else if (kind === 'image' || kind === 'video') onAsset(kind)
+      else onAdd({ kind })
+    },
+    [onAdd, onAsset],
+  )
+  const handleSize = useCallback(
+    (size: TableSize, header: boolean) =>
+      onAdd({ kind: 'table', ...size, header }),
+    [onAdd],
+  )
+  const showBlocks = useCallback(() => setPicksSize(false), [])
+  return picksSize ? (
+    <TableSizePicker onBack={showBlocks} onPick={handleSize} />
+  ) : (
+    <BlockPicker groups={groups} onPick={handlePick} inputRef={inputRef} />
+  )
+}
+
+type Opener =
+  /** What opens it by itself and it stands beside */
+  | { anchor: HTMLElement | null; trigger?: never }
+  | { trigger: ReactElement; anchor?: never }
+
+export type AddBlockPopoverProps = BlockField & {
+  editor: Editor
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Where the block goes in the document; without one after the selection's block */
+  indexOf?: (editor: Editor) => number
+} & Opener
+
+/** Adds a block of a chosen kind, a table in a chosen size. */
+export function AddBlockPopover({
+  editor,
+  open,
+  onOpenChange,
+  indexOf,
+  anchor,
+  trigger,
+  singleBlock,
+  features,
+  assets,
+  tables,
+}: AddBlockPopoverProps) {
+  const intl = useIntl()
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [request, setRequest] = useState<AssetRequest | null>(null)
+  const label = intl.formatMessage(messages.addBlock)
+  const field = useMemo(
+    () => ({ singleBlock, features, assets, tables }),
+    [singleBlock, features, assets, tables],
+  )
+
+  const add = useCallback(
+    (block: NewBlock) => {
+      onOpenChange(false)
+      insertBlock(editor, field, block, indexOf?.(editor))
+      if (!editor.isDestroyed) editor.view.focus()
+    },
+    [editor, field, indexOf, onOpenChange],
+  )
+  const openGallery = useCallback(
+    (kind: 'image' | 'video') => {
+      onOpenChange(false)
+      setRequest({ accept: [kind] })
+    },
+    [onOpenChange],
+  )
+  const addAsset = useCallback(
+    ({ id, kind }: AssetFieldValue) => {
+      if (kind !== 'other') add({ kind, id })
+    },
+    [add],
+  )
+
+  const popupProps = useMemo(
+    () => ({
+      className: styles['popup'],
+      'aria-label': label,
+      initialFocus: inputRef,
+      finalFocus: () => (editor.isDestroyed ? null : editor.view.dom),
+    }),
+    [label, editor],
+  )
+  const opener = trigger
+    ? { renderTrigger: trigger, tooltip: label }
+    : { anchor: anchor ?? null }
+  return (
+    <>
+      <Popover
+        open={open}
+        onOpenChange={onOpenChange}
+        positionerProps={POSITIONER_PROPS}
+        popupProps={popupProps}
+        {...opener}
+      >
+        <AddBlockContent
+          field={field}
+          onAdd={add}
+          onAsset={openGallery}
+          inputRef={inputRef}
+        />
+      </Popover>
+      {request && (
+        <BlockAssetDialog editor={editor} request={request} onPick={addAsset} />
+      )}
+    </>
+  )
+}

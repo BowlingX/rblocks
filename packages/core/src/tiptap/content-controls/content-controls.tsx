@@ -12,12 +12,15 @@ import {
 
 import type { Editor } from '@tiptap/core'
 
+import { Selection } from '@tiptap/pm/state'
 import { cva } from 'cva'
 import { isEqual } from 'es-toolkit'
 import { useIntl } from 'react-intl'
 
 import type { RichTextTablesMeta } from '#schema'
+import type { BlockField } from '#tiptap/blocks'
 
+import { AddBlockPopover } from '#tiptap/block-picker'
 import {
   cellColors,
   type LineRange,
@@ -48,9 +51,10 @@ import {
   useContentScreen,
 } from './use-content-screen.js'
 
-export interface ContentControlsProps {
+export interface ContentControlsProps extends BlockField {
   editor: Editor
-  tables: RichTextTablesMeta | null
+  /** Shows a + beside a block that adds one after it, where the field takes more than one */
+  showsInsert?: boolean
   /** Keeps the controls inside the parent, which scrolls or clips them */
   isClipped?: boolean
   /** Places the controls anew when it changes, e.g. with the zoom of a canvas */
@@ -121,6 +125,16 @@ function useHasFocus(editor: Editor) {
   return useSyncExternalStore(subscribe, () => editor.isFocused)
 }
 
+/** Leaves a caret inside the block where it is. */
+function selectBlock(editor: Editor, block: number) {
+  const { doc, selection, tr } = editor.state
+  if (block >= doc.childCount || selection.$to.index(0) === block) return
+  const end = doc.resolve(0).posAtIndex(block + 1, 0)
+  editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(end), -1)))
+}
+
+const afterSelection = ({ state }: Editor) => state.selection.$from.index(0) + 1
+
 function isTinted(target: ContentTarget, { screen }: ContentLayout) {
   if (target.type === 'cells' || target.type === 'knob') return true
   if (target.type !== 'lines') return false
@@ -187,13 +201,15 @@ function ControlMenu({
   )
 }
 
-function useControls(layout: ContentLayout | null, press: ContentPress | null) {
+function useControls(
+  layout: ContentLayout | null,
+  press: ContentPress | null,
+  showsInsert: boolean,
+) {
   const placed = useMemo(
     () =>
-      layout
-        ? placeControls(layout.screen, { ...layout, showsInsert: false })
-        : [],
-    [layout],
+      layout ? placeControls(layout.screen, { ...layout, showsInsert }) : [],
+    [layout, showsInsert],
   )
   if (!press) return placed
   const pressed = keyOf(press.target)
@@ -246,28 +262,44 @@ const Marks = memo(function Marks({
  */
 export function ContentControls({
   editor,
-  tables,
+  showsInsert = false,
   isClipped = false,
   revision,
+  singleBlock,
+  features,
+  assets,
+  tables = null,
 }: ContentControlsProps) {
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const [menu, setMenu] = useState<OpenMenu | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [insertAnchor, setInsertAnchor] = useState<HTMLElement | null>(null)
+  const [isInserting, setIsInserting] = useState(false)
   const [press, setPress] = useState<ContentPress | null>(null)
   const hasFocus = useHasFocus(editor)
   // A frame's editor keeps its selection while the page around has the focus.
   const isActive =
-    hasFocus || menu !== null || frameBetween(editor, layer) !== null
+    hasFocus ||
+    menu !== null ||
+    isInserting ||
+    frameBetween(editor, layer) !== null
+  const isOpen = isMenuOpen || isInserting
   const { layout, remeasure } = useContentScreen(editor, layer, {
     isClipped,
     isActive,
-    isHeld: isMenuOpen || press !== null,
+    isHeld: isOpen || press !== null,
     revision,
   })
 
   const handleClick = useCallback(
     (target: ContentTarget, anchor: HTMLElement) => {
-      if (!layout || target.type === 'insert') return
+      if (!layout) return
+      if (target.type === 'insert') {
+        selectBlock(editor, target.block)
+        setInsertAnchor(anchor)
+        setIsInserting(true)
+        return
+      }
       for (const command of clickCommands(target, layout)) {
         runTableCommand(editor, command, target.table)
       }
@@ -288,7 +320,7 @@ export function ContentControls({
     remeasure,
     onClick: handleClick,
   })
-  const controls = useControls(layout, press)
+  const controls = useControls(layout, press, showsInsert && !singleBlock)
   const closeMenu = useCallback(() => setMenu(null), [])
 
   const style = useMemo(
@@ -307,7 +339,7 @@ export function ContentControls({
       {layout && (
         <>
           <Marks layout={layout} press={press} />
-          <SharedTooltip disabled={press !== null || isMenuOpen}>
+          <SharedTooltip disabled={press !== null || isOpen}>
             {controls.toReversed().map((control) => (
               <ControlButton
                 key={keyOf(control.target)}
@@ -334,6 +366,19 @@ export function ContentControls({
             />
           )}
         </>
+      )}
+      {insertAnchor && (
+        <AddBlockPopover
+          editor={editor}
+          singleBlock={singleBlock}
+          features={features}
+          assets={assets}
+          tables={tables}
+          anchor={insertAnchor}
+          open={isInserting}
+          onOpenChange={setIsInserting}
+          indexOf={afterSelection}
+        />
       )}
     </div>
   )

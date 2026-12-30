@@ -193,6 +193,30 @@ export const ZoomedOut = meta.story({
   },
 })
 
+/** The + beside a block on the page adds one after it and keeps the text in editing. */
+export const AddsBlock = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-add-block' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('Bring a jacket.'))
+    await clickControl('Add a block')
+    const picker = await inParent().findByRole('dialog', {
+      name: 'Add a block',
+    })
+    await waitFor(() =>
+      expect(within(picker).getByRole('combobox')).toHaveFocus(),
+    )
+    await userEvent.keyboard('heading 2{Enter}')
+    await waitFor(() =>
+      expect(editable.lastElementChild).toMatchObject({ tagName: 'H2' }),
+    )
+    await waitFor(() =>
+      expect(editable.ownerDocument.activeElement).toBe(editable),
+    )
+    expect(editable.isContentEditable).toBe(true)
+  },
+})
+
 export const RightToLeft = meta.story({
   args: { content: HEBREW_TRIPS, iframeId: 'tables-right-to-left' },
   beforeEach: onRightToLeftSite(),

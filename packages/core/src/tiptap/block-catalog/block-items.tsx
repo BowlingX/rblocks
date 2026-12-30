@@ -165,3 +165,20 @@ export function findBlockItems(
     .toSorted((a, b) => a.rank - b.rank)
     .map(({ item }) => item)
 }
+
+/** Items under a heading; without a label they stand on their own. */
+export interface BlockSection {
+  id: string
+  label?: string
+  items: readonly BlockItem[]
+}
+
+/** The groups, or what `query` finds in them without headings. */
+export function blockSections(
+  groups: readonly BlockItemGroup[],
+  query: string | null,
+): readonly BlockSection[] {
+  if (!query) return groups
+  const items = findBlockItems(groups, query)
+  return items.length > 0 ? [{ id: 'found', items }] : []
+}

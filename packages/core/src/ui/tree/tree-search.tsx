@@ -7,6 +7,7 @@ import { useIntl } from 'react-intl'
 
 import { Input } from '#ui/form/input'
 import { useDebouncedSearch } from '#ui/search-input/use-debounced-search.js'
+import { comboboxProps } from '#ui/shared/combobox-props.js'
 
 import styles from './styles.module.css'
 import { useTreeActions, useTreeStore } from './tree-hooks.js'
@@ -57,16 +58,6 @@ export const TreeSearch = memo(function TreeSearch({
     [onNavigateKeyDown, handleClear, localValue],
   )
 
-  const comboboxProps = controlsId
-    ? ({
-        role: 'combobox',
-        'aria-expanded': true,
-        'aria-controls': controlsId,
-        'aria-activedescendant': activeDescendantId,
-        'aria-autocomplete': 'list',
-      } as const)
-    : undefined
-
   return (
     <div className={styles['searchContainer']}>
       <Input
@@ -79,7 +70,7 @@ export const TreeSearch = memo(function TreeSearch({
         startAdornment={<Search />}
         clearable
         onClear={handleClear}
-        {...comboboxProps}
+        {...(controlsId && comboboxProps(controlsId, activeDescendantId))}
       />
     </div>
   )

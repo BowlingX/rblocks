@@ -67,6 +67,8 @@ function labelOf(target: ContentTarget, intl: IntlShape) {
       return intl.formatMessage(
         target.end ? messages.moveEnd : messages.moveStart,
       )
+    case 'insert':
+      return intl.formatMessage(messages.addBlock)
     default:
       return intl.formatMessage(messages.cellOptions)
   }
@@ -86,6 +88,11 @@ function glyphOf(target: ContentTarget) {
   }
 }
 
+function popupOf({ type }: ContentTarget) {
+  if (type === 'insert') return 'dialog'
+  return type === 'lines' || type === 'cells' ? 'menu' : undefined
+}
+
 const GROWTH_HINTS = {
   rows: [hints.rowsClick, hints.rowsDrag],
   columns: [hints.columnsClick, hints.columnsDrag],
@@ -100,6 +107,8 @@ function hintsOf(target: ContentTarget): readonly MessageDescriptor[] | null {
       return GROWTH_HINTS[target.growth]
     case 'border':
       return [hints.borderDrag, hints.borderClick]
+    case 'insert':
+      return [hints.insertClick]
     default:
       return null
   }
@@ -177,11 +186,7 @@ export const ControlButton = memo(function ControlButton({
         <button
           type="button"
           aria-label={label}
-          aria-haspopup={
-            target.type === 'lines' || target.type === 'cells'
-              ? 'menu'
-              : undefined
-          }
+          aria-haspopup={popupOf(target)}
           className={button({ kind: target.type, isTinted, isTouch })}
           data-pressed={isPressed || undefined}
           style={style}

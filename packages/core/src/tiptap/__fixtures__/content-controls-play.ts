@@ -22,7 +22,7 @@ export function findControl(name: string | RegExp) {
 }
 
 /** `userEvent` alone points at the page's corner, away from the table. */
-function pointAt(control: HTMLElement, keys?: string) {
+function pointAt(control: Element, keys?: string) {
   const { x, y } = centerOf(control)
   const coords = { clientX: x, clientY: y }
   const move = { target: control, coords }
@@ -33,8 +33,10 @@ export async function hoverControl(name: string | RegExp) {
   await pointAt(await findControl(name))
 }
 
+export const clickAt = (element: Element) => pointAt(element, '[MouseLeft]')
+
 export async function clickControl(name: string | RegExp) {
-  await pointAt(await findControl(name), '[MouseLeft]')
+  await clickAt(await findControl(name))
 }
 
 /** Drags from one cell to another. */

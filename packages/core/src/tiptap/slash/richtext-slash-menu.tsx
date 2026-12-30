@@ -17,24 +17,24 @@ import { BubbleMenu } from '@tiptap/react/menus'
 import { cx } from 'cva'
 import { useIntl } from 'react-intl'
 
+import type { AssetFieldValue } from '#fields/asset/types.js'
+
 import {
   type BlockItem,
   type BlockItemGroup,
-  findBlockItems,
+  blockSections,
   useBlockItemGroups,
 } from '#tiptap/block-catalog'
+import {
+  type AssetRequest,
+  BlockAssetDialog,
+} from '#tiptap/block-picker/block-asset-dialog.jsx'
 import { type BlockField, insertBlock, startBlock } from '#tiptap/blocks'
 import { menuReference, type ProjectRect, rangeRect } from '#tiptap/bubble-menu'
 import bubbleStyles from '#tiptap/bubble-menu/styles.module.css'
 
-import type { SlashMenuSection } from './slash-menu-listbox.js'
-
 import { messages } from './richtext-slash-menu.lang.js'
 import styles from './richtext-slash-menu.module.css'
-import {
-  type SlashAssetRequest,
-  SlashAssetDialog,
-} from './slash-asset-dialog.js'
 import { SlashMenuPopup } from './slash-menu-popup.js'
 import {
   type SlashKeyHandler,
@@ -68,15 +68,6 @@ interface UseSlashMenuSessionParams {
 function sessionOf(state: SlashTriggerState | null) {
   const range = state?.range ?? null
   return { range, query: range?.query ?? null }
-}
-
-function sectionsFor(
-  groups: readonly BlockItemGroup[],
-  query: string | null,
-): readonly SlashMenuSection[] {
-  if (!query) return groups
-  const items = findBlockItems(groups, query)
-  return items.length > 0 ? [{ id: 'found', items }] : []
 }
 
 function useSlashMenuTrigger(
@@ -135,13 +126,13 @@ function useSlashMenuSession({
   const active = isSlashActive(state)
   const { range, query } = sessionOf(state)
 
-  const sections = useMemo(() => sectionsFor(groups, query), [groups, query])
+  const sections = useMemo(() => blockSections(groups, query), [groups, query])
   const items = useMemo(
     () => sections.flatMap((section) => section.items),
     [sections],
   )
 
-  const { activeIndex, setHighlightIndex } = useSlashMenuKeyboard({
+  const { activeIndex, highlightAt } = useSlashMenuKeyboard({
     handlerRef: keyHandlerRef,
     active,
     items,
@@ -170,16 +161,14 @@ function useSlashMenuSession({
       sections,
       activeIndex,
       active,
-      onHighlight: setHighlightIndex,
+      onHighlight: highlightAt,
       onSelect,
     },
   }
 }
 
 function useBlockRunner(editor: Editor | null, field: BlockField) {
-  const [dialogRequest, setDialogRequest] = useState<SlashAssetRequest | null>(
-    null,
-  )
+  const [dialogRequest, setDialogRequest] = useState<AssetRequest | null>(null)
 
   const { singleBlock, features, assets, tables } = field
   const run = useCallback(
@@ -199,7 +188,14 @@ function useBlockRunner(editor: Editor | null, field: BlockField) {
     [editor, singleBlock, features, assets, tables],
   )
 
-  return { dialogRequest, run }
+  const insertAsset = useCallback(
+    (marker: AssetFieldValue) => {
+      editor?.chain().focus().insertAsset(marker).run()
+    },
+    [editor],
+  )
+
+  return { dialogRequest, run, insertAsset }
 }
 
 function menuClassName(
@@ -250,7 +246,7 @@ export function RichtextSlashMenu({
   const groups = useBlockItemGroups(field)
   const enabled = groups.length > 0
 
-  const { dialogRequest, run } = useBlockRunner(editor, field)
+  const { dialogRequest, run, insertAsset } = useBlockRunner(editor, field)
   const { shouldShow, dismiss, slashRect, listbox } = useSlashMenuSession({
     editor,
     pluginKey,
@@ -285,7 +281,11 @@ export function RichtextSlashMenu({
         <SlashMenuPopup listboxId={listboxId} onClose={dismiss} {...listbox} />
       </BubbleMenu>
       {dialogRequest && (
-        <SlashAssetDialog editor={editor} request={dialogRequest} />
+        <BlockAssetDialog
+          editor={editor}
+          request={dialogRequest}
+          onPick={insertAsset}
+        />
       )}
     </>
   )
