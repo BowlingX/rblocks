@@ -120,7 +120,9 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>({
         data-mode={mode}
       >
         <EditorPlace editor={editor} isHere={isHere} picture={picture} />
-        <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
+        {isHere && (
+          <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
+        )}
         {canEdit && tables && isHere && (
           <ContentControls editor={editor} tables={tables} isClipped />
         )}
