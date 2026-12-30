@@ -7,6 +7,14 @@ import type { Editor } from '@tiptap/react'
 
 import { onEditorView } from '#tiptap/extensions/on-editor-view.js'
 
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]'
+
+/** The plugin makes the menu itself focusable, so a press beside its controls would take the caret. */
+function keepFocus(event: MouseEvent) {
+  const target = event.target as Element
+  if (target.closest(FOCUSABLE) === event.currentTarget) event.preventDefault()
+}
+
 function exemptPointer(dom: HTMLElement, element: HTMLElement) {
   const controller = new AbortController()
   let pointer: AbortController | null = null
@@ -15,6 +23,9 @@ function exemptPointer(dom: HTMLElement, element: HTMLElement) {
     if (event.target === dom && !event.relatedTarget) event.stopPropagation()
   }
 
+  element.addEventListener('mousedown', keepFocus, {
+    signal: controller.signal,
+  })
   element.addEventListener(
     'pointerenter',
     () => {

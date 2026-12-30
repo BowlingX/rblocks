@@ -51,6 +51,7 @@ export function ActiveRichtextChrome({
         singleBlock={singleBlock}
         features={features}
         assets={assets}
+        tables={tables}
         appendTo={portalContainer}
         projectRect={projectRect}
         pluginKey={menuKeys.bubble}
