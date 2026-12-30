@@ -265,6 +265,17 @@ export const AddsBlock = meta.story({
   },
 })
 
+/** A press in the text, which is in a frame of its own, closes the picker. */
+export const PressClosesPicker = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-picker-closes' },
+  play: async ({ canvasElement }) => {
+    const { editable, picker } = await openPicker(canvasElement)
+    fireEvent.pointerDown(within(editable).getByText('To the lighthouse'))
+    await waitFor(() => expect(picker).not.toBeInTheDocument())
+    expect(editable.isContentEditable).toBe(true)
+  },
+})
+
 /** The open picker hides while the canvas moves and stands beside the + again after. */
 export const PickerFollowsCanvas = meta.story({
   args: { content: TRIPS, iframeId: 'tables-picker-follows' },

@@ -27,6 +27,7 @@ import { BlockPicker } from './block-picker.js'
 import { messages } from './block-picker.lang.js'
 import styles from './block-picker.module.css'
 import { TableSizePicker } from './table-size-picker.js'
+import { usePressInFrame } from './use-press-in-frame.js'
 
 const POSITIONER_PROPS = { side: 'bottom', align: 'start' } as const
 
@@ -110,6 +111,8 @@ export function AddBlockPopover({
     () => ({ singleBlock, features, assets, tables }),
     [singleBlock, features, assets, tables],
   )
+
+  usePressInFrame(editor, open, () => onOpenChange(false))
 
   const add = useCallback(
     (block: NewBlock) => {
