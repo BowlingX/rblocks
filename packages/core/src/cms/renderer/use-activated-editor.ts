@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react'
 
+import { Selection } from '@tiptap/pm/state'
 import { type Editor, type UseEditorOptions, useEditor } from '@tiptap/react'
 
 import type { RichTextInitialSelection } from './rich-text-activation.js'
@@ -41,7 +42,10 @@ export function focusEditorAt(
 function releaseSelection(editor: Editor) {
   if (editor.isDestroyed) return
   editor.commands.blur()
-  editor.commands.setTextSelection(editor.state.selection.from)
+  const { $from } = editor.state.selection
+  const caret =
+    Selection.findFrom($from, 1, true) ?? Selection.findFrom($from, -1, true)
+  editor.commands.setTextSelection(caret?.from ?? $from.pos)
   const sel = editor.view.dom.ownerDocument.getSelection()
   if (sel && sel.anchorNode && editor.view.dom.contains(sel.anchorNode)) {
     sel.removeAllRanges()

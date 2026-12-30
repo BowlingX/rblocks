@@ -11,6 +11,7 @@ import {
   type SchemaRegistry,
   createPageDocument,
 } from '#cms'
+import { mountedEditor } from '#cms/__tests__/rich-block-document.js'
 import { onRightToLeftSite } from '#frame/__fixtures__/right-to-left-site.js'
 import { defineComponent, field, type PropsOf } from '#schema'
 import {
@@ -162,6 +163,28 @@ export const EscapeClosesMenu = meta.story({
       expect(inParent().queryByRole('menu')).not.toBeInTheDocument(),
     )
     expect(editable.isContentEditable).toBe(true)
+  },
+})
+
+/** Leaving the text with cells selected puts the caret back into text. */
+export const LeavesSelectedCells = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-leaves' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    const editor = mountedEditor(editable.parentElement!)
+    await hoverContent(within(editable).getByText('Monday'))
+    await clickControl('Options for row 2')
+    await waitForFocusWithin(await inParent().findByRole('menu'))
+    expect(editor.state.selection.$from.parent.inlineContent).toBe(false)
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(editable.ownerDocument.activeElement).toBe(editable),
+    )
+    fireEvent.keyDown(editable, { key: 'Escape' })
+    await waitFor(() => expect(editable.isContentEditable).toBe(false))
+    const { $from, empty } = editor.state.selection
+    expect(empty).toBe(true)
+    expect($from.parent.inlineContent).toBe(true)
   },
 })
 
