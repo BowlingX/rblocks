@@ -43,6 +43,7 @@ import {
 } from './content-screen.js'
 import { ControlButton } from './control-button.js'
 import { keyOf, placeControls } from './place-controls.js'
+import { type RestingAnchor, restingAnchor } from './resting-anchor.js'
 import { cellsMenu, linesMenu } from './table-menu-items.js'
 import { TableMenu } from './table-menu.js'
 import { type ContentPress, useContentPress } from './use-content-press.js'
@@ -66,7 +67,7 @@ interface OpenMenu {
   readonly table: number
   /** Null for the menu of the selected cells. */
   readonly range: LineRange | null
-  readonly anchor: HTMLElement
+  readonly anchor: RestingAnchor
 }
 
 const stopPropagation = (event: MouseEvent) => event.stopPropagation()
@@ -143,6 +144,40 @@ function isTinted(target: ContentTarget, { screen }: ContentLayout) {
   return !!table && isEqual(selectedLines(table), target.range)
 }
 
+interface ControlMenuItemsProps {
+  editor: Editor
+  menu: OpenMenu
+  isOpen: boolean
+  table: ScreenTable | undefined
+  tables: RichTextTablesMeta | null
+}
+
+/** Keeps the items it had while the menu closes. */
+const ControlMenuItems = memo(
+  function ControlMenuItems({
+    editor,
+    menu,
+    table,
+    tables,
+  }: ControlMenuItemsProps) {
+    const intl = useIntl()
+    const { range } = menu
+    const items = useMemo(() => {
+      if (!table) return []
+      const source = { table, colors: cellColors(tables), intl }
+      return range ? linesMenu(source, range) : cellsMenu(source)
+    }, [table, tables, intl, range])
+    const run = useCallback(
+      (command: TableCommand) => {
+        runTableCommand(editor, command, menu.table)
+      },
+      [editor, menu.table],
+    )
+    return <TableMenu items={items} onCommand={run} />
+  },
+  (_, { isOpen }) => !isOpen,
+)
+
 function ControlMenu({
   editor,
   menu,
@@ -160,38 +195,31 @@ function ControlMenu({
   onOpenChange: (open: boolean) => void
   onClosed: () => void
 }) {
-  const intl = useIntl()
   const table = tableAt(layout.screen, menu.table)
-  const run = useCallback(
-    (command: TableCommand) => {
-      runTableCommand(editor, command, menu.table)
-    },
-    [editor, menu.table],
-  )
-  const { range } = menu
-  const items = useMemo(() => {
-    if (!table) return null
-    const source = { table, colors: cellColors(tables), intl }
-    return range ? linesMenu(source, range) : cellsMenu(source)
-  }, [table, tables, intl, range])
+  const isShown = isOpen && table !== undefined
   const focusText = useFocusText(editor)
-  const handleClosed = useCallback(
+  const handleOpenChangeComplete = useCallback(
     (open: boolean) => {
       if (!open) onClosed()
     },
     [onClosed],
   )
-  if (!items) return null
   return (
     <Menu.Root
-      open={isOpen}
+      open={isShown}
       onOpenChange={onOpenChange}
-      onOpenChangeComplete={handleClosed}
+      onOpenChangeComplete={handleOpenChangeComplete}
     >
       <Menu.Portal>
         <Menu.Positioner anchor={menu.anchor} align="start">
           <Menu.Popup finalFocus={focusText}>
-            <TableMenu items={items} onCommand={run} />
+            <ControlMenuItems
+              editor={editor}
+              menu={menu}
+              isOpen={isShown}
+              table={table}
+              tables={tables}
+            />
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>
@@ -271,7 +299,7 @@ export function ContentControls({
   const [layer, setLayer] = useState<HTMLElement | null>(null)
   const [menu, setMenu] = useState<OpenMenu | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [insertAnchor, setInsertAnchor] = useState<HTMLElement | null>(null)
+  const [insertAnchor, setInsertAnchor] = useState<RestingAnchor | null>(null)
   const [isInserting, setIsInserting] = useState(false)
   const [press, setPress] = useState<ContentPress | null>(null)
   const hasFocus = useHasFocus(editor)
@@ -290,8 +318,9 @@ export function ContentControls({
   })
 
   const handleClick = useCallback(
-    (target: ContentTarget, anchor: HTMLElement) => {
-      if (!layout) return
+    (target: ContentTarget, control: HTMLElement) => {
+      if (!layout || !layer) return
+      const anchor = restingAnchor(control, layer)
       if (target.type === 'insert') {
         selectBlock(editor, target.block)
         setInsertAnchor(anchor)
@@ -307,7 +336,7 @@ export function ContentControls({
       setMenu({ table: target.table, range, anchor })
       setIsMenuOpen(true)
     },
-    [editor, layout],
+    [editor, layer, layout],
   )
   const handlers = useContentPress({
     press,
@@ -319,7 +348,10 @@ export function ContentControls({
     onClick: handleClick,
   })
   const controls = useControls(layout, press, showsInsert && !singleBlock)
-  const closeMenu = useCallback(() => setMenu(null), [])
+  const closeMenu = useCallback(() => {
+    setMenu(null)
+    setIsMenuOpen(false)
+  }, [])
 
   const style = useMemo(
     () => ({ '--content-scale': layout?.scale ?? 1 }) as CSSProperties,

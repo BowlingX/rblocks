@@ -18,7 +18,7 @@ import type { AssetFieldValue } from '#fields/asset/types.js'
 import { type BlockItem, useBlockItemGroups } from '#tiptap/block-catalog'
 import { type BlockField, insertBlock, type NewBlock } from '#tiptap/blocks'
 import { useFocusText } from '#tiptap/use-focus-text.js'
-import { Popover } from '#ui/popover'
+import { Popover, type PopoverAnchor } from '#ui/popover'
 
 import { type AssetRequest, BlockAssetDialog } from './block-asset-dialog.js'
 import { BlockPicker } from './block-picker.js'
@@ -66,7 +66,7 @@ function AddBlockContent({
 
 type Opener =
   /** What opens it by itself and it stands beside */
-  | { anchor: HTMLElement | null; trigger?: never }
+  | { anchor: PopoverAnchor; trigger?: never }
   | { trigger: ReactElement; anchor?: never }
 
 type AddBlockPopoverProps = BlockField & {
