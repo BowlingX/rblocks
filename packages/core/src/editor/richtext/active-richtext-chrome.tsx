@@ -12,6 +12,7 @@ import { RichtextSlashMenu } from '#tiptap/slash'
 import { usePortalContainer } from '#ui/theme'
 
 import { useEditorStore } from '../editor-store-context.js'
+import { CanvasContentControls } from './canvas-content-controls.js'
 import { useFrameProjection } from './use-frame-projection.js'
 import { useMenuPositionSync } from './use-menu-position-sync.js'
 import { useRichTextOverlayPosition } from './use-richtext-overlay-position.js'
@@ -62,6 +63,7 @@ export function ActiveRichtextChrome({
         hidden={isCanvasTransforming}
         getReferenceScale={getReferenceScale}
       />
+      {tables && <CanvasContentControls editor={editor} tables={tables} />}
     </>
   )
 }

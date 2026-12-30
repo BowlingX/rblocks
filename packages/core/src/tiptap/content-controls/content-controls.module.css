@@ -1,0 +1,190 @@
+/* Sizes are in `--unit`, a pixel on screen whatever the content is drawn at. */
+
+@layer blocks.components {
+  .layer {
+    --unit: calc(1px / var(--content-scale, 1));
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 0;
+    height: 0;
+  }
+
+  .control {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--blocks-muted-foreground);
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: calc(2 * var(--unit)) solid var(--blocks-ring);
+      outline-offset: var(--unit);
+    }
+  }
+
+  .control > svg {
+    width: calc(12 * var(--unit));
+    height: calc(12 * var(--unit));
+    flex-shrink: 0;
+    pointer-events: none;
+  }
+
+  /* A finger needs more room than the control shows. */
+  .isTouch::before {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 40 * var(--unit)) / 2));
+  }
+
+  .face {
+    border-radius: calc(7 * var(--unit));
+    background-color: var(--blocks-popover);
+    box-shadow:
+      0 0 0 var(--unit) var(--blocks-border),
+      0 var(--unit) calc(3 * var(--unit)) rgb(0 0 0 / 0.14);
+    transition:
+      background-color var(--blocks-transition-fast),
+      color var(--blocks-transition-fast);
+
+    &:hover,
+    &[data-pressed] {
+      color: var(--blocks-foreground);
+      background-color: color-mix(
+        in oklab,
+        var(--blocks-popover),
+        var(--blocks-foreground) var(--blocks-hover-mix)
+      );
+    }
+  }
+
+  .knob {
+    border-radius: 50%;
+    border: calc(2 * var(--unit)) solid var(--blocks-popover);
+    box-shadow: 0 0 calc(2 * var(--unit)) rgb(0 0 0 / 0.3);
+  }
+
+  .border {
+    cursor: col-resize;
+
+    &::after {
+      content: '';
+      width: calc(2 * var(--unit));
+      height: 100%;
+      border-radius: var(--unit);
+      background-color: var(--blocks-primary);
+      opacity: 0;
+      transition: opacity var(--blocks-transition-fast);
+    }
+
+    &:hover::after,
+    &[data-pressed]::after {
+      opacity: 1;
+    }
+  }
+
+  .mark,
+  .badge {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  .selection {
+    border-radius: calc(2 * var(--unit));
+    outline: calc(2 * var(--unit)) solid var(--blocks-primary);
+    outline-offset: calc(-1 * var(--unit));
+  }
+
+  .landing {
+    border-radius: calc(2 * var(--unit));
+    background-color: var(--blocks-primary);
+  }
+
+  .lifted {
+    border: var(--unit) solid var(--blocks-primary);
+    border-radius: calc(3 * var(--unit));
+    background-color: color-mix(
+      in oklab,
+      var(--blocks-primary) 22%,
+      transparent
+    );
+    box-shadow: 0 calc(4 * var(--unit)) calc(14 * var(--unit)) rgb(0 0 0 / 0.18);
+  }
+
+  .added {
+    border: var(--unit) dashed var(--blocks-primary);
+    background-color: color-mix(
+      in oklab,
+      var(--blocks-primary) 12%,
+      transparent
+    );
+    background-image:
+      linear-gradient(
+        to bottom,
+        var(--blocks-primary) var(--unit),
+        transparent var(--unit)
+      ),
+      linear-gradient(
+        to right,
+        var(--blocks-primary) var(--unit),
+        transparent var(--unit)
+      );
+    background-size:
+      100% calc(100% / var(--mark-rows)),
+      calc(100% / var(--mark-columns)) 100%;
+  }
+
+  .removed {
+    background-color: color-mix(
+      in oklab,
+      var(--blocks-destructive) 22%,
+      transparent
+    );
+  }
+
+  .badge {
+    padding: calc(3 * var(--unit)) calc(8 * var(--unit));
+    border-radius: calc(10 * var(--unit));
+    background-color: var(--blocks-foreground);
+    color: var(--blocks-background);
+    font-size: calc(11 * var(--unit));
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+    white-space: nowrap;
+    transform: translate(-50%, calc(-100% - 14 * var(--unit)));
+  }
+
+  .hint {
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+@layer blocks.modifiers {
+  .isTinted {
+    color: var(--blocks-primary-foreground);
+    background-color: var(--blocks-primary);
+
+    &:hover,
+    &[data-pressed] {
+      color: var(--blocks-primary-foreground);
+      background-color: color-mix(
+        in oklab,
+        var(--blocks-primary),
+        var(--blocks-foreground) var(--blocks-hover-mix)
+      );
+    }
+  }
+}

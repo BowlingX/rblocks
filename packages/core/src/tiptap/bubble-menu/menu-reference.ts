@@ -24,12 +24,17 @@ export function frameProjection(
   }
 }
 
-/** What Floating UI places a menu beside, measured anew each time. */
+/** Adds room above and below. */
+const spread = ({ x, y, width, height }: DOMRect, by: number) =>
+  new DOMRect(x, y - by, width, height + by * 2)
+
+/** What Floating UI places a menu beside, measured anew each time; `margin` keeps it further off. */
 export function menuReference(
   measure: () => DOMRect,
   project: ProjectRect = (rect) => rect,
+  margin = 0,
 ) {
-  const getBoundingClientRect = () => project(measure())
+  const getBoundingClientRect = () => spread(project(measure()), margin)
   return {
     getBoundingClientRect,
     getClientRects: () => [getBoundingClientRect()],

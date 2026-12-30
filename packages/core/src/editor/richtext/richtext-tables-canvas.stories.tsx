@@ -1,0 +1,205 @@
+'use client'
+
+import { type ReactNode, useState } from 'react'
+
+import { expect, userEvent, waitFor, within } from 'storybook/test'
+import * as Y from 'yjs'
+
+import preview from '#.storybook/preview'
+import {
+  type ComponentRegistry,
+  type SchemaRegistry,
+  createPageDocument,
+} from '#cms'
+import { onRightToLeftSite } from '#frame/__fixtures__/right-to-left-site.js'
+import { defineComponent, field, type PropsOf } from '#schema'
+import {
+  clickControl,
+  dragControl,
+  findControl,
+  hoverContent,
+  waitForTable,
+} from '#tiptap/__fixtures__/content-controls-play.js'
+import { pm } from '#tiptap/__fixtures__/pm-builder.js'
+import { getRenderedScale } from '#ui/canvas'
+
+import {
+  pinchInIframe,
+  startInlineEditing,
+  waitForCanvasIframe,
+} from './__fixtures__/canvas-play.js'
+import { CanvasRichtextStoryShell } from './__fixtures__/canvas-story-shell.js'
+
+const proseSchema = defineComponent({
+  type: 'tableProse',
+  props: field.object({
+    content: field.richtext({ label: 'Content', tables: {} }),
+  }),
+})
+
+const pageCss = `
+  .table-prose { font: 16px/1.5 system-ui; }
+  .table-prose :is(td, th) { border: 1px solid #ccc; padding: 0.5em; text-align: start; }
+  .table-prose :is(td, th) > p { margin: 0; }
+  .table-prose th { background: #f4f4f4; }`
+
+function TableProse({ content }: PropsOf<typeof proseSchema>) {
+  return (
+    <div className="table-prose">
+      <style>{pageCss}</style>
+      {content as ReactNode}
+    </div>
+  )
+}
+
+const schemaRegistry = { tableProse: proseSchema } satisfies SchemaRegistry
+const componentRegistry: ComponentRegistry<typeof schemaRegistry> = {
+  tableProse: { schema: proseSchema, component: TableProse },
+}
+
+const TRIPS = pm.doc(
+  pm.p('Three days out of the old harbour.'),
+  pm.table(
+    ['Day', 'Route', 'Distance'],
+    ['Monday', 'To the lighthouse', '12 km'],
+    ['Tuesday', 'Along the cliffs', '9 km'],
+    ['Wednesday', 'Back by ferry', '4 km'],
+  ),
+  pm.p('Bring a jacket.'),
+)
+
+const HEBREW_TRIPS = pm.doc(
+  pm.p('שלושה ימים מהנמל הישן.'),
+  pm.table(
+    ['יום', 'מסלול', 'מרחק'],
+    ['שני', 'אל המגדלור', '12 ק״מ'],
+    ['שלישי', 'לאורך הצוקים', '9 ק״מ'],
+  ),
+)
+
+function CanvasTableStory({
+  content,
+  iframeId,
+}: {
+  content: typeof TRIPS
+  iframeId: string
+}) {
+  const [doc] = useState(() => {
+    const created = createPageDocument({
+      ydoc: new Y.Doc(),
+      registry: schemaRegistry,
+    })
+    created.addNode('root', 'tableProse', { content })
+    return created
+  })
+  const [undoManager] = useState(
+    () => new Y.UndoManager(new Y.Doc().getMap('undo')),
+  )
+  return (
+    <CanvasRichtextStoryShell
+      doc={doc}
+      registry={componentRegistry}
+      undoManager={undoManager}
+      iframeId={iframeId}
+    />
+  )
+}
+
+/** Tables edited in place on the canvas. Double-click the text, then hover the table. */
+const meta = preview.meta({
+  title: 'Editor/RichText Tables',
+  component: CanvasTableStory,
+  parameters: { layout: 'fullscreen' },
+})
+
+const inParent = () => within(document.body)
+
+async function startEditing(canvasElement: HTMLElement) {
+  const iframe = await waitForCanvasIframe(canvasElement)
+  const editable = await startInlineEditing(canvasElement, iframe, 'content')
+  return { iframe, editable }
+}
+
+/** A row's menu and a dragged column change the text, which stays in editing. */
+export const EditedInPlace = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-edited' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('Along the cliffs'))
+    await dragControl(await findControl('Options for column 2'), { x: 220 })
+    await waitForTable(editable, ([header]) =>
+      expect(header).toEqual(['Day', 'Distance', 'Route']),
+    )
+
+    await hoverContent(within(editable).getByText('Tuesday'))
+    await clickControl('Options for row 3')
+    await userEvent.click(
+      await inParent().findByRole('menuitem', { name: 'Delete row' }),
+    )
+    await waitForTable(editable, (texts) => expect(texts).toHaveLength(3))
+    await waitFor(() =>
+      expect(editable.ownerDocument.activeElement).toBe(editable),
+    )
+
+    await hoverContent(within(editable).getByText('4 km'))
+    await findControl('Add row')
+    expect(editable.isContentEditable).toBe(true)
+  },
+})
+
+/** Escape closes a menu and keeps the text in editing. */
+export const EscapeClosesMenu = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-escape' },
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('Monday'))
+    await clickControl('Options for row 2')
+    await inParent().findByRole('menu')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(inParent().queryByRole('menu')).not.toBeInTheDocument(),
+    )
+    expect(editable.isContentEditable).toBe(true)
+  },
+})
+
+/** Controls keep their size while the page is drawn smaller. */
+export const ZoomedOut = meta.story({
+  args: { content: TRIPS, iframeId: 'tables-zoomed' },
+  play: async ({ canvasElement }) => {
+    const { iframe, editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('Along the cliffs'))
+    const { height } = (
+      await findControl('Options for column 2')
+    ).getBoundingClientRect()
+    await waitFor(() => {
+      pinchInIframe(iframe, 50)
+      expect(getRenderedScale(iframe)).toBeLessThan(0.7)
+    })
+    await hoverContent(within(editable).getByText('Along the cliffs'))
+    await waitFor(async () => {
+      const handle = await findControl('Options for column 2')
+      expect(handle.getBoundingClientRect().height).toBeCloseTo(height, 0)
+    })
+    await dragControl(await findControl('Options for row 3'), { y: -60 })
+    await waitForTable(editable, (texts) =>
+      expect(texts.map(([day]) => day)).toEqual([
+        'Tuesday',
+        'Day',
+        'Monday',
+        'Wednesday',
+      ]),
+    )
+  },
+})
+
+export const RightToLeft = meta.story({
+  args: { content: HEBREW_TRIPS, iframeId: 'tables-right-to-left' },
+  beforeEach: onRightToLeftSite(),
+  play: async ({ canvasElement }) => {
+    const { editable } = await startEditing(canvasElement)
+    await hoverContent(within(editable).getByText('9 ק״מ'))
+    await clickControl('Options for column 3')
+    await inParent().findByRole('menuitem', { name: 'Insert right' })
+  },
+})

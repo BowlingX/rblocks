@@ -137,10 +137,26 @@
       "value": "Gelöschte Einträge"
     }
   ],
+  "+qMkSR": [
+    {
+      "type": 0,
+      "value": "Optionen für Spalte "
+    },
+    {
+      "type": 1,
+      "value": "column"
+    }
+  ],
   "+qwSR9": [
     {
       "type": 0,
       "value": "Die Anmeldung mit Passkeys ist für diese Website deaktiviert. Vorhandene Passkeys bleiben erhalten, können aber derzeit weder verwendet noch hinzugefügt werden."
+    }
+  ],
+  "+searN": [
+    {
+      "type": 0,
+      "value": "Keine Farbe"
     }
   ],
   "+tUDPN": [
@@ -383,6 +399,12 @@
       "value": " ziehen"
     }
   ],
+  "0VkWFp": [
+    {
+      "type": 0,
+      "value": "Zeile"
+    }
+  ],
   "0ZpgIo": [
     {
       "type": 0,
@@ -405,6 +427,16 @@
     {
       "type": 0,
       "value": "Du meldest dich über einen Identitätsanbieter an. Lege ein Passwort fest, damit du dich auch mit deiner E-Mail-Adresse anmelden kannst."
+    }
+  ],
+  "0jl5QZ": [
+    {
+      "type": 0,
+      "value": "Breite von Spalte "
+    },
+    {
+      "type": 1,
+      "value": "column"
     }
   ],
   "0oLj/t": [
@@ -593,6 +625,12 @@
       "value": "…"
     }
   ],
+  "2CyUQr": [
+    {
+      "type": 0,
+      "value": "Tabelle löschen"
+    }
+  ],
   "2E9pdT": [
     {
       "type": 0,
@@ -633,6 +671,12 @@
     {
       "type": 0,
       "value": "Daten sind veraltet - Aktualisierung erforderlich"
+    }
+  ],
+  "2PtcDG": [
+    {
+      "type": 0,
+      "value": "Kopfzelle"
     }
   ],
   "2XkSLC": [
@@ -739,6 +783,12 @@
     {
       "type": 0,
       "value": "Erlaubte E-Mail-Domains"
+    }
+  ],
+  "2ybHqn": [
+    {
+      "type": 0,
+      "value": "Nach links verschieben"
     }
   ],
   "36hnGt": [
@@ -977,6 +1027,12 @@
       "value": "Anmeldung mit Passkey fehlgeschlagen. Bitte versuche es erneut."
     }
   ],
+  "4I730h": [
+    {
+      "type": 0,
+      "value": "Spalte"
+    }
+  ],
   "4PQ9vQ": [
     {
       "type": 0,
@@ -1179,6 +1235,12 @@
     {
       "type": 0,
       "value": "Die Website konnte die Vorschau nicht öffnen."
+    }
+  ],
+  "5RQyOP": [
+    {
+      "type": 0,
+      "value": "Zeile und Spalte hinzufügen"
     }
   ],
   "5SkDqJ": [
@@ -1465,6 +1527,12 @@
       "value": "Bearbeitete Variante"
     }
   ],
+  "8GCxX/": [
+    {
+      "type": 0,
+      "value": "Ende der Auswahl verschieben"
+    }
+  ],
   "8HYfsO": [
     {
       "type": 0,
@@ -1475,6 +1543,12 @@
     {
       "type": 0,
       "value": "Ordner"
+    }
+  ],
+  "8M1Hbz": [
+    {
+      "type": 0,
+      "value": "An Breite anpassen"
     }
   ],
   "8MavBS": [
@@ -1515,6 +1589,12 @@
     {
       "type": 0,
       "value": " möchte Sie anmelden. Die Anwendung kann:"
+    }
+  ],
+  "8k0aO6": [
+    {
+      "type": 0,
+      "value": "Rechts einfügen"
     }
   ],
   "8kRuVQ": [
@@ -1715,10 +1795,42 @@
       "value": "Dieses Element kann nur in einem Ordner oder auf oberster Ebene abgelegt werden."
     }
   ],
+  "AQh7nB": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Ziehen"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um Spalten hinzuzufügen oder zu entfernen"
+    }
+  ],
   "ASrBq8": [
     {
       "type": 0,
       "value": "Passkeys"
+    }
+  ],
+  "AUBk55": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Ziehen"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um Zeilen hinzuzufügen oder zu entfernen"
     }
   ],
   "AZd0Bt": [
@@ -1789,6 +1901,12 @@
     {
       "type": 0,
       "value": "Anmelden"
+    }
+  ],
+  "B/dGkU": [
+    {
+      "type": 0,
+      "value": "Links einfügen"
     }
   ],
   "B0mdT+": [
@@ -2443,6 +2561,22 @@
       "value": "Das Asset konnte nicht verschoben werden. Bitte versuche es erneut."
     }
   ],
+  "FOM8y1": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um das Menü zu öffnen"
+    }
+  ],
   "FPi1nM": [
     {
       "type": 0,
@@ -3004,6 +3138,22 @@
       "value": "Neues Passwort festlegen"
     }
   ],
+  "JP8wmy": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Ziehen"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " zum Ändern der Breite"
+    }
+  ],
   "JXdbo8": [
     {
       "type": 0,
@@ -3381,6 +3531,12 @@
     {
       "type": 0,
       "value": "Eine Veröffentlichung konnte nicht angewendet werden und wurde nicht erneut versucht. Nimm eine Änderung vor, um einen neuen Entwurf zu beginnen."
+    }
+  ],
+  "Lbk6JP": [
+    {
+      "type": 0,
+      "value": "Kopfzeile"
     }
   ],
   "LiUej0": [
@@ -4419,6 +4575,12 @@
       "value": "Endpunkte werden aus dem Discovery-Dokument des Issuers gelesen."
     }
   ],
+  "T+OX0y": [
+    {
+      "type": 0,
+      "value": "Inhalt löschen"
+    }
+  ],
   "T+zomi": [
     {
       "type": 1,
@@ -4683,6 +4845,12 @@
       "value": "Dieser Upload ist nicht in einem Zustand, der diese Aktion erlaubt."
     }
   ],
+  "UgWeh7": [
+    {
+      "type": 0,
+      "value": "Spalte hinzufügen"
+    }
+  ],
   "UlHd1h": [
     {
       "type": 0,
@@ -4885,6 +5053,12 @@
       "value": "Bitte bestätige, dass du es bist, um fortzufahren."
     }
   ],
+  "VpUGeU": [
+    {
+      "type": 0,
+      "value": "Zellen verbinden"
+    }
+  ],
   "Vr7HOt": [
     {
       "type": 0,
@@ -5011,6 +5185,35 @@
     {
       "type": 0,
       "value": "Nach Akteur filtern"
+    }
+  ],
+  "WoK00z": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Zeile löschen"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Zeilen löschen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "WvWTsM": [
@@ -5201,6 +5404,35 @@
     {
       "type": 0,
       "value": "Speicherort auswählen…"
+    }
+  ],
+  "YZhgTO": [
+    {
+      "type": 6,
+      "value": "count",
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 0,
+              "value": "Spalte löschen"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " Spalten löschen"
+            }
+          ]
+        }
+      },
+      "offset": 0,
+      "pluralType": "cardinal"
     }
   ],
   "YcZ6AO": [
@@ -5605,6 +5837,12 @@
       "value": "Unbenannter Ordner"
     }
   ],
+  "aqEKH7": [
+    {
+      "type": 0,
+      "value": "Zeile hinzufügen"
+    }
+  ],
   "atzUcB": [
     {
       "type": 0,
@@ -5621,6 +5859,12 @@
     {
       "type": 0,
       "value": "Bild bearbeiten"
+    }
+  ],
+  "bFjrEt": [
+    {
+      "type": 0,
+      "value": "Anfang der Auswahl verschieben"
     }
   ],
   "bGBZN0": [
@@ -5879,6 +6123,22 @@
       "value": "Baumreihenfolge"
     }
   ],
+  "ce0YCx": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um eine Zeile hinzuzufügen"
+    }
+  ],
   "cgsTn1": [
     {
       "type": 0,
@@ -6131,10 +6391,36 @@
       "value": "Die Vorlage konnte nicht gelöscht werden. Bitte versuche es erneut."
     }
   ],
+  "dvtb1S": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um eine Spalte hinzuzufügen"
+    }
+  ],
   "e0OKB8": [
     {
       "type": 0,
       "value": "Für dieses Konto gibt es keine Möglichkeit mehr, deine Identität zu bestätigen. Melde dich erneut an, um fortzufahren."
+    }
+  ],
+  "e2bE36": [
+    {
+      "type": 0,
+      "value": "Optionen für Zeile "
+    },
+    {
+      "type": 1,
+      "value": "row"
     }
   ],
   "e5x8FT": [
@@ -6183,6 +6469,12 @@
     {
       "type": 0,
       "value": "E-Mail-Adresse"
+    }
+  ],
+  "eM/4ho": [
+    {
+      "type": 0,
+      "value": "Braun"
     }
   ],
   "eMmmeJ": [
@@ -6368,6 +6660,22 @@
       "value": "auf oberste Ebene verschoben"
     }
   ],
+  "f3wM55": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um die Spalte auszuwählen"
+    }
+  ],
   "f4leW1": [
     {
       "type": 0,
@@ -6414,6 +6722,12 @@
     {
       "type": 0,
       "value": "Immer aktiv"
+    }
+  ],
+  "fM1NIp": [
+    {
+      "type": 0,
+      "value": "Zelle teilen"
     }
   ],
   "fTHhSB": [
@@ -6616,6 +6930,12 @@
     {
       "type": 0,
       "value": "Dein aktuelles Passwort ist falsch."
+    }
+  ],
+  "geXvrp": [
+    {
+      "type": 0,
+      "value": "Darunter einfügen"
     }
   ],
   "gjKB4B": [
@@ -7273,6 +7593,12 @@
       "value": "Leere Gliederung — lege eine Komponente ab, um sie hinzuzufügen"
     }
   ],
+  "k18Dzi": [
+    {
+      "type": 0,
+      "value": "Kopfspalte"
+    }
+  ],
   "k1MVLc": [
     {
       "type": 0,
@@ -7283,6 +7609,28 @@
     {
       "type": 0,
       "value": "Blau"
+    }
+  ],
+  "k5CVhm": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Ziehen"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": " zum Verschieben"
+    }
+  ],
+  "k5CXhp": [
+    {
+      "type": 0,
+      "value": "Spalten gleichmäßig verteilen"
     }
   ],
   "kAAlGL": [
@@ -7920,6 +8268,22 @@
       "value": "Der Dateiinhalt stimmt nicht mit dem Dateityp überein."
     }
   ],
+  "oxLTKy": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Ziehen"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um Zeilen und Spalten hinzuzufügen oder zu entfernen"
+    }
+  ],
   "oy6Pwn": [
     {
       "type": 0,
@@ -8246,6 +8610,12 @@
     {
       "type": 0,
       "value": "Dieser Eintrag liegt im Papierkorb. Stelle ihn wieder her, bevor du ihn änderst, oder veröffentliche seine Löschung, um seine eindeutigen Werte freizugeben."
+    }
+  ],
+  "rZ1B/O": [
+    {
+      "type": 0,
+      "value": "Nach rechts verschieben"
     }
   ],
   "rbrahO": [
@@ -8638,6 +9008,12 @@
       "value": "Brennweite"
     }
   ],
+  "uMhpKe": [
+    {
+      "type": 0,
+      "value": "Farbe"
+    }
+  ],
   "uNCrB5": [
     {
       "type": 0,
@@ -8784,6 +9160,12 @@
     {
       "type": 0,
       "value": "Keine Identitätsanbieter"
+    }
+  ],
+  "vTz4RU": [
+    {
+      "type": 0,
+      "value": "Darüber einfügen"
     }
   ],
   "vXCeIi": [
@@ -9260,6 +9642,22 @@
       "value": "Nach links drehen"
     }
   ],
+  "y3y6P6": [
+    {
+      "type": 8,
+      "value": "b",
+      "children": [
+        {
+          "type": 0,
+          "value": "Klicken"
+        }
+      ]
+    },
+    {
+      "type": 0,
+      "value": ", um eine Zeile und eine Spalte hinzuzufügen"
+    }
+  ],
   "y95rdE": [
     {
       "type": 0,
@@ -9366,6 +9764,12 @@
     {
       "type": 0,
       "value": "Felder des Eintrags"
+    }
+  ],
+  "zQJOfu": [
+    {
+      "type": 0,
+      "value": "Zellenoptionen"
     }
   ],
   "zSOvI0": [

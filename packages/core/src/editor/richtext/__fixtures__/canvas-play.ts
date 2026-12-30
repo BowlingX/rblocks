@@ -142,3 +142,18 @@ export function selectRangeInIframe(
   selection.addRange(range)
   ownerDocument.dispatchEvent(new Event('selectionchange'))
 }
+
+/** Zooms the canvas as a pinch does, by the wheel events it forwards from the iframe of an edited field. */
+export function pinchInIframe(iframeEl: HTMLIFrameElement, deltaY: number) {
+  const { body, defaultView } = iframeEl.contentDocument!
+  body.dispatchEvent(
+    new defaultView!.WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY,
+      ctrlKey: true,
+      clientX: 100,
+      clientY: 100,
+    }),
+  )
+}

@@ -4,9 +4,9 @@ import { type ReactNode, createContext, memo, use, useState } from 'react'
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 
-import { TooltipPopup } from './tooltip-parts.js'
+import { TooltipPopup, type TooltipPopupProps } from './tooltip-parts.js'
 
-type SharedTooltipHandle = BaseTooltip.Handle<ReactNode>
+type SharedTooltipHandle = BaseTooltip.Handle<TooltipPopupProps>
 
 const SharedTooltipContext = createContext<SharedTooltipHandle | null>(null)
 
@@ -15,28 +15,43 @@ export function useSharedTooltip() {
   return use(SharedTooltipContext)
 }
 
-const renderPayload = ({ payload }: { payload: ReactNode | undefined }) => (
-  <TooltipPopup>{payload}</TooltipPopup>
-)
+const renderPayload = ({
+  payload,
+}: {
+  payload: TooltipPopupProps | undefined
+}) => <TooltipPopup {...payload}>{payload?.children}</TooltipPopup>
 
 const SharedTooltipRoot = memo(function SharedTooltipRoot({
   handle,
+  disabled,
 }: {
   handle: SharedTooltipHandle
+  disabled: boolean
 }) {
-  return <BaseTooltip.Root handle={handle}>{renderPayload}</BaseTooltip.Root>
+  return (
+    <BaseTooltip.Root handle={handle} disabled={disabled}>
+      {renderPayload}
+    </BaseTooltip.Root>
+  )
 })
 
 /**
  * One tooltip for all tooltip triggers inside, e.g. the rows of a long list:
  * each trigger passes its content along instead of mounting a tooltip of its own.
  */
-export function SharedTooltip({ children }: { children: ReactNode }) {
-  const [handle] = useState(() => BaseTooltip.createHandle<ReactNode>())
+export function SharedTooltip({
+  children,
+  disabled = false,
+}: {
+  children: ReactNode
+  /** Shows none meanwhile, e.g. during a drag */
+  disabled?: boolean
+}) {
+  const [handle] = useState(() => BaseTooltip.createHandle<TooltipPopupProps>())
   return (
     <SharedTooltipContext value={handle}>
       {children}
-      <SharedTooltipRoot handle={handle} />
+      <SharedTooltipRoot handle={handle} disabled={disabled} />
     </SharedTooltipContext>
   )
 }
