@@ -751,6 +751,7 @@
         "frames",
         "readOnly",
         "locale",
+        "accent",
         "timeZone"
       ],
       "additionalProperties": false,
