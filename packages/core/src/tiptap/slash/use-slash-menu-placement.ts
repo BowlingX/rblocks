@@ -11,6 +11,11 @@ import { isRightToLeft } from '#utils/is-right-to-left.js'
 
 type ReactBubbleMenuProps = ComponentProps<typeof BubbleMenu>
 
+interface SlashMenuPlacement {
+  positioned: boolean
+  options: ReactBubbleMenuProps['options']
+}
+
 const BASE_OFFSET = 8
 
 const fitHeight: NonNullable<ReactBubbleMenuProps['options']>['size'] = {
@@ -33,7 +38,7 @@ export function useSlashMenuPlacement(
   editor: Editor | null,
   active: boolean,
   getReferenceScale: (() => number) | undefined,
-) {
+): SlashMenuPlacement {
   const [positioned, setPositioned] = useState(false)
   const placement = useEditorState({
     editor,
