@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.48.1] - 2026-12-31
+
+### 🐛 Bug Fixes
+
+- *(tiptap)* With several cells selected a block goes below the table
+- *(tiptap)* A selected image has one outline
+- *(tiptap)* A block added from a table cell goes into the cell
+
+### 🚜 Refactor
+
+- *(tiptap)* Blocks go into the nodes the schema isolates
 ## [0.48.0] - 2026-12-30
 
 ### 🚀 Features
