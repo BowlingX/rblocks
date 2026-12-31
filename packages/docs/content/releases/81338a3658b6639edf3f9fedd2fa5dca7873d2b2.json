@@ -1,0 +1,43 @@
+{
+  "sha": "81338a3658b6639edf3f9fedd2fa5dca7873d2b2",
+  "releasedAt": "2026-12-31T02:06:47.000Z",
+  "headline": "Table and image fixes in the rich text editor, plus a lighter edit mask in the native bridge",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.48.1",
+      "summary": "Blocks added from a table cell now go into that cell, and with several cells selected a new block goes below the table. A selected image now shows a single outline instead of overlapping ones.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.26.1",
+      "summary": "The mask drawn around an edited field no longer uses tiles, making field editing lighter. Also picks up the shared editor fixes for inserting blocks with multiple table cells selected and for single image outlines.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.30.1",
+      "summary": "Maintenance release that picks up the updated @rblocks/native-bridge dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.38.1",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.40.1",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.28.1",
+      "summary": "Maintenance release that picks up the updated @rblocks/core dependency.",
+      "hasRelease": true
+    }
+  ]
+}
