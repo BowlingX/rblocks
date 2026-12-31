@@ -57,6 +57,27 @@ function editMask(canvasElement: HTMLElement) {
   return within(canvasElement).getByTestId('edit-mask')
 }
 
+/** Takes the points just outside the field on each side, and none in it. */
+function expectMaskAround(
+  canvasElement: HTMLElement,
+  root: HTMLElement,
+  { x, y, width, height }: Rect,
+) {
+  const mask = editMask(canvasElement)
+  const takes = (point: Point) => {
+    const { x: left, y: top } = clientPointIn(root, point)
+    return mask.contains(mask.ownerDocument.elementFromPoint(left, top))
+  }
+  const middle = { x: x + width / 2, y: y + height / 2 }
+  const sides = [
+    { ...middle, x: x - 4 },
+    { ...middle, x: x + width + 4 },
+    { ...middle, y: y - 4 },
+    { ...middle, y: y + height + 4 },
+  ]
+  expect([...sides, middle].map(takes)).toEqual([true, true, true, true, false])
+}
+
 async function shownBody(canvasElement: HTMLElement) {
   const { peer, ids } = current()
   await showFrames(peer)
@@ -105,6 +126,7 @@ export const TouchEditing = meta.story({
     )
     expect(selectedText(canvasElement, 'page-1')).toBe('Hello')
     await waitFor(() => expect(editMask(canvasElement).hidden).toBe(false))
+    expectMaskAround(canvasElement, root, peer.last('overlay')!.richtext!.field)
 
     const heading = pastFirstLine(canvasElement, 'page-1', 'heading')
     const liftElsewhere = pressAt(root, heading)
