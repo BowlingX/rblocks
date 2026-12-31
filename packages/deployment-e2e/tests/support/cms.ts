@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto'
 const AUDIENCE = 'http://cms.rblocks.test'
 const SCOPES = 'content:read content:write publish:read document:publish'
 const PUBLISH_TIMEOUT_MS = 60_000
+const SCHEMA_TIMEOUT_MS = 60_000
+const COLLECTIONS = ['categories', 'posts']
 const UNFINISHED = new Set(['pending', 'applying'])
 
 interface Item {
@@ -56,6 +58,13 @@ export class Cms {
     return body.data
   }
 
+  /** The site pushes its schema after it reports ready. */
+  async schemaSynced() {
+    await expect
+      .poll(() => this.#activeCollections(), { timeout: SCHEMA_TIMEOUT_MS })
+      .toEqual(expect.arrayContaining(COLLECTIONS))
+  }
+
   async createItem(collection: string, data: Record<string, unknown>) {
     const { createCollectionItem } = await this.graphql<{
       createCollectionItem: { result: Omit<Item, 'data'> }
@@ -104,6 +113,15 @@ export class Cms {
       })
       .toBe(false)
     return this.#status(publishId)
+  }
+
+  async #activeCollections() {
+    const { collections } = await this.graphql<{
+      collections: { nodes: { name: string; retiredAt: string | null }[] }
+    }>('{ collections { nodes { name retiredAt } } }')
+    return collections.nodes
+      .filter(({ retiredAt }) => retiredAt === null)
+      .map(({ name }) => name)
   }
 
   async #status(publishId: string) {

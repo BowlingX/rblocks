@@ -36,13 +36,13 @@ export const test = base.extend<TestServices, WorkerServices>({
         cluster.forward('svc/backend', 9005, BACKEND_PORT),
         cluster.secret('e2e-writer'),
       ])
-      await provide(
-        new Cms(
-          backend,
-          writer['CLIENT_ID'] ?? '',
-          writer['CLIENT_SECRET'] ?? '',
-        ),
+      const cms = new Cms(
+        backend,
+        writer['CLIENT_ID'] ?? '',
+        writer['CLIENT_SECRET'] ?? '',
       )
+      await cms.schemaSynced()
+      await provide(cms)
     },
     { scope: 'worker' },
   ],
