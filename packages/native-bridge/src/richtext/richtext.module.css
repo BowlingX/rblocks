@@ -2,10 +2,13 @@
   .mask {
     position: absolute;
     pointer-events: none;
+
+    &:not([hidden]) {
+      display: grid;
+    }
   }
 
   .gutter {
-    position: absolute;
     pointer-events: auto;
   }
 }
