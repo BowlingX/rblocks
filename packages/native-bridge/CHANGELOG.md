@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.26.1] - 2026-12-31
+
+### 🐛 Bug Fixes
+
+- *(tiptap)* With several cells selected a block goes below the table
+- *(tiptap)* A selected image has one outline
+
+### 🚜 Refactor
+
+- *(tiptap)* Blocks go into the nodes the schema isolates
+
+### ⚡ Performance
+
+- *(native-bridge)* The mask around an edited field takes no tiles
 ## [0.26.0] - 2026-12-30
 
 ### 🚀 Features
