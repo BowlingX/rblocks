@@ -2,11 +2,10 @@ import type { Metadata } from 'next'
 
 export const siteName = 'reactive blocks'
 
-export const tagline =
-  'A self-hosted CMS for building pages with your React components.'
+export const tagline = 'A self-hosted visual CMS for React.'
 
 export const subline =
-  'You own the code and infrastructure. Editors and AI agents get a live multiplayer canvas.'
+  'Build pages with your own React components. Keep control of your code and infrastructure while editors and AI agents collaborate in real time.'
 
 /** What search engines and link previews say about the homepage. */
 export const siteDescription = `${tagline} ${subline}`

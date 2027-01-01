@@ -2,8 +2,6 @@
 
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 
-import Link from 'next/link'
-
 import { EmbeddedScene } from '../../scene/embedded-scene'
 import { writeScenePosition } from '../../scene/scene-frame'
 import { useScrolledScreens } from '../use-scrolled-screens'
@@ -131,17 +129,18 @@ export function WiringStory({ code, hero }: WiringStoryProps) {
           id="wire-it-up"
           className="text-2xl font-semibold lg:text-[1.75rem]"
         >
-          Your React components are the editing tools
+          You define the schema
         </h2>
-        <p className="mt-2 max-w-2xl text-fd-muted-foreground">
-          Define fields, slots, and nesting rules in a{' '}
-          <Link href="/docs/schema/components" className="release-link">
-            schema
-          </Link>
-          . reactive blocks derives TypeScript props, validation, and the editor
-          form from it, while your components control markup and styling in both
-          the editor and production.
-        </p>
+        <ul className="mt-4 max-w-2xl text-fd-muted-foreground">
+          <li>
+            <strong>reactive blocks</strong> derives TypeScript props,
+            validation, and the editor form.
+          </li>
+          <li>
+            You retain full control over markup and styling in both the editor
+            and production.
+          </li>
+        </ul>
       </div>
       <div className={styles['track']} style={trackStyle}>
         <div ref={panelRef} className={styles['panel']}>

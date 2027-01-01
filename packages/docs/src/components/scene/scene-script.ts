@@ -31,7 +31,7 @@ const capabilities = [
   {
     icon: 'zap',
     title: 'Scheduled variants',
-    body: 'Run a timed version at the same URL without replacing the page.',
+    body: 'Run a weekend promotion without changing the URL.',
   },
   {
     icon: 'users',
@@ -72,13 +72,13 @@ function* writeHero(): ScenarioScript {
   yield act.type<'hero'>({
     node: '@hero',
     path: 'title',
-    text: 'Edit real React pages together.',
+    text: 'Edit your React pages together.',
     cps: 20,
   })
   yield act.type<'hero'>({
     node: '@hero',
     path: 'subtitle',
-    text: 'Write inline, adjust typed props, and publish when ready.',
+    text: 'Type on the page, adjust props, and publish when ready.',
     cps: 40,
   })
   yield act.pointerAway()

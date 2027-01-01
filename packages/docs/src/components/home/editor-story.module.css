@@ -29,7 +29,7 @@
   position: absolute;
   inset: 0.75rem 0 auto;
   display: grid;
-  grid-template-columns: repeat(var(--steps), 1fr);
+  grid-template-columns: repeat(var(--steps), minmax(0, 1fr));
   gap: 0.375rem;
   max-width: 87.5rem;
   margin-inline: auto;
@@ -132,7 +132,7 @@
   --hint-space: calc(4rem * var(--scale));
   --page-width: calc(375 / 16);
   --page-height: 28;
-  --intro-height: 21;
+  --intro-height: 22;
   --canvas-size: min(
     1rem * var(--scale),
     (100cqw - 2 * var(--canvas-margin)) / var(--page-width)
@@ -285,7 +285,7 @@
 @media (width >= 48rem) and (height >= 30rem) {
   .panel {
     --margin: 0.75rem;
-    --steps-height: 7.25rem;
+    --steps-height: 7.5rem;
   }
 
   .steps {
@@ -295,15 +295,12 @@
   .step a {
     height: auto;
     padding-top: 0.625rem;
+    text-wrap: balance;
   }
 
   .title,
   .description {
     position: static;
-  }
-
-  .title {
-    white-space: nowrap;
   }
 
   .description {
@@ -313,18 +310,11 @@
 
 @media (width >= 64rem) and (height >= 30rem) {
   .panel {
-    --steps-height: 6.25rem;
+    --steps-height: 5.75rem;
   }
 
   .cover {
     --page-width: calc(1024 / 16);
     --intro-height: 19;
-  }
-}
-
-/* The descriptions take two lines from here. */
-@media (width >= 68rem) and (height >= 30rem) {
-  .panel {
-    --steps-height: 5.75rem;
   }
 }

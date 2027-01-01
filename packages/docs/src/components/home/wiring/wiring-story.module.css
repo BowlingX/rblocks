@@ -48,7 +48,7 @@
 
   & :global(.twoslash > div > pre > code) {
     font-size: var(--code-size);
-    line-height: 1.6;
+    line-height: 1.5;
 
     & > :global(.line) {
       height: calc(min(var(--shown, 1) * 2, 1) * 1lh);
@@ -106,8 +106,8 @@
   --wide: 0;
   --phone-width: min(22rem, 100%);
   --form-height: min(100%, 17.5rem);
-  --phone-height: min(100%, 34rem);
-  --wide-height: min(100%, 24rem);
+  --phone-height: min(100%, 36rem);
+  --wide-height: min(100%, 28rem);
 
   display: grid;
   width: calc(var(--phone-width) + var(--wide) * (100% - var(--phone-width)));
@@ -251,10 +251,10 @@
 
 @media (width >= 64rem) and (height >= 30rem) {
   .section {
-    --text-height: 8rem;
-    --gap: 2rem;
+    --text-height: 6.5rem;
+    --gap: 1.5rem;
     --pane-height: min(
-      35rem,
+      40rem,
       var(--screen) - var(--site-header) - 2rem - var(--text-height) -
         var(--gap)
     );
@@ -306,7 +306,7 @@
   }
 }
 
-@media (width >= 82rem) and (height >= 52rem) {
+@media (width >= 82rem) and (height >= 54rem) {
   .code {
     --code-size: 0.8125rem;
   }

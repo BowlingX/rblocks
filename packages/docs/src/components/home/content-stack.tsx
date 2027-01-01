@@ -34,12 +34,12 @@ const contentWindows: ContentWindow[] = [
     title: 'Collections',
     description: (
       <>
-        Shared records such as blog posts, authors, or topics live in a{' '}
+        Use schemas to define{' '}
         <Link href="/docs/schema/collections" className="release-link">
-          collection
-        </Link>
-        . Define fields and references once; editors get a sortable table, form,
-        and publish workflow.
+          fields and references
+        </Link>{' '}
+        for any content type your project needs. Editors get sortable tables,
+        tree views, forms, and a publishing workflow.
       </>
     ),
     frameTitle: 'Blog posts in the CMS, one of them being edited',
@@ -50,15 +50,15 @@ const contentWindows: ContentWindow[] = [
     title: 'Assets',
     description: (
       <>
-        Organize images, videos, and files in folders on your own{' '}
+        Manage images, videos, and files on your own{' '}
         <Link href="/docs/self-hosting/storage" className="release-link">
           S3-compatible storage
         </Link>
-        . Editors can crop images,{' '}
+        . Crop images,{' '}
         <Link href="/docs/editors/assets" className="release-link">
-          replace files in place
+          replace files
         </Link>
-        , and restore earlier versions.
+        , and restore previous versions.
       </>
     ),
     frameTitle: 'The asset library with files being uploaded',
@@ -69,12 +69,11 @@ const contentWindows: ContentWindow[] = [
     title: 'Users and access',
     description: (
       <>
-        Sign in with passwords or{' '}
+        Set roles and track changes in the audit log. Support password and{' '}
         <Link href="/docs/self-hosting/auth" className="release-link">
           OpenID Connect
-        </Link>
-        , separate editors from publishers with roles, track edits in the audit
-        log, and issue scoped{' '}
+        </Link>{' '}
+        sign-in, and issue scoped{' '}
         <Link
           href="/docs/self-hosting/auth/oauth-clients"
           className="release-link"
@@ -91,6 +90,8 @@ const contentWindows: ContentWindow[] = [
 
 /** After how many screens the scene of a window plays; the window has all but settled by then. */
 const PLAYS_FROM = 0.45
+
+const HEADING_ID = 'more-than-a-page-editor'
 
 const CREATE_SITE_ID = 'create-a-site'
 
@@ -166,19 +167,31 @@ function useScrolledStack() {
 }
 
 function WindowTexts({ active }: { active: number }) {
-  return contentWindows.map(({ id, title, description }, index) => (
-    <div
-      key={id}
-      className={styles['text']}
-      style={stackStyles[index]}
-      data-active={index === active || undefined}
-      data-window={id}
-      onFocus={showFocused}
-    >
-      <h2 className="text-2xl font-semibold lg:text-[1.75rem]">{title}</h2>
-      <p className="mt-2 max-w-2xl text-fd-muted-foreground">{description}</p>
+  return (
+    <div className={styles['texts']}>
+      <h2
+        id={HEADING_ID}
+        className={`text-2xl font-semibold lg:text-[1.75rem] ${styles['heading']}`}
+      >
+        More than a page editor
+      </h2>
+      {contentWindows.map(({ id, title, description }, index) => (
+        <div
+          key={id}
+          className={styles['text']}
+          style={stackStyles[index]}
+          data-active={index === active || undefined}
+          data-window={id}
+          onFocus={showFocused}
+        >
+          <h3 className="font-semibold">{title}</h3>
+          <p className="mt-1 max-w-3xl text-fd-muted-foreground">
+            {description}
+          </p>
+        </div>
+      ))}
     </div>
-  ))
+  )
 }
 
 interface WindowsProps {
@@ -213,7 +226,7 @@ export function ContentStack({ children }: ContentStackProps) {
 
   return (
     <section
-      aria-label="Content"
+      aria-labelledby={HEADING_ID}
       className={styles['track']}
       style={trackStyle}
     >

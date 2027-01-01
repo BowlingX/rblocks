@@ -19,10 +19,10 @@
   position: sticky;
   top: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 29rem);
+  grid-template-rows: auto minmax(0, 31rem);
   grid-template-columns: minmax(0, 1fr);
   align-content: center;
-  gap: 2.25rem;
+  gap: 1.5rem;
   max-width: 80rem;
   height: var(--screen);
   margin-inline: auto;
@@ -42,25 +42,34 @@
   }
 }
 
+.texts {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 1rem;
+}
+
 .text {
   /* The texts take turns in the same place. */
   opacity: calc(
     clamp(0, var(--enter) * 2 - 1, 1) -
       clamp(0, (var(--entered) - 1 - var(--index)) * 2, 1)
   );
-  grid-area: 1 / 1;
-  align-self: end;
-  margin-bottom: calc(var(--index) * var(--stack-offset));
+  grid-area: 2 / 1;
 }
 
-/* They fade out together, or a covered window would show through the one on top of it. */
+/* The windows fade out together, or a covered window would show through the one on top of it. */
+.heading,
+.windows {
+  opacity: calc(1 - clamp(0, (var(--entered) - var(--windows)) * 2, 1));
+  will-change: opacity;
+}
+
 .windows {
   --scale: 0.77;
 
   grid-area: 2 / 1;
   display: grid;
-  opacity: calc(1 - clamp(0, (var(--entered) - var(--windows)) * 2, 1));
-  will-change: opacity;
 }
 
 .window {
@@ -74,11 +83,8 @@
   position: relative;
   grid-area: 1 / 1;
   overflow: hidden;
-  translate: 0
-    calc(
-      (1 - var(--enter)) * (100% + var(--screen) / 2) - var(--depth) *
-        var(--stack-offset)
-    );
+  margin-top: calc(var(--index) * var(--stack-offset));
+  translate: 0 calc((1 - var(--enter)) * (100% + var(--screen) / 2));
   scale: calc(1 - 0.04 * var(--depth));
   transform-origin: top;
   will-change: translate, scale;
@@ -121,6 +127,7 @@
 
 /* The windows fade in on top of each other instead of sliding. */
 @media (prefers-reduced-motion: reduce) {
+  .heading,
   .text,
   .windows,
   .window,
@@ -129,12 +136,12 @@
   }
 
   .window {
-    translate: 0 calc(var(--depth) * -1 * var(--stack-offset));
+    translate: none;
     opacity: var(--enter);
   }
 }
 
-/* A phone on its side: the text moves next to the window. */
+/* A phone on its side: the texts move next to the window. */
 @media (width >= 36rem) and (height < 30rem) {
   .track {
     --screen: 100lvh;
@@ -149,9 +156,15 @@
     padding: calc(var(--site-header) + 0.5rem) 0.5rem 0.5rem 0.75rem;
   }
 
-  .text {
-    align-self: start;
-    margin-bottom: 0;
+  .texts {
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+  }
+
+  .heading {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
   }
 
   .windows {
@@ -163,7 +176,7 @@
 
 @media (width >= 64rem) and (height >= 30rem) {
   .panel {
-    grid-template-rows: auto minmax(0, 38rem);
+    grid-template-rows: auto minmax(0, 40rem);
   }
 
   .windows {

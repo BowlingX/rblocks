@@ -2,30 +2,27 @@ export const storySteps = [
   {
     id: 'add-a-component',
     title: 'Add a component',
-    description:
-      'Editors place your registered React components inside allowed slots.',
+    description: 'Place React components into predefined slots.',
   },
   {
     id: 'write-on-the-page',
-    title: 'Write on the page',
-    description: 'Edit rich text inline while collaborators see changes live.',
+    title: 'Edit text inline',
+    description: 'Write on the page and see teammates’ changes live.',
   },
   {
     id: 'change-its-fields',
-    title: 'Change its fields',
-    description:
-      'The inspector generates controls and validation from your schema.',
+    title: 'Edit component properties',
+    description: 'Adjust fields with controls and validation from your schema.',
   },
   {
     id: 'work-with-an-agent',
-    title: 'Work with an agent',
-    description: 'MCP agents edit drafts with your team.',
+    title: 'Collaborate with AI agents',
+    description: 'Work alongside MCP agents on the same draft.',
   },
   {
     id: 'compare-screen-sizes',
-    title: 'Compare screen sizes',
-    description:
-      'Preview and edit desktop and mobile breakpoints side by side.',
+    title: 'Edit across breakpoints',
+    description: 'Preview and edit desktop and mobile layouts side by side.',
   },
 ] as const
 
