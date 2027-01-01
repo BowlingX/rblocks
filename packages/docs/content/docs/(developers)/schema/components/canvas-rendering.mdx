@@ -81,6 +81,18 @@ To keep a fixed element in the flow while editing, scope the override to the can
 }
 ```
 
+## Expensive effects
+
+The canvas draws whole pages in several frames at once, so effects that are cheap on your site can slow down panning and zooming. The most expensive is `backdrop-filter`, above all next to an endless animation. Shadows with `filter: drop-shadow()` on elements with `will-change` cost time too.
+
+If the canvas does not move smoothly, leave these effects out there. The preview and your site keep them.
+
+```css
+[data-rblocks-surface='canvas'] .header {
+  backdrop-filter: none;
+}
+```
+
 ## Fonts and root classes
 
 Frames copy the class names of your layout's `<html>` and `<body>`, and the `lang` of `<html>`, and
