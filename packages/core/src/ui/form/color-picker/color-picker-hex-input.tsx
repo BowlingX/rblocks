@@ -9,16 +9,16 @@ import {
   useState,
 } from 'react'
 
-import { Input } from '#ui/form/input'
-
 import styles from './color-picker-hex-input.module.css'
 import { ColorSwatch } from './color-swatch.js'
+import { PopupInput } from './popup-input.js'
 
 interface ColorPickerHexInputProps {
   displayHex: string
   displayColor: string | null
   matchedSwatch: string | undefined
   disabled?: boolean
+  'aria-labelledby'?: string
   onPreview: (hex: string) => void
   onCommit: (hex: string) => void
 }
@@ -28,6 +28,7 @@ export const ColorPickerHexInput = memo(function ColorPickerHexInput({
   displayColor,
   matchedSwatch,
   disabled,
+  'aria-labelledby': labelledBy,
   onPreview,
   onCommit,
 }: ColorPickerHexInputProps) {
@@ -69,8 +70,9 @@ export const ColorPickerHexInput = memo(function ColorPickerHexInput({
   )
 
   return (
-    <Input
+    <PopupInput
       disabled={disabled}
+      aria-labelledby={labelledBy}
       wrapperClassName={styles['hexInputWrapper']}
       className={styles['hexInput']}
       value={isInputFocused ? inputText : (matchedSwatch ?? displayHex)}

@@ -12,7 +12,6 @@ import { OptionItem } from '#ui/form/combobox'
 import { FieldClearButton } from '#ui/form/field-clear-button.jsx'
 import { fieldSurface, fieldText } from '#ui/form/field-surface.js'
 import { fieldIcon } from '#ui/form/field-trigger.js'
-import { Input } from '#ui/form/input'
 import { popupPositioner, popupSurface } from '#ui/form/popup-surface.js'
 import { usePortalContainer } from '#ui/theme'
 import { messageFor } from '#utils/message-for.js'
@@ -21,6 +20,7 @@ import { ColorPickerEditor } from './color-picker-editor.js'
 import { ColorPickerHexInput } from './color-picker-hex-input.js'
 import { messages } from './color-picker.lang.js'
 import { ColorSwatch } from './color-swatch.js'
+import { PopupInput } from './popup-input.js'
 import {
   type ColorPreset,
   type ExtractPresetValue,
@@ -129,7 +129,7 @@ function ColorPickerPresets<TPreset extends ColorPreset>({
       {withSeparator && <div className={styles['separator']} />}
       <div className={styles['presetSection']}>
         <Combobox.Input
-          render={<Input />}
+          render={<PopupInput />}
           placeholder={intl.formatMessage(messages.searchColors)}
         />
         <Combobox.List className={styles['presetList']}>
@@ -163,6 +163,7 @@ interface ColorPickerPopupProps {
   presetsOnly: boolean
   showPresets: boolean
   disabled: boolean
+  'aria-labelledby': string | undefined
 }
 
 function ColorPickerPopup<TPreset extends ColorPreset>({
@@ -170,6 +171,7 @@ function ColorPickerPopup<TPreset extends ColorPreset>({
   presetsOnly,
   showPresets,
   disabled,
+  'aria-labelledby': labelledBy,
 }: ColorPickerPopupProps) {
   const intl = useIntl()
   const portalContainer = usePortalContainer()
@@ -199,6 +201,7 @@ function ColorPickerPopup<TPreset extends ColorPreset>({
                   displayColor={color.displayColor}
                   matchedSwatch={color.swatch}
                   disabled={disabled}
+                  aria-labelledby={labelledBy}
                   onPreview={color.applyHexInput}
                   onCommit={color.applyHexInput}
                 />
@@ -363,6 +366,7 @@ export function ColorPicker<
           presetsOnly={presetsOnly}
           showPresets={presets.length > 0}
           disabled={disabled || readOnly}
+          aria-labelledby={triggerProps['aria-labelledby']}
         />
       </div>
     </Combobox.Root>

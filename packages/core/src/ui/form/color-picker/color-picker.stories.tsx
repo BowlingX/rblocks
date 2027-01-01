@@ -221,10 +221,12 @@ function ValidationField({ mode }: { mode: 'onChange' | 'onBlur' }) {
   )
 }
 
-async function pickPresetThenClear(
-  canvasElement: HTMLElement,
-  picked: (field: HTMLElement, trigger: HTMLElement) => void,
-) {
+type Picked = (field: HTMLElement, trigger: HTMLElement) => void
+
+const showsPreset: Picked = (_field, trigger) =>
+  expect(trigger).toHaveTextContent('Brand Primary')
+
+async function pickPreset(canvasElement: HTMLElement, picked: Picked) {
   const canvas = within(canvasElement)
   const body = within(canvasElement.ownerDocument.body)
   const field = canvas.getByTestId('field')
@@ -233,6 +235,12 @@ async function pickPresetThenClear(
   await userEvent.click(trigger)
   await userEvent.click(await body.findByText('Brand Primary'))
   await waitFor(() => picked(field, trigger))
+
+  return { canvas, body, field, trigger }
+}
+
+async function pickPresetThenClear(canvasElement: HTMLElement, picked: Picked) {
+  const { canvas, field, trigger } = await pickPreset(canvasElement, picked)
   await userEvent.keyboard('{Escape}')
   await userEvent.click(await canvas.findByLabelText('Clear color'))
 
@@ -261,7 +269,7 @@ export const ValidationOnBlur = meta.story({
   play: async ({ canvasElement }) => {
     const { field, trigger } = await pickPresetThenClear(
       canvasElement,
-      (_field, trigger) => expect(trigger).toHaveTextContent('Brand Primary'),
+      showsPreset,
     )
 
     await userEvent.tab()
@@ -271,6 +279,30 @@ export const ValidationOnBlur = meta.story({
 
     await userEvent.click(trigger)
     await userEvent.keyboard('{Escape}')
+    await waitFor(() => {
+      expect(field).toHaveAttribute('data-invalid', '')
+    })
+  },
+})
+
+/** Cleared while its popup is open, the field still reports the missing color on blur. */
+export const ValidationAfterClearingOpen = meta.story({
+  decorators: [withFieldWidth],
+  render: () => <ValidationField mode="onBlur" />,
+  play: async ({ canvasElement }) => {
+    const { canvas, body, field, trigger } = await pickPreset(
+      canvasElement,
+      showsPreset,
+    )
+    const search = () => body.queryByPlaceholderText('Search colors...')
+    await waitFor(() => expect(search()).not.toBeInTheDocument())
+
+    await userEvent.click(trigger)
+    await waitFor(() => expect(search()).toBeVisible())
+    await userEvent.click(canvas.getByLabelText('Clear color'))
+    await waitFor(() => expect(search()).not.toBeInTheDocument())
+
+    await userEvent.tab()
     await waitFor(() => {
       expect(field).toHaveAttribute('data-invalid', '')
     })

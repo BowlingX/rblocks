@@ -152,6 +152,10 @@
   .portalAnchor {
     display: none;
   }
+
+  .popupField {
+    display: contents;
+  }
 }
 
 @layer blocks.modifiers {
