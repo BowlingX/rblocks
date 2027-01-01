@@ -29,7 +29,7 @@ The timeline groups builds by month. Each package has its own static page, such 
 
 On `main`, the Release workflow waits for the backend image if one is due. It groups package tags by release commit and sends just the matching sections of their changelogs to Claude in one request. Git supplies the versions and date. The script checks GitHub for published releases before adding links.
 
-The **Write changelog** job uses the `github-pages` environment on `main`. Set `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` as environment variables. The [workload identity rule](https://platform.claude.com/keys/workload-identity) uses GitHub's OIDC issuer, audience `https://api.anthropic.com`, repository `BowlingX/rblocks` and environment `github-pages`. Allow both pushes and manual runs.
+The **Write changelog** job uses the `github-pages` environment on `main`. Set `ANTHROPIC_FEDERATION_RULE_ID` and `ANTHROPIC_ORGANIZATION_ID` as environment variables. The [workload identity rule](https://platform.claude.com/keys/workload-identity) uses GitHub's OIDC issuer, audience `https://api.anthropic.com`, repository `BowlingX/rblocks` and environment `github-pages`. Allow both pushes and manual runs. The **Save changelog** job then commits the entry to `main` from the `release` environment.
 
 The script asks Claude to correct copy that breaks the length limits, up to three attempts in all. If generation fails, the release stays published and Pages uses the existing entries. Rerun the failed job to add the missing build. Pages uses `packages: read` to link each backend tag to its exact container version. If the registry is unavailable, the pull command stays copyable without a link.
 
