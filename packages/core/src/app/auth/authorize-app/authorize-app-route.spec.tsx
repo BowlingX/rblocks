@@ -1,11 +1,14 @@
+import { useEffect } from 'react'
+
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanStores } from 'nanostores'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   recordNavigations,
   requestUrl,
 } from '#app/auth/__tests__/navigation-mock.js'
-import { AuthClientProvider } from '#app/auth/client.jsx'
+import { AuthClientProvider, useAuthClient } from '#app/auth/client.jsx'
 import { renderWithIntl } from '#app/intl/__tests__/intl-test-utils.jsx'
 
 import { AuthorizeAppRoute } from './authorize-app-route.js'
@@ -63,10 +66,18 @@ function stubBackend({ signedIn }: { signedIn: boolean }) {
   return paths
 }
 
+/** Ends the session with its test. By itself it ends a second later, when jsdom may be gone. */
+function SessionEnd() {
+  const { session } = useAuthClient().$store.atoms
+  useEffect(() => () => cleanStores(session), [session])
+  return null
+}
+
 const renderRoute = () =>
   renderWithIntl(
     <AuthClientProvider baseURL="http://localhost/api/auth">
       <AuthorizeAppRoute />
+      <SessionEnd />
     </AuthClientProvider>,
   )
 
