@@ -1,0 +1,43 @@
+{
+  "sha": "94f60e2b607c92a431b5ce0ea32ce056af9e174f",
+  "releasedAt": "2027-01-01T22:57:37.000Z",
+  "headline": "Required color fields now flag a cleared value when you leave the field",
+  "packages": [
+    {
+      "name": "core",
+      "version": "0.48.2",
+      "summary": "Clearing a required color while its picker popup is open is now reported as a validation error when the field loses focus, instead of going unnoticed.",
+      "hasRelease": true
+    },
+    {
+      "name": "backend",
+      "version": "0.38.2",
+      "summary": "Maintenance release that picks up the updated core package. No other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "create",
+      "version": "0.28.2",
+      "summary": "Maintenance release that picks up the updated core package. No other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "mcp",
+      "version": "0.40.2",
+      "summary": "Maintenance release that picks up the updated core package. No other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "native-bridge",
+      "version": "0.26.2",
+      "summary": "Maintenance release that picks up the updated core package. No other changes.",
+      "hasRelease": true
+    },
+    {
+      "name": "next",
+      "version": "0.30.2",
+      "summary": "Maintenance release that picks up the updated core package. No other changes.",
+      "hasRelease": true
+    }
+  ]
+}
