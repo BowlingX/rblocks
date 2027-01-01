@@ -154,7 +154,7 @@ jobs:
           json-summary-compare-path: ${{ steps.base-coverage.outputs.found == 'true' && '../../coverage-base/native-bridge/coverage/coverage-summary.json' || '' }}
       - name: Test report
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.3.1
+        uses: dorny/test-reporter@v3.3.3
         with:
           name: Test Results
           path: packages/*/junit.xml
@@ -211,7 +211,7 @@ jobs:
               hashFiles('packages/next-integration/test-results/junit.xml') != '' &&
               (github.event_name != 'pull_request' ||
                github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: dorny/test-reporter@v3.3.1
+        uses: dorny/test-reporter@v3.3.3
         with:
           name: Playwright E2E Results
           path: packages/next-integration/test-results/junit.xml
@@ -297,7 +297,7 @@ jobs:
             echo "path=coverage/merged/coverage-final.json" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: fallow-rs/fallow@v3.59.1
+      - uses: fallow-rs/fallow@v4.0.1
         with:
           command: audit
           comment: true
@@ -376,7 +376,7 @@ jobs:
           retention-days: 30
       - name: Test report
         if: ${{ !cancelled() }}
-        uses: dorny/test-reporter@v3.3.1
+        uses: dorny/test-reporter@v3.3.3
         with:
           name: Database Test Results
           path: packages/*/junit.xml
