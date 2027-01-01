@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.48.2] - 2027-01-01
+
+### 🐛 Bug Fixes
+
+- *(core)* A required color cleared while the popup is open is reported on blur
 ## [0.48.1] - 2026-12-31
 
 ### 🐛 Bug Fixes
