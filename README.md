@@ -74,6 +74,8 @@ The documentation lives in [`packages/docs`](packages/docs) (`pnpm --filter @rbl
 
 Releases run from `main` with [super-release](https://github.com/BowlingX/super-release), driven by conventional commits. A pull request from `develop` to `main` receives a comment with the next version of every package and its release notes; merging it publishes the npm packages, tags each package, builds the versioned backend image and merges `main` back into `develop`.
 
+`main` and `develop` only take approved pull requests. The Release workflow pushes to both with `RELEASE_DEPLOY_KEY`, a deploy key that bypasses this rule. It is a secret of the `release` environment, which only `main` can use, so a dry run has to start from `main` too.
+
 ## Status
 
 reactive blocks is at 0.x: APIs, schemas and the database layout will still change between minor releases.
