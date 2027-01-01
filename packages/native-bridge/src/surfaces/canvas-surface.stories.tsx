@@ -475,6 +475,44 @@ export const Camera = meta.story({
   },
 })
 
+/** Frames leave out their backdrop filters while native says so, also ones that come later. */
+export const BackdropFilters = meta.story({
+  beforeEach: fresh(),
+  render,
+  play: async ({ canvasElement }) => {
+    const { peer } = current()
+    await showFrames(peer)
+    const show = (generation: number, backdropFilters?: boolean) =>
+      peer.client.emit('camera.show', {
+        camera: { x: 0, y: 0, scale: 0.2 },
+        generation,
+        sharp: false,
+        backdropFilters,
+      })
+    const filters = () =>
+      canvasFrames(canvasElement).map(({ contentDocument }) => {
+        const body = contentDocument!.body
+        body.style.backdropFilter = 'blur(4px)'
+        return getComputedStyle(body).backdropFilter
+      })
+    expect(filters()).toEqual(['blur(4px)', 'blur(4px)'])
+    await show(1, false)
+    await waitFor(() => expect(filters()).toEqual(['none', 'none']))
+
+    const { frames } = peer.configuration
+    await peer.client.request('configure', {
+      ...peer.configuration,
+      frames: [...frames, { frameId: 'page-3', width: 768 }],
+    })
+    await waitFor(() => expect(filters()).toEqual(['none', 'none', 'none']))
+
+    await show(2)
+    await waitFor(() =>
+      expect(filters()).toEqual(['blur(4px)', 'blur(4px)', 'blur(4px)']),
+    )
+  },
+})
+
 /** Lets the web view zoom the canvas from 10% to 1000% without user scaling, keeping what else the page's viewport sets. */
 export const Viewport = meta.story({
   beforeEach: fresh({ input: 'touch', capabilities: SCROLLING }),

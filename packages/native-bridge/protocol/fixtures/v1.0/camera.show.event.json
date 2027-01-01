@@ -8,6 +8,7 @@
       "scale": 0.5
     },
     "generation": 7,
-    "sharp": true
+    "sharp": true,
+    "backdropFilters": true
   }
 }

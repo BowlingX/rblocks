@@ -91,6 +91,7 @@ export const Handshake = meta.story({
         'pointers',
         'camera',
         'pageScroll',
+        'backdropFilters',
       ],
       presets: [
         { viewport: 'desktop', width: 1024, height: 768 },

@@ -75,6 +75,7 @@ it('names the versions, the protocol range, the page, its presets and locales', 
       'navigation',
       'camera',
       'pageScroll',
+      'backdropFilters',
     ],
     native: {
       url: 'http://localhost:3000/rblocks/native',

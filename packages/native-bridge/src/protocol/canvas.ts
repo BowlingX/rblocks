@@ -135,6 +135,10 @@ export const canvasNativeMessages = defineMessages({
         z.boolean(),
         "Draws the frames at the camera's scale, for a camera that rests. False keeps each frame in a layer of its own, drawn at 100%, which another camera moves without drawing the frame anew.",
       ),
+      backdropFilters: described(
+        z.boolean().optional(),
+        'For a page that announced backdropFilters: false draws the frames without theirs, which the system blends anew for every picture of a canvas that moves. They are drawn by default.',
+      ),
     }),
   ),
   'camera.fit': request(

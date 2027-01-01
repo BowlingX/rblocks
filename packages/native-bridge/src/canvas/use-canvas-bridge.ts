@@ -61,6 +61,9 @@ export interface CameraElements {
   markerRef: RefObject<HTMLElement | null>
 }
 
+/** On the page's `<html>`, whose classes every frame mirrors. */
+const WITHOUT_BACKDROP_FILTERS = 'rblocks-without-backdrop-filters'
+
 /**
  * Moves the world to each camera native shows with `camera.show`. The marker's
  * layer carries the generation of the camera the page's layers show.
@@ -70,11 +73,21 @@ export function useCameraViewport({ cameraRef, markerRef }: CameraElements) {
     const camera = cameraRef.current
     return () => {
       camera?.style.removeProperty('transform')
+      document.documentElement.classList.remove(WITHOUT_BACKDROP_FILTERS)
     }
   }, [cameraRef])
   const handlers = useMemo<MessageHandlers<NativeMessages>>(
     () => ({
-      'camera.show': ({ camera, generation, sharp }) => {
+      'camera.show': ({
+        camera,
+        generation,
+        sharp,
+        backdropFilters = true,
+      }) => {
+        document.documentElement.classList.toggle(
+          WITHOUT_BACKDROP_FILTERS,
+          !backdropFilters,
+        )
         cameraRef.current?.toggleAttribute('data-layered', !sharp)
         cameraRef.current?.style.setProperty('transform', cameraStyle(camera))
         markerRef.current?.style.setProperty(

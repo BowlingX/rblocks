@@ -437,7 +437,7 @@ const EVENTS: Events = {
     },
     ended: false,
   },
-  'camera.show': { camera, generation: 7, sharp: true },
+  'camera.show': { camera, generation: 7, sharp: true, backdropFilters: true },
   'frames.move': {
     frameId: 'page-2',
     origin: { x: 1180, y: 40 },

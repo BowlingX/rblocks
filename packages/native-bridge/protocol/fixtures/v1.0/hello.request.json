@@ -16,7 +16,8 @@
       "pointers",
       "navigation",
       "camera",
-      "pageScroll"
+      "pageScroll",
+      "backdropFilters"
     ],
     "surface": "canvas",
     "presets": [

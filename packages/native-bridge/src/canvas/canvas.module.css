@@ -61,6 +61,13 @@
     will-change: opacity;
   }
 
+  /* Frames copy the page's styles and its root classes. */
+  :global(html.rblocks-without-backdrop-filters *),
+  :global(html.rblocks-without-backdrop-filters *)::before,
+  :global(html.rblocks-without-backdrop-filters *)::after {
+    backdrop-filter: none !important;
+  }
+
   .placement {
     position: absolute;
   }
