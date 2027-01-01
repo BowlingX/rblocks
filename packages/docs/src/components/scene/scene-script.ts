@@ -106,7 +106,7 @@ function* agentAddsCapabilities(): ScenarioScript {
       title: rt('heading', 'What editors can do', 2),
       intro: rt(
         'paragraph',
-        'Edits stay in draft until a publisher chooses what goes live.',
+        'Page content stays in draft until a publisher chooses what goes live.',
       ),
     },
   })
