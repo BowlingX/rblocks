@@ -56,20 +56,12 @@ interface RichTextFieldToolsProps {
 
 /** What shows over the text while it is in the field. */
 function RichTextFieldTools({
-  setup: {
-    editor,
-    field,
-    menuKeys,
-    bubbleMenuRef,
-    bubbleMenuAppendTo,
-    portalContainer,
-  },
+  setup: { editor, field, menuKeys, bubbleMenuRef, bubbleMenuAppendTo },
   isEditable,
 }: RichTextFieldToolsProps) {
   useMenusFollowScroll(editor, menuKeys)
   return (
     <>
-      <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />
       {editor && isEditable && field.tables && (
         <ContentControls editor={editor} tables={field.tables} isClipped />
       )}
@@ -132,8 +124,13 @@ export function RichTextField<T = unknown, S extends RJSFSchema = RJSFSchema>(
         className={fieldSurface({ class: styles['container'] })}
         data-mode={setup.mode}
       >
-        <EditorPlace editor={editor} isHere={isHere} picture={picture} />
-        {isHere && <RichTextFieldTools setup={setup} isEditable={isEditable} />}
+        <div className={styles['scroller']}>
+          <EditorPlace editor={editor} isHere={isHere} picture={picture} />
+          {isHere && (
+            <RichTextFieldTools setup={setup} isEditable={isEditable} />
+          )}
+        </div>
+        {isHere && <RemoteCaretFlags editor={editor} isContained />}
       </div>
       {canExpand && (
         <EditorDialog

@@ -53,7 +53,8 @@ function computeFlags(
       name: user.name,
       color: user.color,
       style: {
-        positionAnchor: collabCaretAnchorName(clientId),
+        '--blocks-collab-caret': collabCaretAnchorName(clientId),
+        '--blocks-collab-name': `--blocks-collab-name-${clientId}`,
         '--blocks-collab-color': user.color,
       } as CSSProperties,
     })
@@ -63,16 +64,16 @@ function computeFlags(
 
 interface RemoteCaretFlagsProps {
   editor: Editor | null
-  /** Parent-document portal target, used when the editor renders there. */
-  portalContainer?: HTMLElement | null
+  /** Keeps the names in the positioned box around them, which has to hold the editor too; else they show over its whole page. */
+  isContained?: boolean
 }
 
-// Flags portal into the editor's own document body: overflow-hidden nodes
-// cannot clip them, and canvas pan/zoom applies implicitly because the
-// iframe element is transformed as a whole.
+// On a page the names go into its body: overflow-hidden nodes cannot clip
+// them, and canvas pan/zoom applies implicitly because the iframe element is
+// transformed as a whole.
 export const RemoteCaretFlags = memo(function RemoteCaretFlags({
   editor,
-  portalContainer,
+  isContained = false,
 }: RemoteCaretFlagsProps) {
   const provider = useOptionalHocuspocusProvider()
   const awareness = provider?.awareness as AwarenessStatesSource | null
@@ -96,28 +97,26 @@ export const RemoteCaretFlags = memo(function RemoteCaretFlags({
 
   if (flags.length === 0 || !editor || editor.isDestroyed) return null
 
-  const ownerDocument = editor.view.dom.ownerDocument
-  const container =
-    portalContainer?.ownerDocument === ownerDocument
-      ? portalContainer
-      : ownerDocument.body
-  const isEditorDocument = container.ownerDocument !== globalThis.document
+  const names = flags.map(({ clientId, name, style }) => (
+    <div key={clientId} className={styles['flag']} style={style}>
+      <div className={styles['name']}>{name}</div>
+      <div className={styles['corner']} />
+    </div>
+  ))
+  if (isContained) return <div className={styles['flags']}>{names}</div>
 
+  const { ownerDocument } = editor.view.dom
+  const isOnCanvas = ownerDocument !== globalThis.document
   return createPortal(
-    <div className={styles['flagLayer']}>
-      {flags.map((flag) => (
-        <div
-          key={flag.clientId}
-          className={cx(
-            styles['flag'],
-            isEditorDocument && styles['flagCanvas'],
-          )}
-          style={flag.style}
-        >
-          {flag.name}
-        </div>
-      ))}
+    <div
+      className={cx(
+        styles['flags'],
+        styles['onPage'],
+        isOnCanvas && styles['onCanvas'],
+      )}
+    >
+      {names}
     </div>,
-    container,
+    ownerDocument.body,
   )
 })
