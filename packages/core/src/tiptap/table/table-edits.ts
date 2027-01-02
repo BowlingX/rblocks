@@ -298,11 +298,15 @@ export function setSize(size: TableSize): TableEdit {
 
 export function clearCells(rect: Rect): TableEdit {
   return (tr, table) => {
-    for (const { pos, node } of cellsIn(table, rect).toReversed()) {
+    const cells = cellsIn(table, rect)
+    for (const { pos, node } of cells.toReversed()) {
       const empty = node.type.createAndFill()?.content
       if (empty && !node.content.eq(empty)) {
         tr.replaceWith(pos + 1, pos + 1 + node.content.size, empty)
       }
+    }
+    if (tr.docChanged && !(tr.selection instanceof CellSelection)) {
+      tr.setSelection(Selection.near(tr.doc.resolve(cells[0]!.pos + 1)))
     }
     return tr.docChanged
   }

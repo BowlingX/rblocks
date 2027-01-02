@@ -161,15 +161,17 @@ function knobs(table: ScreenTable, rect: Box, { knob }: ControlMetrics) {
     : [knobAt(true, last)]
 }
 
-/** How far the menu's middle is past the end of the selection. */
+/** How far the menu's middle is past the end of the selection; null where it has no room. */
 function menuOffset(
   { selection }: ScreenTable,
-  { height }: Box,
+  { width, height }: Box,
   { menu, isTouch }: ControlMetrics,
 ) {
   if (!isTouch) return 0
   // Inside the caret's cell it leaves the next one's text its taps.
-  if (!selection?.isCells) return -menu
+  if (!selection?.isCells) {
+    return width < menu * 1.5 ? null : -Math.min(menu, width / 2)
+  }
   // A low selection keeps the knob at its corner clear.
   return height < menu * 2 ? menu * 0.75 : 0
 }
@@ -180,11 +182,9 @@ function clearOfBars(
   bars: readonly ContentControl[],
   forward: Forward,
 ): Box {
-  const barOf = (growth: Growth) =>
-    bars.find(
-      ({ target }) => target.type === 'grow' && target.growth === growth,
-    )?.rect
-  const [rows, columns] = [barOf('rows'), barOf('columns')]
+  const barOf = (key: string) =>
+    bars.find(({ target }) => keyOf(target) === key)?.rect
+  const [rows, columns] = [barOf('grow-rows'), barOf('grow-columns')]
   const gap = button.width / 8
   const past = columns
     ? (endOf(button, forward) - startOf(columns, forward)) * forward + gap
@@ -200,19 +200,20 @@ function cellsMenuButton(
   rect: Box,
   placing: Placing,
 ): ContentControl[] {
-  // Whole lines have their handle's menu.
-  if (selectedLines(table)) return []
   const { metrics, bounds } = placing
+  const offset = menuOffset(table, rect, metrics)
+  // Whole lines have their handle's menu.
+  if (offset === null || selectedLines(table)) return []
   const { id, forward, shown } = table
-  const x = endOf(rect, forward) + forward * menuOffset(table, rect, metrics)
+  const x = endOf(rect, forward) + forward * offset
   const around = boxAround({ x, y: middleOf(rect).y }, metrics.menu)
   const button = keptIn(around, bounds, shown)
+  // It stays where it is as a pointer brings up the bars.
+  const bars = growthBars(table, placing, ALL_SIDES)
   return [
     {
       target: { type: 'cells', table: id },
-      rect: metrics.isTouch
-        ? clearOfBars(button, growthBars(table, placing), forward)
-        : button,
+      rect: clearOfBars(button, bars, forward),
     },
   ]
 }
@@ -284,11 +285,13 @@ interface GrowthSides {
   readonly nearColumns: boolean
 }
 
+const ALL_SIDES: GrowthSides = { nearRows: true, nearColumns: true }
+
 function growthSides(
   table: ScreenTable,
   { hover, metrics }: Placing,
 ): GrowthSides {
-  if (metrics.isTouch) return { nearRows: true, nearColumns: true }
+  if (metrics.isTouch) return ALL_SIDES
   return {
     nearRows: hover.cell?.row === countOf(table, 'row') - 1,
     nearColumns: hover.cell?.column === countOf(table, 'column') - 1,
@@ -304,9 +307,11 @@ function barAlong(
 }
 
 /** Where the bounds end too close to the table they lie over its edge, short enough to leave its text readable. */
-function growthBars(table: ScreenTable, placing: Placing): ContentControl[] {
-  const { metrics, bounds } = placing
-  const { nearRows, nearColumns } = growthSides(table, placing)
+function growthBars(
+  table: ScreenTable,
+  { metrics, bounds }: Placing,
+  { nearRows, nearColumns }: GrowthSides,
+): ContentControl[] {
   const { shown, forward, id } = table
   const end = endOf(shown, forward)
   const { bar, barGap, isTouch } = metrics
@@ -446,15 +451,10 @@ export function hoverAt(
   }
 }
 
-function tableControls(
-  table: ScreenTable,
-  isHovered: boolean,
-  placing: Placing,
-) {
-  const hover = isHovered ? placing.hover : NO_HOVER
+function tableControls(table: ScreenTable, placing: Placing) {
   return [
-    ...handles(table, hover.cell, placing),
-    ...growthBars(table, { ...placing, hover }),
+    ...handles(table, placing.hover.cell, placing),
+    ...growthBars(table, placing, growthSides(table, placing)),
     ...borders(table, placing.metrics),
   ]
 }
@@ -470,7 +470,7 @@ export function placeControls(
   const table = hovered ?? selected
   return [
     ...(selected ? selectionControls(selected, placing) : []),
-    ...(table ? tableControls(table, table === hovered, placing) : []),
+    ...(table ? tableControls(table, placing) : []),
     ...(placing.showsInsert ? insertControls(screen, placing) : []),
   ]
 }

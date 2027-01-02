@@ -1,10 +1,11 @@
 import type { ScreenTable } from '#tiptap/content-controls/content-screen.js'
 
 interface TableShape extends Partial<ScreenTable> {
-  /** Columns of 100 pixels, from (100, 100). */
+  /** Columns of 100 pixels. */
   columnCount?: number
   rowCount?: number
   rowHeight?: number
+  top?: number
 }
 
 const edges = (count: number, from: number, step: number) =>
@@ -15,20 +16,21 @@ export function screenTable({
   columnCount = 3,
   rowCount = 4,
   rowHeight = 40,
+  top = 100,
   forward = 1,
   ...table
 }: TableShape = {}): ScreenTable {
   const [width, height] = [columnCount * 100, rowCount * rowHeight]
-  const rect = { x: 100, y: 100, width, height }
+  const rect = { x: 100, y: top, width, height }
   const start = forward > 0 ? 100 : 100 + width
   return {
     id: 1,
     forward,
     rect,
     shown: rect,
-    visible: { left: 100, right: 100 + width, bottom: 100 + height },
+    visible: { left: 100, right: 100 + width, bottom: top + height },
     columns: edges(columnCount, start, forward * 100),
-    rows: edges(rowCount, 100, rowHeight),
+    rows: edges(rowCount, top, rowHeight),
     joinedRows: [],
     joinedColumns: [],
     headerRow: true,
