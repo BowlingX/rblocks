@@ -1,3 +1,4 @@
+import { renderHook } from '@testing-library/react'
 import { yCursorPluginKey } from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
@@ -5,42 +6,36 @@ import * as Y from 'yjs'
 import {
   createRichTextFragment,
   fakeAwareness,
+  roomWrapper,
+  sharedPosition,
 } from '#tiptap/__fixtures__/collab-fragment.js'
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
-import { CollaborationSync } from './collaboration-sync.js'
-import { buildExtensions } from './extensions.js'
-import { PrebuiltFragmentDoc } from './prebuilt-fragment-doc.js'
-import { ScopedCollaborationCaret } from './scoped-collaboration-caret.js'
+import { useTiptapExtensions } from './use-tiptap-extensions.js'
 
-/** An editor on "koko" where Ada selects from `anchor` to `head`, with the own caret at `caret`. */
-function openBesideAda(anchor: number, head: number, caret: number) {
-  const { fragment, content } = createRichTextFragment('koko')
-  const shared = (index: number) =>
-    Y.relativePositionToJSON(
-      Y.createRelativePositionFromTypeIndex(content, index, -1),
-    )
-  const ada = {
-    user: { name: 'Ada', color: '#111111' },
-    cursor: { anchor: shared(anchor), head: shared(head) },
-  }
-  const mapping = new Map()
-  const editor = new DisposableEditor({
-    element: document.createElement('div'),
-    extensions: [
-      ...buildExtensions({ undoRedo: false }),
-      PrebuiltFragmentDoc.configure({ fragment, mapping }),
-      CollaborationSync.configure({ fragment, ySyncOptions: { mapping } }),
-      ScopedCollaborationCaret.configure({
-        provider: { awareness: fakeAwareness(new Map([[2, ada]])) },
-        fragment,
-        render: () => document.createElement('span'),
-        selectionRender: () => ({ class: 'selection' }),
-      }),
-    ],
+/** An editor where Ada shares `cursor`, with the own caret at `caret`. */
+function openWith(
+  fragment: Y.XmlFragment,
+  cursor: Record<'anchor' | 'head', unknown>,
+  caret: number,
+) {
+  const ada = { user: { name: 'Ada', color: '#111111' }, cursor }
+  const { result } = renderHook(() => useTiptapExtensions({ fragment }), {
+    wrapper: roomWrapper(fakeAwareness(new Map([[2, ada]]))),
   })
+  const editor = new DisposableEditor({ extensions: result.current })
   editor.commands.setTextSelection(caret + 1)
   return editor
+}
+
+/** On "koko" where Ada selects from `anchor` to `head`. */
+function openBesideAda(anchor: number, head: number, caret: number) {
+  const { fragment, content } = createRichTextFragment('koko')
+  const cursor = {
+    anchor: sharedPosition(content, anchor, -1),
+    head: sharedPosition(content, head, -1),
+  }
+  return openWith(fragment, cursor, caret)
 }
 
 function type(editor: DisposableEditor, text: string) {
@@ -72,6 +67,21 @@ describe("someone else's caret", () => {
     using editor = openBesideAda(0, 4, 4)
     type(editor, 'kok')
     expect(adaIn(editor)).toEqual({ textBefore: 'koko', selected: 'koko' })
+  })
+
+  it('goes after text typed on its empty line, as the next update has it', () => {
+    const fragment = new Y.Doc().getXmlFragment('field')
+    const line = new Y.XmlElement('paragraph')
+    fragment.push([line])
+    const shared = sharedPosition(line, 0)
+    using editor = openWith(fragment, { anchor: shared, head: shared }, 0)
+    type(editor, 'x')
+    expect(adaIn(editor).textBefore).toBe('x')
+    const updated = editor.state.tr.setMeta(yCursorPluginKey, {
+      awarenessUpdated: true,
+    })
+    editor.view.dispatch(updated)
+    expect(adaIn(editor).textBefore).toBe('x')
   })
 
   it('moves along with text typed before it', () => {

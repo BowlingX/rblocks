@@ -2,7 +2,10 @@ import { CellSelection } from '@tiptap/pm/tables'
 import { describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 
-import { appendParagraph } from '#tiptap/__fixtures__/collab-fragment.js'
+import {
+  appendParagraph,
+  sharedPosition,
+} from '#tiptap/__fixtures__/collab-fragment.js'
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 import { pm } from '#tiptap/__fixtures__/pm-builder.js'
 
@@ -320,9 +323,7 @@ describe('scoped awareness fragment filtering', () => {
   const otherText = appendParagraph(other, 'hello world')
 
   function cursorIn(text: Y.XmlText, index: number) {
-    const anchor = Y.relativePositionToJSON(
-      Y.createRelativePositionFromTypeIndex(text, index),
-    )
+    const anchor = sharedPosition(text, index)
     return { anchor, head: anchor }
   }
 
