@@ -232,7 +232,7 @@ export function linesMenu(
   ]
 }
 
-/** For the selected cells. */
+/** For the selected cells, or the caret's. */
 export function cellsMenu(source: TableMenuSource): TableMenuItem[] {
   const { table, intl } = source
   return [
