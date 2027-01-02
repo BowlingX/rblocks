@@ -2,12 +2,12 @@ import { act, render, screen } from '@testing-library/react'
 import { renderHook } from '@testing-library/react'
 import { yCursorPluginKey } from '@tiptap/y-tiptap'
 import { describe, expect, it } from 'vitest'
-import * as Y from 'yjs'
 
 import {
   createRichTextFragment,
   fakeAwareness,
   roomWrapper,
+  sharedPosition,
 } from '#tiptap/__fixtures__/collab-fragment.js'
 import { DisposableEditor } from '#tiptap/__fixtures__/disposable-editor.js'
 
@@ -41,14 +41,7 @@ function createHarness() {
 
   const remoteState = (name: string, color: string) => ({
     user: { name, color },
-    cursor: {
-      anchor: Y.relativePositionToJSON(
-        Y.createRelativePositionFromTypeIndex(text, 1),
-      ),
-      head: Y.relativePositionToJSON(
-        Y.createRelativePositionFromTypeIndex(text, 1),
-      ),
-    },
+    cursor: { anchor: sharedPosition(text, 1), head: sharedPosition(text, 1) },
   })
 
   return {
@@ -71,7 +64,7 @@ describe('RemoteCaretFlags', () => {
 
     setRemoteCursor(ydoc.clientID + 1, remoteState('Remote User', '#123456'))
 
-    const flag = screen.getByText('Remote User')
+    const flag = screen.getByText('Remote User').parentElement!
     expect(flag.parentElement?.parentElement).toBe(document.body)
     expect(flag.style.getPropertyValue('--blocks-collab-color')).toBe('#123456')
   })
@@ -88,39 +81,17 @@ describe('RemoteCaretFlags', () => {
     expect(screen.queryByText('Remote User')).toBeNull()
   })
 
-  it('prefers a same-document portal container over the body', () => {
+  it('renders the flags in place when they are contained', () => {
     using harness = createHarness()
     const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
-    const portalContainer = document.createElement('div')
-    document.body.append(portalContainer)
-    render(
-      <RemoteCaretFlags editor={editor} portalContainer={portalContainer} />,
+    const { container } = render(
+      <RemoteCaretFlags editor={editor} isContained />,
       { wrapper },
     )
 
     setRemoteCursor(ydoc.clientID + 1, remoteState('Remote User', '#123456'))
 
-    expect(screen.getByText('Remote User').parentElement?.parentElement).toBe(
-      portalContainer,
-    )
-  })
-
-  it('falls back to the editor document body for a foreign portal container', () => {
-    using harness = createHarness()
-    const { ydoc, editor, wrapper, setRemoteCursor, remoteState } = harness
-    const foreignContainer = document.implementation
-      .createHTMLDocument()
-      .createElement('div')
-    render(
-      <RemoteCaretFlags editor={editor} portalContainer={foreignContainer} />,
-      { wrapper },
-    )
-
-    setRemoteCursor(ydoc.clientID + 1, remoteState('Remote User', '#123456'))
-
-    expect(screen.getByText('Remote User').parentElement?.parentElement).toBe(
-      document.body,
-    )
+    expect(container).toContainElement(screen.getByText('Remote User'))
   })
 
   it('renders one flag per remote client', () => {

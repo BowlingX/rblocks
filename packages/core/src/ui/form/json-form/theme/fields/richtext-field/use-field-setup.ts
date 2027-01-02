@@ -104,7 +104,7 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
   const labelId = `${thisFieldTypeId}_label`
 
   const { placeholder, ...field } = fieldOptions(uiSchema)
-  const { bubbleMenuAppendTo, portalContainer } = useBubbleMenuAppendTo()
+  const bubbleMenuAppendTo = useBubbleMenuAppendTo()
   const menuKeys = useMemo(() => richtextMenuKeys(id), [id])
 
   const editorRef = useRef<Editor | null>(null)
@@ -152,7 +152,6 @@ export function useRichTextFieldSetup<T, S extends RJSFSchema>(
     thisFieldTypeId,
     field,
     bubbleMenuAppendTo,
-    portalContainer,
     menuKeys,
     bubbleMenuRef,
   }

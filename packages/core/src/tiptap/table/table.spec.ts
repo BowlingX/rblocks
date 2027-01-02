@@ -314,6 +314,8 @@ describe('cells', () => {
     )
     run(editor, { type: 'clearCells' })
     expect(shown(editor)![0]).toBe('- b c')
+    editor.view.dispatch(editor.state.tr.insertText('x'))
+    expect(shown(editor)![0]).toBe('x b c')
   })
 })
 

@@ -17,34 +17,72 @@
     );
   }
 
-  .flagLayer {
+  .flags,
+  .flag {
     display: contents;
   }
 
-  .flag {
-    font-family: var(--blocks-font-sans);
-    position: fixed;
-    left: anchor(left);
-    bottom: anchor(top);
-    position-try-fallbacks: flip-block;
+  .onPage {
+    --flag-position: fixed;
+  }
+
+  /* A page on the canvas holds arbitrary content. */
+  .onCanvas {
+    --flag-layer: 9999;
+  }
+
+  .name,
+  .corner {
+    --radius: 3px;
+
+    position: var(--flag-position, absolute);
+    z-index: var(--flag-layer, 1);
+    position-anchor: var(--blocks-collab-caret);
     pointer-events: none;
-    letter-spacing: 0;
-    font-size: var(--blocks-font-size-xs);
-    line-height: normal;
-    font-style: normal;
-    font-weight: normal;
-    user-select: none;
-    color: white;
-    padding: 0 2px;
-    white-space: nowrap;
-    border-radius: 3px 3px 3px 0;
     background-color: var(--blocks-collab-color);
   }
 
-  /* Canvas iframes hold arbitrary user content; in the parent document the
-     flags stay z-auto so Base UI's DOM-order stacking keeps them under
-     toolbars and dialogs. */
-  .flagCanvas {
-    z-index: 9999;
+  .name {
+    anchor-name: var(--blocks-collab-name);
+    left: anchor(left);
+    bottom: anchor(top);
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    /* No height while the caret is not drawn, such as in text being composed. */
+    max-height: calc(anchor-size(height, 0px) * 99);
+    overflow: clip;
+    padding: 0 2px;
+    border-radius: var(--radius);
+    color: white;
+    font-family: var(--blocks-font-sans);
+    font-size: var(--blocks-font-size-xs);
+    font-style: normal;
+    font-weight: normal;
+    letter-spacing: 0;
+    line-height: normal;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  /* Squares the corner of the name that is at the caret, wherever the name flips to. */
+  .corner {
+    top: max(
+      anchor(var(--blocks-collab-name) top),
+      anchor(top) - var(--radius)
+    );
+    right: max(
+      anchor(var(--blocks-collab-name) right),
+      anchor(left) - var(--radius)
+    );
+    bottom: max(
+      anchor(var(--blocks-collab-name) bottom),
+      anchor(bottom) - var(--radius)
+    );
+    left: max(
+      anchor(var(--blocks-collab-name) left),
+      anchor(right) - var(--radius)
+    );
   }
 }

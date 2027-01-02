@@ -1,7 +1,12 @@
 @layer blocks.components {
-  /* A table fills its field and scrolls sideways once its columns need more room. */
+  /*
+   * A table fills its field and scrolls sideways once its columns need more room. The padding holds the part of the
+   * last borders that a table of a fractional size paints beside itself.
+   */
   .tables :global(.tableWrapper) {
     max-width: 100%;
+    padding-block-end: 1px;
+    padding-inline-end: 1px;
     overflow-x: auto;
     overscroll-behavior-x: contain;
   }

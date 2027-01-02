@@ -24,6 +24,16 @@ export function createRichTextFragment(text = 'Hello world') {
   return { ydoc, fragment, content }
 }
 
+/** A position in a text or an empty block as a remote caret shares it. */
+export const sharedPosition = (
+  type: Y.XmlText | Y.XmlElement,
+  index: number,
+  assoc = 0,
+) =>
+  Y.relativePositionToJSON(
+    Y.createRelativePositionFromTypeIndex(type, index, assoc),
+  )
+
 export function fakeAwareness<TState>(states: Map<number, TState>) {
   return {
     setLocalStateField: () => {},

@@ -432,6 +432,25 @@ export const CellMenu = meta.story({
   },
 })
 
+/** The cell with the caret has the menu as well, and keeps the caret. */
+export const CaretCellMenu = meta.story({
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('To the lighthouse'))
+    await clickControl('Cell options')
+    await userEvent.click(
+      await inMenu().findByRole('menuitem', { name: 'Header cell' }),
+    )
+    await waitFor(() =>
+      expect(
+        canvas.getByRole('columnheader', { name: 'To the lighthouse' }),
+      ).toBeInTheDocument(),
+    )
+    await waitFor(() => expect(canvas.getByRole('textbox')).toHaveFocus())
+    await findControl('Cell options')
+  },
+})
+
 /** Merged cells are never cut: lines land beside them. */
 export const MergedCells = meta.story({
   args: { html: MERGED },

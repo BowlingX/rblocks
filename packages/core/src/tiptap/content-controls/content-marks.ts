@@ -146,17 +146,15 @@ function badgeText(drag: ContentDrag, table: ScreenTable) {
   }
 }
 
-/** The selected cells' outline and what a drag is about to do. */
+/** The outline of the selected cells, or of the caret's, and what a drag is about to do. */
 export function contentMarks(
-  { screen, scale, metrics }: ContentLayout,
+  { screen, scale }: ContentLayout,
   press: ContentPress | null,
 ): { marks: ContentMark[]; badge: DragBadge | null } {
   const selected = selectedTable(screen)
-  const isOutlined = selected?.selection?.isCells || metrics.isTouch
-  const selection =
-    selected && isOutlined
-      ? mark('selection', { box: selectionRect(selected) })
-      : []
+  const selection = selected
+    ? mark('selection', { box: selectionRect(selected) })
+    : []
   const drag = press?.hasMoved ? press.drag : null
   const table = drag && draggedTable(drag, screen)
   if (!drag || !table) return { marks: selection, badge: null }

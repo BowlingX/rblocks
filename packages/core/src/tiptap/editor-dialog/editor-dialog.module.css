@@ -1,8 +1,17 @@
 @layer blocks.components {
+  .view {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: 1;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    min-block-size: 0;
+    /* A name whose caret is scrolled out of view still takes up room. */
+    overflow: clip;
+  }
+
   .page {
     position: relative;
-    flex: 1;
-    min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
 

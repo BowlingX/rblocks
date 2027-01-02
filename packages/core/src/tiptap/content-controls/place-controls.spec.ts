@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  caretSelection,
   cellsSelection,
   screenTable,
 } from '#tiptap/__fixtures__/screen-table.js'
 
 import type { ContentScreen, ScreenTable } from './content-screen.js'
 
-import { bottomOf, type Box, rightOf } from './box.js'
+import {
+  bottomOf,
+  type Box,
+  boxAround,
+  middleOf,
+  overlap,
+  rightOf,
+} from './box.js'
 import {
   hoverAt,
   keyOf,
@@ -19,17 +27,15 @@ import {
 const POINTER = metricsFor(false, 1)
 const TOUCH = metricsFor(true, 1)
 
-const screenOf = (table: ScreenTable): ContentScreen => ({
-  blocks: [
-    {
-      id: table.id,
-      rect: table.rect,
-      firstLine: 40,
-      isEmpty: false,
-      isRightToLeft: false,
-    },
-  ],
-  tables: [table],
+const screenOf = (...tables: ScreenTable[]): ContentScreen => ({
+  blocks: tables.map(({ id, rect }) => ({
+    id,
+    rect,
+    firstLine: 40,
+    isEmpty: false,
+    isRightToLeft: false,
+  })),
+  tables,
   caretBlock: null,
 })
 
@@ -41,10 +47,10 @@ interface Placed {
 
 /** The controls by key while the pointer rests at a point. */
 function controlsOf(
-  table: ScreenTable,
+  tables: ScreenTable | ScreenTable[],
   { at, metrics = POINTER, bounds = null }: Placed = {},
 ) {
-  const screen = screenOf(table)
+  const screen = screenOf(...[tables].flat())
   const hover = at ? hoverAt(screen, { x: at[0], y: at[1] }, metrics) : NO_HOVER
   const placed = placeControls(screen, {
     hover,
@@ -122,8 +128,9 @@ describe('controls in tight bounds', () => {
   const bounds = { x: 95, y: 95, width: 310, height: 170 }
 
   it('keeps all of them inside', () => {
-    const controls = controlsOf(screenTable(), { at: [350, 250], bounds })
-    for (const key of ['lines-row', 'lines-column', 'grow-rows']) {
+    const table = screenTable({ selection: caretSelection(1, 2) })
+    const controls = controlsOf(table, { at: [350, 250], bounds })
+    for (const key of ['cells', 'lines-row', 'lines-column', 'grow-rows']) {
       const rect = controls.get(key)!
       expect(rect.x).toBeGreaterThanOrEqual(bounds.x)
       expect(rect.y).toBeGreaterThanOrEqual(bounds.y)
@@ -148,6 +155,30 @@ describe('controls of the selection', () => {
     expect(button.y + button.height / 2).toBe(180)
   })
 
+  it('opens a menu at the end of the cell with the caret', () => {
+    const table = screenTable({ selection: caretSelection(1, 0) })
+    const button = controlsOf(table).get('cells')!
+    expect(middleOf(button)).toEqual({ x: 200, y: 160 })
+  })
+
+  it('keeps the menu while the pointer is over another table', () => {
+    const edited = screenTable({ selection: caretSelection(1, 0) })
+    const other = screenTable({ id: 2, top: 400 })
+    const controls = controlsOf([edited, other], { at: [150, 460] })
+    expect(middleOf(controls.get('cells')!)).toEqual({ x: 200, y: 160 })
+    expect(middleOf(controls.get('lines-row')!).y).toBe(460)
+  })
+
+  it('keeps the menu beside the bars, which it does not move for', () => {
+    const table = screenTable({ selection: caretSelection(1, 2) })
+    for (const bounds of [null, { x: 95, y: 95, width: 310, height: 170 }]) {
+      const hovered = controlsOf(table, { at: [350, 160], bounds })
+      const button = hovered.get('cells')!
+      expect(overlap(button, hovered.get('grow-columns')!)).toBeNull()
+      expect(controlsOf(table, { bounds }).get('cells')).toEqual(button)
+    }
+  })
+
   it('leaves whole rows to their handle', () => {
     const table = screenTable({ selection: cellsSelection(1, 0, 2, 3) })
     expect(withoutBorders(controlsOf(table))).toEqual(['lines-row'])
@@ -169,6 +200,57 @@ describe('controls of the selection', () => {
     const column = screenTable({ selection: cellsSelection(0, 1, 4, 1) })
     expect(controlsOf(column, { metrics: TOUCH }).has('border-1')).toBe(true)
     expect(controlsOf(column, { metrics: TOUCH }).has('border-0')).toBe(false)
+  })
+})
+
+describe('the menu of a cell under a finger', () => {
+  const asWideAsTheTable = { x: 99, y: 0, width: 302, height: 600 }
+  const cells = [0, 1, 2, 3].flatMap((row) =>
+    [0, 1, 2].map((column) => ({ row, column })),
+  )
+  const cases = [24, 40].flatMap((rowHeight) =>
+    ([1, -1] as const).flatMap((forward) =>
+      [false, true].map((isCells) => ({ rowHeight, forward, isCells })),
+    ),
+  )
+
+  it.each(cases)(
+    'is clear of the other controls: %o',
+    ({ rowHeight, forward, isCells }) => {
+      for (const { row, column } of cells) {
+        const selection = { ...cellsSelection(row, column), isCells }
+        const table = screenTable({ rowHeight, forward, selection })
+        for (const bounds of [null, asWideAsTheTable]) {
+          const controls = controlsOf(table, { metrics: TOUCH, bounds })
+          const button = controls.get('cells')!
+          controls.delete('cells')
+          const withoutCorners = boxAround(middleOf(button), button.width - 8)
+          const covered = [...controls].filter(([, rect]) =>
+            overlap(rect, withoutCorners),
+          )
+          expect(covered, `cell ${row}/${column}`).toEqual([])
+        }
+      }
+    },
+  )
+
+  it('has no menu where too little of the cell with the caret shows', () => {
+    const scrolled = (width: number) =>
+      screenTable({
+        selection: caretSelection(1, 0),
+        shown: { x: 200 - width, y: 100, width: 200 + width, height: 160 },
+      })
+    expect(controlsOf(scrolled(10), { metrics: TOUCH }).has('cells')).toBe(
+      false,
+    )
+    const button = controlsOf(scrolled(40), { metrics: TOUCH }).get('cells')!
+    expect(button.x).toBeGreaterThanOrEqual(160)
+  })
+
+  it('leaves the next cell its taps beside the caret', () => {
+    const table = screenTable({ selection: caretSelection(1, 0) })
+    const button = controlsOf(table, { metrics: TOUCH }).get('cells')!
+    expect(rightOf(button)).toBeLessThan(200)
   })
 })
 

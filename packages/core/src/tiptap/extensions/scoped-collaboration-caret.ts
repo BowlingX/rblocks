@@ -10,6 +10,8 @@ import * as Y from 'yjs'
 import { parseAwarenessUser } from '#sync/awareness-user.js'
 import { ownClients } from '#sync/client-group.js'
 
+import { withAnchoredCarets } from './caret-mapping.js'
+
 interface ScopedCollaborationCaretOptions<U = Record<string, unknown>> {
   provider: { awareness: unknown }
   /** Fragment this editor renders; carets resolving elsewhere never dispatch into it. */
@@ -222,14 +224,16 @@ const baseScopedCollaborationCaret =
       if (!awareness) return []
       const scopedAwareness = createScopedAwareness(awareness, fragment)
       return [
-        yCursorPlugin(
-          scopedAwareness as unknown as Parameters<typeof yCursorPlugin>[0],
-          {
-            awarenessStateFilter: showsCaretOf(awareness),
-            cursorBuilder: render,
-            selectionBuilder: selectionRender,
-            getSelection: sharedSelection,
-          },
+        withAnchoredCarets(
+          yCursorPlugin(
+            scopedAwareness as unknown as Parameters<typeof yCursorPlugin>[0],
+            {
+              awarenessStateFilter: showsCaretOf(awareness),
+              cursorBuilder: render,
+              selectionBuilder: selectionRender,
+              getSelection: sharedSelection,
+            },
+          ),
         ),
       ]
     },

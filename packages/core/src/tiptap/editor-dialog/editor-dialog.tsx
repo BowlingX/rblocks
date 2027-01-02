@@ -55,17 +55,17 @@ function DialogText({
   useMenusFollowScroll(isOpen && page ? editor : null, menuKeys, page)
   return (
     <>
-      <div ref={setPage} className={styles['page']}>
-        <EditorPlace
-          editor={editor}
-          isHere={isOpen}
-          picture={picture}
-          className={styles['text']}
-        />
-        {isOpen && <ContentControls editor={editor} isClipped {...field} />}
-        {isOpen && page && (
-          <RemoteCaretFlags editor={editor} portalContainer={page} />
-        )}
+      <div className={styles['view']}>
+        <div ref={setPage} className={styles['page']}>
+          <EditorPlace
+            editor={editor}
+            isHere={isOpen}
+            picture={picture}
+            className={styles['text']}
+          />
+          {isOpen && <ContentControls editor={editor} isClipped {...field} />}
+        </div>
+        {isOpen && <RemoteCaretFlags editor={editor} isContained />}
       </div>
       {isOpen && popup && (
         <RichtextSlashMenu

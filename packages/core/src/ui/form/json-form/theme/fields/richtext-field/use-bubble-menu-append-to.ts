@@ -19,13 +19,11 @@ export function useBubbleMenuAppendTo() {
     formPopupElementRef.current = formPopupElement
   }, [formPopupElement])
 
-  const bubbleMenuAppendTo = useMemo(
+  return useMemo(
     () =>
       portalContainer
         ? () => formPopupElementRef.current ?? portalContainer
         : null,
     [portalContainer],
   )
-
-  return { bubbleMenuAppendTo, portalContainer }
 }

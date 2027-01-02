@@ -7,9 +7,16 @@
 
   .container {
     position: relative;
+    isolation: isolate;
+    /* A name whose caret is scrolled out of view still takes up room. */
+    overflow: clip;
+    transition: border-color var(--blocks-transition-fast);
+  }
+
+  .scroller {
+    position: relative;
     max-height: 12rem;
     overflow-y: auto;
-    transition: border-color var(--blocks-transition-fast);
   }
 
   .container:focus-within {

@@ -115,17 +115,25 @@
     font-size: 0.875em;
   }
 
-  /* The padding holds the half of the last borders that a table of a fractional size paints beside itself. */
   .content :global(.tableWrapper) {
     margin: 0.75em 0;
-    padding-block-end: 1px;
-    padding-inline-end: 1px;
+  }
+
+  /* WebKit paints a collapsed border once for each cell beside it, which darkens a translucent one. */
+  .content :global(.tableWrapper) table {
+    border: 0 solid color-mix(in oklab, currentColor 22%, transparent);
+    border-block-start-width: 1px;
+    border-inline-start-width: 1px;
+    border-collapse: separate;
+    border-spacing: 0;
   }
 
   .content td,
   .content th {
     padding: 0.375em 0.625em;
-    border: 1px solid color-mix(in oklab, currentColor 22%, transparent);
+    border: 0 solid color-mix(in oklab, currentColor 22%, transparent);
+    border-block-end-width: 1px;
+    border-inline-end-width: 1px;
     text-align: start;
     vertical-align: top;
   }
