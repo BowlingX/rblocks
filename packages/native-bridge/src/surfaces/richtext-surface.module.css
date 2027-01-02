@@ -138,12 +138,23 @@
     margin: 0.75em 0 var(--table-gap);
   }
 
+  /* WebKit paints a collapsed border once for each cell beside it, which darkens a translucent one. */
+  .root :global(.tableWrapper) table {
+    border: 0 solid var(--rule);
+    border-block-start-width: 1px;
+    border-inline-start-width: 1px;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
   .root td,
   .root th {
     --paragraph-gap: 0.25em;
 
     padding: 7px 10px;
-    border: 1px solid var(--rule);
+    border: 0 solid var(--rule);
+    border-block-end-width: 1px;
+    border-inline-end-width: 1px;
     text-align: start;
     vertical-align: top;
 
